@@ -4,7 +4,8 @@ Documento di lavoro per un gioco di corsa **a tappe** in 3D, nel browser, sulle 
 con le cose più belle di ogni rione lungo il percorso. L'obiettivo: un gioco più bello e più "vero"
 del Crapun 3D, con guida credibile, auto d'epoca senza marchi e luoghi riconoscibili.
 
-> Stato: **prototipo giocabile** (tappa 0 del § 8): la tappa di Laorca si guida nel browser, su computer e telefono.
+> Stato: **prototipo giocabile**: le tappe di Laorca e Pescarenico si giocano nel browser, su computer e telefono,
+> in **gara contro tre piloti del computer** (vista dall'alto, stile macchinine) o **a cronometro** contro il proprio fantasma.
 > Le scelte segnate con ❓ sono da decidere.
 
 ## Come si prova
@@ -136,6 +137,9 @@ src/effetti.ts             bloom, SMAA, tonemapping AgX, colore, vignettatura
 src/audio.ts               motore, gomme, urti, campanella, semaforo: tutto sintetizzato in WebAudio
 src/comandi.ts             tastiera, gamepad, pulsanti touch
 src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
+src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati
+src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso)
+public/modelli/kenney/     fuoristrada CC0 di Kenney (glTF)
 scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
 public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)

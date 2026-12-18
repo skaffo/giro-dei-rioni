@@ -332,7 +332,9 @@ export class Scena {
       const pos = p.trova(x, z)
       if (Math.abs(pos.d) < pos.larghezza / 2 + 4 && pos.s > 0 && pos.s < p.lunghezza) continue
       // anche lontano dalle altre strade, in modo approssimato: meno alberi vicino al centro abitato
-      posti.push([x, p.quotaTerreno(x, z), z, 0.7 + r() * 0.7])
+      const y = p.quotaTerreno(x, z)
+      if (y < (p.dati.acqua ?? -1e9) + 0.3) continue // niente alberi nel lago
+      posti.push([x, y, z, 0.7 + r() * 0.7])
     }
     const conifera = mergeGeometries([
       new THREE.CylinderGeometry(0.15, 0.22, 2, 5).translate(0, 1, 0),
@@ -485,7 +487,7 @@ class Segni {
   private alpha = new Float32Array(this.max * 6)
   private geo = new THREE.BufferGeometry()
   private n = 0
-  private ultimi: (THREE.Vector3 | null)[] = [null, null]
+  private ultimi: (THREE.Vector3 | null)[] = []
   constructor(scena: THREE.Scene) {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
     this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1))
@@ -497,7 +499,7 @@ class Segni {
     const m = new THREE.Mesh(this.geo, mat); m.frustumCulled = false
     scena.add(m)
   }
-  stacca() { this.ultimi = [null, null] }
+  stacca() { this.ultimi = [] }
   aggiungi(x: number, y: number, z: number, ruota: number, forza: number) {
     const v = new THREE.Vector3(x, y + 0.05, z)
     const u = this.ultimi[ruota]

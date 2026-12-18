@@ -51,5 +51,66 @@
         "lon": 9.40966
       }
     ]
+  },
+  {
+    "id": "pescarenico",
+    "numero": 8,
+    "nome": "Pescarenico",
+    "sottotitolo": "Dal borgo dei pescatori sull'Adda fino al lungolago",
+    "colore": "#2f6d8a",
+    "citazione": "«Addio, monti sorgenti dall'acque, ed elevati al cielo…» (I promessi sposi, cap. VIII)",
+    "passaggi": [
+      [
+        45.84374,
+        9.39883
+      ],
+      [
+        45.84529,
+        9.39951
+      ],
+      [
+        45.84653,
+        9.39683
+      ],
+      [
+        45.84869,
+        9.39367
+      ],
+      [
+        45.84697,
+        9.39186
+      ],
+      [
+        45.84745,
+        9.39077
+      ],
+      [
+        45.85512,
+        9.38916
+      ]
+    ],
+    "porte": [
+      {
+        "nome": "Piazza Padre Cristoforo",
+        "riga": "La chiesa di San Materno e l'ex convento di fra Cristoforo",
+        "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+        "lat": 45.84529,
+        "lon": 9.39951
+      },
+      {
+        "nome": "Ponte Azzone Visconti",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.84753,
+        "lon": 9.39273
+      },
+      {
+        "nome": "Lungolago di Lecco",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.85531,
+        "lon": 9.38817
+      }
+    ]
   }
 ]

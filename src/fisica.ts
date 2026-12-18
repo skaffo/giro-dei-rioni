@@ -69,6 +69,18 @@ export class Auto {
 
   get velocità() { return Math.hypot(this.vx, this.vy) }
 
+  /** Velocità nel mondo (x, z). */
+  velMondo(): [number, number] {
+    const s = Math.sin(this.θ), c = Math.cos(this.θ)
+    return [this.vx * s + this.vy * c, this.vx * c - this.vy * s]
+  }
+
+  impostaVelMondo(wx: number, wz: number) {
+    const s = Math.sin(this.θ), c = Math.cos(this.θ)
+    this.vx = wx * s + wz * c
+    this.vy = wx * c - wz * s
+  }
+
   passo(cmd: Comandi, pista: Pista) {
     const c = this.c, dt = PASSO
     const L = c.a + c.b
@@ -191,4 +203,42 @@ export class Auto {
     const t = (v - marce[m]) / (marce[m + 1] - marce[m])
     return { marcia: m + 1, giri: 900 + Math.min(1, t) * 5200 * (m === 3 ? 0.9 : 1) }
   }
+}
+
+/**
+ * Urti tra le auto: ogni auto è fatta di due cerchi (davanti e dietro).
+ * Le auto si spingono via, si scambiano un po' di velocità e girano un poco su se stesse.
+ */
+export function urtiTraAuto(auto: Auto[]): Urto[] {
+  const R = 0.85, M = 0.75
+  const urti: Urto[] = []
+  for (let i = 0; i < auto.length; i++) for (let j = i + 1; j < auto.length; j++) {
+    const a = auto[i], b = auto[j]
+    if (Math.abs(a.pos.s - b.pos.s) > 6) continue
+    const sa = Math.sin(a.θ), ca = Math.cos(a.θ), sb = Math.sin(b.θ), cb = Math.cos(b.θ)
+    for (const ka of [M, -M]) for (const kb of [M, -M]) {
+      const ax = a.x + sa * ka, az = a.z + ca * ka
+      const bx = b.x + sb * kb, bz = b.z + cb * kb
+      let nx = bx - ax, nz = bz - az
+      const d = Math.hypot(nx, nz)
+      if (d >= 2 * R || d < 1e-4) continue
+      nx /= d; nz /= d
+      const dentro = 2 * R - d
+      a.x -= nx * dentro / 2; a.z -= nz * dentro / 2
+      b.x += nx * dentro / 2; b.z += nz * dentro / 2
+      const [awx, awz] = a.velMondo(), [bwx, bwz] = b.velMondo()
+      const vrel = (bwx - awx) * nx + (bwz - awz) * nz
+      if (vrel < 0) {
+        const imp = -vrel * (1 + 0.35) / 2
+        a.impostaVelMondo(awx - nx * imp, awz - nz * imp)
+        b.impostaVelMondo(bwx + nx * imp, bwz + nz * imp)
+        // un colpo laterale fa girare l'auto
+        const giro = Math.min(1.5, imp * 0.25)
+        a.r += (ka > 0 ? -1 : 1) * giro * Math.sign(nx * ca - nz * sa)
+        b.r += (kb > 0 ? -1 : 1) * giro * Math.sign(-(nx * cb - nz * sb))
+        if (imp > 0.8) urti.push({ forza: Math.min(1, imp / 8), x: (ax + bx) / 2, z: (az + bz) / 2, lato: 0 })
+      }
+    }
+  }
+  return urti
 }

@@ -135,12 +135,13 @@ def grafo_strade(segmenti, classi):
         if s['subtype'] != 'road' or s['class'] not in classi:
             continue
         cc = s['geometry']['coordinates']
+        ponte = any('is_bridge' in (f.get('values') or []) for f in (s.get('road_flags') or []))
         for a, b in zip(cc, cc[1:]):
             ia, ib = nodo(a), nodo(b)
             lat = math.radians(a[1])
             d = math.hypot((a[0] - b[0]) * 111320 * math.cos(lat), (a[1] - b[1]) * 110574)
-            archi[ia].append((ib, d, s['class']))
-            archi[ib].append((ia, d, s['class']))
+            archi[ia].append((ib, d, (s['class'], ponte)))
+            archi[ib].append((ia, d, (s['class'], ponte)))
     coord = [None] * len(nodi)
     for k, i in nodi.items():
         coord[i] = k
@@ -206,6 +207,37 @@ def distanza_da_polilinea(P, Q):
         best[mig] = m[mig]; idx[mig] = j[mig] + i
     return best, idx
 
+QUOTA_LAGO = 198.0  # lago di Como, lago di Garlate e Adda a Lecco
+
+
+def acque(cache, pr, riquadro):
+    """Lago e fiume (poligoni Overture) in metri locali, ritagliati sul riquadro dato."""
+    import shapely
+    from shapely.geometry import shape, box
+    from shapely.ops import transform, unary_union
+    p = os.path.join(cache, 'acqua.json')
+    if not os.path.exists(p):
+        return None
+    pezzi = []
+    for a in json.load(open(p)):
+        if a['geometry']['type'] not in ('Polygon', 'MultiPolygon') or a['subtype'] not in ('lake', 'river', 'water'):
+            continue
+        g = transform(lambda x, y, z=None: pr.xy(x, y), shape(a['geometry']))
+        pezzi.append(g.intersection(box(*riquadro)))
+    g = unary_union([q for q in pezzi if not q.is_empty])
+    if g.is_empty:
+        return None
+    shapely.prepare(g)
+    return g
+
+
+def in_acqua(g, X, Z):
+    import shapely
+    if g is None:
+        return np.zeros(len(X), dtype=bool)
+    return shapely.contains_xy(g, X, Z)
+
+
 # ---------------------------------------------------------------- tappa
 
 def costruisci(tappa, cache):
@@ -226,6 +258,8 @@ def costruisci(tappa, cache):
     xy = np.array([pr.xy(*p) for p in ll])
 
     # larghezza per tipo di strada, allargata per il gioco (strade chiuse, due auto affiancate)
+    ponte_nodo = np.array([float(c[1]) for c in classi] + [float(classi[-1][1])])
+    classi = [c[0] for c in classi]
     larg_nodo = np.array([CLASSI_GUIDABILI[c] for c in classi] + [CLASSI_GUIDABILI[classi[-1]]])
     s_nodo = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))])
 
@@ -235,10 +269,20 @@ def costruisci(tappa, cache):
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
     larg = np.interp(s * s_nodo[-1] / s[-1], s_nodo, larg_nodo)
     larg = liscia(np.maximum(7.0, larg * 1.35), 25)
+    ponte = np.interp(s * s_nodo[-1] / s[-1], s_nodo, ponte_nodo) > 0.5
 
     vicino = Rilievo(15, cache)
     quote = np.array([vicino.quota(*pr.ll(x, z)) for x, z in pts])
     quote = liscia(liscia(liscia(quote, 21), 21), 11)
+    # sui ponti la strada resta sopra l'acqua
+    mx = 2500
+    acqua_g = acque(cache, pr, (pts[:, 0].min() - mx, pts[:, 1].min() - mx, pts[:, 0].max() + mx, pts[:, 1].max() + mx))
+    sul_ponte = in_acqua(acqua_g, pts[:, 0], pts[:, 1]) & ponte
+    # vicino al lago il rilievo «vede» il fondo: nessuna strada di Lecco sta sotto il pelo dell'acqua
+    quote = np.maximum(quote, QUOTA_LAGO + 1.2)
+    if sul_ponte.any():
+        quote = np.where(liscia(sul_ponte.astype(float), 15) > 0, np.maximum(quote, QUOTA_LAGO + 2.0), quote)
+        quote = liscia(quote, 9)
 
     # porte dei luoghi: punto della strada più vicino al luogo
     porte = []
@@ -267,6 +311,12 @@ def costruisci(tappa, cache):
     h = (quote[j] - 0.25) * (1 - t) + dem * t
     # niente terreno che sporge sopra la strada vicino ai bordi
     h = np.where(d < mezza + 3, np.minimum(h, quote[j] - 0.25), h)
+    # sotto il pelo dell'acqua il fondo scende, così il lago si vede pulito (anche sotto i ponti)
+    # (ma lungo la strada, se non è un ponte, la riva resta asciutta: i poligoni dell'acqua sono approssimati)
+    bagnato = in_acqua(acqua_g, G[:, 0], G[:, 1]) & ~((d < mezza + 10) & ~ponte[j])
+    h = np.where(bagnato, np.minimum(h, QUOTA_LAGO - 2.5), h)
+    # riva: il terreno asciutto non scende sotto il livello del lago
+    h = np.where(~bagnato, np.maximum(h, QUOTA_LAGO + 0.4), h)
 
     # terreno lontano: montagne vere fino a 14 km (Resegone, Grigne, San Martino, lago)
     lontano = Rilievo(12, cache)
@@ -277,9 +327,10 @@ def costruisci(tappa, cache):
     hl = np.array([lontano.quota(*pr.ll(x, z)) for x, z in zip(lx.ravel(), lz.ravel())])
     dentro = (lx.ravel() > x0 + 40) & (lx.ravel() < x1 - 40) & (lz.ravel() > z0 + 40) & (lz.ravel() < z1 - 40)
     hl = np.where(dentro, hl - 30, hl)  # sotto il terreno vicino, per non vederlo spuntare
+    hl = np.where(in_acqua(acqua_g, lx.ravel(), lz.ravel()), np.minimum(hl, QUOTA_LAGO - 6), hl)
 
     # quota del lago (per l'acqua): la più bassa del terreno lontano, se c'è un lago
-    acqua = tappa.get('quotaLago')
+    acqua = QUOTA_LAGO
 
     # edifici entro 160 m dalla strada
     edifici_tutti = json.load(open(os.path.join(cache, 'edifici.json')))
@@ -355,6 +406,7 @@ def main():
     if a.scarica:
         scarica_overture('transportation/type=segment', os.path.join(a.cache, 'segmenti.json'))
         scarica_overture('buildings/type=building', os.path.join(a.cache, 'edifici.json'))
+        scarica_overture('base/type=water', os.path.join(a.cache, 'acqua.json'))
     tappe = json.load(open(os.path.join(QUI, 'tappe.json')))
     for t in tappe:
         if a.tappe and t['id'] not in a.tappe:
@@ -365,6 +417,15 @@ def main():
         os.makedirs(os.path.dirname(out), exist_ok=True)
         json.dump(dati, open(out, 'w'), separators=(',', ':'), ensure_ascii=False)
         print(f'  -> {out} ({os.path.getsize(out) // 1024} kB)')
+    # indice delle tappe pronte, per il menu del gioco
+    cartella = os.path.join(RADICE, 'public', 'piste')
+    indice = []
+    for t in tappe:
+        f = os.path.join(cartella, f"{t['id']}.json")
+        if os.path.exists(f):
+            indice.append({'id': t['id'], 'nome': t['nome'], 'numero': t.get('numero'), 'colore': t.get('colore')})
+    indice.sort(key=lambda t: t['numero'] or 99)
+    json.dump(indice, open(os.path.join(cartella, 'indice.json'), 'w'), ensure_ascii=False)
 
 
 if __name__ == '__main__':
