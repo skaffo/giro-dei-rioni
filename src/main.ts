@@ -8,6 +8,7 @@ import { Effetti } from './effetti'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
+import { autoriFacciate, caricaFacciate } from './facciate'
 import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './diario'
 import { memoria } from './memoria'
 import { Pilota, PILOTI } from './pilota'
@@ -76,6 +77,7 @@ class Gioco {
   private porteFatte: { nome: string; pulita: boolean }[] = []
   private diario: DiarioTappa = { vie: [], porte: {} }
   private viaMostrata: string | null = null
+  private autoriFoto: string[] = []
   private prossimaPorta = 0
   private accumulo = 0
   private scossa = 0
@@ -112,13 +114,14 @@ class Gioco {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
-    const [dati, diario, arredo] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), this.modelliPronti ??= caricaFuoristrada()])
+    const [dati, diario, arredo, facciate] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), caricaFacciate(id), this.modelliPronti ??= caricaFuoristrada()])
     this.diario = diario
+    this.autoriFoto = await autoriFacciate(id)
     memoria.scrivi('giro.tappa', id)
     if (this.scena) this.libera()
     this.pista = new Pista(dati)
     await new Promise((r) => setTimeout(r, 30))
-    this.scena = new Scena(this.pista, this.renderer, this.q, arredo)
+    this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate)
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q)
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.recFantasma = leggiFantasma(id)
@@ -448,7 +451,7 @@ class Gioco {
             : '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> guida · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti'}</div>
         </div>
         <p class="avviso">Gioco a strade chiuse. In città si va piano.</p>
-        <p class="crediti">${d.crediti.map(esc).join(' · ')}</p>
+        <p class="crediti">${d.crediti.map(esc).join(' · ')} · Facciate, arredo e foto delle strade: Mapillary, CC BY-SA 4.0${this.autoriFoto.length ? ` (foto di ${this.autoriFoto.map(esc).join(', ')})` : ''}</p>
       </div>`
     this.ui.querySelectorAll<HTMLButtonElement>('.colore').forEach((b) => b.addEventListener('click', () => {
       this.colore = b.dataset.c!

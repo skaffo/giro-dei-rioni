@@ -8,6 +8,7 @@
 | Effetti di immagine | postprocessing (pmndrs) | Zlib |
 | Foto di strada e nomi nel diario (`public/piste/diario.json`) | autori di [Mapillary](https://www.mapillary.com), citati accanto a ogni foto; nomi delle vie © OpenStreetMap contributors | CC BY-SA 4.0 / ODbL 1.0 |
 | Arredo delle strade (`public/piste/arredo.json`): lampioni, cartelli, semafori, strisce, insegne… | oggetti riconosciuti da [Mapillary](https://www.mapillary.com) nelle foto dei suoi autori | CC BY-SA 4.0 |
+| Facciate vere delle case (`public/piste/facciate-*.jpg`) | ritagliate dalle foto di Mapillary dei loro autori (elenco in `public/piste/facciate.json` e nei crediti del gioco) | CC BY-SA 4.0: l'atlante si ridistribuisce con la stessa licenza |
 | Visore delle foto | [MapillaryJS](https://github.com/mapillary/mapillary-js) | MIT |
 | Fuoristrada (`public/modelli/kenney/`) | Kenney, [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing) | CC0 |
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |

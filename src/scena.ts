@@ -8,6 +8,12 @@ import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
 import type { Pista } from './pista'
 import * as T from './trame'
 
+/** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
+export interface Facciate {
+  trama: THREE.Texture
+  muri: { k: string; n: number; r: ([number, number, number, number] | null)[] }[]
+}
+
 export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 'alta' | 'media' | 'bassa' }
 
 // generatore pseudocasuale con seme: la scena è sempre uguale
@@ -25,7 +31,7 @@ export class Scena {
   private segni: Segni
   readonly particelle: Particelle
 
-  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = []) {
+  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = [], facciate: Facciate | null = null) {
     const sc = this.scena
     const colore = pista.dati.colore
 
@@ -66,7 +72,7 @@ export class Scena {
     this.terreno()
     this.strada(colore)
     this.altreStrade()
-    this.case()
+    this.case(facciate)
     this.alberi()
     this.lampioniEBandierine(colore, arredo)
     creaArredo(sc, pista, arredo)
@@ -253,10 +259,12 @@ export class Scena {
   }
 
   // ---------------------------------------------------------------- case
-  private case() {
+  private case(facciate: Facciate | null) {
     const r = casuale(11)
     const muri: THREE.BufferGeometry[] = [], tetti: THREE.BufferGeometry[] = []
     const c = new THREE.Color()
+    const vere = new Map((facciate?.muri ?? []).map((m) => [m.k, m]))
+    const FP: number[] = [], FU: number[] = [] // i muri con la facciata vera
     for (const e of this.pista.dati.edifici) {
       let pts = e.p
       // senso antiorario visto dall'alto (in x, z): serve per le normali verso l'esterno
@@ -268,9 +276,41 @@ export class Scena {
       const P: number[] = [], U: number[] = [], C: number[] = []
       let per = 0
       const fondo = e.b - 3 // le case affondano un po' nel pendio
+      let mx = 0, mz = 0
+      for (const q of pts) { mx += q[0]; mz += q[1] }
+      mx /= pts.length; mz /= pts.length
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i], b = pts[(i + 1) % pts.length]
         const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+        const vera = vere.get([`${a[0].toFixed(1)},${a[1].toFixed(1)}`, `${b[0].toFixed(1)},${b[1].toFixed(1)}`].sort().join('|'))
+        if (vera && l > 0) {
+          // come nello script: normale verso fuori, pezzi numerati da sinistra guardando il muro
+          const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l
+          let nx = tz, nz = -tx
+          if (nx * ((a[0] + b[0]) / 2 - mx) + nz * ((a[1] + b[1]) / 2 - mz) < 0) { nx = -nx; nz = -nz }
+          const aSinistra = nz * a[0] - nx * a[1] < nz * b[0] - nx * b[1]
+          for (let j = 0; j < vera.n; j++) {
+            const t0 = j / vera.n, t1 = (j + 1) / vera.n
+            const A = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0]
+            const B = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]
+            const rr = vera.r[aSinistra ? j : vera.n - 1 - j]
+            const quad = (arr: number[]) => arr.push(A[0], fondo, A[1], B[0], fondo, B[1], B[0], top, B[1], A[0], fondo, A[1], B[0], top, B[1], A[0], top, A[1])
+            if (rr) {
+              quad(FP)
+              const uA = aSinistra ? rr[0] : rr[2], uB = aSinistra ? rr[2] : rr[0]
+              const vb = 1 - rr[3], vt = 1 - rr[1]
+              FU.push(uA, vb, uB, vb, uB, vt, uA, vb, uB, vt, uA, vt)
+            } else {
+              quad(P)
+              const lp = l / vera.n
+              U.push(per / 3.3, (fondo - e.b) / 3.1, (per + lp) / 3.3, (fondo - e.b) / 3.1, (per + lp) / 3.3, e.h / 3.1,
+                per / 3.3, (fondo - e.b) / 3.1, (per + lp) / 3.3, e.h / 3.1, per / 3.3, e.h / 3.1)
+              for (let k = 0; k < 6; k++) C.push(c.r, c.g, c.b)
+              per += lp
+            }
+          }
+          continue
+        }
         const u0 = per / 3.3, u1 = (per + l) / 3.3
         const v0 = (fondo - e.b) / 3.1, v1 = e.h / 3.1
         P.push(a[0], fondo, a[1], b[0], fondo, b[1], b[0], top, b[1], a[0], fondo, a[1], b[0], top, b[1], a[0], top, a[1])
@@ -305,6 +345,19 @@ export class Scena {
       t.setAttribute('uv', new THREE.Float32BufferAttribute(TU, 2))
       t.computeVertexNormals()
       tetti.push(t)
+    }
+    if (FP.length && facciate) {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(FP, 3))
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(FU, 2))
+      g.computeVertexNormals()
+      const t = facciate.trama
+      t.colorSpace = THREE.SRGBColorSpace
+      t.anisotropy = 8
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping
+      const vm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }))
+      vm.castShadow = vm.receiveShadow = true
+      this.scena.add(vm)
     }
     if (!muri.length) return
     const mm = new THREE.Mesh(mergeGeometries(muri), new THREE.MeshStandardMaterial({ map: T.facciata(), vertexColors: true, roughness: 0.92 }))
