@@ -76,6 +76,37 @@ function strisceTrama(): THREE.CanvasTexture {
   return t
 }
 
+/** Segni dipinti sull'asfalto: frecce, linea di stop, triangoli del «dare precedenza». */
+function segnoTrama(tipo: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 64; c.height = 256
+  const g = c.getContext('2d')!
+  g.fillStyle = 'rgba(245,243,235,0.9)'
+  const poli = (pts: number[][]) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill() }
+  if (tipo === 'triangoli') {
+    for (let i = 0; i < 4; i++) poli([[8, i * 64 + 6], [56, i * 64 + 32], [8, i * 64 + 58]])
+  } else if (tipo === 'linea-stop') {
+    g.fillRect(14, 0, 36, 256)
+  } else {
+    // freccia che punta in alto nella trama (= avanti lungo la strada)
+    g.fillRect(26, 90, 12, 166)
+    poli([[32, 4], [56, 70], [40, 70], [40, 96], [24, 96], [24, 70], [8, 70]])
+    if (tipo === 'freccia-sx' || tipo === 'freccia-dx') {
+      g.clearRect(0, 0, 64, 100)
+      const s = tipo === 'freccia-sx' ? -1 : 1
+      g.fillRect(26, 100, 12, 156)
+      g.save(); g.translate(32, 110); g.scale(s, 1)
+      g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(0, -40, 18, -44); g.lineTo(18, -32); g.quadraticCurveTo(6, -28, 6, 0); g.closePath(); g.fill()
+      g.beginPath(); g.moveTo(14, -62); g.lineTo(32, -38); g.lineTo(14, -14); g.closePath(); g.fill()
+      g.restore()
+    }
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+const SEGNI = new Set(['freccia', 'freccia-sx', 'freccia-dx', 'linea-stop', 'triangoli'])
+
 const CARTELLI = new Set(['precedenza', 'pericolo', 'stop', 'senso-vietato', 'sosta', 'divieto', 'obbligo', 'pedoni', 'parcheggio', 'indicazione', 'cartello'])
 const INSEGNE = ['#2f6d8a', '#b5502f', '#3f6b4f', '#e3b23c', '#7a3b5c', '#1d1d1d', '#c8102e', '#f3ead6']
 
@@ -93,6 +124,20 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     const lato = Math.sign(p.d) || 1
     // perpendicolare verso destra della strada
     const rx = -a.tz, rz = a.tx
+    if (SEGNI.has(tipo)) {
+      if (Math.abs(p.d) > mezza + 1) continue
+      // nella corsia in cui sono, girati come la corsia (verso di marcia vero, se Mapillary lo sa)
+      const lato2 = Math.sign(p.d) || 1
+      const avanti = ang === null ? 0 : Math.cos(ang - Math.atan2(a.tx, a.tz)) >= 0 ? 0 : Math.PI
+      const θ = Math.atan2(a.tx, a.tz) + avanti
+      const trasv = tipo === 'linea-stop' || tipo === 'triangoli'
+      const d = trasv ? lato2 * mezza / 2 : lato2 * Math.min(Math.abs(p.d), mezza - 1.2)
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(a.x + rx * d, a.y + 0.04, a.z + rz * d),
+        new THREE.Quaternion().setFromAxisAngle(su, θ + (trasv ? Math.PI / 2 : Math.PI)), // la punta della trama va verso il davanti
+        trasv ? new THREE.Vector3(0.6, 1, mezza - 0.3) : new THREE.Vector3(1, 1, 1))
+      metti(`segno:${tipo}`, m)
+      continue
+    }
     if (tipo === 'strisce' || tipo === 'tombino') {
       // per terra: solo se sono davvero sulla strada che si corre
       if (Math.abs(p.d) > mezza + 2.5) continue
@@ -157,7 +202,12 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
   const col = new THREE.Color()
   for (const [k, lista] of gruppi) {
     let geo: THREE.BufferGeometry, mat: THREE.Material
-    if (k.startsWith('cartello:')) {
+    if (k.startsWith('segno:')) {
+      const tipo = k.slice(6)
+      // freccia lunga 4 m e larga 1, i segni trasversali 1 × 1 scalati sulla mezza strada
+      geo = (tipo.startsWith('freccia') ? new THREE.PlaneGeometry(1.0, 4.0) : new THREE.PlaneGeometry(1, 1)).rotateX(-Math.PI / 2)
+      mat = new THREE.MeshStandardMaterial({ map: segnoTrama(tipo), transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3 })
+    } else if (k.startsWith('cartello:')) {
       const tipo = k.slice(9)
       geo = new THREE.PlaneGeometry(tipo === 'indicazione' ? 1.1 : 0.72, 0.72).translate(0, 2.15, 0)
       mat = new THREE.MeshStandardMaterial({ map: faccia(tipo), alphaTest: 0.5, roughness: 0.45 })
@@ -168,8 +218,8 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     }
     const im = new THREE.InstancedMesh(geo, mat, lista.length)
     lista.forEach((o, i) => { im.setMatrixAt(i, o.m); if (o.c) im.setColorAt(i, col.set(o.c)) })
-    im.castShadow = !['strisce', 'tombino', 'semaforo-luce'].includes(k)
-    if (k === 'strisce') im.renderOrder = 1
+    im.castShadow = !['strisce', 'tombino', 'semaforo-luce'].includes(k) && !k.startsWith('segno:')
+    if (k === 'strisce' || k.startsWith('segno:')) im.renderOrder = 1
     scena.add(im)
   }
 }
