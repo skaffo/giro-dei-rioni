@@ -1,5 +1,7 @@
 // Il Giro dei Rioni: avvio, ciclo di gioco a passo fisso, telecamere e interfaccia.
 
+import { memoria } from './memoria'
+
 import * as THREE from 'three'
 import { Audio } from './audio'
 import { COLORI_AUTO, creaAuto, type ModelloAuto } from './auto'
@@ -44,8 +46,8 @@ class Gioco {
   private recFantasma: Registrazione | null = null
   private registratore = new Registratore()
   private stato: Stato = 'menu'
-  private vista: Vista = (localStorage.getItem('giro.vista') as Vista) || 'dietro'
-  private colore = localStorage.getItem('giro.colore') || 'rosso'
+  private vista: Vista = (memoria.leggi('giro.vista') as Vista) || 'dietro'
+  private colore = memoria.leggi('giro.colore') || 'rosso'
   private passi = 0
   private bonus = 0
   private attesa = 0 // conto alla rovescia
@@ -125,7 +127,7 @@ class Gioco {
   }
 
   private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio') {
-    if (a === 'vista') { this.vista = this.vista === 'dietro' ? 'alto' : 'dietro'; localStorage.setItem('giro.vista', this.vista) }
+    if (a === 'vista') { this.vista = this.vista === 'dietro' ? 'alto' : 'dietro'; memoria.scrivi('giro.vista', this.vista) }
     if (a === 'audio') { this.audio.alterna(); this.aggiornaPulsanti() }
     if (a === 'ricomincia' && this.stato !== 'menu') this.via()
     if (a === 'pausa') {
@@ -325,7 +327,7 @@ class Gioco {
       </div>`
     this.ui.querySelectorAll<HTMLButtonElement>('.colore').forEach((b) => b.addEventListener('click', () => {
       this.colore = b.dataset.c!
-      localStorage.setItem('giro.colore', this.colore)
+      memoria.scrivi('giro.colore', this.colore)
       this.modello.carrozzeria.color.set(COLORI_AUTO[this.colore])
       this.ui.querySelectorAll('.colore').forEach((x) => x.classList.toggle('scelto', x === b))
     }))
@@ -415,9 +417,9 @@ class Gioco {
       salvaFantasma(d.id, this.recFantasma)
     }
     // album delle cartoline
-    const album: string[] = JSON.parse(localStorage.getItem('giro.album') || '[]')
+    const album: string[] = JSON.parse(memoria.leggi('giro.album') || '[]')
     for (const p of this.porteFatte) if (!album.includes(`${d.id}:${p.nome}`)) album.push(`${d.id}:${p.nome}`)
-    localStorage.setItem('giro.album', JSON.stringify(album))
+    memoria.scrivi('giro.album', JSON.stringify(album))
     this.coriandoli(d.colore)
 
     setTimeout(() => {

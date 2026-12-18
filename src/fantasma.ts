@@ -1,6 +1,8 @@
 // Il fantasma: la corsa migliore registrata (posizione e direzione ogni due passi di fisica),
 // salvata nel telefono o nel computer di chi gioca.
 
+import { memoria } from './memoria'
+
 export interface Registrazione { tempo: number; passi: number; dati: number[] }
 
 const chiave = (id: string) => `giro.fantasma.${id}`
@@ -15,11 +17,11 @@ export class Registratore {
 }
 
 export function leggiFantasma(id: string): Registrazione | null {
-  try { return JSON.parse(localStorage.getItem(chiave(id)) || 'null') } catch { return null }
+  try { return JSON.parse(memoria.leggi(chiave(id)) || 'null') } catch { return null }
 }
 
 export function salvaFantasma(id: string, r: Registrazione) {
-  try { localStorage.setItem(chiave(id), JSON.stringify(r)) } catch { /* spazio finito: pazienza */ }
+  try { memoria.scrivi(chiave(id), JSON.stringify(r)) } catch { /* spazio finito: pazienza */ }
 }
 
 /** Posizione del fantasma al passo `passo` (interpolata). */

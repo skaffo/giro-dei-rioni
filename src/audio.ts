@@ -1,13 +1,15 @@
 // Suoni sintetizzati con WebAudio: motore, gomme, urti, campanella delle porte, semaforo.
 // Niente file audio da scaricare.
 
+import { memoria } from './memoria'
+
 export class Audio {
   private ctx: AudioContext | null = null
   private master!: GainNode
   private motore!: { o1: OscillatorNode; o2: OscillatorNode; filtro: BiquadFilterNode; gain: GainNode }
   private gomme!: { gain: GainNode; filtro: BiquadFilterNode }
   private rumore!: AudioBuffer
-  muto = localStorage.getItem('giro.muto') === '1'
+  muto = memoria.leggi('giro.muto') === '1'
 
   avvia() {
     if (this.ctx) { this.ctx.resume(); return }
@@ -43,7 +45,7 @@ export class Audio {
 
   alterna() {
     this.muto = !this.muto
-    localStorage.setItem('giro.muto', this.muto ? '1' : '0')
+    memoria.scrivi('giro.muto', this.muto ? '1' : '0')
     if (this.ctx) this.master.gain.setTargetAtTime(this.muto ? 0 : 0.6, this.ctx.currentTime, 0.05)
   }
 
