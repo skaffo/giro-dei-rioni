@@ -1,0 +1,55 @@
+[
+  {
+    "id": "laorca",
+    "numero": 4,
+    "nome": "Laorca",
+    "sottotitolo": "Da Rancio su per la valle del Gerenzone, fino ai tornanti di Pomedo",
+    "colore": "#b5502f",
+    "citazione": null,
+    "passaggi": [
+      [
+        45.86944,
+        9.40284
+      ],
+      [
+        45.87347,
+        9.40417
+      ],
+      [
+        45.87641,
+        9.40456
+      ],
+      [
+        45.88164,
+        9.40706
+      ],
+      [
+        45.88444,
+        9.40966
+      ]
+    ],
+    "porte": [
+      {
+        "nome": "Piazza Sant'Antonio",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.87488,
+        "lon": 9.4037
+      },
+      {
+        "nome": "Grotta di Laorca",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.87948,
+        "lon": 9.40556
+      },
+      {
+        "nome": "Località Pomedo",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.88444,
+        "lon": 9.40966
+      }
+    ]
+  }
+]

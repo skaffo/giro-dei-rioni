@@ -1,0 +1,575 @@
+// La scena 3D di una tappa: cielo e sole, montagne vere, terreno, strada con transenne,
+// case, alberi, lampioni, bandierine e le porte dei luoghi.
+
+import * as THREE from 'three'
+import { Sky } from 'three/examples/jsm/objects/Sky.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { Pista } from './pista'
+import * as T from './trame'
+
+export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 'alta' | 'media' | 'bassa' }
+
+// generatore pseudocasuale con seme: la scena è sempre uguale
+function casuale(seme: number) {
+  return () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
+}
+
+const INTONACI = ['#e9c98f', '#f0dcc0', '#e6b48c', '#f3ead8', '#d9a07a', '#efe0a8', '#e8cfc4', '#cfd3c4', '#f1e6cf']
+
+export class Scena {
+  readonly scena = new THREE.Scene()
+  readonly sole: THREE.DirectionalLight
+  readonly dirSole = new THREE.Vector3()
+  readonly porte: { gruppo: THREE.Group; s: number }[] = []
+  private segni: Segni
+  readonly particelle: Particelle
+
+  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità) {
+    const sc = this.scena
+    const colore = pista.dati.colore
+
+    // ---- cielo e luce: fine pomeriggio, il sole da ovest sopra il lago
+    const elev = THREE.MathUtils.degToRad(17), azim = THREE.MathUtils.degToRad(245)
+    this.dirSole.setFromSphericalCoords(1, Math.PI / 2 - elev, azim)
+    const cielo = new Sky()
+    cielo.scale.setScalar(60000)
+    const u = cielo.material.uniforms
+    u.turbidity.value = 5; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82
+    u.sunPosition.value.copy(this.dirSole)
+    sc.add(cielo)
+
+    // mappa d'ambiente dal cielo, per i riflessi sulla carrozzeria
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const scenaCielo = new THREE.Scene(); const c2 = new Sky(); c2.scale.setScalar(1000)
+    Object.assign(c2.material.uniforms.sunPosition.value, this.dirSole)
+    for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG'] as const) c2.material.uniforms[k].value = u[k].value
+    scenaCielo.add(c2)
+    sc.environment = pmrem.fromScene(scenaCielo, 0, 0.1, 2000).texture
+    sc.environmentIntensity = 0.55
+
+    sc.fog = new THREE.FogExp2('#c4cdd2', 0.00016)
+
+    const emi = new THREE.HemisphereLight('#cfe0f0', '#5a5040', 0.9)
+    sc.add(emi)
+    this.sole = new THREE.DirectionalLight('#ffe1b8', 3.2)
+    this.sole.castShadow = q.ombre > 0
+    if (q.ombre > 0) {
+      this.sole.shadow.mapSize.set(q.ombre, q.ombre)
+      const cam = this.sole.shadow.camera
+      cam.left = cam.bottom = -55; cam.right = cam.top = 55; cam.near = 1; cam.far = 600
+      this.sole.shadow.bias = -0.0004; this.sole.shadow.normalBias = 0.6
+    }
+    sc.add(this.sole, this.sole.target)
+
+    this.montagne()
+    this.terreno()
+    this.strada(colore)
+    this.altreStrade()
+    this.case()
+    this.alberi()
+    this.lampioniEBandierine(colore)
+    this.portali(colore)
+    this.segni = new Segni(sc)
+    this.particelle = new Particelle(sc)
+  }
+
+  /** L'ombra segue l'auto. */
+  seguiOmbra(x: number, y: number, z: number) {
+    const d = this.dirSole
+    this.sole.position.set(x + d.x * 300, y + d.y * 300, z + d.z * 300)
+    this.sole.target.position.set(x, y, z)
+  }
+
+  segno(x: number, y: number, z: number, ruota: number, forza: number) { this.segni.aggiungi(x, y, z, ruota, forza) }
+  staccaSegni() { this.segni.stacca() }
+
+  // ---------------------------------------------------------------- montagne lontane e lago
+  private montagne() {
+    const L = this.pista.dati.lontano
+    const n = L.n
+    const geo = new THREE.PlaneGeometry((n - 1) * L.cella, (n - 1) * L.cella, n - 1, n - 1)
+    geo.rotateX(-Math.PI / 2)
+    geo.translate(L.x0 + ((n - 1) * L.cella) / 2, 0, L.z0 + ((n - 1) * L.cella) / 2)
+    const pos = geo.attributes.position as THREE.BufferAttribute
+    const col = new Float32Array(pos.count * 3)
+    const c = new THREE.Color()
+    const r = casuale(7)
+    for (let i = 0; i < pos.count; i++) {
+      // PlaneGeometry ruotata: le righe vanno da z0 a z1 come la griglia
+      const h = L.h[i]
+      pos.setY(i, h)
+    }
+    geo.computeVertexNormals()
+    const nor = geo.attributes.normal as THREE.BufferAttribute
+    for (let i = 0; i < pos.count; i++) {
+      const h = L.h[i], ripido = 1 - nor.getY(i)
+      if (h < 205) c.set('#3f5a4e')
+      else if (h < 1250) c.set('#3e5532').lerp(new THREE.Color('#556b3a'), r() * 0.5)
+      else if (h < 1650) c.set('#6d7350')
+      else if (h < 2050) c.set('#8a877b')
+      else c.set('#b4b0a6')
+      if (ripido > 0.22) c.lerp(new THREE.Color('#8a8377'), Math.min(1, (ripido - 0.22) * 2.5))
+      col.set([c.r, c.g, c.b], i * 3)
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }))
+    m.receiveShadow = false
+    this.scena.add(m)
+
+    // il lago (dove il terreno scende sotto la quota dell'acqua)
+    const acqua = new THREE.Mesh(
+      new THREE.PlaneGeometry((n - 1) * L.cella, (n - 1) * L.cella).rotateX(-Math.PI / 2),
+      new THREE.MeshPhysicalMaterial({ color: '#2f5560', roughness: 0.08, metalness: 0.1, clearcoat: 1, envMapIntensity: 1.2 }),
+    )
+    acqua.position.set(L.x0 + ((n - 1) * L.cella) / 2, this.pista.dati.acqua ?? 198.5, L.z0 + ((n - 1) * L.cella) / 2)
+    this.scena.add(acqua)
+  }
+
+  // ---------------------------------------------------------------- terreno vicino
+  private terreno() {
+    const T0 = this.pista.dati.terreno
+    const geo = new THREE.PlaneGeometry((T0.nx - 1) * T0.cella, (T0.nz - 1) * T0.cella, T0.nx - 1, T0.nz - 1)
+    geo.rotateX(-Math.PI / 2)
+    geo.translate(T0.x0 + ((T0.nx - 1) * T0.cella) / 2, 0, T0.z0 + ((T0.nz - 1) * T0.cella) / 2)
+    const pos = geo.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < pos.count; i++) pos.setY(i, T0.h[i])
+    geo.computeVertexNormals()
+    const nor = geo.attributes.normal as THREE.BufferAttribute
+    const col = new Float32Array(pos.count * 3)
+    const uv = geo.attributes.uv as THREE.BufferAttribute
+    const c = new THREE.Color(), roccia = new THREE.Color('#8c8478'), prato = new THREE.Color('#5f7d3a'), bosco = new THREE.Color('#44602e')
+    const r = casuale(3)
+    for (let i = 0; i < pos.count; i++) {
+      const ripido = 1 - nor.getY(i)
+      c.copy(prato).lerp(bosco, 0.3 + 0.4 * r())
+      if (ripido > 0.25) c.lerp(roccia, Math.min(1, (ripido - 0.25) * 2.5))
+      col.set([c.r, c.g, c.b], i * 3)
+      uv.setXY(i, pos.getX(i) / 24, pos.getZ(i) / 24)
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    const map = T.prato()
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 1 }))
+    m.receiveShadow = true
+    this.scena.add(m)
+  }
+
+  // ---------------------------------------------------------------- strada, cordoli, transenne
+  private strada(colore: string) {
+    const p = this.pista, n = p.n
+    const pos: number[] = [], uv: number[] = [], idx: number[] = []
+    const marc: number[] = [], muv: number[] = [], midx: number[] = []
+    const tr: number[] = [], tuv: number[] = [], tidx: number[] = []
+    for (let i = 0; i < n; i++) {
+      const nx = -p.TZ[i], nz = p.TX[i], w = p.W[i] / 2, x = p.X[i], y = p.Y[i], z = p.Z[i], s = p.S[i]
+      pos.push(x - nx * w, y + 0.02, z - nz * w, x + nx * w, y + 0.02, z + nz * w)
+      uv.push(0, s / 8, 1, s / 8)
+      // marciapiede: bordo verticale, piano, scarpata verso il terreno (per lato)
+      for (const lato of [-1, 1]) {
+        const a = w, b = w + 1.1
+        const X = (d: number) => x + nx * d * lato, Z = (d: number) => z + nz * d * lato
+        marc.push(X(a), y + 0.02, Z(a), X(a), y + 0.16, Z(a), X(b), y + 0.16, Z(b), X(b + 0.3), y - 0.8, Z(b + 0.3))
+        muv.push(0, s / 2, 0.1, s / 2, 1, s / 2, 1.2, s / 2)
+        // transenna a 25 cm dal bordo
+        const d = w + 0.25
+        tr.push(X(d), y + 0.16, Z(d), X(d), y + 1.1, Z(d))
+        tuv.push((-lato * s) / 16, 0, (-lato * s) / 16, 1) // a destra al contrario, così le scritte si leggono
+      }
+      if (i < n - 1) {
+        const a = i * 2
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+        for (let lato = 0; lato < 2; lato++) {
+          const b = i * 8 + lato * 4, c = b + 8
+          const f = (q: number[]) => midx.push(...(lato === 0 ? q : [q[0], q[2], q[1]]))
+          f([b, b + 1, c]); f([b + 1, c + 1, c])
+          f([b + 1, b + 2, c + 1]); f([b + 2, c + 2, c + 1])
+          f([b + 2, b + 3, c + 2]); f([b + 3, c + 3, c + 2])
+          const t = i * 4 + lato * 2, t2 = t + 4
+          tidx.push(t, t2, t + 1, t + 1, t2, t2 + 1)
+        }
+      }
+    }
+    const geo = (P: number[], U: number[], I: number[]) => {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3))
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2))
+      g.setIndex(I); g.computeVertexNormals(); return g
+    }
+    const strada = new THREE.Mesh(geo(pos, uv, idx), new THREE.MeshStandardMaterial({ map: T.asfalto(), roughness: 0.88 }))
+    strada.receiveShadow = true
+    const marciapiede = new THREE.Mesh(geo(marc, muv, midx), new THREE.MeshStandardMaterial({ map: T.pietra(), roughness: 0.9, side: THREE.DoubleSide }))
+    marciapiede.receiveShadow = true
+    const teli = new THREE.Mesh(geo(tr, tuv, tidx), new THREE.MeshStandardMaterial({ map: T.transenna(colore, p.dati.nome), roughness: 0.75, side: THREE.DoubleSide }))
+    teli.castShadow = true; teli.receiveShadow = true
+    this.scena.add(strada, marciapiede, teli)
+
+    // righe a scacchi di partenza e d'arrivo
+    for (const s of [6, p.lunghezza - 12]) {
+      const a = p.a(s)
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(a.w, 1.6).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial({ map: T.scacchi(), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4 }))
+      ;(m.material.map as THREE.Texture).repeat.set(a.w / 8, 0.4)
+      m.position.set(a.x, a.y + 0.04, a.z); m.rotation.y = Math.atan2(a.tx, a.tz)
+      m.receiveShadow = true
+      this.scena.add(m)
+    }
+  }
+
+  private altreStrade() {
+    const p = this.pista
+    const geos: THREE.BufferGeometry[] = []
+    for (const st of p.dati.strade) {
+      // via i pezzi che stanno dentro la strada della tappa (si vedrebbero affiorare): la via si spezza in tratti
+      const tratti: [number, number][][] = [[]]
+      for (const [x, z] of st.p) {
+        const q = p.trova(x, z)
+        const dentro = Math.abs(q.d) < q.larghezza / 2 + 1.5 && q.s > 0.5 && q.s < p.lunghezza - 0.5
+        if (dentro) { if (tratti[tratti.length - 1].length) tratti.push([]) } else tratti[tratti.length - 1].push([x, z])
+      }
+      for (const pts of tratti) {
+        if (pts.length < 2) continue
+        const P: number[] = [], I: number[] = []
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]
+          const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1
+          const nx = -dz / l, nz = dx / l, w = st.w / 2
+          for (const sgn of [-1, 1]) {
+            const x = pts[i][0] + nx * w * sgn, z = pts[i][1] + nz * w * sgn
+            P.push(x, p.quotaTerreno(x, z) + 0.12, z)
+          }
+          if (i < pts.length - 1) { const k = i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3) }
+        }
+        const g = new THREE.BufferGeometry()
+        g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I)
+        geos.push(g)
+      }
+    }
+    if (!geos.length) return
+    const g = mergeGeometries(geos); g.computeVertexNormals()
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#6a6966', roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }))
+    m.receiveShadow = true
+    this.scena.add(m)
+  }
+
+  // ---------------------------------------------------------------- case
+  private case() {
+    const r = casuale(11)
+    const muri: THREE.BufferGeometry[] = [], tetti: THREE.BufferGeometry[] = []
+    const c = new THREE.Color()
+    for (const e of this.pista.dati.edifici) {
+      let pts = e.p
+      // senso antiorario visto dall'alto (in x, z): serve per le normali verso l'esterno
+      let area = 0
+      for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1] }
+      if (area > 0) pts = [...pts].reverse()
+      const top = e.b + e.h
+      c.set(INTONACI[Math.floor(r() * INTONACI.length)]).multiplyScalar(0.9 + r() * 0.15)
+      const P: number[] = [], U: number[] = [], C: number[] = []
+      let per = 0
+      const fondo = e.b - 3 // le case affondano un po' nel pendio
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length]
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+        const u0 = per / 3.3, u1 = (per + l) / 3.3
+        const v0 = (fondo - e.b) / 3.1, v1 = e.h / 3.1
+        P.push(a[0], fondo, a[1], b[0], fondo, b[1], b[0], top, b[1], a[0], fondo, a[1], b[0], top, b[1], a[0], top, a[1])
+        U.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1)
+        for (let k = 0; k < 6; k++) C.push(c.r, c.g, c.b)
+        per += l
+      }
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3))
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2))
+      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3))
+      g.computeVertexNormals()
+      muri.push(g)
+
+      // tetto a padiglione verso il centro, con un po' di sporgenza
+      let cx = 0, cz = 0
+      for (const q of pts) { cx += q[0]; cz += q[1] }
+      cx /= pts.length; cz /= pts.length
+      const raggio = Math.sqrt(Math.abs(area) / 2)
+      const piatto = e.f === 'flat' || raggio > 22
+      const colmo = piatto ? 0.3 : Math.min(3.2, raggio * 0.45)
+      const TP: number[] = [], TU: number[] = []
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length]
+        const sp = (q: number[]) => [q[0] + (q[0] - cx) * 0.06, q[1] + (q[1] - cz) * 0.06]
+        const A = sp(a), B = sp(b)
+        TP.push(A[0], top, A[1], B[0], top, B[1], cx, top + colmo, cz)
+        TU.push(A[0] / 4, A[1] / 4, B[0] / 4, B[1] / 4, cx / 4, cz / 4)
+      }
+      const t = new THREE.BufferGeometry()
+      t.setAttribute('position', new THREE.Float32BufferAttribute(TP, 3))
+      t.setAttribute('uv', new THREE.Float32BufferAttribute(TU, 2))
+      t.computeVertexNormals()
+      tetti.push(t)
+    }
+    if (!muri.length) return
+    const mm = new THREE.Mesh(mergeGeometries(muri), new THREE.MeshStandardMaterial({ map: T.facciata(), vertexColors: true, roughness: 0.92 }))
+    const mt = new THREE.Mesh(mergeGeometries(tetti), new THREE.MeshStandardMaterial({ map: T.coppi(), roughness: 0.85, side: THREE.DoubleSide }))
+    mm.castShadow = mm.receiveShadow = true
+    mt.castShadow = mt.receiveShadow = true
+    this.scena.add(mm, mt)
+  }
+
+  // ---------------------------------------------------------------- alberi
+  private alberi() {
+    const p = this.pista, T0 = p.dati.terreno, r = casuale(5)
+    // dove ci sono case non si piantano alberi: griglia a 4 m
+    const occ = new Set<number>()
+    const key = (x: number, z: number) => Math.floor(x / 4) * 100003 + Math.floor(z / 4)
+    for (const e of p.dati.edifici) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+      for (const q of e.p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]) }
+      for (let x = x0 - 2; x <= x1 + 2; x += 4) for (let z = z0 - 2; z <= z1 + 2; z += 4) occ.add(key(x, z))
+    }
+    const posti: [number, number, number, number][] = []
+    const W = (T0.nx - 1) * T0.cella, H = (T0.nz - 1) * T0.cella
+    let tentativi = 0
+    while (posti.length < this.q.alberi && tentativi++ < this.q.alberi * 8) {
+      const x = T0.x0 + r() * W, z = T0.z0 + r() * H
+      if (occ.has(key(x, z))) continue
+      const pos = p.trova(x, z)
+      if (Math.abs(pos.d) < pos.larghezza / 2 + 4 && pos.s > 0 && pos.s < p.lunghezza) continue
+      // anche lontano dalle altre strade, in modo approssimato: meno alberi vicino al centro abitato
+      posti.push([x, p.quotaTerreno(x, z), z, 0.7 + r() * 0.7])
+    }
+    const conifera = mergeGeometries([
+      new THREE.CylinderGeometry(0.15, 0.22, 2, 5).translate(0, 1, 0),
+      new THREE.ConeGeometry(1.7, 4.2, 7).translate(0, 3.6, 0),
+      new THREE.ConeGeometry(1.25, 3.2, 7).translate(0, 5.6, 0),
+    ].map((g) => g.toNonIndexed()))
+    const latifoglia = mergeGeometries([
+      new THREE.CylinderGeometry(0.18, 0.26, 2.6, 5).translate(0, 1.3, 0).toNonIndexed(),
+      new THREE.IcosahedronGeometry(2.3, 0).scale(1, 1.1, 1).translate(0, 4.2, 0).toNonIndexed(),
+      new THREE.IcosahedronGeometry(1.6, 0).translate(0.9, 5.2, 0.5).toNonIndexed(),
+    ])
+    // il tronco più scuro: colore per vertice (bassi = tronco)
+    for (const g of [conifera, latifoglia]) {
+      const P = g.attributes.position, C = new Float32Array(P.count * 3)
+      for (let i = 0; i < P.count; i++) {
+        const tronco = P.getY(i) < 1.9
+        C.set(tronco ? [0.35, 0.25, 0.18] : [1, 1, 1], i * 3)
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(C, 3))
+      g.computeVertexNormals()
+    }
+    const tipi = [
+      { g: conifera, n: posti.filter((_, i) => i % 3 === 0) },
+      { g: latifoglia, n: posti.filter((_, i) => i % 3 !== 0) },
+    ]
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3()
+    const col = new THREE.Color()
+    for (const t of tipi) {
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })
+      const im = new THREE.InstancedMesh(t.g, mat, t.n.length)
+      t.n.forEach(([x, y, z, k], i) => {
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28)
+        m4.compose(v.set(x, y - 0.2, z), q, s.set(k, k * (0.85 + r() * 0.4), k))
+        im.setMatrixAt(i, m4)
+        im.setColorAt(i, col.set(t.g === conifera ? '#2f4a2c' : '#4f6e2e').offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12))
+      })
+      im.castShadow = true; im.receiveShadow = true
+      this.scena.add(im)
+    }
+  }
+
+  // ---------------------------------------------------------------- lampioni e bandierine
+  private lampioniEBandierine(colore: string) {
+    const p = this.pista
+    const lampioni: THREE.Matrix4[] = []
+    const lati: number[] = []
+    let lato = 1
+    for (let s = 20; s < p.lunghezza - 10; s += 34) {
+      const a = p.a(s)
+      const nx = -a.tz * lato, nz = a.tx * lato
+      const x = a.x + nx * (a.w / 2 + 0.75), z = a.z + nz * (a.w / 2 + 0.75)
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, a.y + 0.16, z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-nx, -nz)), new THREE.Vector3(1, 1, 1))
+      lampioni.push(m); lati.push(lato)
+      lato = -lato
+    }
+    const palo = mergeGeometries([
+      new THREE.CylinderGeometry(0.07, 0.11, 5.2, 6).translate(0, 2.6, 0),
+      new THREE.CylinderGeometry(0.04, 0.04, 1.3, 5).rotateX(Math.PI / 2).translate(0, 5.05, 0.6),
+      new THREE.ConeGeometry(0.28, 0.32, 8, 1, true).translate(0, 4.85, 1.2),
+    ].map((g) => g.toNonIndexed()))
+    const pali = new THREE.InstancedMesh(palo, new THREE.MeshStandardMaterial({ color: '#2d3330', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide }), lampioni.length)
+    const lampade = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 10, 6).translate(0, 4.72, 1.2),
+      new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 1.6 }), lampioni.length)
+    lampioni.forEach((m, i) => { pali.setMatrixAt(i, m); lampade.setMatrixAt(i, m) })
+    pali.castShadow = true
+    this.scena.add(pali, lampade)
+
+    // fili di bandierine attraverso la strada, ogni 3 lampioni
+    const colori = [colore, '#f3ead6', '#2f6d8a', '#e3b23c']
+    const bandiera = new THREE.BufferGeometry()
+    bandiera.setAttribute('position', new THREE.Float32BufferAttribute([-0.22, 0, 0, 0.22, 0, 0, 0, -0.5, 0], 3))
+    bandiera.computeVertexNormals()
+    const tutte: { m: THREE.Matrix4; c: string }[] = []
+    const fili: THREE.Vector3[][] = []
+    for (let k = 0; k + 1 < lampioni.length; k += 3) {
+      const a = new THREE.Vector3().setFromMatrixPosition(lampioni[k])
+      const b = new THREE.Vector3().setFromMatrixPosition(lampioni[k + 1])
+      a.y += 5.5; b.y += 5.5
+      const pts: THREE.Vector3[] = []
+      const N = 22
+      for (let i = 0; i <= N; i++) {
+        const t = i / N
+        const v = a.clone().lerp(b, t); v.y -= Math.sin(t * Math.PI) * 1.1
+        pts.push(v)
+        if (i > 0 && i < N) {
+          const dir = b.clone().sub(a).normalize()
+          const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), new THREE.Vector3(-dir.z, 0, dir.x), new THREE.Vector3(0, 1, 0))
+          m.setPosition(v)
+          tutte.push({ m, c: colori[i % colori.length] })
+        }
+      }
+      fili.push(pts)
+    }
+    const im = new THREE.InstancedMesh(bandiera, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), tutte.length)
+    const col = new THREE.Color()
+    tutte.forEach((b, i) => { im.setMatrixAt(i, b.m); im.setColorAt(i, col.set(b.c)) })
+    this.scena.add(im)
+    const filo = new THREE.LineBasicMaterial({ color: '#333' })
+    for (const f of fili) this.scena.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(f), filo))
+  }
+
+  // ---------------------------------------------------------------- partenza, arrivo, porte dei luoghi
+  private portali(colore: string) {
+    const p = this.pista
+    const stucco = new THREE.MeshStandardMaterial({ color: '#efe4cc', roughness: 0.85 })
+    const crea = (s: number, testo: string, sopra: string) => {
+      const a = p.a(s)
+      const g = new THREE.Group()
+      g.position.set(a.x, a.y, a.z); g.rotation.y = Math.atan2(a.tx, a.tz)
+      const w = a.w / 2 + 0.9
+      for (const sx of [-1, 1]) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.4, 0.7), stucco)
+        pil.position.set(sx * w, 3.2, 0); pil.castShadow = true; g.add(pil)
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.8, 4).rotateY(Math.PI / 4), new THREE.MeshStandardMaterial({ color: colore }))
+        cap.position.set(sx * w, 6.8, 0); g.add(cap)
+      }
+      const larg = 2 * w
+      const mat = new THREE.MeshStandardMaterial({ map: T.striscione(testo, colore, sopra), roughness: 0.8, side: THREE.DoubleSide })
+      const banda = new THREE.Mesh(new THREE.PlaneGeometry(larg - 0.7, (larg - 0.7) * 0.1875), mat)
+      banda.position.set(0, 5.9 - (larg - 0.7) * 0.09, 0); banda.castShadow = true
+      banda.rotation.y = Math.PI // la scritta guarda chi arriva
+      g.add(banda)
+      this.scena.add(g)
+      return g
+    }
+    crea(6, 'PARTENZA', `Tappa ${p.dati.numero ?? ''} · ${p.dati.nome}`)
+    crea(p.lunghezza - 12, 'ARRIVO', p.dati.nome)
+    for (const porta of p.dati.porte) {
+      const s = Math.min(porta.s, p.lunghezza - 30)
+      this.porte.push({ gruppo: crea(s, porta.nome, 'Le cose belle del rione'), s })
+      // segnaposto sul luogo vero, se è lontano dalla strada
+      if (porta.distanza > 15) {
+        const [x, z] = porta.luogo
+        const y = p.quotaTerreno(x, z)
+        const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 9, 6), new THREE.MeshStandardMaterial({ color: '#ddd' }))
+        asta.position.set(x, y + 4.5, z)
+        const band = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshStandardMaterial({ color: colore, side: THREE.DoubleSide, emissive: colore, emissiveIntensity: 0.3 }))
+        band.position.set(x + 1.2, y + 8.2, z)
+        this.scena.add(asta, band)
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- segni delle gomme
+class Segni {
+  private max = 1600
+  private pos = new Float32Array(this.max * 6 * 3)
+  private alpha = new Float32Array(this.max * 6)
+  private geo = new THREE.BufferGeometry()
+  private n = 0
+  private ultimi: (THREE.Vector3 | null)[] = [null, null]
+  constructor(scena: THREE.Scene) {
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
+    this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1))
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
+      vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(0.06,0.06,0.06, vA*0.55); }',
+    })
+    const m = new THREE.Mesh(this.geo, mat); m.frustumCulled = false
+    scena.add(m)
+  }
+  stacca() { this.ultimi = [null, null] }
+  aggiungi(x: number, y: number, z: number, ruota: number, forza: number) {
+    const v = new THREE.Vector3(x, y + 0.05, z)
+    const u = this.ultimi[ruota]
+    this.ultimi[ruota] = v
+    if (!u || forza <= 0) return
+    const dx = v.x - u.x, dz = v.z - u.z, l = Math.hypot(dx, dz)
+    if (l < 0.05 || l > 3) return
+    const nx = (-dz / l) * 0.09, nz = (dx / l) * 0.09
+    const k = (this.n % this.max) * 18
+    const q = [u.x - nx, u.y, u.z - nz, u.x + nx, u.y, u.z + nz, v.x + nx, v.y, v.z + nz,
+      u.x - nx, u.y, u.z - nz, v.x + nx, v.y, v.z + nz, v.x - nx, v.y, v.z - nz]
+    this.pos.set(q, k)
+    this.alpha.fill(Math.min(1, forza), (this.n % this.max) * 6, (this.n % this.max) * 6 + 6)
+    this.n++
+    this.geo.attributes.position.needsUpdate = true
+    this.geo.attributes.alpha.needsUpdate = true
+    this.geo.setDrawRange(0, Math.min(this.n, this.max) * 6)
+  }
+}
+
+// ---------------------------------------------------------------- fumo e scintille
+export class Particelle {
+  private max = 400
+  private pos = new Float32Array(this.max * 3)
+  private vel = new Float32Array(this.max * 3)
+  private vita = new Float32Array(this.max)
+  private tipo = new Uint8Array(this.max)
+  private col = new Float32Array(this.max * 4)
+  private dim = new Float32Array(this.max)
+  private geo = new THREE.BufferGeometry()
+  private i = 0
+  constructor(scena: THREE.Scene) {
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
+    this.geo.setAttribute('colore', new THREE.BufferAttribute(this.col, 4))
+    this.geo.setAttribute('dim', new THREE.BufferAttribute(this.dim, 1))
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { mappa: { value: T.puntino() }, scala: { value: 600 } },
+      vertexShader: `attribute vec4 colore; attribute float dim; varying vec4 vC; uniform float scala;
+        void main(){ vC = colore; vec4 mv = modelViewMatrix * vec4(position,1.); gl_PointSize = dim * scala / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform sampler2D mappa; varying vec4 vC; void main(){ vec4 t = texture2D(mappa, gl_PointCoord); gl_FragColor = vec4(vC.rgb, vC.a * t.a); }`,
+    })
+    const pts = new THREE.Points(this.geo, mat); pts.frustumCulled = false
+    scena.add(pts)
+  }
+  fumo(x: number, y: number, z: number, forza: number) {
+    const k = this.i++ % this.max
+    this.pos.set([x, y + 0.2, z], k * 3)
+    this.vel.set([(Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8], k * 3)
+    this.vita[k] = 1.4 * forza + 0.4; this.tipo[k] = 0
+  }
+  scintille(x: number, y: number, z: number, forza: number) {
+    for (let j = 0; j < 10 + forza * 30; j++) {
+      const k = this.i++ % this.max
+      this.pos.set([x, y + 0.4, z], k * 3)
+      this.vel.set([(Math.random() - 0.5) * 9, Math.random() * 5, (Math.random() - 0.5) * 9], k * 3)
+      this.vita[k] = 0.35 + Math.random() * 0.4; this.tipo[k] = 1
+    }
+  }
+  aggiorna(dt: number) {
+    for (let k = 0; k < this.max; k++) {
+      if (this.vita[k] <= 0) { this.col[k * 4 + 3] = 0; continue }
+      this.vita[k] -= dt
+      const sc = this.tipo[k] === 1
+      if (sc) this.vel[k * 3 + 1] -= 12 * dt
+      for (let a = 0; a < 3; a++) this.pos[k * 3 + a] += this.vel[k * 3 + a] * dt
+      const v = Math.max(0, this.vita[k])
+      if (sc) { this.col.set([1, 0.75, 0.35, Math.min(1, v * 3)], k * 4); this.dim[k] = 0.12 }
+      else { this.col.set([0.9, 0.9, 0.88, Math.min(0.45, v * 0.4)], k * 4); this.dim[k] = 1.2 + (1.6 - v) * 2.2 }
+    }
+    this.geo.attributes.position.needsUpdate = true
+    this.geo.attributes.colore.needsUpdate = true
+    this.geo.attributes.dim.needsUpdate = true
+  }
+}

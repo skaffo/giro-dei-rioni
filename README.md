@@ -4,7 +4,25 @@ Documento di lavoro per un gioco di corsa **a tappe** in 3D, nel browser, sulle 
 con le cose più belle di ogni rione lungo il percorso. L'obiettivo: un gioco più bello e più "vero"
 del Crapun 3D, con guida credibile, auto d'epoca senza marchi e luoghi riconoscibili.
 
-> Stato: **proposta**, nessun codice ancora scritto. Le scelte segnate con ❓ sono da decidere.
+> Stato: **prototipo giocabile** (tappa 0 del § 8): la tappa di Laorca si guida nel browser, su computer e telefono.
+> Le scelte segnate con ❓ sono da decidere.
+
+## Come si prova
+
+```bash
+npm install
+npm run dev          # http://localhost:5173  (?q=bassa|media|alta per la qualità, ?tappa=<id>)
+npm run build        # sito statico in dist/, pronto anche per l'app (Capacitor)
+```
+
+Per rigenerare una tappa dai dati veri (serve Python con numpy, pillow, shapely, pyarrow):
+
+```bash
+python3 scripts/piste-rioni.py --scarica --cache ~/.cache/giro   # una volta: strade ed edifici di Lecco
+python3 scripts/piste-rioni.py --cache ~/.cache/giro laorca      # scrive public/piste/laorca.json
+```
+
+Le tappe (punti di passaggio e porte dei luoghi) si descrivono in `scripts/tappe.json`.
 
 ---
 
@@ -56,6 +74,10 @@ delle tappe sono una proposta da verificare sulla mappa ❓; i luoghi sono quell
 | 2 | **Centro** | Torre Viscontea, Palazzo delle Paure in piazza XX Settembre, Vallo delle mura in via Volta, Municipio del Bovara, Teatro della Società in piazza Garibaldi, Villa Manzoni (monumento nazionale dal 1940) | Comune, scheda Centro e Pescarenico |
 | 3 | **Castello** | Palazzo Belgiojoso (Musei civici e Planetario), chiesa dei Santi Gervasio e Protasio in piazza dell'Oro con la fontana di San Giovanni Nepomuceno, chiesa dei Santi Nazaro e Celso con il campanile romanico, ex convento di San Giacomo | Comune, scheda Castello |
 | 4 | **Laorca** | Piazza della colonna, la via del ferro lungo il Gerenzone, le grotte, il cimitero sotto la roccia | Pagine del sito (`data/vie.ts`, grotte, storia) |
+
+> **Nel prototipo di Laorca** le porte sono tre luoghi che hanno una posizione verificata nei dati (Piazza Sant'Antonio,
+> Grotta di Laorca, Località Pomedo) e i cartigli hanno solo il nome: la riga di storia va scritta dalle pagine del sito
+> (`riga` in `scripts/tappe.json`). Mancano ancora la piazza della colonna e il cimitero, di cui serve la posizione ❓.
 | 5 | **Olate** | Chiesa dei Santi Vitale e Valeria, detta «chiesa di don Abbondio»; la presunta casa di Lucia | italia.it, Wikivoyage ❓ da confermare con la scheda del Comune |
 | 6 | **Acquate** (con Malnago, Falghera, Versasio) | Santuario della Madonna di Lourdes (1934, neogotico), Tabernacolo dei Bravi, casa di Lucia in via Lucia, Via dei lavatoi con la «Madonna Lavandaia», Ponte della Tenaglia sul Bione | Comune, schede Acquate e Malnago |
 | 7 | **Belledo** | Contrada larga con l'antico lavatoio, chiesetta di Sant'Alessandro (affreschi del 1513), chiesa dei Santi Sisinio, Martirio e Alessandro, case Fiocchi in via Risorgimento | Comune, scheda Belledo |
@@ -99,23 +121,36 @@ Per costruire ogni tappa servono:
 
 ## 5. Architettura tecnica
 
+Progetto web autonomo (Vite + TypeScript + three.js 0.187 + postprocessing), senza framework:
+lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza riscrivere nulla.
+
 ```
-app/(it)/giro-dei-rioni/page.tsx      pagina (e la versione inglese)
-components/corsa/
-  Corsa.tsx                           interfaccia React: menu, scelta pista/auto, HUD, fine corsa
-  motore.ts                           ciclo di gioco a passo fisso (fisica 60 Hz, disegno libero)
-  fisica.ts                           Rapier: veicolo a raggi, sospensioni, attrito per superficie
-  pista.ts                            costruzione della strada dalla linea OSM (spline, bordi, cordoli)
-  scena.ts                            terreno, case, alberi, luci, cielo, meteo
-  fantasma.ts                         registrazione e riproduzione degli input
-  audio.ts                            motore sintetizzato in WebAudio (giri, marce, sgommate)
-  comandi.ts                          tastiera, gamepad, touch
-scripts/piste-rioni.py                da OSM + Terrarium a data/piste/<pista>.json
-data/piste/*.json                     una pista per file, caricata solo quando serve
-public/corsa/auto/*.glb               modelli delle auto (glTF compressi)
+index.html                 pagina unica
+src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
+src/pista.ts               dati della tappa e domande sulla strada (dove sono, quanto è larga, a che quota)
+src/fisica.ts              auto a passo fisso 60 Hz: modello a bicicletta, gomme, carichi, freno a mano, transenne
+src/scena.ts               cielo, montagne vere, terreno, strada, case, alberi, lampioni, bandierine, porte
+src/auto.ts                la «Tonda»: utilitaria d'epoca senza marchi, fatta con forme semplici
+src/trame.ts               trame disegnate al volo (asfalto, facciate, coppi, teli delle transenne)
+src/effetti.ts             bloom, SMAA, tonemapping AgX, colore, vignettatura
+src/audio.ts               motore, gomme, urti, campanella, semaforo: tutto sintetizzato in WebAudio
+src/comandi.ts             tastiera, gamepad, pulsanti touch
+src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
+scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
+scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
+public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
 
-### Fisica di guida
+**Scelte fatte nel prototipo** (diverse dalla proposta iniziale):
+- **Fisica scritta a mano** invece di Rapier: per una strada a transenne basta un modello «a bicicletta»
+  con le gomme, è deterministico (fantasma identico) e non pesa nulla da scaricare. Rapier resta un'opzione
+  se un giorno servono salti, ribaltamenti o urti tra auto.
+- **Dati da Overture Maps** (che contiene OpenStreetMap) letti direttamente dai file Parquet pubblici su AWS,
+  perché il server Overpass non era raggiungibile. Il percorso si calcola sul grafo delle strade vere
+  passando per i punti di `tappe.json`.
+- **Nessuna immagine da scaricare**: trame disegnate su canvas, suoni sintetizzati. Primo avvio leggero.
+
+### Fisica di guida (proposta iniziale; vedi sopra cosa si è fatto)
 
 - **Rapier** (`@dimforge/rapier3d-compat`, WebAssembly) con il suo
   `DynamicRayCastVehicleController`: quattro ruote a raggi, molle e ammortizzatori,
