@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "mapillary-js": "^4.1.2",
     "postprocessing": "^6.36.0",
     "three": "^0.187.0"
   },

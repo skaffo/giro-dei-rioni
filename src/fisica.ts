@@ -34,13 +34,14 @@ export interface Caratteristiche {
   resistenzaAria: number
   sterzoMax: number // rad
   mezzaLarghezza: number
+  aiuto: number // 0 … 1: controllo di stabilità e «sponda» morbida vicino alle transenne
 }
 
 export const UTILITARIA: Caratteristiche = {
   massa: 760, a: 1.05, b: 0.95, hBaricentro: 0.5, inerzia: 820,
-  rigidezzaAnt: 52000, rigidezzaPost: 58000, aderenza: 1.15,
+  rigidezzaAnt: 52000, rigidezzaPost: 66000, aderenza: 1.25,
   spintaMax: 4200, potenza: 52000, freno: 9500, resistenzaAria: 0.4,
-  sterzoMax: 0.6, mezzaLarghezza: 0.8,
+  sterzoMax: 0.6, mezzaLarghezza: 0.8, aiuto: 1,
 }
 
 export interface Urto { forza: number; x: number; z: number; lato: number }
@@ -89,7 +90,8 @@ export class Auto {
     // sterzo: più leggero alle alte velocità, e con un ritorno morbido
     const max = c.sterzoMax / (1 + v / 16)
     const voluto = -cmd.sterzo * max
-    this.sterzo += Math.max(-dt * 3.2, Math.min(dt * 3.2, voluto - this.sterzo))
+    const rapido = voluto * this.sterzo < 0 || Math.abs(voluto) < Math.abs(this.sterzo) ? 6 : 3.6 // si raddrizza in fretta
+    this.sterzo += Math.max(-dt * rapido, Math.min(dt * rapido, voluto - this.sterzo))
     const δ = this.sterzo
 
     // carichi sugli assi con il trasferimento in frenata e accelerazione
@@ -132,6 +134,14 @@ export class Auto {
     this.vx += ax * dt; this.vy += ay * dt; this.r += ar * dt
     this.ax += (ax - this.ax) * 0.2; this.ay += (ay - this.ay) * 0.2
 
+    // controllo di stabilità: la coda segue il muso e l'auto non si mette di traverso da sola
+    // (con il freno a mano si può ancora fare la sbandata apposta)
+    if (c.aiuto > 0 && !cmd.frenoAMano && this.vx > 4) {
+      const rCin = (this.vx * Math.tan(δ)) / L
+      this.r += (rCin - this.r) * 0.1 * c.aiuto
+      this.vy *= 1 - 0.035 * c.aiuto
+    }
+
     // a passo d'uomo il modello delle gomme non vale: si guida come una bicicletta
     // (e anche in retromarcia)
     const lento = avanti ? Math.max(0, Math.min(1, (Math.abs(this.vx) - 1) / 4)) : 0
@@ -157,8 +167,39 @@ export class Auto {
 
     this.urto = null
     this.pos = pista.trova(this.x, this.z, this.pos?.i ?? -1)
+    this.sponda(pista)
     this.bordi(pista)
     this.y = this.pos.y
+  }
+
+  /** Angolo tra il muso e la strada (positivo se l'auto punta a sinistra della strada). */
+  private angoloStrada() {
+    let a = this.θ - Math.atan2(this.pos.tx, this.pos.tz)
+    while (a > Math.PI) a -= 2 * Math.PI
+    while (a < -Math.PI) a += 2 * Math.PI
+    return a
+  }
+
+  /** Vicino alle transenne, se l'auto punta verso fuori, il muso viene accompagnato verso la strada. */
+  private sponda(pista: Pista) {
+    const p = this.pos, aiuto = this.c.aiuto
+    if (aiuto <= 0 || this.vx < 3 || p.s < 3 || p.s > pista.lunghezza - 2) return
+    const vicino = Math.abs(p.d) - (p.larghezza / 2 - this.c.mezzaLarghezza - 1.6)
+    if (vicino <= 0) return
+    const lato = Math.sign(p.d)
+    const fuori = Math.sin(this.θ) * -p.tz * lato + Math.cos(this.θ) * p.tx * lato
+    const a = this.angoloStrada()
+    if (fuori <= 0 || Math.abs(a) > Math.PI / 2) return
+    const k = 0.05 * aiuto * Math.min(1, vicino / 1.6)
+    const [wx, wz] = this.velMondo()
+    this.θ -= a * k
+    this.r *= 1 - k
+    this.impostaVelMondo(wx, wz)
+    // anche la velocità gira un poco con il muso, così non si va a sbattere di lato
+    const v = Math.hypot(this.vx, this.vy)
+    this.vy *= 1 - k
+    const v2 = Math.hypot(this.vx, this.vy)
+    if (v2 > 0) { this.vx *= v / v2; this.vy *= v / v2 }
   }
 
   /** Le transenne ai lati della strada: l'auto rimbalza e perde un po' di velocità. */
@@ -181,11 +222,18 @@ export class Auto {
     let wx = this.vx * s + this.vy * co, wz = this.vx * co - this.vy * s
     const vn = wx * nx + wz * nz
     if (vn > 0) {
-      wx -= nx * vn * 1.35; wz -= nz * vn * 1.35 // rimbalzo con poca elasticità
+      const elastico = this.c.aiuto > 0 ? 1.12 : 1.35 // con l'aiuto si struscia invece di rimbalzare
+      wx -= nx * vn * elastico; wz -= nz * vn * elastico
       wx *= 0.985; wz *= 0.985 // strusciata
       this.vx = wx * s + wz * co
       this.vy = wx * co - wz * s
-      this.r *= 0.7
+      this.r *= 0.7 - 0.3 * this.c.aiuto
+      const a = this.angoloStrada()
+      if (this.c.aiuto > 0 && Math.abs(a) < Math.PI / 2 && p.s >= 3 && p.s <= pista.lunghezza - 2) {
+        this.θ -= a * 0.2 * this.c.aiuto // raddrizza il muso lungo la transenna
+        this.vx = wx * Math.sin(this.θ) + wz * Math.cos(this.θ)
+        this.vy = wx * Math.cos(this.θ) - wz * Math.sin(this.θ)
+      }
       if (vn > 1.2) {
         const lato = Math.sign(p.d) || 1
         this.urto = { forza: Math.min(1, vn / 12), x: this.x + nx * 0.9, z: this.z + nz * 0.9, lato }

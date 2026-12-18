@@ -1,0 +1,276 @@
+{
+ "laorca": {
+  "vie": [
+   {
+    "nome": "Corso San Michele del Carso",
+    "s0": 0.0,
+    "s1": 552.7,
+    "foto": {
+     "id": "2909948849218932",
+     "autore": "maxxer",
+     "data": "2016-08-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Corso Monte San Gabriele",
+    "s0": 554.6,
+    "s1": 653.0,
+    "foto": {
+     "id": "517899722566406",
+     "autore": "maxxer",
+     "data": "2016-08-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Tommaso Campanella",
+    "s0": 654.9,
+    "s1": 1030.6,
+    "foto": {
+     "id": "1043339151561022",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Corso Monte San Gabriele",
+    "s0": 1048.3,
+    "s1": 1176.1,
+    "foto": {
+     "id": "1350586193890859",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Francesco Berni",
+    "s0": 1178.1,
+    "s1": 1374.7,
+    "foto": {
+     "id": "1021012760304331",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Giacomo Spreafico",
+    "s0": 1376.7,
+    "s1": 1447.5,
+    "foto": {
+     "id": "27732472323107932",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via alla Grigna",
+    "s0": 1459.3,
+    "s1": 1539.9,
+    "foto": {
+     "id": "2034242203889781",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Papa Paolo Sesto",
+    "s0": 1541.9,
+    "s1": 1840.9,
+    "foto": {
+     "id": "1915931296030333",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via A. Pacinotti",
+    "s0": 1842.8,
+    "s1": 2010.0,
+    "foto": {
+     "id": "1556756705888936",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Località Pomedo",
+    "s0": 2012.0,
+    "s1": 2157.5,
+    "foto": {
+     "id": "27232315473094163",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Piazza Sant'Antonio": {
+    "id": "1036797928934620",
+    "autore": "Hol_Ger",
+    "data": "2026-06-12",
+    "pano": true
+   },
+   "Grotta di Laorca": {
+    "id": "1654573642313402",
+    "autore": "Hol_Ger",
+    "data": "2026-06-12",
+    "pano": true
+   },
+   "Località Pomedo": {
+    "id": "888556371721183",
+    "autore": "maxxer",
+    "data": "2016-08-15",
+    "pano": false
+   }
+  }
+ },
+ "pescarenico": {
+  "vie": [
+   {
+    "nome": "Via dei Pescatori",
+    "s0": 33.1,
+    "s1": 126.5,
+    "foto": {
+     "id": "2369206829889855",
+     "autore": "stefaniapontgg",
+     "data": "2020-12-03",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Maggiore",
+    "s0": 128.4,
+    "s1": 221.8,
+    "foto": null
+   },
+   {
+    "nome": "Corso Martiri della Liberazione",
+    "s0": 235.5,
+    "s1": 459.3,
+    "foto": {
+     "id": "299429078568652",
+     "autore": "dieci",
+     "data": "2020-10-17",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Varese",
+    "s0": 461.2,
+    "s1": 517.6,
+    "foto": {
+     "id": "954169328670383",
+     "autore": "dieci",
+     "data": "2020-10-17",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via dell'Isola",
+    "s0": 519.6,
+    "s1": 879.6,
+    "foto": {
+     "id": "951391057668231",
+     "autore": "Hol_Ger",
+     "data": "2024-12-23",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Giovanni Amendola",
+    "s0": 881.5,
+    "s1": 1013.9,
+    "foto": {
+     "id": "985682050659579",
+     "autore": "Hol_Ger",
+     "data": "2024-12-23",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Ponte Vecchio",
+    "s0": 1015.8,
+    "s1": 1140.3,
+    "foto": {
+     "id": "1497665335152101",
+     "autore": "Hol_Ger",
+     "data": "2024-12-23",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 1155.9,
+    "s1": 1611.3,
+    "foto": {
+     "id": "462226572905732",
+     "autore": "borovac",
+     "data": "2024-05-01",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Ponte John Fitzgerald Kennedy",
+    "s0": 1636.6,
+    "s1": 1794.2,
+    "foto": {
+     "id": "858178375968472",
+     "autore": "borovac",
+     "data": "2023-05-01",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Leonardo da Vinci",
+    "s0": 1813.7,
+    "s1": 2090.0,
+    "foto": {
+     "id": "161952273393924",
+     "autore": "yannakis",
+     "data": "2023-03-23",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Lungolario Isonzo",
+    "s0": 2091.9,
+    "s1": 2450.0,
+    "foto": {
+     "id": "1375095076751507",
+     "autore": "borovac",
+     "data": "2023-05-01",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Piazza Padre Cristoforo": {
+    "id": "328611895315746",
+    "autore": "dieci",
+    "data": "2020-10-17",
+    "pano": false
+   },
+   "Ponte Azzone Visconti": {
+    "id": "1640161660552771",
+    "autore": "Hol_Ger",
+    "data": "2024-12-23",
+    "pano": true
+   },
+   "Lungolago di Lecco": {
+    "id": "891225266642247",
+    "autore": "Hol_Ger",
+    "data": "2025-12-27",
+    "pano": true
+   }
+  }
+ }
+}

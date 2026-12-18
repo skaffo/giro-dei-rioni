@@ -6,6 +6,8 @@
 | Rilievo (terreno e montagne) | Tessere Terrarium, Mapzen / AWS Open Data (elevation-tiles-prod) | uso libero con attribuzione |
 | Motore 3D | three.js | MIT |
 | Effetti di immagine | postprocessing (pmndrs) | Zlib |
+| Foto di strada e nomi nel diario (`public/piste/diario.json`) | autori di [Mapillary](https://www.mapillary.com), citati accanto a ogni foto; nomi delle vie © OpenStreetMap contributors | CC BY-SA 4.0 / ODbL 1.0 |
+| Visore delle foto | [MapillaryJS](https://github.com/mapillary/mapillary-js) | MIT |
 | Fuoristrada (`public/modelli/kenney/`) | Kenney, [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing) | CC0 |
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |
 | Trame, auto, suoni | disegnati nel codice del gioco (`src/trame.ts`, `src/auto.ts`, `src/audio.ts`) | del progetto |

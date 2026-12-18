@@ -25,6 +25,16 @@ python3 scripts/piste-rioni.py --cache ~/.cache/giro laorca      # scrive public
 
 Le tappe (punti di passaggio e porte dei luoghi) si descrivono in `scripts/tappe.json`.
 
+Diario di viaggio (nomi delle vie percorse e foto di strada vere da Mapillary):
+
+```bash
+MAPILLARY_TOKEN=MLY|... python3 scripts/diario-strade.py --cache ~/.cache/giro   # scrive public/piste/diario.json
+cp .env.example .env.local   # e mettici VITE_MAPILLARY_TOKEN: le foto si aprono nel gioco con MapillaryJS
+```
+
+Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
+Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
+
 ---
 
 ## 1. L'idea in breve
@@ -215,6 +225,9 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
 - **Guida responsabile:** corsa a strade chiuse, nessun pedone o traffico da investire, e una riga
   in pagina che ricorda che in città si va piano.
 - Niente persone riconoscibili nelle foto usate ai traguardi (stessa regola del resto del sito).
+- **Foto di strada:** solo Mapillary (CC BY-SA 4.0, volti e targhe sfocati da Mapillary), sempre con
+  il nome dell'autore e la data accanto alla foto. Google Street View no: le sue condizioni non
+  permettono di usarne le immagini in un gioco.
 
 ## 8. Tappe di lavoro
 

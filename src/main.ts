@@ -7,6 +7,7 @@ import { Ingressi } from './comandi'
 import { Effetti } from './effetti'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
+import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './diario'
 import { memoria } from './memoria'
 import { Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista } from './pista'
@@ -72,6 +73,8 @@ class Gioco {
   private attesa = 0
   private ultimoUrto = -99
   private porteFatte: { nome: string; pulita: boolean }[] = []
+  private diario: DiarioTappa = { vie: [], porte: {} }
+  private viaMostrata: string | null = null
   private prossimaPorta = 0
   private accumulo = 0
   private scossa = 0
@@ -108,7 +111,8 @@ class Gioco {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
-    const [dati] = await Promise.all([caricaTappa(id), this.modelliPronti ??= caricaFuoristrada()])
+    const [dati, diario] = await Promise.all([caricaTappa(id), caricaDiario(id), this.modelliPronti ??= caricaFuoristrada()])
+    this.diario = diario
     memoria.scrivi('giro.tappa', id)
     if (this.scena) this.libera()
     this.pista = new Pista(dati)
@@ -179,7 +183,7 @@ class Gioco {
       this.copiaPrec(c)
     })
     this.passi = 0; this.bonus = 0; this.ultimoUrto = -99
-    this.porteFatte = []; this.prossimaPorta = 0
+    this.porteFatte = []; this.prossimaPorta = 0; this.viaMostrata = null
     this.registratore = new Registratore()
     this.scena.staccaSegni()
     this.camθ = this.auto.θ
@@ -494,6 +498,7 @@ class Gioco {
           <button data-a="audio" aria-label="Audio">🔊</button>
           <button data-a="pausa" aria-label="Pausa">❚❚</button>
         </div>
+        <div class="targa-via"></div>
         <div class="cartigli"></div>
         <div class="semaforo"><i></i><i></i><i></i></div>
       </div>`
@@ -536,6 +541,14 @@ class Gioco {
       const ol = $('.classifica', this.ui)
       const html = cl.map((c) => `<li class="${c === this.io ? 'tu' : ''}"><i style="background:${c.colore}"></i>${esc(c.nome)}</li>`).join('')
       if (ol.innerHTML !== html) ol.innerHTML = html
+    }
+    // la targa della via in cui si corre, come quelle sui muri delle case
+    const via = this.stato === 'corsa' ? viaA(this.diario, this.auto.pos.s)?.nome ?? null : null
+    if (via && via !== this.viaMostrata) {
+      this.viaMostrata = via
+      const t = $('.targa-via', this.ui)
+      t.textContent = via
+      t.classList.remove('vista'); void t.offsetWidth; t.classList.add('vista')
     }
     const om = $('.ombra', this.ui), conf = $('.confronto', this.ui)
     if (this.recFantasma && this.modo === 'crono' && this.stato === 'corsa') {
@@ -587,6 +600,8 @@ class Gioco {
     memoria.scrivi('giro.album', JSON.stringify(album))
     this.coriandoli(d.colore)
 
+    const foto = this.diario.porte
+    const vieConFoto = this.diario.vie.filter((v) => v.foto)
     setTimeout(() => {
       if (this.stato !== 'arrivo') return
       const el = document.createElement('div')
@@ -598,11 +613,22 @@ class Gioco {
         ${sotto}
         <div class="album">${d.porte.map((p) => {
           const f = this.porteFatte.find((x) => x.nome === p.nome)
-          return `<div class="francobollo ${f ? 'preso' : ''}"><b>${esc(p.nome)}</b><small>${f ? (f.pulita ? 'porta pulita ★' : 'raccolta') : 'mancata'}</small></div>`
+          const conFoto = f && foto[p.nome]
+          return `<${conFoto ? 'button' : 'div'} class="francobollo ${f ? 'preso' : ''} ${conFoto ? 'con-foto' : ''}" data-porta="${esc(p.nome)}"><b>${esc(p.nome)}</b><small>${f ? (f.pulita ? 'porta pulita ★' : 'raccolta') : 'mancata'}${conFoto ? '<em>📷 guarda la strada</em>' : ''}</small></${conFoto ? 'button' : 'div'}>`
         }).join('')}</div>
+        ${Object.keys(foto).length ? '<p class="nota">Le cartoline raccolte aprono la foto vera del posto.</p>' : ''}
+        ${vieConFoto.length ? `<div class="vie"><small>Le vie della tappa · guarda le strade vere</small>${vieConFoto.map((v, i) => `<button class="via" data-v="${i}">${esc(v.nome)}</button>`).join('')}</div>` : ''}
         ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}
         <div class="bottoni"><button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button></div>`
       this.ui.appendChild(el)
+      el.querySelectorAll<HTMLElement>('.con-foto').forEach((b) => b.addEventListener('click', () => {
+        const p = d.porte.find((x) => x.nome === b.dataset.porta)!
+        apriFoto(this.ui, p.nome, p.riga ?? '', foto[p.nome])
+      }))
+      el.querySelectorAll<HTMLElement>('.via').forEach((b) => b.addEventListener('click', () => {
+        const v = vieConFoto[Number(b.dataset.v)]
+        apriFoto(this.ui, v.nome, `${d.nome} · ${Math.round(v.s1 - v.s0)} m di gara`, v.foto as Foto)
+      }))
       $('.riparti', el).addEventListener('click', () => this.via())
       $('.menu-b', el).addEventListener('click', () => { this.preparaCorsa(); this.menu() })
       // l'ordine d'arrivo si completa man mano che arrivano gli altri
