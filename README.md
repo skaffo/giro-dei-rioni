@@ -199,7 +199,65 @@ Ogni tappa si prova prima su una pagina nascosta (come fu per il Crapun 3D) e si
 6. Gioco dentro questo sito o in un sito a parte per tutti i rioni di Lecco?
 7. Chiedere al Comune di usare le schede dei rioni e gli scudetti del Palio?
 
-## 10. Fonti consultate
+## 10. Istruzioni per gli agenti: fare un gioco creativo
+
+Questa sezione è per chi lavora al codice, persone o agenti AI. Lo scopo è un gioco **bello, vivo e
+riconoscibile come Lecco**, non una demo tecnica. Prima di ogni modifica leggila insieme ai §§ 2, 3 e 7.
+
+### Lo stile: «cartolina d'epoca che si muove»
+
+- **Colori:** luce calda di fine pomeriggio, ombre azzurre, il lago verde-blu, le montagne
+  (Resegone, San Martino, Grigne) sempre visibili all'orizzonte come punto di riferimento.
+  Una tavolozza per rione, ricavata da un suo colore tipico (pietra, intonaco, lago).
+- **Forme:** meglio poche forme pulite e coerenti, con un po' di stilizzazione, che un realismo a metà.
+  Case semplici ma con i dettagli che contano: tetti in coppi, persiane, balconi, campanili.
+- **Testi a schermo:** carattere da cartolina o da manifesto d'epoca per i titoli, carattere leggibile
+  per tutto il resto. Cartigli con bordo e un'ombra leggera, mai finestre di sistema.
+- **Effetti** (`postprocessing` di pmndrs): bloom leggero su fari e lampioni, SMAA, vignettatura,
+  correzione colore con LUT per rione, N8AO solo su computer. Ogni effetto deve poter essere spento
+  e la qualità si sceglie da sola (§ 5, Prestazioni).
+
+### La sensazione di guida («succo» del gioco)
+
+Il gioco deve dare soddisfazione nei primi 10 secondi. Ogni azione ha una risposta visiva e sonora:
+- accelerare: il motore sale di giri, leggero rollio della scocca, campo visivo che si allarga un po';
+- curva stretta: sgommata sonora, segni di gomma sull'asfalto, polvere o foglie sul pavé;
+- urto contro un bordo: scossa breve della telecamera, scintille, nessuna penalità crudele;
+- porta del luogo passata pulita: suono di campanella, cartiglio che scivola dentro, «+0,5 s» che vola via;
+- arrivo: rallentatore di un secondo, coriandoli con i colori del rione, il tempo scritto in grande.
+
+Regole: niente schermate che bloccano la corsa, ripartenza in un tasto, comandi che rispondono subito.
+
+### Idee creative ben accette
+
+Proponile come aggiunte piccole e provabili, una alla volta:
+- **ora e meteo reali** di Lecco (Open-Meteo): nebbia sul lago la mattina, fari accesi la sera, strade bagnate;
+- **dettagli vivi a strade chiuse:** bandierine del rione, campane che suonano all'ora giusta, gabbiani sul
+  lungolago, panni stesi, gatti sui muretti (mai persone o traffico da investire);
+- **scorciatoie segrete** sulle strade vere (una scalinata, un vicolo), che valgono la pena solo a chi le conosce;
+- **fantasma** del proprio record e di quello del primo in classifica;
+- **album delle cartoline** con il retro da leggere e un timbro del rione;
+- **sfida del giorno** con auto, ora e meteo uguali per tutti.
+
+### Cosa non fare
+
+- Nessun marchio, logo, nome commerciale di auto, né copie di giochi esistenti (personaggi, piste, grafica, musiche).
+- Nessun luogo, data o storia inventati: ogni cartiglio ha la sua fonte (§ 3). Se manca, scrivi ❓ e chiedi.
+- Nessuna risorsa (texture, modelli, suoni, font) senza licenza chiara: tienine l'elenco in `CREDITI.md`.
+- Nessuna persona riconoscibile nelle foto; nessun incoraggiamento a correre davvero in città (§ 7).
+- Nessuna dipendenza pesante aggiunta senza dire quanto pesa e perché serve.
+
+### Come lavorare
+
+1. Una modifica per volta, piccola e provabile nel browser, sia su computer sia su telefono (Playwright).
+2. Prima di dire che è fatto: gioca la tappa fino all'arrivo e guarda uno screenshot.
+3. Controlla i numeri del § 5 (fotogrammi, chiamate di disegno, peso del download).
+4. Codice e commenti in italiano semplice, come questo documento; nomi di file e funzioni in italiano.
+5. Pensa già alle app per gli store: niente che funzioni solo con il mouse, solo online o solo su schermi larghi;
+   il gioco va impacchettato con Capacitor senza riscriverlo.
+6. Nel messaggio di commit e nella risposta: cosa è cambiato, come si prova, cosa resta da decidere.
+
+## 11. Fonti consultate
 
 - Comune di Lecco, schede dei rioni scritte dalle scuole primarie (PDF):
   [Centro e Pescarenico](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/2580d329769f6b182444d0c7c8e85ea1.pdf/file/Centro%2Be%2BPescarenico%2B.pdf),
