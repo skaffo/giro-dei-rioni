@@ -185,6 +185,29 @@ def ricampiona(punti, passo):
     return np.stack([np.interp(nuovi, s, p[:, i]) for i in range(p.shape[1])], axis=1)
 
 
+def addolcisci(p, larg, margine=2.5, giri=1500):
+    """Arrotonda le curve troppo strette per la larghezza della strada: dove il raggio è minore di
+    mezza carreggiata più un margine, il bordo interno si ripiegherebbe su se stesso. Si liscia
+    solo lì (e un po' intorno), finché tutte le curve hanno il raggio giusto."""
+    p = p.copy()
+    for _ in range(giri):
+        d1, d2 = p[1:-1] - p[:-2], p[2:] - p[1:-1]
+        a = np.arctan2(d2[:, 1], d2[:, 0]) - np.arctan2(d1[:, 1], d1[:, 0])
+        a = (a + np.pi) % (2 * np.pi) - np.pi
+        ds = (np.linalg.norm(d1, axis=1) + np.linalg.norm(d2, axis=1)) / 2
+        raggio = ds / np.maximum(np.abs(a), 1e-9)
+        stretta = np.zeros(len(p), bool)
+        stretta[1:-1] = raggio < larg[1:-1] / 2 + margine
+        if not stretta.any():
+            break
+        m = np.convolve(stretta, np.ones(11), 'same') > 0
+        m[0] = m[-1] = False
+        nuovo = p.copy()
+        nuovo[1:-1] = 0.5 * p[1:-1] + 0.25 * (p[:-2] + p[2:])
+        p[m] = nuovo[m]
+    return p
+
+
 def liscia(v, finestra):
     if finestra < 2:
         return v
@@ -269,6 +292,12 @@ def costruisci(tappa, cache):
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
     larg = np.interp(s * s_nodo[-1] / s[-1], s_nodo, larg_nodo)
     larg = liscia(np.maximum(7.0, larg * 1.35), 25)
+    # curve con il raggio giusto per la larghezza, poi di nuovo un punto ogni 2 m
+    for _ in range(3):
+        pts = ricampiona(addolcisci(pts, larg), passo)
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+        larg = np.interp(s * s_nodo[-1] / s[-1], s_nodo, larg_nodo)
+        larg = liscia(np.maximum(7.0, larg * 1.35), 25)
     ponte = np.interp(s * s_nodo[-1] / s[-1], s_nodo, ponte_nodo) > 0.5
 
     vicino = Rilievo(15, cache)

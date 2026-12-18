@@ -27,8 +27,12 @@ import time
 import urllib.parse
 import urllib.request
 
+import base64
+
+import cv2
+import mapbox_vector_tile
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from shapely.geometry import LineString, Polygon
 from shapely.strtree import STRtree
 
@@ -132,6 +136,44 @@ class Mapillary:
             open(p, 'wb').write(dati)
         return np.asarray(Image.open(p).convert('RGB'), dtype=np.float32)
 
+    def maschere(self, f, w, h):
+        """Cosa c'è davanti ai muri nella foto, dai riconoscimenti di Mapillary: una maschera (h, w)
+        con 0 = muro libero, 1 = auto, persone, bici (da togliere), 2 = alberi, 3 = pali e cartelli."""
+        p = os.path.join(self.cache, f"det-{f['id']}.json")
+        if os.path.exists(p):
+            det = json.load(open(p))
+        else:
+            dati = self._apri(f"https://graph.mapillary.com/{f['id']}/detections?fields=value,geometry")
+            if dati is None:
+                return None
+            det = json.loads(dati).get('data', [])
+            json.dump(det, open(p, 'w'))
+        tela = Image.new('L', (w, h), 0)
+        disegno = ImageDraw.Draw(tela)
+        for x in det:
+            v = x.get('value', '')
+            if v.startswith('void--ego-vehicle'):
+                k = 4  # il cofano: foto da dietro il parabrezza (riflessi, gocce di pioggia)
+            elif v.startswith(('object--vehicle', 'human--', 'object--bike-rack', 'construction--barrier--temporary')):
+                k = 1
+            elif v.startswith('nature--vegetation'):
+                k = 2
+            elif v.startswith(('object--support', 'object--traffic-sign', 'object--traffic-light', 'object--street-light', 'object--sign')):
+                k = 3
+            else:
+                continue
+            for strato in mapbox_vector_tile.decode(base64.b64decode(x['geometry'])).values():
+                ext = strato.get('extent', 4096)
+                for ft in strato['features']:
+                    g = ft['geometry']
+                    poligoni = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates'] if g['type'] == 'MultiPolygon' else []
+                    for pol in poligoni:
+                        # nei riquadri vettoriali la y va verso l'alto
+                        anello = [(px / ext * w, (1 - py / ext) * h) for px, py in pol[0]]
+                        if len(anello) >= 3:
+                            disegno.polygon(anello, fill=k)
+        return np.asarray(tela)
+
 
 def facciate(tid, mly):
     dati = json.load(open(os.path.join(PISTE, f'{tid}.json')))
@@ -234,6 +276,7 @@ def pezzo(A, B, n, e, ie, albero, case, camere, CC, mly, fatti):
         candidati.append((dist[ic] + (1 - cos) * 25 + c['anni'] * 1.5, ic))
     candidati.sort()
     colore_fatto = False
+    buone = []
     for _, ic in candidati[:30]:
         c = camere[ic]
         # niente case in mezzo tra la fotocamera e il muro
@@ -283,13 +326,37 @@ def pezzo(A, B, n, e, ie, albero, case, camere, CC, mly, fatti):
         verde = ((tex[..., 1] > tex[..., 0] + 12) & (tex[..., 1] > tex[..., 2] + 12)).mean()
         if luce < 75 or luce > 215 or cielo > 0.25 or grigio > 0.7 or verde > 0.3:
             continue
-        fatti.append({'tex': np.clip(tex, 0, 255).astype(np.uint8), 'foto': c['f']})
-        return len(fatti) - 1
-    fatti_vuoti.append(1)
-    return None
+        # cosa copre il muro in questa foto (auto, persone, alberi, pali)
+        mask = mly.maschere(c['f'], wi, hi)
+        if mask is None:
+            mask = np.zeros((hi, wi), np.uint8)
+        mt = mask[np.clip((iv * hi).astype(int), 0, hi - 1), np.clip((iu * wi).astype(int), 0, wi - 1)]
+        mt[~dentro_img] = 0
+        togli, alberi, pali = (mt == 1).mean(), (mt == 2).mean(), (mt == 3).mean()
+        if togli + alberi > 0.55:
+            continue
+        parabrezza = 0.35 if (mask == 4).mean() > 0.12 else 0.0
+        buone.append((togli + alberi * 0.8 + pali * 0.3 + parabrezza + len(buone) * 0.03, tex, mt, c['f']))
+        if len(buone) >= 6:
+            break
+    if not buone:
+        fatti_vuoti.append(1)
+        return None
+    # la foto con il muro più libero; quello che lo copre si ricostruisce col muro intorno
+    _, tex, mt, f = min(buone, key=lambda b: b[0])
+    tex = np.clip(tex, 0, 255).astype(np.uint8)
+    da_rifare = ((mt == 1) | (mt == 2) | (mt == 3)).astype(np.uint8)
+    if da_rifare.any():
+        da_rifare = cv2.dilate(da_rifare, np.ones((3, 3), np.uint8))
+        tex = cv2.inpaint(tex, da_rifare * 255, 6, cv2.INPAINT_TELEA)
+    pulizia['pezzi'] += 1
+    pulizia['pixel'] += float(da_rifare.mean())
+    fatti.append({'tex': tex, 'foto': f})
+    return len(fatti) - 1
 
 
 fatti_vuoti = []
+pulizia = {'pezzi': 0, 'pixel': 0.0}
 colori = []  # [x, z, '#rrggbb']: il colore dell'intonaco visto nelle foto
 
 
@@ -369,7 +436,9 @@ def main():
         colori.clear()
         uscita[tid] = {'atlante': nome, 'muri': muri, 'colori': uscita_colori,
                        'autori': [{'autore': k, 'foto': sorted(v)} for k, v in sorted(autori.items())]}
-        print(f'  {tid}: pezzi di muro senza foto adatta: {len(fatti_vuoti)}')
+        print(f'  {tid}: pezzi di muro senza foto adatta: {len(fatti_vuoti)}; '
+              f'ripuliti in media {100 * pulizia["pixel"] / max(1, pulizia["pezzi"]):.0f}% dei pixel')
+        pulizia.update(pezzi=0, pixel=0.0)
         fatti_vuoti.clear()
         print(f'  {tid}: {len(pezzi)} facciate su {len(muri)} muri, atlante {tela.shape[1]}×{tela.shape[0]}, '
               f'{len(set(p["foto"]["id"] for p in pezzi))} foto di {len(autori)} autori')

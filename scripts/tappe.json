@@ -1,116 +1,128 @@
 [
-  {
-    "id": "laorca",
-    "numero": 4,
-    "nome": "Laorca",
-    "sottotitolo": "Da Rancio su per la valle del Gerenzone, fino ai tornanti di Pomedo",
-    "colore": "#b5502f",
-    "citazione": null,
-    "passaggi": [
-      [
-        45.86944,
-        9.40284
-      ],
-      [
-        45.87347,
-        9.40417
-      ],
-      [
-        45.87641,
-        9.40456
-      ],
-      [
-        45.88164,
-        9.40706
-      ],
-      [
-        45.88444,
-        9.40966
-      ]
-    ],
-    "porte": [
-      {
-        "nome": "Piazza Sant'Antonio",
-        "riga": "",
-        "fonte": "OpenStreetMap",
-        "lat": 45.87488,
-        "lon": 9.4037
-      },
-      {
-        "nome": "Grotta di Laorca",
-        "riga": "",
-        "fonte": "OpenStreetMap",
-        "lat": 45.87948,
-        "lon": 9.40556
-      },
-      {
-        "nome": "Località Pomedo",
-        "riga": "",
-        "fonte": "OpenStreetMap",
-        "lat": 45.88444,
-        "lon": 9.40966
-      }
-    ]
-  },
-  {
-    "id": "pescarenico",
-    "numero": 8,
-    "nome": "Pescarenico",
-    "sottotitolo": "Dal borgo dei pescatori sull'Adda fino al lungolago",
-    "colore": "#2f6d8a",
-    "citazione": "«Addio, monti sorgenti dall'acque, ed elevati al cielo…» (I promessi sposi, cap. VIII)",
-    "passaggi": [
-      [
-        45.84374,
-        9.39883
-      ],
-      [
-        45.84529,
-        9.39951
-      ],
-      [
-        45.84653,
-        9.39683
-      ],
-      [
-        45.84869,
-        9.39367
-      ],
-      [
-        45.84697,
-        9.39186
-      ],
-      [
-        45.84745,
-        9.39077
-      ],
-      [
-        45.85512,
-        9.38916
-      ]
-    ],
-    "porte": [
-      {
-        "nome": "Piazza Padre Cristoforo",
-        "riga": "La chiesa di San Materno e l'ex convento di fra Cristoforo",
-        "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
-        "lat": 45.84529,
-        "lon": 9.39951
-      },
-      {
-        "nome": "Ponte Azzone Visconti",
-        "riga": "",
-        "fonte": "OpenStreetMap",
-        "lat": 45.84753,
-        "lon": 9.39273
-      },
-      {
-        "nome": "Lungolago di Lecco",
-        "riga": "",
-        "fonte": "OpenStreetMap",
-        "lat": 45.85531,
-        "lon": 9.38817
-      }
-    ]
-  }
+ {
+  "id": "laorca",
+  "numero": 4,
+  "nome": "Laorca",
+  "sottotitolo": "Da Rancio su per il corso, dentro il paese vecchio e poi sulla provinciale fino ai tornanti di Pomedo",
+  "colore": "#b5502f",
+  "citazione": null,
+  "passaggi": [
+   [
+    45.86944,
+    9.40284
+   ],
+   [
+    45.87347,
+    9.40417
+   ],
+   [
+    45.87583,
+    9.40448
+   ],
+   [
+    45.8764,
+    9.4045
+   ],
+   [
+    45.8803,
+    9.40795
+   ],
+   [
+    45.88055,
+    9.4088
+   ],
+   [
+    45.8839,
+    9.4095
+   ],
+   [
+    45.88444,
+    9.40966
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Piazza Sant'Antonio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87488,
+    "lon": 9.4037
+   },
+   {
+    "nome": "Grotta di Laorca",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87948,
+    "lon": 9.40556
+   },
+   {
+    "nome": "Località Pomedo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.88444,
+    "lon": 9.40966
+   }
+  ]
+ },
+ {
+  "id": "pescarenico",
+  "numero": 8,
+  "nome": "Pescarenico",
+  "sottotitolo": "Dal borgo dei pescatori sull'Adda fino al lungolago",
+  "colore": "#2f6d8a",
+  "citazione": "«Addio, monti sorgenti dall'acque, ed elevati al cielo…» (I promessi sposi, cap. VIII)",
+  "passaggi": [
+   [
+    45.84374,
+    9.39883
+   ],
+   [
+    45.84529,
+    9.39951
+   ],
+   [
+    45.84653,
+    9.39683
+   ],
+   [
+    45.84869,
+    9.39367
+   ],
+   [
+    45.84697,
+    9.39186
+   ],
+   [
+    45.84745,
+    9.39077
+   ],
+   [
+    45.85512,
+    9.38916
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Piazza Padre Cristoforo",
+    "riga": "La chiesa di San Materno e l'ex convento di fra Cristoforo",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.84529,
+    "lon": 9.39951
+   },
+   {
+    "nome": "Ponte Azzone Visconti",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84753,
+    "lon": 9.39273
+   },
+   {
+    "nome": "Lungolago di Lecco",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85531,
+    "lon": 9.38817
+   }
+  ]
+ }
 ]
