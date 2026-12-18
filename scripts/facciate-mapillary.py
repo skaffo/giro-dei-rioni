@@ -233,6 +233,7 @@ def pezzo(A, B, n, e, ie, albero, case, camere, CC, mly, fatti):
             continue
         candidati.append((dist[ic] + (1 - cos) * 25 + c['anni'] * 1.5, ic))
     candidati.sort()
+    colore_fatto = False
     for _, ic in candidati[:30]:
         c = camere[ic]
         # niente case in mezzo tra la fotocamera e il muro
@@ -255,6 +256,8 @@ def pezzo(A, B, n, e, ie, albero, case, camere, CC, mly, fatti):
             iu, iv = 1 - iu, 1 - iv
         dentro_img = ok & (iu > 0.01) & (iu < 0.99) & (iv > 0.01) & (iv < 0.99)
         # basta che la foto veda quasi tutto il muro: in alto (sotto il tetto) può mancare un pezzo
+        if not colore_fatto and dentro_img.mean() > 0.3:
+            colore_fatto = colore_muro(c, iu, iv, dentro_img, th, mid, mly)
         if dentro_img.mean() < 0.7 or dentro_img[-max(1, th // 3):].mean() < 0.95:
             continue
         img = mly.foto(c['f'])
@@ -287,6 +290,28 @@ def pezzo(A, B, n, e, ie, albero, case, camere, CC, mly, fatti):
 
 
 fatti_vuoti = []
+colori = []  # [x, z, '#rrggbb']: il colore dell'intonaco visto nelle foto
+
+
+def colore_muro(c, iu, iv, dentro, th, mid, mly):
+    """Il colore tipico dell'intonaco: mediana della parte alta del muro (sotto ci sono auto e vetrine),
+    senza cielo, verde, ombre nere e riflessi bianchi. Schiarito: le foto hanno la loro luce, il gioco la sua."""
+    img = mly.foto(c['f'])
+    if img is None:
+        return False
+    tex = campiona(img, iu, iv)[: max(2, int(th * 0.6))]
+    ok = dentro[: tex.shape[0]].copy()
+    R, G, B = tex[..., 0], tex[..., 1], tex[..., 2]
+    lum = tex.mean(-1)
+    ok &= (lum > 60) & (lum < 235) & ~((B > R + 15) & (lum > 120)) & ~((G > R + 10) & (G > B + 10))
+    if ok.sum() < 40:
+        return False
+    m = np.median(tex[ok], axis=0)
+    m = np.clip(m * (215 / max(m.max(), 1)), 0, 255)
+    if m[2] > m[0] + 4 or m[1] > m[0] + 6:  # azzurrini e verdini: vetri, cielo, piante, non intonaci
+        return False
+    colori.append([round(float(mid[0]), 1), round(float(mid[1]), 1), '#%02x%02x%02x' % tuple(int(v) for v in m)])
+    return True
 
 
 def atlante(pezzi):
@@ -339,7 +364,10 @@ def main():
             autori.setdefault((f.get('creator') or {}).get('username', ''), set()).add(f['id'])
         for m in muri:
             m['r'] = [rett[i] if i is not None else None for i in m['r']]
-        uscita[tid] = {'atlante': nome, 'muri': muri,
+        print(f'  {tid}: {len(colori)} colori di intonaco')
+        uscita_colori = list(colori)
+        colori.clear()
+        uscita[tid] = {'atlante': nome, 'muri': muri, 'colori': uscita_colori,
                        'autori': [{'autore': k, 'foto': sorted(v)} for k, v in sorted(autori.items())]}
         print(f'  {tid}: pezzi di muro senza foto adatta: {len(fatti_vuoti)}')
         fatti_vuoti.clear()

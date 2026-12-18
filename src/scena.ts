@@ -10,8 +10,10 @@ import * as T from './trame'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
 export interface Facciate {
-  trama: THREE.Texture
+  trama: THREE.Texture | null
   muri: { k: string; n: number; r: ([number, number, number, number] | null)[] }[]
+  /** colori degli intonaci visti nelle foto: [x, z, '#rrggbb'] */
+  colori: [number, number, string][]
 }
 
 export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 'alta' | 'media' | 'bassa' }
@@ -30,8 +32,10 @@ export class Scena {
   readonly porte: { gruppo: THREE.Group; s: number }[] = []
   private segni: Segni
   readonly particelle: Particelle
+  private cielo: Sky
+  private panorama: THREE.Texture | null = null
 
-  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = [], facciate: Facciate | null = null) {
+  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = [], facciate: Facciate | null = null, panorama: THREE.Texture | null = null) {
     const sc = this.scena
     const colore = pista.dati.colore
 
@@ -39,6 +43,7 @@ export class Scena {
     const elev = THREE.MathUtils.degToRad(17), azim = THREE.MathUtils.degToRad(245)
     this.dirSole.setFromSphericalCoords(1, Math.PI / 2 - elev, azim)
     const cielo = new Sky()
+    this.cielo = cielo
     cielo.scale.setScalar(60000)
     const u = cielo.material.uniforms
     u.turbidity.value = 5; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82
@@ -52,6 +57,14 @@ export class Scena {
     for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG'] as const) c2.material.uniforms[k].value = u[k].value
     scenaCielo.add(c2)
     sc.environment = pmrem.fromScene(scenaCielo, 0, 0.1, 2000).texture
+    if (panorama) {
+      // la foto a 360° vera dell'arrivo: riflessi veri su auto e acqua
+      panorama.mapping = THREE.EquirectangularReflectionMapping
+      panorama.colorSpace = THREE.SRGBColorSpace
+      sc.environment = pmrem.fromEquirectangular(panorama).texture
+      sc.environmentIntensity = 0.7
+      this.panorama = panorama
+    }
     sc.environmentIntensity = 0.55
 
     sc.fog = new THREE.FogExp2('#c4cdd2', 0.00016)
@@ -79,6 +92,14 @@ export class Scena {
     this.portali(colore)
     this.segni = new Segni(sc)
     this.particelle = new Particelle(sc)
+  }
+
+  /** Nel menu lo sfondo è la panoramica vera, un po' sfocata (si riconosce il posto, non le persone). */
+  sfondoPanorama(acceso: boolean) {
+    const su = acceso && !!this.panorama
+    this.scena.background = su ? this.panorama : null
+    this.scena.backgroundBlurriness = su ? 0.045 : 0
+    this.cielo.visible = !su
   }
 
   /** L'ombra segue l'auto. */
@@ -263,7 +284,14 @@ export class Scena {
     const r = casuale(11)
     const muri: THREE.BufferGeometry[] = [], tetti: THREE.BufferGeometry[] = []
     const c = new THREE.Color()
-    const vere = new Map((facciate?.muri ?? []).map((m) => [m.k, m]))
+    const vere = new Map((facciate?.trama ? facciate.muri : []).map((m) => [m.k, m]))
+    // il colore dell'intonaco: quello visto nelle foto più vicine, se ce ne sono entro 45 m
+    const colori = facciate?.colori ?? []
+    const coloreVero = (x: number, z: number) => {
+      let best = 45 * 45, col: string | null = null
+      for (const [cx, cz, h] of colori) { const d = (cx - x) ** 2 + (cz - z) ** 2; if (d < best) { best = d; col = h } }
+      return col
+    }
     const FP: number[] = [], FU: number[] = [] // i muri con la facciata vera
     for (const e of this.pista.dati.edifici) {
       let pts = e.p
@@ -273,6 +301,12 @@ export class Scena {
       if (area > 0) pts = [...pts].reverse()
       const top = e.b + e.h
       c.set(INTONACI[Math.floor(r() * INTONACI.length)]).multiplyScalar(0.9 + r() * 0.15)
+      {
+        let qx = 0, qz = 0
+        for (const q of pts) { qx += q[0]; qz += q[1] }
+        const vero = coloreVero(qx / pts.length, qz / pts.length)
+        if (vero) c.set(vero).multiplyScalar(0.95 + r() * 0.1)
+      }
       const P: number[] = [], U: number[] = [], C: number[] = []
       let per = 0
       const fondo = e.b - 3 // le case affondano un po' nel pendio
@@ -346,7 +380,7 @@ export class Scena {
       t.computeVertexNormals()
       tetti.push(t)
     }
-    if (FP.length && facciate) {
+    if (FP.length && facciate?.trama) {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(FP, 3))
       g.setAttribute('uv', new THREE.Float32BufferAttribute(FU, 2))

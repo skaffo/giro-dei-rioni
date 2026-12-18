@@ -38,6 +38,13 @@ Arredo vero delle strade (lampioni, cartelli, semafori, strisce, insegne… rico
 MAPILLARY_TOKEN=MLY|... python3 scripts/strade-mapillary.py   # scrive public/piste/arredo.json
 ```
 
+Facciate vere, colori degli intonaci e cielo a 360° (dalle foto di Mapillary):
+
+```bash
+MAPILLARY_TOKEN=MLY|... python3 scripts/facciate-mapillary.py   # public/piste/facciate-*.jpg e facciate.json
+MAPILLARY_TOKEN=MLY|... python3 scripts/cielo-mapillary.py      # public/piste/cielo-*.jpg e cielo.json
+```
+
 Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
 Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
 
