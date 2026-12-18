@@ -7,6 +7,7 @@ import { Ingressi } from './comandi'
 import { Effetti } from './effetti'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
+import { caricaArredo } from './arredo'
 import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './diario'
 import { memoria } from './memoria'
 import { Pilota, PILOTI } from './pilota'
@@ -111,13 +112,13 @@ class Gioco {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
-    const [dati, diario] = await Promise.all([caricaTappa(id), caricaDiario(id), this.modelliPronti ??= caricaFuoristrada()])
+    const [dati, diario, arredo] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), this.modelliPronti ??= caricaFuoristrada()])
     this.diario = diario
     memoria.scrivi('giro.tappa', id)
     if (this.scena) this.libera()
     this.pista = new Pista(dati)
     await new Promise((r) => setTimeout(r, 30))
-    this.scena = new Scena(this.pista, this.renderer, this.q)
+    this.scena = new Scena(this.pista, this.renderer, this.q, arredo)
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q)
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.recFantasma = leggiFantasma(id)

@@ -7,6 +7,7 @@
 | Motore 3D | three.js | MIT |
 | Effetti di immagine | postprocessing (pmndrs) | Zlib |
 | Foto di strada e nomi nel diario (`public/piste/diario.json`) | autori di [Mapillary](https://www.mapillary.com), citati accanto a ogni foto; nomi delle vie © OpenStreetMap contributors | CC BY-SA 4.0 / ODbL 1.0 |
+| Arredo delle strade (`public/piste/arredo.json`): lampioni, cartelli, semafori, strisce, insegne… | oggetti riconosciuti da [Mapillary](https://www.mapillary.com) nelle foto dei suoi autori | CC BY-SA 4.0 |
 | Visore delle foto | [MapillaryJS](https://github.com/mapillary/mapillary-js) | MIT |
 | Fuoristrada (`public/modelli/kenney/`) | Kenney, [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing) | CC0 |
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |

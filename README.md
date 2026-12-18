@@ -32,6 +32,12 @@ MAPILLARY_TOKEN=MLY|... python3 scripts/diario-strade.py --cache ~/.cache/giro  
 cp .env.example .env.local   # e mettici VITE_MAPILLARY_TOKEN: le foto si aprono nel gioco con MapillaryJS
 ```
 
+Arredo vero delle strade (lampioni, cartelli, semafori, strisce, insegne… riconosciuti da Mapillary):
+
+```bash
+MAPILLARY_TOKEN=MLY|... python3 scripts/strade-mapillary.py   # scrive public/piste/arredo.json
+```
+
 Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
 Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
 

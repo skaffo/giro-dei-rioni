@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
 import type { Pista } from './pista'
 import * as T from './trame'
 
@@ -24,7 +25,7 @@ export class Scena {
   private segni: Segni
   readonly particelle: Particelle
 
-  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità) {
+  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = []) {
     const sc = this.scena
     const colore = pista.dati.colore
 
@@ -67,7 +68,8 @@ export class Scena {
     this.altreStrade()
     this.case()
     this.alberi()
-    this.lampioniEBandierine(colore)
+    this.lampioniEBandierine(colore, arredo)
+    creaArredo(sc, pista, arredo)
     this.portali(colore)
     this.segni = new Segni(sc)
     this.particelle = new Particelle(sc)
@@ -377,20 +379,33 @@ export class Scena {
   }
 
   // ---------------------------------------------------------------- lampioni e bandierine
-  private lampioniEBandierine(colore: string) {
+  private lampioniEBandierine(colore: string, arredo: Oggetto[]) {
     const p = this.pista
     const lampioni: THREE.Matrix4[] = []
     const lati: number[] = []
+    const essi: number[] = []
+    // i lampioni veri, se Mapillary li conosce; altrimenti uno ogni 34 m, alternati
+    const veri = lampioniVeri(p, arredo)
+    for (const l of veri ?? []) {
+      lampioni.push(new THREE.Matrix4().compose(new THREE.Vector3(l.x, l.y, l.z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), l.θ), new THREE.Vector3(1, 1, 1)))
+      lati.push(l.lato); essi.push(l.s)
+    }
+    // dove Mapillary non ne ha visti (strade poco fotografate) si riempie, uno ogni 34 m
+    const buchi = (s: number) => !veri || !veri.some((l) => Math.abs(l.s - s) < 30)
     let lato = 1
     for (let s = 20; s < p.lunghezza - 10; s += 34) {
+      if (!buchi(s)) { lato = -lato; continue }
       const a = p.a(s)
       const nx = -a.tz * lato, nz = a.tx * lato
       const x = a.x + nx * (a.w / 2 + 0.75), z = a.z + nz * (a.w / 2 + 0.75)
       const m = new THREE.Matrix4().compose(new THREE.Vector3(x, a.y + 0.16, z),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-nx, -nz)), new THREE.Vector3(1, 1, 1))
-      lampioni.push(m); lati.push(lato)
+      lampioni.push(m); lati.push(lato); essi.push(s)
       lato = -lato
     }
+    // in ordine lungo la strada, per appendere le bandierine tra lampioni vicini
+    const ordine = essi.map((_, i) => i).sort((a, b) => essi[a] - essi[b])
     const palo = mergeGeometries([
       new THREE.CylinderGeometry(0.07, 0.11, 5.2, 6).translate(0, 2.6, 0),
       new THREE.CylinderGeometry(0.04, 0.04, 1.3, 5).rotateX(Math.PI / 2).translate(0, 5.05, 0.6),
@@ -410,9 +425,14 @@ export class Scena {
     bandiera.computeVertexNormals()
     const tutte: { m: THREE.Matrix4; c: string }[] = []
     const fili: THREE.Vector3[][] = []
-    for (let k = 0; k + 1 < lampioni.length; k += 3) {
+    let ultimo = -99
+    for (let j = 0; j + 1 < ordine.length; j++) {
+      const k = ordine[j], k2 = ordine[j + 1]
       const a = new THREE.Vector3().setFromMatrixPosition(lampioni[k])
-      const b = new THREE.Vector3().setFromMatrixPosition(lampioni[k + 1])
+      const b = new THREE.Vector3().setFromMatrixPosition(lampioni[k2])
+      // un filo tra due lampioni vicini ai lati opposti della strada, ogni 90 m circa
+      if (lati[k] === lati[k2] || a.distanceTo(b) > 40 || essi[k] - ultimo < 90) continue
+      ultimo = essi[k]
       a.y += 5.5; b.y += 5.5
       const pts: THREE.Vector3[] = []
       const N = 22
