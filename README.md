@@ -1,0 +1,214 @@
+# Corsa nei rioni di Lecco: progetto del gioco
+
+Documento di lavoro per un gioco di corsa **a tappe** in 3D, nel browser, sulle **strade vere dei rioni di Lecco**,
+con le cose più belle di ogni rione lungo il percorso. L'obiettivo: un gioco più bello e più "vero"
+del Crapun 3D, con guida credibile, auto d'epoca senza marchi e luoghi riconoscibili.
+
+> Stato: **proposta**, nessun codice ancora scritto. Le scelte segnate con ❓ sono da decidere.
+
+---
+
+## 1. L'idea in breve
+
+**Un giro a tappe dei rioni di Lecco**: ogni tappa è un rione, con un percorso breve sulle sue strade
+vere, e lungo la strada si passa davanti alle **cose più belle** del rione. Ogni luogo è una "porta":
+passandoci si vede un cartiglio con il nome e una riga di storia (la **citazione**) e si guadagna la
+sua cartolina per l'album. Alla fine del giro c'è la classifica generale, come in una corsa a tappe.
+
+- **Cosa si fa:** si guida un'utilitaria d'epoca senza marchi, a **strade chiuse** (niente traffico né pedoni),
+  come in una corsa in salita o un rally cittadino.
+- **Perché si gioca:** tempo di tappa e classifica generale, fantasma del proprio record,
+  album delle cartoline dei luoghi, gara tra rioni (ogni giocatore corre per il suo rione).
+- **Perché è di Lecco:** i luoghi sono veri e raccontati con fonti verificabili (vedi § 3); dove c'entra,
+  la tappa si apre con una frase dei *Promessi sposi* (testo di pubblico dominio).
+- **Dove gira:** sul sito, su computer e su telefono, senza installare nulla.
+
+Nome provvisorio: **«Il Giro dei Rioni»** ❓
+
+## 2. Come funziona una tappa
+
+1. **Partenza:** schermata con il nome del rione, il soprannome dialettale dei suoi abitanti
+   (quando c'è una fonte, per esempio gli «Scarpascés» di Castello) e, se c'entra, una citazione.
+2. **Percorso:** 1,5–3 km sulle strade del rione (1–3 minuti), con 3–6 **porte dei luoghi**.
+3. **Porta del luogo:** passandoci in mezzo compare per 3 secondi, in un angolo, un cartiglio
+   (nome + una riga). Non ferma la corsa. Passarla pulita (senza toccare i bordi) dà un piccolo bonus di tempo.
+4. **Arrivo:** tempo di tappa, cartoline raccolte, e il **diario di viaggio**: le schede complete dei luoghi
+   con foto e fonti, da leggere con calma.
+5. **Classifica:** per tappa e generale (somma dei tempi), mensile.
+
+| Modalità | Descrizione | Priorità |
+|---|---|---|
+| **Giro dei Rioni** | Tutte le tappe in fila, classifica generale | Alta (è il gioco) |
+| **Tappa singola** | Una tappa a scelta, per migliorare il tempo con il fantasma | Alta |
+| **Tappa del giorno** | Ogni giorno una tappa, un'auto e un meteo uguali per tutti | Media |
+| **Rione contro rione** | Ogni giocatore corre per il suo rione; i migliori tempi fanno la classifica tra rioni | Media |
+| **Passeggiata in auto** | Senza cronometro, per guardare i luoghi e leggere le schede | Bassa |
+
+## 3. Le tappe e le cose più belle
+
+Fonte principale: le **schede dei rioni del Comune di Lecco scritte dai bambini delle scuole primarie**
+(sezione «Cosa c'è di bello da vedere»), più le pagine del nostro sito per Laorca. I percorsi e l'ordine
+delle tappe sono una proposta da verificare sulla mappa ❓; i luoghi sono quelli citati dalle fonti.
+
+| Tappa | Rione | Luoghi lungo il percorso | Fonte |
+|---|---|---|---|
+| 1 | **Santo Stefano** | Chiesa di San Francesco d'Assisi in fondo a Viale Turati (1951, arch. Mino Fiocchi), Cenacolo Francescano, spiaggia del Pradello, partenza dei sentieri dei Pizzetti e del Tecett per il San Martino | Comune, scheda Santo Stefano |
+| 2 | **Centro** | Torre Viscontea, Palazzo delle Paure in piazza XX Settembre, Vallo delle mura in via Volta, Municipio del Bovara, Teatro della Società in piazza Garibaldi, Villa Manzoni (monumento nazionale dal 1940) | Comune, scheda Centro e Pescarenico |
+| 3 | **Castello** | Palazzo Belgiojoso (Musei civici e Planetario), chiesa dei Santi Gervasio e Protasio in piazza dell'Oro con la fontana di San Giovanni Nepomuceno, chiesa dei Santi Nazaro e Celso con il campanile romanico, ex convento di San Giacomo | Comune, scheda Castello |
+| 4 | **Laorca** | Piazza della colonna, la via del ferro lungo il Gerenzone, le grotte, il cimitero sotto la roccia | Pagine del sito (`data/vie.ts`, grotte, storia) |
+| 5 | **Olate** | Chiesa dei Santi Vitale e Valeria, detta «chiesa di don Abbondio»; la presunta casa di Lucia | italia.it, Wikivoyage ❓ da confermare con la scheda del Comune |
+| 6 | **Acquate** (con Malnago, Falghera, Versasio) | Santuario della Madonna di Lourdes (1934, neogotico), Tabernacolo dei Bravi, casa di Lucia in via Lucia, Via dei lavatoi con la «Madonna Lavandaia», Ponte della Tenaglia sul Bione | Comune, schede Acquate e Malnago |
+| 7 | **Belledo** | Contrada larga con l'antico lavatoio, chiesetta di Sant'Alessandro (affreschi del 1513), chiesa dei Santi Sisinio, Martirio e Alessandro, case Fiocchi in via Risorgimento | Comune, scheda Belledo |
+| 8 | **Pescarenico** | Piazza Padre Cristoforo con la chiesa di San Materno e l'ex convento di fra Cristoforo, piazza Era, le «lucie» sulla riva | Comune, scheda Centro e Pescarenico |
+| 9 | **Chiuso** (arrivo sul lago di Garlate) | Chiesa di San Giovanni Battista, «chiesa del Beato Serafino», Museo del Beato Serafino, Casa del Sarto, cappellette del Beato Serafino, resti delle mura di confine tra Milano e Venezia | Comune, scheda Chiuso |
+
+Da aggiungere quando avremo una fonte per ciascuno: **Rancio, Maggianico, Germanedo, Bonacina,
+San Giovanni** ❓. Il Comune ha schede anche per altri rioni: vanno cercate e lette prima di scrivere le tappe.
+
+**Citazioni dai *Promessi sposi*** (pubblico dominio), da usare all'inizio delle tappe giuste:
+- Centro / lungolago: «Quel ramo del lago di Como, che volge a mezzogiorno, tra due catene non interrotte di monti…» (cap. I).
+- Pescarenico: «Addio, monti sorgenti dall'acque, ed elevati al cielo…» (cap. VIII).
+
+**Attenzione alle fonti:** i cartigli si scrivono con parole nostre, citando la scheda (come nel resto del sito);
+le foto vanno prese dall'archivio del sito, da Wikimedia Commons con licenza libera o chieste agli autori.
+Gli «scudetti» dei rioni del **Palio di Lecco** (disegnati dalle scuole nel 2025) sarebbero perfetti per la
+gara tra rioni, ma vanno usati **solo con il permesso del Comune** ❓.
+
+Per costruire ogni tappa servono:
+- la linea della strada da **OpenStreetMap** (licenza ODbL, va citata) con la larghezza
+  (`width`, `lanes`, oppure una stima per tipo di strada);
+- il rilievo (tessere di elevazione Terrarium, come già fa `scripts/terreno-tour.py`);
+- gli edifici con sagoma e altezza (OSM `building`, `building:levels`, `height`), come in `data/tour3d.json`;
+- per ogni porta: posizione, nome, citazione, foto e fonte, in `data/piste/<rione>.json`.
+
+## 4. Cosa si può riusare da questo sito
+
+| Esistente | Dove | Uso nel gioco |
+|---|---|---|
+| Rendering 3D con three.js | `components/Crapun3D.tsx`, `components/tour3dScene.ts` | Base della scena, luci, bloom, nebbia |
+| Terreno vero | `scripts/terreno-tour.py`, `data/terrain.json` | Rilievo delle piste |
+| Strade e case da OSM | `scripts/mappa-tour.py`, `data/tour3d.json` | Generazione delle piste e degli edifici |
+| Montagne vere all'orizzonte | `components/crapun3d/skyline.ts` | Sfondo (Resegone, San Martino, Grigne) |
+| Ora del giorno e meteo reale | `Crapun3D.tsx` (`todNow`, `fetchWx` con Open-Meteo) | Corsa con la luce e il tempo di adesso |
+| Auto d'epoca senza marchi | `components/crapun3d/auto.ts` | Segnaposto finché non arrivano i modelli veri |
+| Classifica mensile con controlli | `components/ScoreBoard.tsx`, `app/api/classifica/route.ts` | Tempi per pista, controllo del tempo minimo |
+| Archivio di file | `@vercel/blob` (già installato) | Fantasmi (registrazioni delle corse) |
+| Foto d'epoca e testi | `data/*.ts` | Cartigli e diario di viaggio della tappa di Laorca |
+| Album delle cartoline | `components/crapun3d/cartoline.ts` | Modello per l'album dei luoghi |
+| Fotogrammetria Google (3D Tiles) | `3d-tiles-renderer` (già installato) | Solo come sfondo lontano, vedi § 7 ❓ |
+
+## 5. Architettura tecnica
+
+```
+app/(it)/giro-dei-rioni/page.tsx      pagina (e la versione inglese)
+components/corsa/
+  Corsa.tsx                           interfaccia React: menu, scelta pista/auto, HUD, fine corsa
+  motore.ts                           ciclo di gioco a passo fisso (fisica 60 Hz, disegno libero)
+  fisica.ts                           Rapier: veicolo a raggi, sospensioni, attrito per superficie
+  pista.ts                            costruzione della strada dalla linea OSM (spline, bordi, cordoli)
+  scena.ts                            terreno, case, alberi, luci, cielo, meteo
+  fantasma.ts                         registrazione e riproduzione degli input
+  audio.ts                            motore sintetizzato in WebAudio (giri, marce, sgommate)
+  comandi.ts                          tastiera, gamepad, touch
+scripts/piste-rioni.py                da OSM + Terrarium a data/piste/<pista>.json
+data/piste/*.json                     una pista per file, caricata solo quando serve
+public/corsa/auto/*.glb               modelli delle auto (glTF compressi)
+```
+
+### Fisica di guida
+
+- **Rapier** (`@dimforge/rapier3d-compat`, WebAssembly) con il suo
+  `DynamicRayCastVehicleController`: quattro ruote a raggi, molle e ammortizzatori,
+  aderenza diversa su asfalto, pavé, erba e bagnato.
+- Comportamento **"arcade credibile"**: trasferimento di carico e sbandate controllabili,
+  aiuti alla guida regolabili (sterzo assistito e frenata automatica in curva su telefono).
+- Passo fisso a 60 Hz e input registrati: il fantasma si rigioca identico, ed è anche la base
+  per un controllo anti-trucco più serio in futuro (rigiocare la corsa sul server).
+
+### Grafica
+
+- Materiali PBR, cielo HDRI e texture **CC0 da Poly Haven** (già usate nel Crapun 3D).
+- Ombre a cascata vicino all'auto, nebbia di distanza, bloom per fari e lampioni.
+- Strada bagnata con riflessi quando piove davvero (meteo reale), fari accesi di notte.
+- **Livelli di dettaglio**: la pista divisa a tratti caricati man mano, edifici lontani semplificati,
+  qualità scelta da sola misurando i primi secondi di gioco.
+
+### Auto
+
+- Due o tre utilitarie d'epoca **ispirate** alle piccole italiane (la tonda anni '60, la
+  scatoletta anni '80) e magari un furgoncino a tre ruote: **mai nomi commerciali o loghi**.
+- Modelli glTF con licenza libera (per esempio i pacchetti CC0 di Kenney o Quaternius) oppure
+  fatti su misura ❓. Compressione meshopt/Draco e texture KTX2 per tenerli sotto 1–2 MB l'uno.
+- Personalizzazione: colore, numero di gara, adesivo del proprio rione.
+
+### Comandi
+
+- **Computer:** frecce o WASD, spazio per il freno a mano, gamepad con la Gamepad API.
+- **Telefono:** pedali e sterzo a schermo lontani dai bordi (vedi il problema dei gesti di sistema
+  risolto nel Crapun 3D), oppure sterzo inclinando il telefono (DeviceOrientation, con permesso).
+  Acceleratore automatico come opzione.
+
+### Prestazioni (obiettivi)
+
+| Voce | Telefono medio | Computer |
+|---|---|---|
+| Fotogrammi | 60 (minimo 30) | 60+ |
+| Chiamate di disegno | < 150 | < 400 |
+| Triangoli a schermo | < 300k | < 1,5M |
+| Download prima della partenza | < 8 MB | < 15 MB |
+
+## 6. Classifica e fantasmi
+
+- Un id di gioco per pista (`corsa-laorca`, `corsa-rancio`, …) nella classifica esistente.
+- Sul server: tempo minimo plausibile = lunghezza della pista ÷ velocità massima dell'auto più un
+  margine, e tempo trascorso dal biglietto di partenza (`startTicket`), come già per il Crapun 3D.
+- Il fantasma del primo in classifica si salva su Vercel Blob (input compressi, pochi kB).
+- Classifica per rione: somma dei 10 migliori tempi dei giocatori di quel rione, azzerata ogni mese.
+
+## 7. Diritti, licenze e attenzione
+
+- **OpenStreetMap:** citare «© OpenStreetMap contributors» nel gioco e nella pagina.
+- **Texture e modelli:** solo CC0 o con licenza che permetta l'uso sul sito; tenere un elenco delle fonti.
+- **Google Photorealistic 3D Tiles:** richiedono una chiave API, l'attribuzione visibile e
+  rispettano limiti d'uso (niente copie o modifiche dei dati). Valutarli solo come sfondo lontano,
+  non per la pista ❓.
+- **Auto:** forme d'epoca riconoscibili ma nessun marchio, nome commerciale o logo.
+- **Guida responsabile:** corsa a strade chiuse, nessun pedone o traffico da investire, e una riga
+  in pagina che ricorda che in città si va piano.
+- Niente persone riconoscibili nelle foto usate ai traguardi (stessa regola del resto del sito).
+
+## 8. Tappe di lavoro
+
+| Tappa | Contenuto | Risultato da provare |
+|---|---|---|
+| **0 · Prototipo** | La tappa di Laorca, un'auto, Rapier, tastiera, cronometro, 3 porte dei luoghi con i cartigli | Pagina nascosta: si guida, si fa un tempo, si leggono i luoghi |
+| **1 · Telefono e fantasma** | Comandi touch, fantasma del record, audio del motore, classifica | Prima versione pubblicabile |
+| **2 · Bellezza** | Modelli glTF veri, ombre, meteo e ora reali, notte con fari, bagnato | Confronto prima/dopo con screenshot |
+| **3 · Il Giro** | Script `piste-rioni.py`, le 9 tappe, classifica generale, album delle cartoline, diario di viaggio | Menu con la mappa dei rioni e il giro completo |
+| **4 · Comunità** | Sfida del giorno, gara tra rioni, personalizzazione dell'auto | Classifiche per rione |
+
+Ogni tappa si prova prima su una pagina nascosta (come fu per il Crapun 3D) e si pubblica solo dopo l'ok.
+
+## 9. Decisioni aperte ❓
+
+1. Nome del gioco.
+2. Ordine delle tappe e rione d'arrivo (proposta: si parte da Santo Stefano e si arriva a Chiuso sul lago di Garlate).
+3. Guida più arcade (divertente subito) o più simulativa (più difficile)?
+4. Modelli delle auto: liberi CC0 oppure su misura (a pagamento)?
+5. Usare o no la fotogrammetria Google come sfondo (chiave API e condizioni d'uso)?
+6. Gioco dentro questo sito o in un sito a parte per tutti i rioni di Lecco?
+7. Chiedere al Comune di usare le schede dei rioni e gli scudetti del Palio?
+
+## 10. Fonti consultate
+
+- Comune di Lecco, schede dei rioni scritte dalle scuole primarie (PDF):
+  [Centro e Pescarenico](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/2580d329769f6b182444d0c7c8e85ea1.pdf/file/Centro%2Be%2BPescarenico%2B.pdf),
+  [Castello](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/41a52107a0fa3fd7bc147e110bd5ab2e.pdf/file/Rione%2BCastello.pdf),
+  [Chiuso](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/e23451aca52005552d03739a1c5b20a4.pdf/file/Chiuso.pdf),
+  [Acquate](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/52c3fbfc30bf987acb9f08bd64599b30.pdf/file/Acquate.pdf),
+  [Malnago](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/d9a2008f25a1f2f9b940f19fa0245bad.pdf/file/Malnago.pdf),
+  [Belledo](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/9af5e2751a8d6c7b43438122f59835ed.pdf/file/Belledo.pdf),
+  [Santo Stefano](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/1a33ee674b3e547f9153ead340e70f2d.pdf/file/Santo%2BStefano.pdf)
+- Comune di Lecco, [Palio di Lecco – la città dei Rioni](https://www.comune.lecco.it/Novita/Notizie/Arriva-il-Palio-di-Lecco-la-citta-dei-Rioni-prima-edizione) (2025)
+- italia.it, [Chiesa dei Santi Vitale e Valeria a Olate](https://www.italia.it/it/lombardia/lecco/chiesa-dei-santi-vitale-e-valeria-ad-olate)
+- Wikivoyage, [Luoghi manzoniani](https://it.wikivoyage.org/wiki/Luoghi_manzoniani)
