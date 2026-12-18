@@ -171,7 +171,7 @@ const modelliKenney = new Map<string, THREE.Group>()
 export async function caricaFuoristrada() {
   const L = new GLTFLoader()
   await Promise.all(['red', 'green', 'yellow', 'purple'].map(async (k) => {
-    try { modelliKenney.set(k, (await L.loadAsync(`./modelli/kenney/vehicle-truck-${k}.glb`)).scene) } catch { /* pazienza */ }
+    try { modelliKenney.set(k, (await L.loadAsync(`./modelli/kenney/vehicle-truck-${k}.json`)).scene) } catch { /* pazienza */ }
   }))
 }
 
