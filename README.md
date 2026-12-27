@@ -45,6 +45,21 @@ MAPILLARY_TOKEN=MLY|... python3 scripts/facciate-mapillary.py   # public/piste/f
 MAPILLARY_TOKEN=MLY|... python3 scripts/cielo-mapillary.py      # public/piste/cielo-*.jpg e cielo.json
 ```
 
+Colori veri del territorio (satellite Copernicus Sentinel-2) e fondo vero della strada (porfido):
+
+```bash
+pip install rasterio pyproj numpy pillow
+python3 scripts/territorio-sentinel.py            # public/piste/territorio-<tappa>-lontano.jpg e -vicino.jpg
+python3 scripts/fondo-strade.py ~/.cache/giro     # aggiunge «fondo» al JSON della tappa (rifarlo dopo piste-rioni.py)
+```
+
+Le immagini Sentinel si leggono a finestre dai COG pubblici su AWS (`sentinel-cogs`, senza account);
+la scena è scelta a mano nello script (`SCENA`) guardando le nuvole sopra Lecco. Va citato
+«Contiene dati Copernicus Sentinel modificati 2025» (è già nei crediti del gioco).
+
+Le quattro auto in fila, per guardarle da vicino mentre si disegnano: `npm run dev` e poi
+`http://localhost:5173/prove/vetrina.html?v=0` (v = 0 davanti, 1 dietro, 2 di fianco, 3 dall'alto).
+
 Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
 Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
 
@@ -153,17 +168,24 @@ index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
 src/pista.ts               dati della tappa e domande sulla strada (dove sono, quanto è larga, a che quota)
 src/fisica.ts              auto a passo fisso 60 Hz: modello a bicicletta, gomme, carichi, freno a mano, transenne
-src/scena.ts               cielo, montagne vere, terreno, strada, case, alberi, lampioni, bandierine, porte
-src/auto.ts                la «Tonda»: utilitaria d'epoca senza marchi, fatta con forme semplici
-src/trame.ts               trame disegnate al volo (asfalto, facciate, coppi, teli delle transenne)
-src/effetti.ts             bloom, SMAA, tonemapping AgX, colore, vignettatura
+src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, terreno, strada (righe disegnate
+                           dallo shader secondo la larghezza, porfido dove c'è), case, alberi, lampioni, porte,
+                           segni delle gomme, fumo, polvere, scintille e scarico
+src/auto.ts                le quattro auto (Tonda, Scatoletta, Furgoncino, Fuoristrada): carrozzeria «a sezioni»
+                           descritta da poche curve, vernice con clearcoat, vetri, cromature, luci vere, nessun marchio
+src/territorio.ts          trame Sentinel-2 del territorio, onde del lago, dettaglio dell'erba sopra le foto
+src/trame.ts               trame disegnate al volo (asfalto e porfido con normal map, marciapiede, facciate, coppi…)
+src/effetti.ts             N8AO (media e alta, caricato a parte), bloom, SMAA, tonemapping AgX, colore, vignettatura
 src/audio.ts               motore, gomme, urti, campanella, semaforo: tutto sintetizzato in WebAudio
 src/comandi.ts             tastiera, gamepad, pulsanti touch
 src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
 src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati
 src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso)
-public/modelli/kenney/     fuoristrada CC0 di Kenney (glTF)
+public/trame/              onde del lago (normal map di three.js, MIT)
+prove/vetrina.html         le quattro auto in fila, per provarle (solo con npm run dev)
 scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
+scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su AWS)
+scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
 public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
@@ -175,7 +197,15 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
 - **Dati da Overture Maps** (che contiene OpenStreetMap) letti direttamente dai file Parquet pubblici su AWS,
   perché il server Overpass non era raggiungibile. Il percorso si calcola sul grafo delle strade vere
   passando per i punti di `tappe.json`.
-- **Nessuna immagine da scaricare**: trame disegnate su canvas, suoni sintetizzati. Primo avvio leggero.
+- **Poche immagini da scaricare**: trame disegnate su canvas, suoni sintetizzati; da scaricare solo le foto
+  vere (facciate, cielo, territorio: 0,2–0,6 MB per tappa) e le onde del lago (70 kB).
+- **Auto disegnate nel codice** invece che modelli glTF: nessun modello libero (CC0/CC-BY) era insieme
+  credibile, leggero e senza loghi (CarConcept di Khronos ha i loghi Khronos; i pacchetti Kenney e Quaternius
+  sono giocattolosi). Una carrozzeria «a sezioni» costa ~5 000 triangoli e nessun download.
+- **Qualità**: in bassa niente N8AO, niente nuvole, niente ombre in tempo reale (resta l'ombra morbida sotto
+  le auto); in media N8AO a mezza risoluzione e alberi più leggeri; in alta tutto. Numeri misurati con
+  SwiftShader sulle due tappe (chiamate di disegno / triangoli, ombre comprese): alta ~130 / ~1,0 M,
+  media ~130 / ~0,55 M, bassa ~80 / ~0,35 M.
 
 ### Fisica di guida (proposta iniziale; vedi sopra cosa si è fatto)
 

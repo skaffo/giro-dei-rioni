@@ -136,7 +136,7 @@ const SUDDIVISIONI = [3, 2, 2, 2, 2, 1, 4, 2, 2, 3] // punti tra un punto di con
 
 function carrozzeria(d: Disegno) {
   const mezzo = d.L / 2
-  const NZ = 64
+  const NZ = 56
   const T: number[] = []
   for (let k = 0; k < NZ; k++) { const u = -1 + (2 * k) / (NZ - 1); T.push(u * 0.55 + 0.45 * Math.sin((Math.PI / 2) * u)) }
   const zDi = (t: number) => t * mezzo
@@ -320,7 +320,7 @@ function ruota(d: Disegno) {
     profilo.push(new THREE.Vector2(r - 0.045 + Math.cos(a) * 0.045, Math.sin(a) * (w / 2)))
   }
   profilo.push(new THREE.Vector2(rc, w / 2))
-  const gomma = new THREE.LatheGeometry(profilo, 28).rotateZ(-Math.PI / 2)
+  const gomma = new THREE.LatheGeometry(profilo, 24).rotateZ(-Math.PI / 2)
   const pezzi: { geo: THREE.BufferGeometry; mat: Chiave }[] = [{ geo: ni(gomma), mat: 'gomma' }]
   const cer: THREE.BufferGeometry[] = []
   const fuori = w / 2 - 0.02 // la faccia esterna del cerchio, verso +x (si gira per le ruote di sinistra)

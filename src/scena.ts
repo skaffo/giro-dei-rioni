@@ -524,11 +524,11 @@ export class Scena {
       return g // l'icosaedro di three è già senza indici
     }
     const conifera = mergeGeometries([
-      new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6).translate(0, 1.1, 0).toNonIndexed(),
+      new THREE.CylinderGeometry(0.12, 0.2, 2.2, 5, 1, true).translate(0, 1.1, 0).toNonIndexed(),
       ...[0, 1, 2, 3].map((i) => new THREE.ConeGeometry(1.9 - i * 0.38, 2.6, 9, 1, true).translate(0, 2.4 + i * 1.35, 0).toNonIndexed()),
     ])
     const latifoglia = mergeGeometries([
-      new THREE.CylinderGeometry(0.16, 0.26, 2.8, 6).translate(0, 1.4, 0).toNonIndexed(),
+      new THREE.CylinderGeometry(0.16, 0.26, 2.8, 5, 1, true).translate(0, 1.4, 0).toNonIndexed(),
       // in qualità alta una chioma più fitta di facce, altrove più leggera
       ciuffo(1.9, 0, 4.4, 0, this.q.nome === 'alta' ? 1 : 0, 1),
       ciuffo(1.35, 1.1, 3.9, 0.5, 0, 2),
