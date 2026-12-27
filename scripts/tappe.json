@@ -383,7 +383,7 @@
   "nome": "Rancio",
   "colore": "#8a5a8c",
   "citazione": null,
-  "sottotitolo": "Dalla chiesa di Rancio su per via Mazzucconi fino al corso, poi via Quarto e su al santuario di Santa Maria Gloriosa",
+  "sottotitolo": "Dalla chiesa di Rancio per via Pio Galli e via San Giovanni Bosco, poi su per via Padre Domenico Mazzucconi fino al corso",
   "passaggi": [
    [
     45.8694,
@@ -403,27 +403,18 @@
    ],
    [
     45.87124,
-    9.40157
+    9.40157,
+    "Via Padre Domenico Mazzucconi"
    ],
    [
     45.87233,
-    9.40255
+    9.40255,
+    "Via Padre Domenico Mazzucconi"
    ],
    [
-    45.873,
-    9.40178
-   ],
-   [
-    45.87211,
-    9.40013
-   ],
-   [
-    45.87103,
-    9.39961
-   ],
-   [
-    45.87016,
-    9.39909
+    45.87443,
+    9.40404,
+    "Corso Monte San Gabriele"
    ]
   ],
   "porte": [
@@ -440,20 +431,6 @@
     "fonte": "OpenStreetMap",
     "lat": 45.87124,
     "lon": 9.40157
-   },
-   {
-    "nome": "Via Quarto",
-    "riga": "",
-    "fonte": "OpenStreetMap",
-    "lat": 45.87211,
-    "lon": 9.40013
-   },
-   {
-    "nome": "Santuario di Santa Maria Gloriosa",
-    "riga": "",
-    "fonte": "OpenStreetMap",
-    "lat": 45.87075,
-    "lon": 9.39824
    }
   ]
  },
@@ -675,41 +652,16 @@
   "nome": "Belledo",
   "colore": "#3f6f8f",
   "citazione": null,
-  "sottotitolo": "Da via Masaccio per via Giotto, via Turbada e via Risorgimento, poi via Santa Barbara davanti a Sant'Alessandro e su per via Fiocchi fino alla chiesa dei Santi Sisinio, Martirio e Alessandro",
+  "sottotitolo": "Da viale Valsugana per via Santa Barbara davanti a Sant'Alessandro, su per via Fiocchi ai Santi Sisinio, Martirio e Alessandro, la rotonda di via dell'Eremo e giù per via Risorgimento, via Turbada e via Giotto",
   "passaggi": [
    [
-    45.84566,
-    9.40748,
-    "Via Masaccio"
+    45.84567,
+    9.41035,
+    "Viale Valsugana"
    ],
    [
-    45.84648,
-    9.40903,
-    "Via Giotto"
-   ],
-   [
-    45.84743,
-    9.40942,
-    "Via Giotto"
-   ],
-   [
-    45.84811,
-    9.40916,
-    "Via Turbada"
-   ],
-   [
-    45.84911,
-    9.40929,
-    "Via Monsignor Giuseppe Polvara"
-   ],
-   [
-    45.84865,
-    9.41045,
-    "Via Risorgimento"
-   ],
-   [
-    45.84666,
-    9.41028,
+    45.8463,
+    9.41034,
     "Via Tonio da Belledo"
    ],
    [
@@ -728,14 +680,43 @@
     "Via Giulio Fiocchi"
    ],
    [
-    45.84929,
-    9.41303,
+    45.85102,
+    9.41448
+   ],
+   [
+    45.84839,
+    9.41188,
     "Via Tonio da Belledo"
    ],
    [
-    45.85033,
-    9.41387,
-    "Via Tonio da Belledo"
+    45.84865,
+    9.41045,
+    "Via Risorgimento"
+   ],
+   [
+    45.84911,
+    9.40929,
+    "Via Monsignor Giuseppe Polvara"
+   ],
+   [
+    45.84811,
+    9.40916,
+    "Via Turbada"
+   ],
+   [
+    45.84743,
+    9.40942,
+    "Via Giotto"
+   ],
+   [
+    45.84648,
+    9.40903,
+    "Via Giotto"
+   ],
+   [
+    45.84566,
+    9.40748,
+    "Via Masaccio"
    ]
   ],
   "porte": [

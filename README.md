@@ -53,6 +53,15 @@ per esempio `w437685865@3`), la stessa geometria, il tag `width`, i sensi unici,
    foto e sequenze incoerenti scartate, curvatura penalizzata su ~40 m): il DEM da solo inventa gobbe
    sui tornanti e sulle strade a mezza costa.
 
+6. **controllo delle curve impossibili**: dove il raggio dell'asse è minore di mezza carreggiata + 3 m
+   (spigoli degli incroci, tornanti chiusi in un nodo OSM) la curva si raccorda davvero, fino a un raggio
+   interno di 6 m con carreggiata di almeno 7 m, uscendo dall'asse quanto serve (fino a 13 m sui tornanti
+   più chiusi di via Monte Sabotino) e tagliando le case che restano sotto. Un'inversione secca che non si
+   può raccordare (la strada torna indietro su sé stessa) ferma lo script: vanno cambiati i passaggi.
+
+Un punto di passaggio può essere `[lat, lon]` oppure `[lat, lon, "nome della via"]`: con il nome si
+aggancia solo a quella strada (serve sulle carreggiate doppie e negli incroci fitti).
+
 Le foto Mapillary servono anche a controllare l'asse: su Laorca 365 foto stanno in media a 4,4 m
 dall'asse OSM, con segno che cambia di continuo (rumore GPS, nessun errore sistematico), quindi si
 tiene l'asse OSM. Le quote Mapillary si salvano nella cache (`quote-mapillary-<tappa>.json`).
@@ -62,7 +71,8 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 `diario-strade.py`, `strade-mapillary.py`, `facciate-mapillary.py`, `cielo-mapillary.py`,
 `territorio-sentinel.py`, `fondo-strade.py`.
 
-Tappe fatte così: Centro (2), Laorca (4), Pescarenico (8), San Giovanni (10). Il menu le prende da
+Tappe fatte così: Castello (1), Centro (2), Rancio (3), Laorca (4), Acquate (5), Germanedo (6), Belledo (7),
+Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12). Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
 
 Diario di viaggio (nomi delle vie percorse e foto di strada vere da Mapillary):
