@@ -893,5 +893,68 @@
     "lon": 9.41913
    }
   ]
+ },
+ {
+  "id": "bonacina",
+  "numero": 12,
+  "nome": "Bonacina",
+  "colore": "#6a5a8a",
+  "citazione": null,
+  "sottotitolo": "Su per via Galileo Galilei, dentro il paese per via Piloni e poi la salita di via Sant'Egidio fino alla chiesa",
+  "passaggi": [
+   [
+    45.86386,
+    9.40877,
+    "Via Galileo Galilei"
+   ],
+   [
+    45.86612,
+    9.41316,
+    "Via Galileo Galilei"
+   ],
+   [
+    45.86719,
+    9.41639,
+    "Via Antonio Piloni"
+   ],
+   [
+    45.86793,
+    9.41897,
+    "Via Sant'Egidio"
+   ],
+   [
+    45.87064,
+    9.42284,
+    "Via Sant'Egidio"
+   ],
+   [
+    45.8715,
+    9.4252,
+    "Via Sant'Egidio"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Antonio Piloni",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86745,
+    "lon": 9.4164
+   },
+   {
+    "nome": "Via Sant'Egidio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8682,
+    "lon": 9.42
+   },
+   {
+    "nome": "Chiesa di Sant'Egidio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87177,
+    "lon": 9.42541
+   }
+  ]
  }
 ]
