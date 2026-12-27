@@ -351,7 +351,6 @@ qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Nott
 - **Telefono e qualità bassa:** niente luci vere oltre il faro del giocatore, pioggia e neve più rade
   (1600 gocce invece di 4200–7000), niente gocce sullo schermo.
 
-
 ### Auto
 
 - Fatte: sei auto d'epoca (anni '50-'70) **ispirate a categorie**, non a modelli: la Pulcina (utilitaria
