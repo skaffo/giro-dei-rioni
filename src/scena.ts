@@ -123,6 +123,8 @@ export class Scena {
 
   segno(x: number, y: number, z: number, ruota: number, forza: number) { this.segni.aggiungi(x, y, z, ruota, forza) }
   staccaSegni() { this.segni.stacca() }
+  /** Colore dei segni delle gomme (meteo.ts: chiari sulla neve). */
+  coloreSegni(r: number, g: number, b: number) { this.segni.colore.setRGB(r, g, b) }
 
   // ---------------------------------------------------------------- montagne lontane e lago
   private montagne() {
@@ -159,6 +161,7 @@ export class Scena {
       ? new THREE.MeshStandardMaterial({ map: foto, roughness: 0.95 })
       : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }))
     m.receiveShadow = false
+    m.name = 'montagne' // i nomi servono a meteo.ts
     this.scena.add(m)
 
     // il lago e l'Adda (dove il terreno scende sotto la quota dell'acqua): verde-blu del Lario, onde che
@@ -177,6 +180,7 @@ export class Scena {
     const acqua = new THREE.Mesh(new THREE.PlaneGeometry(lato, lato).rotateX(-Math.PI / 2), acquaMat)
     acqua.position.set(L.x0 + lato / 2, this.pista.dati.acqua ?? 198.5, L.z0 + lato / 2)
     acqua.receiveShadow = this.q.ombre > 0
+    acqua.name = 'acqua'
     this.scena.add(acqua)
   }
 
@@ -213,6 +217,7 @@ export class Scena {
     } else mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: T.prato(), roughness: 1 })
     const m = new THREE.Mesh(geo, mat)
     m.receiveShadow = true
+    m.name = 'terreno'
     this.scena.add(m)
   }
 
@@ -301,6 +306,7 @@ export class Scena {
     const ga = geo(asf.P, asf.U, asf.I); ga.setAttribute('larg', new THREE.Float32BufferAttribute(asf.L, 1))
     const strada = new THREE.Mesh(ga, asfalto)
     strada.receiveShadow = true
+    strada.name = 'asfalto'
     this.scena.add(strada)
     const pi = carreggiata.pietra
     if (pi.I.length) {
@@ -308,10 +314,12 @@ export class Scena {
       for (const t of [Pf.colore, Pf.normali]) t.repeat.set(1, 1)
       const m = new THREE.Mesh(geo(pi.P, pi.U, pi.I), new THREE.MeshStandardMaterial({ map: Pf.colore, normalMap: Pf.normali, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.78 }))
       m.receiveShadow = true
+      m.name = 'pietra'
       this.scena.add(m)
     }
     const marciapiede = new THREE.Mesh(geo(marc, muv, midx), new THREE.MeshStandardMaterial({ map: T.marciapiede(), roughness: 0.9, side: THREE.DoubleSide }))
     marciapiede.receiveShadow = true
+    marciapiede.name = 'marciapiede'
     const teli = new THREE.Mesh(geo(tr, tuv, tidx), new THREE.MeshStandardMaterial({ map: T.transenna(colore, p.dati.nome), roughness: 0.75, side: THREE.DoubleSide }))
     teli.castShadow = true; teli.receiveShadow = true
     this.scena.add(marciapiede, teli)
@@ -361,6 +369,7 @@ export class Scena {
     const g = mergeGeometries(geos); g.computeVertexNormals()
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#6a6966', roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }))
     m.receiveShadow = true
+    m.name = 'altreStrade'
     this.scena.add(m)
   }
 
@@ -476,6 +485,7 @@ export class Scena {
       t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping
       const vm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }))
       vm.castShadow = vm.receiveShadow = true
+      vm.name = 'facciate'
       this.scena.add(vm)
     }
     if (!muri.length) return
@@ -483,6 +493,7 @@ export class Scena {
     const mt = new THREE.Mesh(mergeGeometries(tetti), new THREE.MeshStandardMaterial({ map: T.coppi(), roughness: 0.85, side: THREE.DoubleSide }))
     mm.castShadow = mm.receiveShadow = true
     mt.castShadow = mt.receiveShadow = true
+    mm.name = 'muri'; mt.name = 'tetti'
     this.scena.add(mm, mt)
   }
 
@@ -563,6 +574,7 @@ export class Scena {
         im.setColorAt(i, col.set(t.g === conifera ? '#2c4a30' : '#4d6b2c').offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12))
       })
       im.castShadow = true; im.receiveShadow = true
+      im.name = 'alberi'
       this.scena.add(im)
     }
   }
@@ -605,6 +617,7 @@ export class Scena {
       new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 1.6 }), lampioni.length)
     lampioni.forEach((m, i) => { pali.setMatrixAt(i, m); lampade.setMatrixAt(i, m) })
     pali.castShadow = true
+    lampade.name = 'lampade'
     this.scena.add(pali, lampade)
 
     // fili di bandierine attraverso la strada, ogni 3 lampioni
@@ -641,6 +654,7 @@ export class Scena {
     const im = new THREE.InstancedMesh(bandiera, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), tutte.length)
     const col = new THREE.Color()
     tutte.forEach((b, i) => { im.setMatrixAt(i, b.m); im.setColorAt(i, col.set(b.c)) })
+    im.name = 'bandierine'
     this.scena.add(im)
     const filo = new THREE.LineBasicMaterial({ color: '#333' })
     for (const f of fili) this.scena.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(f), filo))
@@ -698,6 +712,7 @@ class Segni {
   private geo = new THREE.BufferGeometry()
   private n = 0
   private ultimi: (THREE.Vector3 | null)[] = []
+  readonly colore = new THREE.Color(0.045, 0.042, 0.04)
   constructor(scena: THREE.Scene) {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
     this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1))
@@ -707,8 +722,9 @@ class Segni {
     this.geo.setAttribute('bordo', new THREE.BufferAttribute(b, 1))
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
+      uniforms: { colore: { value: this.colore } },
       vertexShader: 'attribute float alpha; attribute float bordo; varying float vA; varying float vB; void main(){ vA = alpha; vB = bordo; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: 'varying float vA; varying float vB; void main(){ float m = 1.0 - vB * vB; gl_FragColor = vec4(0.045,0.042,0.04, vA * 0.62 * (0.35 + 0.65 * m)); }',
+      fragmentShader: 'uniform vec3 colore; varying float vA; varying float vB; void main(){ float m = 1.0 - vB * vB; gl_FragColor = vec4(colore, vA * 0.62 * (0.35 + 0.65 * m)); }',
     })
     const m = new THREE.Mesh(this.geo, mat); m.frustumCulled = false
     scena.add(m)
@@ -736,7 +752,7 @@ class Segni {
 
 // ---------------------------------------------------------------- fumo e scintille
 export class Particelle {
-  private max = 400
+  private max = 700
   private pos = new Float32Array(this.max * 3)
   private vel = new Float32Array(this.max * 3)
   private vita = new Float32Array(this.max)
@@ -745,6 +761,8 @@ export class Particelle {
   private dim = new Float32Array(this.max)
   private geo = new THREE.BufferGeometry()
   private i = 0
+  /** luce sugli spruzzi (meteo.ts: di notte non devono brillare) */
+  luce = 1
   constructor(scena: THREE.Scene) {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
     this.geo.setAttribute('colore', new THREE.BufferAttribute(this.col, 4))
@@ -779,6 +797,13 @@ export class Particelle {
     this.vel.set([(Math.random() - 0.5) * 1.4, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 1.4], k * 3)
     this.vita[k] = 1.0 * forza + 0.5; this.tipo[k] = 3
   }
+  /** Spruzzi d'acqua o di neve dalle ruote (meteo.ts). */
+  spruzzo(x: number, y: number, z: number, vx: number, vz: number, neve: boolean) {
+    const k = this.i++ % this.max
+    this.pos.set([x, y + 0.12, z], k * 3)
+    this.vel.set([vx + (Math.random() - 0.5) * 1.2, 1 + Math.random() * 1.5, vz + (Math.random() - 0.5) * 1.2], k * 3)
+    this.vita[k] = 0.45 + Math.random() * 0.4; this.tipo[k] = neve ? 5 : 4
+  }
   scintille(x: number, y: number, z: number, forza: number) {
     for (let j = 0; j < 10 + forza * 30; j++) {
       const k = this.i++ % this.max
@@ -799,6 +824,13 @@ export class Particelle {
       else if (this.tipo[k] === 3) {
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 1.6
         this.col.set([0.72, 0.64, 0.55, Math.min(0.35, v * 0.35)], k * 4); this.dim[k] = 0.8 + (1.5 - v) * 2
+      } else if (this.tipo[k] >= 4) {
+        // spruzzi: cadono, si allargano; la neve è più bianca e più densa
+        const neve = this.tipo[k] === 5
+        this.vel[k * 3 + 1] -= 9 * dt
+        const l = this.luce
+        this.col.set(neve ? [0.95 * l, 0.96 * l, l, Math.min(0.45, v * 0.9)] : [0.72 * l, 0.76 * l, 0.8 * l, Math.min(0.16, v * 0.35)], k * 4)
+        this.dim[k] = (neve ? 0.22 : 0.2) + (0.9 - v) * (neve ? 0.8 : 1.1)
       } else if (this.tipo[k] === 2) {
         // fumo di scarico: rallenta, si allarga, sparisce in un secondo
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 2.5

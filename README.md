@@ -230,6 +230,33 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
 - **Livelli di dettaglio**: la pista divisa a tratti caricati man mano, edifici lontani semplificati,
   qualità scelta da sola misurando i primi secondi di gioco.
 
+### Meteo e ora (`src/meteo.ts`)
+
+Nel menu si sceglie (e si ricorda) il tempo della tappa: ☀️ Sole, 🌇 Tramonto, 🌫️ Nebbia, 🌧️ Pioggia (con
+qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Notte con neve, oppure 🎲 A caso. Per le prove:
+`?meteo=notte` (o `pioggia`, `nottePioggia`, `neve`, `notteNeve`, `tramonto`, `nebbia`, `caso`).
+- **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
+  (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
+  l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.
+- **Notte:** lampioni accesi con pozze di luce finte sotto ognuno (una sola geometria, in somma) più 4–6 luci
+  vere sui lampioni più vicini al giocatore, che si spengono piano quando escono dal gruppo; finestre accese
+  a caso (sul vetro delle facciate disegnate, sulle parti scure di quelle fotografiche); faro vero
+  (SpotLight) per il giocatore e coni finti sull'asfalto per gli avversari; luci di posizione sempre accese.
+- **Pioggia:** gocce in uno shader (una scatola che segue la camera, nessun calcolo sulla CPU), asfalto scuro
+  e lucido con pozzanghere a chiazze che riflettono e fanno i cerchi, lago più scuro e mosso, spruzzi dalle
+  ruote, gocce sullo schermo nella vista da dietro (solo qualità alta), suono in `src/pioggia-audio.ts`
+  (fruscio, picchiettio, tuoni) sul bus dell'ambienza di `audio.ts`.
+- **Neve:** fiocchi lenti che ondeggiano, neve sui tetti, sui marciapiedi, sui prati e sulle montagne
+  (secondo la normale verso l'alto), strada scura con neve ai bordi e due solchi puliti, tracce chiare,
+  foschia fitta, suono ovattato (`audio.ovatta`) e vento basso.
+- **Vento:** bandierine e chiome che si muovono nello shader, più forte con la pioggia.
+- **Guida:** `fondoStrada.aderenza` in `src/fisica.ts`: ×0,85 con la pioggia, ×0,7 con la neve, ×0,95 con la
+  nebbia (si frena anche più lungo); i piloti del computer vanno più piano in curva. Con l'aiuto alla guida
+  tutte le auto arrivano in fondo a tutte le tappe (prove `gara` e `goffo` con le tre aderenze).
+- **Telefono e qualità bassa:** niente luci vere oltre il faro del giocatore, pioggia e neve più rade
+  (1600 gocce invece di 4200–7000), niente gocce sullo schermo.
+
+
 ### Auto
 
 - Fatte: sei auto d'epoca (anni '50-'70) **ispirate a categorie**, non a modelli: la Pulcina (utilitaria

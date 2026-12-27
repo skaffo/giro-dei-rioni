@@ -15,6 +15,8 @@ import { memoria } from './memoria'
 import { Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista } from './pista'
 import { Scena, type Qualità } from './scena'
+import { collegaMenuMeteo, menuMeteo, Meteo, risolviMeteo, sceltaMeteo, type SceltaMeteo } from './meteo'
+import { SuonoPioggia } from './pioggia-audio'
 import { caricaTerritorio, CREDITO_SENTINEL } from './territorio'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa'
@@ -70,6 +72,10 @@ class Gioco {
   private pista!: Pista
   private scena!: Scena
   private effetti!: Effetti
+  private meteo!: Meteo
+  private sceltaMeteo: SceltaMeteo = sceltaMeteo()
+  private condizione = risolviMeteo(this.sceltaMeteo)
+  private suonoMeteo = new SuonoPioggia()
   private io!: Concorrente
   private rivali: Concorrente[] = []
   private fantasma: ModelloAuto | null = null
@@ -111,6 +117,7 @@ class Gioco {
     this.renderer.toneMapping = THREE.NoToneMapping
     addEventListener('resize', () => this.dimensioni())
     this.ingressi.onAzione = (a) => this.azione(a)
+    this.audio.suAvvio((b) => this.suonoMeteo.collega(b))
     // pagina nascosta (altra app, schermo spento): pausa
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && (this.stato === 'corsa' || this.stato === 'via')) this.azione('pausa')
@@ -145,6 +152,9 @@ class Gioco {
     await new Promise((r) => setTimeout(r, 30))
     this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio)
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q))
+    this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti)
+    this.meteo.suTuono = (f) => this.suonoMeteo.tuono(f)
+    this.applicaMeteo()
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.recFantasma = leggiFantasma(id)
     this.dimensioni()
@@ -156,7 +166,18 @@ class Gioco {
   }
 
   /** Libera la memoria della scheda grafica prima di cambiare tappa. */
+  /** Pioggia, notte, neve…: la scena, l'aderenza e i suoni (meteo.ts, pioggia-audio.ts). */
+  private applicaMeteo() {
+    this.meteo.imposta(this.condizione)
+    const a = this.condizione
+    const piove = a === 'pioggia' || a === 'nottePioggia', neve = a === 'neve' || a === 'notteNeve'
+    this.audio.bagnato(piove ? 1 : neve ? 0.6 : a === 'nebbia' ? 0.3 : 0)
+    this.audio.ovatta(neve ? 0.55 : a === 'nebbia' ? 0.2 : 0)
+    this.suonoMeteo.avvia(piove ? 'pioggia' : neve ? 'neve' : 'niente')
+  }
+
   private libera() {
+    this.meteo.libera()
     this.scena.scena.traverse((o) => {
       const m = o as THREE.Mesh
       m.geometry?.dispose()
@@ -295,6 +316,7 @@ class Gioco {
     this.scena.aggiorna(this.stato === 'pausa' ? 0 : dt)
     this.suoni(dt)
     if (inCorsa || this.stato === 'via') this.aggiornaHud(this.audio.marcia)
+    this.meteo.aggiorna(this.stato === 'pausa' ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
     this.effetti.disegna(dt)
     this.pausaDisegnata = this.stato === 'pausa'
     // qualità automatica: se in corsa si resta sotto i 45 fotogrammi al secondo, un gradino in meno
@@ -538,6 +560,7 @@ class Gioco {
           </div>
           <div class="forme" style="grid-template-columns:repeat(3,minmax(0,1fr))">${FORME.map((f) => `<button class="forma ${f === this.forma ? 'scelta' : ''}" data-f="${f}" title="${DESCRIZIONI_FORME[f]}">${NOMI_FORME[f]}</button>`).join('')}</div>
           <div class="colori">${Object.entries(COLORI_AUTO).map(([k, c]) => `<button class="colore ${k === this.colore ? 'scelto' : ''}" data-c="${k}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div>
+          ${menuMeteo(this.sceltaMeteo)}
           <button class="parti">Parti!</button>
           <div class="aiuto">${telefono
             ? 'Sterzo a sinistra, pedali a destra'
@@ -572,6 +595,7 @@ class Gioco {
     this.ui.querySelectorAll<HTMLButtonElement>('.tappa-b').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.t !== d.id) this.avvia(b.dataset.t!)
     }))
+    collegaMenuMeteo(this.ui, (s) => { this.sceltaMeteo = s; this.condizione = risolviMeteo(s); this.applicaMeteo() })
     $('.parti', this.ui).addEventListener('click', () => this.via())
     $('.imposta', this.ui).addEventListener('click', () => apriImpostazioni(this.ui, this.ingressi))
   }

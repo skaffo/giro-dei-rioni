@@ -2,7 +2,7 @@
 // cambiano corsia per sorpassare e, se restano incastrati, fanno retromarcia.
 // Ognuno ha il suo carattere (coraggio in curva, precisione, corsia preferita).
 
-import type { Auto, Comandi } from './fisica'
+import { fondoStrada, type Auto, type Comandi } from './fisica'
 import type { Pista } from './pista'
 import type { Forma } from './auto'
 
@@ -72,13 +72,15 @@ export class Pilota {
     const sterzo = Math.max(-1, Math.min(1, -err * 2.6 + a.r * 0.25))
 
     // velocità giusta per le curve che arrivano
+    // sul bagnato e sulla neve curve più piano e frenate più lunghe (meteo.ts)
+    const fondo = fondoStrada.aderenza
     let vMax = 40
     for (let d = 4; d < 70; d += 4) {
       const k = curvatura(pista, p.s + d)
       if (k < 1e-4) continue
-      const vc = Math.sqrt((1.05 * g * this.c.coraggio) / k)
+      const vc = Math.sqrt((1.05 * g * this.c.coraggio * fondo) / k)
       // spazio per frenare fino a lì
-      const vArrivo = Math.sqrt(vc * vc + 2 * 7.5 * Math.max(0, d - 3))
+      const vArrivo = Math.sqrt(vc * vc + 2 * 7.5 * fondo * Math.max(0, d - 3))
       vMax = Math.min(vMax, vArrivo)
     }
     vMax *= this.elastico

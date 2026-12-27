@@ -84,6 +84,9 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */
 export const caratteristicheDi = (forma: string) => CARATTERISTICHE[forma] ?? UTILITARIA
 
+/** Il fondo della giornata (lo imposta meteo.ts): sul bagnato e sulla neve le gomme tengono meno. */
+export const fondoStrada = { aderenza: 1 }
+
 export interface Urto { forza: number; x: number; z: number; lato: number }
 
 export class Auto {
@@ -144,10 +147,10 @@ export class Auto {
     const avanti = this.vx > -0.5
     if (cmd.gas > 0) Fx += cmd.gas * Math.min(c.spintaMax, c.potenza / Math.max(v, 1))
     if (cmd.freno > 0) {
-      if (this.vx > 0.6) Fx -= cmd.freno * c.freno
+      if (this.vx > 0.6) Fx -= cmd.freno * c.freno * Math.min(1, fondoStrada.aderenza) // sul bagnato si frena più lungo
       else Fx -= cmd.freno * (this.vx > -7 ? 2600 : 0) // retromarcia
     }
-    let μr = c.aderenza
+    let μr = c.aderenza * fondoStrada.aderenza
     if (cmd.frenoAMano) {
       μr *= 0.5
       if (Math.abs(this.vx) > 0.3) Fx -= Math.sign(this.vx) * 2400
@@ -161,7 +164,7 @@ export class Auto {
     const vxs = Math.max(Math.abs(this.vx), 3)
     const αf = Math.atan2(this.vy + c.a * this.r, vxs) - δ
     const αr = Math.atan2(this.vy - c.b * this.r, vxs)
-    const maxF = c.aderenza * Nf
+    const maxF = c.aderenza * fondoStrada.aderenza * Nf
     const Fyf = Math.max(-maxF, Math.min(maxF, -c.rigidezzaAnt * αf))
     const FxPost = Math.min(Math.abs(Fx), μr * Nr * 0.95)
     const maxR = Math.sqrt(Math.max(0, (μr * Nr) ** 2 - FxPost ** 2))
