@@ -456,5 +456,113 @@
     "lon": 9.39824
    }
   ]
+ },
+ {
+  "id": "acquate",
+  "numero": 5,
+  "nome": "Acquate",
+  "colore": "#4f7a5c",
+  "citazione": null,
+  "sottotitolo": "Su per viale Montegrappa e via Cernaia, il giro di via Garabuso e giù per via Don Rodrigo, davanti alla casa di Lucia, fino in piazza della Vittoria",
+  "passaggi": [
+   [
+    45.85704,
+    9.40716
+   ],
+   [
+    45.85776,
+    9.40806
+   ],
+   [
+    45.85971,
+    9.40781
+   ],
+   [
+    45.8612,
+    9.4069
+   ],
+   [
+    45.86229,
+    9.40626
+   ],
+   [
+    45.86283,
+    9.40716
+   ],
+   [
+    45.86337,
+    9.40819
+   ],
+   [
+    45.86387,
+    9.40974
+   ],
+   [
+    45.86337,
+    9.41058
+   ],
+   [
+    45.86229,
+    9.41026
+   ],
+   [
+    45.86152,
+    9.41
+   ],
+   [
+    45.86079,
+    9.40987
+   ],
+   [
+    45.86066,
+    9.4109
+   ],
+   [
+    45.86034,
+    9.41103
+   ],
+   [
+    45.85993,
+    9.41077
+   ],
+   [
+    45.85917,
+    9.41103
+   ],
+   [
+    45.85885,
+    9.4109
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Garabuso",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86387,
+    "lon": 9.40974
+   },
+   {
+    "nome": "Casa di Lucia",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86165,
+    "lon": 9.41037
+   },
+   {
+    "nome": "Piazza della Vittoria",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86066,
+    "lon": 9.4109
+   },
+   {
+    "nome": "Chiesa di San Giorgio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8603,
+    "lon": 9.40865
+   }
+  ]
  }
 ]
