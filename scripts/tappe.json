@@ -815,5 +815,83 @@
     "lon": 9.412
    }
   ]
+ },
+ {
+  "id": "chiuso",
+  "numero": 11,
+  "nome": "Chiuso",
+  "colore": "#5f7f6a",
+  "citazione": null,
+  "sottotitolo": "Giù per corso Bergamo fino a Santa Maria Assunta, su per via ai Molini, via Paolo Laini e giù per via Don Serafino Morazzone attorno a San Giovanni Battista",
+  "passaggi": [
+   [
+    45.82905,
+    9.4171,
+    "Corso Bergamo"
+   ],
+   [
+    45.8253,
+    9.41773,
+    "Corso Bergamo"
+   ],
+   [
+    45.82284,
+    9.41859,
+    "Corso Bergamo"
+   ],
+   [
+    45.8227,
+    9.41909,
+    "Via Don Carlo Gottifredi"
+   ],
+   [
+    45.82188,
+    9.42031,
+    "Via ai Molini"
+   ],
+   [
+    45.81937,
+    9.42123,
+    "Via Paolo Laini"
+   ],
+   [
+    45.81802,
+    9.4206,
+    "Via Don Serafino Morazzone"
+   ],
+   [
+    45.81917,
+    9.4199,
+    "Via Don Serafino Morazzone"
+   ],
+   [
+    45.82148,
+    9.41967,
+    "Via Don Serafino Morazzone"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di Santa Maria Assunta",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.82302,
+    "lon": 9.41953
+   },
+   {
+    "nome": "Via ai Molini",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8219,
+    "lon": 9.4205
+   },
+   {
+    "nome": "Chiesa di San Giovanni Battista",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.81817,
+    "lon": 9.41913
+   }
+  ]
  }
 ]
