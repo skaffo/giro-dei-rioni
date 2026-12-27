@@ -1,0 +1,765 @@
+[
+ {
+  "id": "laorca",
+  "numero": 4,
+  "nome": "Laorca",
+  "sottotitolo": "Da Rancio su per il corso e il tornante di Sant'Antonio, il giro di Campovai, i tornanti della provinciale fino a Pomedo e giù per la via vecchia fino in piazza",
+  "colore": "#b5502f",
+  "citazione": null,
+  "passaggi": [
+   [
+    45.87253,
+    9.40421
+   ],
+   [
+    45.87397,
+    9.40295
+   ],
+   [
+    45.87357,
+    9.40198
+   ],
+   [
+    45.87528,
+    9.40327
+   ],
+   [
+    45.88,
+    9.40745
+   ],
+   [
+    45.88047,
+    9.40788
+   ],
+   [
+    45.8806,
+    9.40863
+   ],
+   [
+    45.88076,
+    9.40837
+   ],
+   [
+    45.88281,
+    9.40957
+   ],
+   [
+    45.88412,
+    9.4091
+   ],
+   [
+    45.88341,
+    9.40971
+   ],
+   [
+    45.88433,
+    9.41161
+   ],
+   [
+    45.88441,
+    9.40971
+   ],
+   [
+    45.88467,
+    9.40821
+   ],
+   [
+    45.88391,
+    9.40828
+   ],
+   [
+    45.88224,
+    9.40754
+   ],
+   [
+    45.88034,
+    9.40635
+   ],
+   [
+    45.87992,
+    9.40648
+   ],
+   [
+    45.88028,
+    9.40727
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Piazza Sant'Antonio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87488,
+    "lon": 9.4037
+   },
+   {
+    "nome": "Grotta di Laorca",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87948,
+    "lon": 9.40556
+   },
+   {
+    "nome": "Località Pomedo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.88444,
+    "lon": 9.40966
+   },
+   {
+    "nome": "Piazza Papa Giovanni Paolo II",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87992,
+    "lon": 9.40648
+   }
+  ]
+ },
+ {
+  "id": "pescarenico",
+  "numero": 8,
+  "nome": "Pescarenico",
+  "sottotitolo": "Dal borgo dei pescatori sull'Adda fino al lungolago",
+  "colore": "#2f6d8a",
+  "citazione": "«Addio, monti sorgenti dall'acque, ed elevati al cielo…» (I promessi sposi, cap. VIII)",
+  "passaggi": [
+   [
+    45.84374,
+    9.39883
+   ],
+   [
+    45.84529,
+    9.39951
+   ],
+   [
+    45.84653,
+    9.39683
+   ],
+   [
+    45.84869,
+    9.39367
+   ],
+   [
+    45.84697,
+    9.39186
+   ],
+   [
+    45.84887,
+    9.38758
+   ],
+   [
+    45.85037,
+    9.388
+   ],
+   [
+    45.85512,
+    9.38916
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Piazza Padre Cristoforo",
+    "riga": "La chiesa di San Materno e l'ex convento di fra Cristoforo",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.84529,
+    "lon": 9.39951
+   },
+   {
+    "nome": "Ponte Azzone Visconti",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84753,
+    "lon": 9.39273
+   },
+   {
+    "nome": "Lungolago di Lecco",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85531,
+    "lon": 9.38817
+   }
+  ]
+ },
+ {
+  "id": "centro",
+  "numero": 2,
+  "nome": "Centro",
+  "pedonali": true,
+  "sottotitolo": "Da piazza Garibaldi giù al lago, il lungolago fino alla Malpensata, San Nicolò, via Cavour e via Roma fino alle piazze della Torre",
+  "colore": "#a8742f",
+  "citazione": "«Quel ramo del lago di Como, che volge a mezzogiorno, tra due catene non interrotte di monti…» (I promessi sposi, cap. I)",
+  "passaggi": [
+   [
+    45.85339,
+    9.39005
+   ],
+   [
+    45.8528,
+    9.3898
+   ],
+   [
+    45.85245,
+    9.38884
+   ],
+   [
+    45.85419,
+    9.38904
+   ],
+   [
+    45.85591,
+    9.38803
+   ],
+   [
+    45.85752,
+    9.38448
+   ],
+   [
+    45.8578,
+    9.3865
+   ],
+   [
+    45.85713,
+    9.38795
+   ],
+   [
+    45.85763,
+    9.38964
+   ],
+   [
+    45.85718,
+    9.39125
+   ],
+   [
+    45.85586,
+    9.39243
+   ],
+   [
+    45.85519,
+    9.39236
+   ],
+   [
+    45.85448,
+    9.39134
+   ],
+   [
+    45.85385,
+    9.39014
+   ],
+   [
+    45.85519,
+    9.3896
+   ],
+   [
+    45.85588,
+    9.38887
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Teatro della Società",
+    "riga": "In piazza Garibaldi",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.85289,
+    "lon": 9.38934
+   },
+   {
+    "nome": "Piazza Antonio Stoppani",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85732,
+    "lon": 9.38453
+   },
+   {
+    "nome": "Basilica di San Nicolò",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85685,
+    "lon": 9.38929
+   },
+   {
+    "nome": "Torre Viscontea",
+    "riga": "",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.85422,
+    "lon": 9.3896
+   },
+   {
+    "nome": "Piazza XX Settembre",
+    "riga": "Con il Palazzo delle Paure",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.85519,
+    "lon": 9.3896
+   }
+  ]
+ },
+ {
+  "id": "sangiovanni",
+  "numero": 10,
+  "nome": "San Giovanni",
+  "colore": "#6b7f3a",
+  "citazione": null,
+  "sottotitolo": "Dalla chiesa di San Giovanni su per via Mazzucconi, giù per i tornanti di via Monte Sabotino, via del Seminario e su per via Mentana",
+  "passaggi": [
+   [
+    45.8664,
+    9.4005
+   ],
+   [
+    45.86744,
+    9.40083
+   ],
+   [
+    45.86744,
+    9.39845
+   ],
+   [
+    45.8674,
+    9.397
+   ],
+   [
+    45.86692,
+    9.39676
+   ],
+   [
+    45.8664,
+    9.39567
+   ],
+   [
+    45.86605,
+    9.39676
+   ],
+   [
+    45.8649,
+    9.395
+   ],
+   [
+    45.86452,
+    9.39448
+   ],
+   [
+    45.8626,
+    9.39686
+   ],
+   [
+    45.86403,
+    9.39845
+   ],
+   [
+    45.86459,
+    9.39895
+   ],
+   [
+    45.8656,
+    9.4
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di San Giovanni Evangelista",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86648,
+    "lon": 9.39982
+   },
+   {
+    "nome": "Via Monte Sabotino",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8664,
+    "lon": 9.39567
+   },
+   {
+    "nome": "Via del Seminario",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8633,
+    "lon": 9.3959
+   }
+  ]
+ },
+ {
+  "id": "rancio",
+  "numero": 3,
+  "nome": "Rancio",
+  "colore": "#8a5a8c",
+  "citazione": null,
+  "sottotitolo": "Dalla chiesa di Rancio su per via Mazzucconi fino al corso, poi via Quarto e su al santuario di Santa Maria Gloriosa",
+  "passaggi": [
+   [
+    45.8694,
+    9.3961
+   ],
+   [
+    45.8688,
+    9.39613
+   ],
+   [
+    45.86836,
+    9.398
+   ],
+   [
+    45.869,
+    9.4011
+   ],
+   [
+    45.87124,
+    9.40157
+   ],
+   [
+    45.87233,
+    9.40255
+   ],
+   [
+    45.873,
+    9.40178
+   ],
+   [
+    45.87211,
+    9.40013
+   ],
+   [
+    45.87103,
+    9.39961
+   ],
+   [
+    45.87016,
+    9.39909
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di Santa Maria Assunta",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86817,
+    "lon": 9.39887
+   },
+   {
+    "nome": "Via Padre Domenico Mazzucconi",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87124,
+    "lon": 9.40157
+   },
+   {
+    "nome": "Via Quarto",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87211,
+    "lon": 9.40013
+   },
+   {
+    "nome": "Santuario di Santa Maria Gloriosa",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87075,
+    "lon": 9.39824
+   }
+  ]
+ },
+ {
+  "id": "acquate",
+  "numero": 5,
+  "nome": "Acquate",
+  "colore": "#4f7a5c",
+  "citazione": null,
+  "sottotitolo": "Su per viale Montegrappa e via Cernaia, il giro di via Garabuso e giù per via Don Rodrigo, davanti alla casa di Lucia, fino in piazza della Vittoria",
+  "passaggi": [
+   [
+    45.85704,
+    9.40716
+   ],
+   [
+    45.85776,
+    9.40806
+   ],
+   [
+    45.85971,
+    9.40781
+   ],
+   [
+    45.8612,
+    9.4069
+   ],
+   [
+    45.86229,
+    9.40626
+   ],
+   [
+    45.86283,
+    9.40716
+   ],
+   [
+    45.86337,
+    9.40819
+   ],
+   [
+    45.86387,
+    9.40974
+   ],
+   [
+    45.86337,
+    9.41058
+   ],
+   [
+    45.86229,
+    9.41026
+   ],
+   [
+    45.86152,
+    9.41
+   ],
+   [
+    45.86079,
+    9.40987
+   ],
+   [
+    45.86066,
+    9.4109
+   ],
+   [
+    45.86034,
+    9.41103
+   ],
+   [
+    45.85993,
+    9.41077
+   ],
+   [
+    45.85917,
+    9.41103
+   ],
+   [
+    45.85885,
+    9.4109
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Garabuso",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86387,
+    "lon": 9.40974
+   },
+   {
+    "nome": "Casa di Lucia",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86165,
+    "lon": 9.41037
+   },
+   {
+    "nome": "Piazza della Vittoria",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86066,
+    "lon": 9.4109
+   },
+   {
+    "nome": "Chiesa di San Giorgio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8603,
+    "lon": 9.40865
+   }
+  ]
+ },
+ {
+  "id": "germanedo",
+  "numero": 6,
+  "nome": "Germanedo",
+  "colore": "#9a6b2f",
+  "citazione": null,
+  "sottotitolo": "Da piazza Quinto Alpini su per via Ferrario, davanti alla chiesa dei Santi Cipriano e Giustina, giù per via Filanda e su per via dell'Eremo",
+  "passaggi": [
+   [
+    45.85574,
+    9.41155
+   ],
+   [
+    45.85601,
+    9.41271
+   ],
+   [
+    45.85511,
+    9.41323
+   ],
+   [
+    45.85402,
+    9.41452
+   ],
+   [
+    45.85402,
+    9.41581
+   ],
+   [
+    45.85357,
+    9.41697
+   ],
+   [
+    45.85293,
+    9.41639
+   ],
+   [
+    45.85212,
+    9.41619
+   ],
+   [
+    45.85149,
+    9.41529
+   ],
+   [
+    45.85105,
+    9.41454
+   ],
+   [
+    45.85203,
+    9.41374
+   ],
+   [
+    45.85348,
+    9.41284
+   ],
+   [
+    45.85364,
+    9.41116
+   ],
+   [
+    45.8542,
+    9.40952
+   ],
+   [
+    45.85464,
+    9.41026
+   ],
+   [
+    45.85473,
+    9.41129
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa dei Santi Cipriano e Giustina",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8543,
+    "lon": 9.41423
+   },
+   {
+    "nome": "Via Filanda",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85237,
+    "lon": 9.41617
+   },
+   {
+    "nome": "Via dell'Eremo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85218,
+    "lon": 9.41374
+   },
+   {
+    "nome": "Via Montelungo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85464,
+    "lon": 9.41129
+   }
+  ]
+ },
+ {
+  "id": "belledo",
+  "numero": 7,
+  "nome": "Belledo",
+  "colore": "#3f6f8f",
+  "citazione": null,
+  "sottotitolo": "Da via Masaccio per via Giotto, via Turbada e via Risorgimento, poi via Santa Barbara davanti a Sant'Alessandro e su per via Fiocchi fino alla chiesa dei Santi Sisinio, Martirio e Alessandro",
+  "passaggi": [
+   [
+    45.84566,
+    9.40748,
+    "Via Masaccio"
+   ],
+   [
+    45.84648,
+    9.40903,
+    "Via Giotto"
+   ],
+   [
+    45.84743,
+    9.40942,
+    "Via Giotto"
+   ],
+   [
+    45.84811,
+    9.40916,
+    "Via Turbada"
+   ],
+   [
+    45.84911,
+    9.40929,
+    "Via Monsignor Giuseppe Polvara"
+   ],
+   [
+    45.84865,
+    9.41045,
+    "Via Risorgimento"
+   ],
+   [
+    45.84666,
+    9.41028,
+    "Via Tonio da Belledo"
+   ],
+   [
+    45.84671,
+    9.41065,
+    "Via Santa Barbara"
+   ],
+   [
+    45.84742,
+    9.41303,
+    "Via Santa Barbara"
+   ],
+   [
+    45.84793,
+    9.41368,
+    "Via Giulio Fiocchi"
+   ],
+   [
+    45.84929,
+    9.41303,
+    "Via Tonio da Belledo"
+   ],
+   [
+    45.85033,
+    9.41387,
+    "Via Tonio da Belledo"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Risorgimento",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84866,
+    "lon": 9.41045
+   },
+   {
+    "nome": "Chiesa di Sant'Alessandro",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84709,
+    "lon": 9.41318
+   },
+   {
+    "nome": "Chiesa dei Santi Sisinio, Martirio ed Alessandro",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84891,
+    "lon": 9.41317
+   }
+  ]
+ }
+]

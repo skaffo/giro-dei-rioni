@@ -4,7 +4,106 @@ Documento di lavoro per un gioco di corsa **a tappe** in 3D, nel browser, sulle 
 con le cose più belle di ogni rione lungo il percorso. L'obiettivo: un gioco più bello e più "vero"
 del Crapun 3D, con guida credibile, auto d'epoca senza marchi e luoghi riconoscibili.
 
-> Stato: **proposta**, nessun codice ancora scritto. Le scelte segnate con ❓ sono da decidere.
+> Stato: **prototipo giocabile**: le tappe di Laorca e Pescarenico si giocano nel browser, su computer e telefono,
+> in **gara contro tre piloti del computer** (vista dall'alto, stile macchinine) o **a cronometro** contro il proprio fantasma.
+> Le scelte segnate con ❓ sono da decidere.
+
+## Come si prova
+
+```bash
+npm install
+npm run dev          # http://localhost:5173  (?q=bassa|media|alta per la qualità, ?tappa=<id>)
+npm run build        # sito statico in dist/, pronto anche per l'app (Capacitor)
+```
+
+Per rigenerare una tappa dai dati veri (serve Python con numpy, pillow, shapely, pyarrow):
+
+```bash
+python3 scripts/piste-rioni.py --scarica --cache ~/.cache/giro   # una volta: strade ed edifici di Lecco
+python3 scripts/piste-rioni.py --cache ~/.cache/giro laorca      # scrive public/piste/laorca.json
+```
+
+Le tappe (punti di passaggio e porte dei luoghi) si descrivono in `scripts/tappe.json`.
+
+### Come si fa una strada «giusta» (metodo delle piste)
+
+La fonte delle strade e delle case è **OpenStreetMap** (© OpenStreetMap contributors, ODbL). Il server
+Overpass (`overpass-api.de`) dal nostro ambiente non risponde (connessione chiusa dal proxy; gli altri
+specchi e `api.openstreetmap.org` sono bloccati), quindi si leggono gli stessi oggetti OSM dal rilascio
+**Overture Maps** (Parquet pubblici su AWS): ogni segmento porta l'id della way OSM (`sources.record_id`,
+per esempio `w437685865@3`), la stessa geometria, il tag `width`, i sensi unici, il fondo e il nome.
+
+`piste-rioni.py` per ogni tappa:
+
+1. **percorso**: Dijkstra sul grafo delle strade carrozzabili passando per i `passaggi` di `tappe.json`;
+   il contromano costa ×4 e ripassare un tratto già fatto ×20 (e lo segnala). Le zone pedonali
+   (`pedestrian`) si usano solo se la tappa ha `"pedonali": true`; gradini e sentieri mai.
+   Lo script stampa la sequenza delle vie (finisce anche nel JSON, campo `vie`) e avvisa di
+   contromano, tratti ripassati e pezzi pedonali;
+2. **asse**: la linea OSM ricampionata a 1 m e smussata **solo dove la curva è più stretta di quanto
+   l'auto possa fare**, con lo scarto dall'asse vero tenuto sotto 1,5 m (fino a 3 m in pochi punti
+   se serve); poi ricampionata a 2 m;
+3. **larghezza**: quella vera (`width`, altrimenti per classe: primaria 8 m, secondaria 7, terziaria 6,5,
+   residenziale 5,5…) portata fra 6 e 9 m perché ci passino due auto, poi ristretta dove le case sono
+   più vicine (raggi perpendicolari verso gli edifici, 35 cm di margine) e dove la curva è troppo stretta;
+4. **case**: quelle che toccano ancora la carreggiata si **tagliano** solo nella parte che tocca
+   (non si spostano le strade e non si tolgono le case intere);
+5. **pendenze**: quota della strada dal DEM Terrarium (z15, ~30 m) **fusa con le quote delle foto
+   Mapillary** scattate sulla strada (minimi quadrati con un offset e una deriva per ogni sequenza,
+   foto e sequenze incoerenti scartate, curvatura penalizzata su ~40 m): il DEM da solo inventa gobbe
+   sui tornanti e sulle strade a mezza costa.
+
+Le foto Mapillary servono anche a controllare l'asse: su Laorca 365 foto stanno in media a 4,4 m
+dall'asse OSM, con segno che cambia di continuo (rumore GPS, nessun errore sistematico), quindi si
+tiene l'asse OSM. Le quote Mapillary si salvano nella cache (`quote-mapillary-<tappa>.json`).
+
+Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono dalla geometria
+(leggono tutte le tappe di `public/piste/indice.json`, che `piste-rioni.py` aggiorna):
+`diario-strade.py`, `strade-mapillary.py`, `facciate-mapillary.py`, `cielo-mapillary.py`,
+`territorio-sentinel.py`, `fondo-strade.py`.
+
+Tappe fatte così: Centro (2), Laorca (4), Pescarenico (8), San Giovanni (10). Il menu le prende da
+`indice.json`, non serve toccare il codice per aggiungerne.
+
+Diario di viaggio (nomi delle vie percorse e foto di strada vere da Mapillary):
+
+```bash
+MAPILLARY_TOKEN=MLY|... python3 scripts/diario-strade.py --cache ~/.cache/giro   # scrive public/piste/diario.json
+cp .env.example .env.local   # e mettici VITE_MAPILLARY_TOKEN: le foto si aprono nel gioco con MapillaryJS
+```
+
+Arredo vero delle strade (lampioni, cartelli, semafori, strisce, insegne… riconosciuti da Mapillary):
+
+```bash
+MAPILLARY_TOKEN=MLY|... python3 scripts/strade-mapillary.py   # scrive public/piste/arredo.json
+```
+
+Facciate vere, colori degli intonaci e cielo a 360° (dalle foto di Mapillary):
+
+```bash
+MAPILLARY_TOKEN=MLY|... python3 scripts/facciate-mapillary.py   # public/piste/facciate-*.jpg e facciate.json
+MAPILLARY_TOKEN=MLY|... python3 scripts/cielo-mapillary.py      # public/piste/cielo-*.jpg e cielo.json
+```
+
+Colori veri del territorio (satellite Copernicus Sentinel-2) e fondo vero della strada (porfido):
+
+```bash
+pip install rasterio pyproj numpy pillow
+python3 scripts/territorio-sentinel.py            # public/piste/territorio-<tappa>-lontano.jpg e -vicino.jpg
+python3 scripts/fondo-strade.py ~/.cache/giro     # aggiunge «fondo» al JSON della tappa (rifarlo dopo piste-rioni.py)
+```
+
+Le immagini Sentinel si leggono a finestre dai COG pubblici su AWS (`sentinel-cogs`, senza account);
+la scena è scelta a mano nello script (`SCENA`) guardando le nuvole sopra Lecco. Va citato
+«Contiene dati Copernicus Sentinel modificati 2025» (è già nei crediti del gioco).
+
+Le sei auto in fila, per guardarle da vicino mentre si disegnano: `npm run dev` e poi
+`http://localhost:5173/prove/vetrina.html?v=0` (v = 0 davanti, 1 dietro, 2 dall'alto). Una sola da vicino:
+`?f=spiderina&v=a` (a e b di tre quarti davanti e dietro, c di fianco, d davanti, e dietro); con `&vissuta=1`
+si vede come esce da una gara (polvere e un bozzo). Nella console scrive i triangoli di ogni forma.
+
+Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
+Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
 
 ---
 
@@ -56,6 +155,10 @@ delle tappe sono una proposta da verificare sulla mappa ❓; i luoghi sono quell
 | 2 | **Centro** | Torre Viscontea, Palazzo delle Paure in piazza XX Settembre, Vallo delle mura in via Volta, Municipio del Bovara, Teatro della Società in piazza Garibaldi, Villa Manzoni (monumento nazionale dal 1940) | Comune, scheda Centro e Pescarenico |
 | 3 | **Castello** | Palazzo Belgiojoso (Musei civici e Planetario), chiesa dei Santi Gervasio e Protasio in piazza dell'Oro con la fontana di San Giovanni Nepomuceno, chiesa dei Santi Nazaro e Celso con il campanile romanico, ex convento di San Giacomo | Comune, scheda Castello |
 | 4 | **Laorca** | Piazza della colonna, la via del ferro lungo il Gerenzone, le grotte, il cimitero sotto la roccia | Pagine del sito (`data/vie.ts`, grotte, storia) |
+
+> **Nel prototipo di Laorca** le porte sono tre luoghi che hanno una posizione verificata nei dati (Piazza Sant'Antonio,
+> Grotta di Laorca, Località Pomedo) e i cartigli hanno solo il nome: la riga di storia va scritta dalle pagine del sito
+> (`riga` in `scripts/tappe.json`). Mancano ancora la piazza della colonna e il cimitero, di cui serve la posizione ❓.
 | 5 | **Olate** | Chiesa dei Santi Vitale e Valeria, detta «chiesa di don Abbondio»; la presunta casa di Lucia | italia.it, Wikivoyage ❓ da confermare con la scheda del Comune |
 | 6 | **Acquate** (con Malnago, Falghera, Versasio) | Santuario della Madonna di Lourdes (1934, neogotico), Tabernacolo dei Bravi, casa di Lucia in via Lucia, Via dei lavatoi con la «Madonna Lavandaia», Ponte della Tenaglia sul Bione | Comune, schede Acquate e Malnago |
 | 7 | **Belledo** | Contrada larga con l'antico lavatoio, chiesetta di Sant'Alessandro (affreschi del 1513), chiesa dei Santi Sisinio, Martirio e Alessandro, case Fiocchi in via Risorgimento | Comune, scheda Belledo |
@@ -99,23 +202,58 @@ Per costruire ogni tappa servono:
 
 ## 5. Architettura tecnica
 
+Progetto web autonomo (Vite + TypeScript + three.js 0.187 + postprocessing), senza framework:
+lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza riscrivere nulla.
+
 ```
-app/(it)/giro-dei-rioni/page.tsx      pagina (e la versione inglese)
-components/corsa/
-  Corsa.tsx                           interfaccia React: menu, scelta pista/auto, HUD, fine corsa
-  motore.ts                           ciclo di gioco a passo fisso (fisica 60 Hz, disegno libero)
-  fisica.ts                           Rapier: veicolo a raggi, sospensioni, attrito per superficie
-  pista.ts                            costruzione della strada dalla linea OSM (spline, bordi, cordoli)
-  scena.ts                            terreno, case, alberi, luci, cielo, meteo
-  fantasma.ts                         registrazione e riproduzione degli input
-  audio.ts                            motore sintetizzato in WebAudio (giri, marce, sgommate)
-  comandi.ts                          tastiera, gamepad, touch
-scripts/piste-rioni.py                da OSM + Terrarium a data/piste/<pista>.json
-data/piste/*.json                     una pista per file, caricata solo quando serve
-public/corsa/auto/*.glb               modelli delle auto (glTF compressi)
+index.html                 pagina unica
+src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
+src/menu.ts                schermata d'ingresso: caricamento e menu (manifesto, francobolli, cartellino)
+src/pista.ts               dati della tappa e domande sulla strada (dove sono, quanto è larga, a che quota)
+src/fisica.ts              auto a passo fisso 60 Hz: modello a bicicletta, gomme, carichi, freno a mano, transenne
+src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, terreno, strada (righe disegnate
+                           dallo shader secondo la larghezza, porfido dove c'è), case, alberi, lampioni, porte,
+                           segni delle gomme, fumo, polvere, scintille e scarico
+src/auto.ts                le sei auto d'epoca (Pulcina, Berlinetta, Giardinetta, Spiderina, Furgoncino, Montanara):
+                           carrozzeria «a sezioni» descritta da poche curve, vernice con clearcoat, vetri, cromature,
+                           legno, tela, luci vere, nessun marchio; in gara si impolverano, si ammaccano e molleggiano
+src/territorio.ts          trame Sentinel-2 del territorio, onde del lago, dettaglio dell'erba sopra le foto
+src/trame.ts               trame disegnate al volo (asfalto e porfido con normal map, marciapiede, facciate, coppi…)
+src/effetti.ts             N8AO (media e alta, caricato a parte), bloom, SMAA, tonemapping AgX, colore, vignettatura
+src/audio.ts               mix e suoni: motori (anche degli avversari, spazializzati), gomme, vento, urti, ambienza
+src/motore.ts              un motore per forma d'auto (cilindri, giri, timbro) e il cambio automatico a 4 marce
+src/motore.worklet.js      sintesi del motore campione per campione (AudioWorklet, caricato da un blob)
+src/comandi.ts             tastiera, gamepad, pulsanti touch
+src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
+src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati
+src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso)
+public/trame/              onde del lago (normal map di three.js, MIT)
+prove/vetrina.html         le quattro auto in fila, per provarle (solo con npm run dev)
+scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
+scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su AWS)
+scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
+scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
+public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
 
-### Fisica di guida
+**Scelte fatte nel prototipo** (diverse dalla proposta iniziale):
+- **Fisica scritta a mano** invece di Rapier: per una strada a transenne basta un modello «a bicicletta»
+  con le gomme, è deterministico (fantasma identico) e non pesa nulla da scaricare. Rapier resta un'opzione
+  se un giorno servono salti, ribaltamenti o urti tra auto.
+- **Dati da Overture Maps** (che contiene OpenStreetMap) letti direttamente dai file Parquet pubblici su AWS,
+  perché il server Overpass non era raggiungibile. Il percorso si calcola sul grafo delle strade vere
+  passando per i punti di `tappe.json`.
+- **Poche immagini da scaricare**: trame disegnate su canvas, suoni sintetizzati; da scaricare solo le foto
+  vere (facciate, cielo, territorio: 0,2–0,6 MB per tappa) e le onde del lago (70 kB).
+- **Auto disegnate nel codice** invece che modelli glTF: nessun modello libero (CC0/CC-BY) era insieme
+  credibile, leggero e senza loghi (CarConcept di Khronos ha i loghi Khronos; i pacchetti Kenney e Quaternius
+  sono giocattolosi). Una carrozzeria «a sezioni» costa ~5 000 triangoli e nessun download.
+- **Qualità**: in bassa niente N8AO, niente nuvole, niente ombre in tempo reale (resta l'ombra morbida sotto
+  le auto); in media N8AO a mezza risoluzione e alberi più leggeri; in alta tutto. Numeri misurati con
+  SwiftShader sulle due tappe (chiamate di disegno / triangoli, ombre comprese): alta ~130 / ~1,0 M,
+  media ~130 / ~0,55 M, bassa ~80 / ~0,35 M.
+
+### Fisica di guida (proposta iniziale; vedi sopra cosa si è fatto)
 
 - **Rapier** (`@dimforge/rapier3d-compat`, WebAssembly) con il suo
   `DynamicRayCastVehicleController`: quattro ruote a raggi, molle e ammortizzatori,
@@ -133,13 +271,80 @@ public/corsa/auto/*.glb               modelli delle auto (glTF compressi)
 - **Livelli di dettaglio**: la pista divisa a tratti caricati man mano, edifici lontani semplificati,
   qualità scelta da sola misurando i primi secondi di gioco.
 
+### Meteo e ora (`src/meteo.ts`)
+
+Nel menu si sceglie (e si ricorda) il tempo della tappa: ☀️ Sole, 🌇 Tramonto, 🌫️ Nebbia, 🌧️ Pioggia (con
+qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Notte con neve, oppure 🎲 A caso. Per le prove:
+`?meteo=notte` (o `pioggia`, `nottePioggia`, `neve`, `notteNeve`, `tramonto`, `nebbia`, `caso`).
+- **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
+  (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
+  l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.
+- **Notte:** lampioni accesi con pozze di luce finte sotto ognuno (una sola geometria, in somma) più 4–6 luci
+  vere sui lampioni più vicini al giocatore, che si spengono piano quando escono dal gruppo; finestre accese
+  a caso (sul vetro delle facciate disegnate, sulle parti scure di quelle fotografiche); faro vero
+  (SpotLight) per il giocatore e coni finti sull'asfalto per gli avversari; luci di posizione sempre accese.
+- **Pioggia:** gocce in uno shader (una scatola che segue la camera, nessun calcolo sulla CPU), asfalto scuro
+  e lucido con pozzanghere a chiazze che riflettono e fanno i cerchi, lago più scuro e mosso, spruzzi dalle
+  ruote, gocce sullo schermo nella vista da dietro (solo qualità alta), suono in `src/pioggia-audio.ts`
+  (fruscio, picchiettio, tuoni) sul bus dell'ambienza di `audio.ts`.
+- **Neve:** fiocchi lenti che ondeggiano, neve sui tetti, sui marciapiedi, sui prati e sulle montagne
+  (secondo la normale verso l'alto), strada scura con neve ai bordi e due solchi puliti, tracce chiare,
+  foschia fitta, suono ovattato (`audio.ovatta`) e vento basso.
+- **Vento:** bandierine e chiome che si muovono nello shader, più forte con la pioggia.
+- **Guida:** `fondoStrada.aderenza` in `src/fisica.ts`: ×0,85 con la pioggia, ×0,7 con la neve, ×0,95 con la
+  nebbia (si frena anche più lungo); i piloti del computer vanno più piano in curva. Con l'aiuto alla guida
+  tutte le auto arrivano in fondo a tutte le tappe (prove `gara` e `goffo` con le tre aderenze).
+- **Telefono e qualità bassa:** niente luci vere oltre il faro del giocatore, pioggia e neve più rade
+  (1600 gocce invece di 4200–7000), niente gocce sullo schermo.
+
+
 ### Auto
 
-- Due o tre utilitarie d'epoca **ispirate** alle piccole italiane (la tonda anni '60, la
-  scatoletta anni '80) e magari un furgoncino a tre ruote: **mai nomi commerciali o loghi**.
+- Fatte: sei auto d'epoca (anni '50-'70) **ispirate a categorie**, non a modelli: la Pulcina (utilitaria
+  piccolissima a motore dietro, tetto in tela, porte controvento), la Berlinetta (tre volumi squadrata,
+  bicolore, quattro fari, pinne accennate, gomme a fascia bianca), la Giardinetta (familiare col legno sui
+  fianchi e la valigia sul portapacchi), la Spiderina (scoperta, ruote a raggi, pilota col casco di cuoio),
+  il Furgoncino (muso corto) e la Montanara (fuoristrada con la capote). Ognuna guida a modo suo
+  (`CARATTERISTICHE` in `src/fisica.ts`), tutte con l'aiuto pieno. Gli identificativi nel codice restano
+  quelli vecchi (`tonda` = Pulcina, `scatoletta` = Berlinetta, `fuoristrada` = Montanara).
+- Regole per disegnarne altre: **mai nomi commerciali, loghi, stemmi o scritte**; nessuna copia della
+  silhouette o del frontale di un modello riconoscibile (niente «baffi» o mascherine tipiche di un'auto
+  precisa, niente griglia a feritoie verticali da fuoristrada famoso); solo tratti comuni a tutta una
+  categoria, mescolati, con proporzioni da macchinina. Al massimo ~8-9 mila triangoli per auto.
+- In gara si consumano: la polvere si posa (soprattutto in basso) con la strada fatta e le sgommate, ogni
+  urto contro le transenne lascia un bozzo graffiato (fino a quattro), la scocca molleggia sulle gobbe.
+  Tutto nello shader della vernice e in una molla: niente geometria in più. Gli avversari hanno livree
+  diverse (tetto crema, tetto scuro, tinta unita).
 - Modelli glTF con licenza libera (per esempio i pacchetti CC0 di Kenney o Quaternius) oppure
   fatti su misura ❓. Compressione meshopt/Draco e texture KTX2 per tenerli sotto 1–2 MB l'uno.
 - Personalizzazione: colore, numero di gara, adesivo del proprio rione.
+
+### Audio
+
+Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `src/motore.worklet.js`).
+- **Motore:** un albero motore virtuale; ogni cilindro scoppia al suo angolo (bicilindrico a 360° per la
+  Pulcina, quattro in linea a 180° per le altre) con piccole differenze tra cilindri e tra un ciclo e l'altro,
+  da cui le armoniche di ordine metà. Poi tubo di scarico risonante, marmitta, aspirazione, rumore di
+  combustione che cresce col gas, borbottio e scoppiettii in rilascio, formanti della carrozzeria, saturazione
+  morbida. Ogni forma ha cilindri, giri massimi, rapporti e timbro suoi.
+- **Giri e marce:** la fisica dà solo la velocità; `Cambio` ricava giri e marcia (4 marce, frizione che slitta
+  in partenza, taglio del gas in cambiata, colpo di gas in scalata, limitatore). La marcia del cruscotto è questa.
+- **Contorno:** stridio su asfalto, raspare e battito dei cubetti sul porfido (`fondo` della tappa), vento,
+  urti di lamiera secondo la forza, fischio della retromarcia, lago e brusio lontano (coperti dal motore
+  quando si va forte). Le tre auto del computer si sentono con volume, panorama stereo, un leggero Doppler
+  e lo stridio delle loro gomme; oltre 150 m la voce non calcola nulla.
+- **Eco tra le case:** all'inizio della tappa un raggio a destra e a sinistra di ogni punto del percorso trova
+  la parete più vicina tra gli edifici (~15 ms). Due ritardi, uno per lato, rimandano motore e gomme con il
+  tempo di andata e ritorno fino al muro; con case da tutte e due le parti si rimbalzano il suono (vie strette).
+- **Vista:** con la telecamera alta il motore arriva più morbido e più piano, e l'eco pesa un po' di più.
+- **Per il meteo:** `audio.suAvvio(fn)` dà contesto, bus dell'ambiente e del gioco e i rumori già pronti
+  (`BusMeteo`); `audio.bagnato(0…1)` fa soffiare le gomme sull'acqua e le fa stridere meno;
+  `audio.ovatta(0…1)` chiude piano gli acuti di tutto il mix (neve); `audio.sospendi(sì)` ferma il contesto.
+- **Misura:** acuti ammorbiditi, compressore e limitatore finali; pausa e menu fanno tacere le auto, il tasto
+  🔊 spegne tutto e sospende il contesto (anche quando la pagina è nascosta). Senza AudioWorklet (pagina non
+  sicura, browser vecchi) si ripiega su un oscillatore con le armoniche del motore.
+- **Costo:** misurato con OfflineAudioContext, una voce piena costa ~0,35% di un core di computer, le voci
+  leggere degli avversari meno; tutto l'audio sta sotto il 2–3%.
 
 ### Comandi
 
@@ -147,6 +352,58 @@ public/corsa/auto/*.glb               modelli delle auto (glTF compressi)
 - **Telefono:** pedali e sterzo a schermo lontani dai bordi (vedi il problema dei gesti di sistema
   risolto nel Crapun 3D), oppure sterzo inclinando il telefono (DeviceOrientation, con permesso).
   Acceleratore automatico come opzione.
+
+### Schermata d'ingresso (`src/menu.ts`, `src/stile.css`)
+
+Un manifesto della festa dei rioni anni '50 sopra la scena 3D viva, non una finestra di impostazioni.
+- **Titolo** «Il Giro» in corsivo dorato e «dei Rioni» in lettere da locandina con l'ombra nel colore del rione;
+  festoni di bandierine in cima. Caratteri OFL in `public/fonts/` (Alfa Slab One, Yesteryear), niente CDN.
+- **Vetrina:** `.vetrina` è un riquadro vuoto del menu; `cameraVetrina()` in `main.ts` mette l'auto scelta
+  al suo centro (`camera.setViewOffset`) e grande quanto il riquadro, con la camera che oscilla piano fra
+  muso e fianco dal lato del centro della strada (da fuori si vedrebbero i teli delle transenne a rovescio).
+  All'ingresso la camera si avvicina; con «movimento ridotto» sta ferma. Gli avversari nel menu sono nascosti.
+  Il cielo è quello del meteo scelto (non più la panoramica sfocata), così la scelta del tempo si vede subito.
+- **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata veloce sulla vetrina; trascinare
+  la gira. Il cartellino appeso mostra nome, descrizione e tre doti (velocità, spunto, curve) da 1 a 5,
+  **ricavate da `fisica.ts`**, non scritte a mano; sotto i colori.
+- **Tappe:** francobolli dentellati in una fila che scorre (ordinati per numero, presi da `piste/indice.json`:
+  reggono 12 tappe e più), la scelta alzata col timbro «Lecco · Via!». Classe `.tappa-b[data-t]` per le prove.
+- **Modo e meteo:** interruttore Gara/Cronometro e la fila di icone del meteo (`menuMeteo()` di `meteo.ts`,
+  passato a `disegnaMenu()` come `meteo`; senza resta un `<div class="meteo-scelta">` vuoto).
+- **Parti!:** un biglietto con le tacche (classe `.parti`, anche Invio). Crediti obbligatori in basso, piccoli
+  ma leggibili.
+- **Impaginazioni:** computer (tre colonne), tablet (due), telefono in verticale (titolo in alto, auto al
+  centro, foglio di carta in basso con tutto a portata di pollice), telefono in orizzontale (tre colonne strette).
+  Pulsanti ≥44 px, safe area rispettate; se lo schermo è troppo basso il menu scorre.
+- **Caricamento:** il lago di sera con le montagne, la strada che si riempie con un'auto in cima; cambiando
+  tappa dice «Si va a …» nel colore del rione.
+
+### Sul telefono (`src/comandi.ts`, `src/impostazioni.ts`, `src/stile.css`)
+
+Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale e in orizzontale.
+- **Comandi touch:** pulsanti da 64–90 px dentro le safe area. Lo sterzo è a sinistra e i pedali a destra,
+  oppure al contrario per i mancini. Ogni dito si segue da solo (pointer events): si sterza e si accelera
+  insieme, e si scivola dal ◀ al ▶ senza staccare. Lo sterzo ha una rampa dolce. Nelle ⚙ Impostazioni si
+  sceglie tra **pulsanti**, **trascina il dito** e **inclina il telefono** (DeviceOrientation, con il permesso
+  iOS chiesto al tocco; spento di default), e poi la sensibilità, i pulsanti grandi, il testo grande, il
+  movimento ridotto (segue anche `prefers-reduced-motion`), la vibrazione negli urti e la grafica.
+- **Niente gesti del browser:** `touch-action`, `user-select` e listener `passive: false` tolgono zoom,
+  doppio tocco, menu del tasto lungo e scroll della pagina. Scorrono solo il menu, i pannelli e le impostazioni.
+- **Layout:** in verticale la testata va su due righe e la classifica lunga sparisce. La camera allarga il
+  campo visivo in base all'aspect ratio e un piccolo avviso, non bloccante, suggerisce di girare il telefono.
+  In orizzontale l'HUD è compatto e il tachimetro sta accanto allo sterzo. I pannelli non escono mai dallo
+  schermo, con i pulsanti sempre in vista. Il pulsante ⛶ compare solo dove c'è la Fullscreen API (non su
+  iPhone e di solito non negli iframe).
+- **Prestazioni:** sui telefoni la qualità di partenza è «media» senza N8AO, con pixel ratio ≤ 1,5 (alta ≤ 2).
+  Se in corsa si resta sotto i 45 fps per 3 s, `Effetti.alleggerisci()` toglie un gradino alla volta:
+  N8AO, poi la risoluzione fino a 1, poi l'SMAA. Con `?q=` o la grafica scelta nelle impostazioni la qualità
+  resta fissa. Con la pagina nascosta il gioco va in pausa, e in pausa l'AudioContext si sospende e la scena
+  non si ridisegna.
+- **Avvio:** barra di caricamento con il progresso reale. Il primo tocco sblocca l'audio. La guida delle prime
+  due partenze si chiude con «Ho capito», da sola, o con `?tutorial=0` (per le prove automatiche).
+  Il semaforo del via segue l'orologio vero anche con pochi fotogrammi.
+- **Altro:** «Condividi» il tempo all'arrivo (foglio di condivisione o appunti). Gamepad: croce o levetta per
+  sterzare, grilletti per i pedali, Start per la pausa, Select per la vista, Y per ripartire.
 
 ### Prestazioni (obiettivi)
 
@@ -176,6 +433,9 @@ public/corsa/auto/*.glb               modelli delle auto (glTF compressi)
 - **Guida responsabile:** corsa a strade chiuse, nessun pedone o traffico da investire, e una riga
   in pagina che ricorda che in città si va piano.
 - Niente persone riconoscibili nelle foto usate ai traguardi (stessa regola del resto del sito).
+- **Foto di strada:** solo Mapillary (CC BY-SA 4.0, volti e targhe sfocati da Mapillary), sempre con
+  il nome dell'autore e la data accanto alla foto. Google Street View no: le sue condizioni non
+  permettono di usarne le immagini in un gioco.
 
 ## 8. Tappe di lavoro
 
@@ -199,7 +459,65 @@ Ogni tappa si prova prima su una pagina nascosta (come fu per il Crapun 3D) e si
 6. Gioco dentro questo sito o in un sito a parte per tutti i rioni di Lecco?
 7. Chiedere al Comune di usare le schede dei rioni e gli scudetti del Palio?
 
-## 10. Fonti consultate
+## 10. Istruzioni per gli agenti: fare un gioco creativo
+
+Questa sezione è per chi lavora al codice, persone o agenti AI. Lo scopo è un gioco **bello, vivo e
+riconoscibile come Lecco**, non una demo tecnica. Prima di ogni modifica leggila insieme ai §§ 2, 3 e 7.
+
+### Lo stile: «cartolina d'epoca che si muove»
+
+- **Colori:** luce calda di fine pomeriggio, ombre azzurre, il lago verde-blu, le montagne
+  (Resegone, San Martino, Grigne) sempre visibili all'orizzonte come punto di riferimento.
+  Una tavolozza per rione, ricavata da un suo colore tipico (pietra, intonaco, lago).
+- **Forme:** meglio poche forme pulite e coerenti, con un po' di stilizzazione, che un realismo a metà.
+  Case semplici ma con i dettagli che contano: tetti in coppi, persiane, balconi, campanili.
+- **Testi a schermo:** carattere da cartolina o da manifesto d'epoca per i titoli, carattere leggibile
+  per tutto il resto. Cartigli con bordo e un'ombra leggera, mai finestre di sistema.
+- **Effetti** (`postprocessing` di pmndrs): bloom leggero su fari e lampioni, SMAA, vignettatura,
+  correzione colore con LUT per rione, N8AO solo su computer. Ogni effetto deve poter essere spento
+  e la qualità si sceglie da sola (§ 5, Prestazioni).
+
+### La sensazione di guida («succo» del gioco)
+
+Il gioco deve dare soddisfazione nei primi 10 secondi. Ogni azione ha una risposta visiva e sonora:
+- accelerare: il motore sale di giri, leggero rollio della scocca, campo visivo che si allarga un po';
+- curva stretta: sgommata sonora, segni di gomma sull'asfalto, polvere o foglie sul pavé;
+- urto contro un bordo: scossa breve della telecamera, scintille, nessuna penalità crudele;
+- porta del luogo passata pulita: suono di campanella, cartiglio che scivola dentro, «+0,5 s» che vola via;
+- arrivo: rallentatore di un secondo, coriandoli con i colori del rione, il tempo scritto in grande.
+
+Regole: niente schermate che bloccano la corsa, ripartenza in un tasto, comandi che rispondono subito.
+
+### Idee creative ben accette
+
+Proponile come aggiunte piccole e provabili, una alla volta:
+- **ora e meteo reali** di Lecco (Open-Meteo): nebbia sul lago la mattina, fari accesi la sera, strade bagnate;
+- **dettagli vivi a strade chiuse:** bandierine del rione, campane che suonano all'ora giusta, gabbiani sul
+  lungolago, panni stesi, gatti sui muretti (mai persone o traffico da investire);
+- **scorciatoie segrete** sulle strade vere (una scalinata, un vicolo), che valgono la pena solo a chi le conosce;
+- **fantasma** del proprio record e di quello del primo in classifica;
+- **album delle cartoline** con il retro da leggere e un timbro del rione;
+- **sfida del giorno** con auto, ora e meteo uguali per tutti.
+
+### Cosa non fare
+
+- Nessun marchio, logo, nome commerciale di auto, né copie di giochi esistenti (personaggi, piste, grafica, musiche).
+- Nessun luogo, data o storia inventati: ogni cartiglio ha la sua fonte (§ 3). Se manca, scrivi ❓ e chiedi.
+- Nessuna risorsa (texture, modelli, suoni, font) senza licenza chiara: tienine l'elenco in `CREDITI.md`.
+- Nessuna persona riconoscibile nelle foto; nessun incoraggiamento a correre davvero in città (§ 7).
+- Nessuna dipendenza pesante aggiunta senza dire quanto pesa e perché serve.
+
+### Come lavorare
+
+1. Una modifica per volta, piccola e provabile nel browser, sia su computer sia su telefono (Playwright).
+2. Prima di dire che è fatto: gioca la tappa fino all'arrivo e guarda uno screenshot.
+3. Controlla i numeri del § 5 (fotogrammi, chiamate di disegno, peso del download).
+4. Codice e commenti in italiano semplice, come questo documento; nomi di file e funzioni in italiano.
+5. Pensa già alle app per gli store: niente che funzioni solo con il mouse, solo online o solo su schermi larghi;
+   il gioco va impacchettato con Capacitor senza riscriverlo.
+6. Nel messaggio di commit e nella risposta: cosa è cambiato, come si prova, cosa resta da decidere.
+
+## 11. Fonti consultate
 
 - Comune di Lecco, schede dei rioni scritte dalle scuole primarie (PDF):
   [Centro e Pescarenico](https://www.comune.lecco.it/ocmultibinary/download/5374/121645/14/2580d329769f6b182444d0c7c8e85ea1.pdf/file/Centro%2Be%2BPescarenico%2B.pdf),

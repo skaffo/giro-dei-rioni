@@ -1,0 +1,335 @@
+// Fisica dell'auto: modello «a bicicletta» con gomme, trasferimento di carico e freno a mano.
+// Passo fisso (60 Hz) e nessun numero casuale: la stessa sequenza di comandi dà sempre la stessa corsa,
+// per questo il fantasma si può rigiocare identico.
+//
+// Convenzioni: x a est, z a sud, y in alto. L'auto guarda verso (sin θ, cos θ); la sinistra è (cos θ, -sin θ).
+// Velocità locali: vx in avanti, vy verso sinistra; r = dθ/dt, positivo quando gira a sinistra.
+
+import type { Pista, Posizione } from './pista'
+
+export const PASSO = 1 / 60
+const g = 9.81
+
+export interface Comandi {
+  sterzo: number // -1 sinistra … +1 destra
+  gas: number // 0 … 1
+  freno: number // 0 … 1
+  frenoAMano: boolean
+}
+
+export const fermo: Comandi = { sterzo: 0, gas: 0, freno: 0, frenoAMano: false }
+
+export interface Caratteristiche {
+  massa: number
+  a: number // baricentro → asse anteriore
+  b: number // baricentro → asse posteriore
+  hBaricentro: number
+  inerzia: number
+  rigidezzaAnt: number // N/rad
+  rigidezzaPost: number
+  aderenza: number // μ
+  spintaMax: number // N
+  potenza: number // W
+  freno: number // N
+  resistenzaAria: number
+  sterzoMax: number // rad
+  mezzaLarghezza: number
+  aiuto: number // 0 … 1: controllo di stabilità e «sponda» morbida vicino alle transenne
+}
+
+export const UTILITARIA: Caratteristiche = {
+  massa: 760, a: 1.05, b: 0.95, hBaricentro: 0.5, inerzia: 820,
+  rigidezzaAnt: 52000, rigidezzaPost: 66000, aderenza: 1.25,
+  spintaMax: 4200, potenza: 52000, freno: 9500, resistenzaAria: 0.4,
+  sterzoMax: 0.6, mezzaLarghezza: 0.8, aiuto: 1,
+}
+
+/** Come va ogni forma d'auto (le chiavi sono le forme di auto.ts). Tutte con l'aiuto pieno: cambiano
+ *  il carattere, non la difficoltà. Le rigidezze delle gomme crescono con la massa, così l'equilibrio
+ *  tra davanti e dietro resta quello voluto. */
+const variante = (c: Partial<Caratteristiche>): Caratteristiche => ({ ...UTILITARIA, ...c })
+export const CARATTERISTICHE: Record<string, Caratteristiche> = {
+  // leggera, motore dietro (baricentro verso la coda), poca potenza ma svelta a cambiare direzione
+  tonda: variante({
+    massa: 600, a: 1.12, b: 0.78, hBaricentro: 0.48, inerzia: 560, rigidezzaAnt: 41000, rigidezzaPost: 55000, aderenza: 1.26,
+    spintaMax: 3700, potenza: 42000, freno: 7700, resistenzaAria: 0.36, sterzoMax: 0.64, mezzaLarghezza: 0.73,
+  }),
+  // la più equilibrata: è l'utilitaria di sempre con un po' più di motore
+  scatoletta: variante({
+    massa: 820, a: 1.1, b: 1.0, inerzia: 950, rigidezzaAnt: 56000, rigidezzaPost: 72000,
+    spintaMax: 4500, potenza: 58000, freno: 10200, mezzaLarghezza: 0.8,
+  }),
+  // pesante e sottosterzante: tranquilla, frena lunga
+  giardinetta: variante({
+    massa: 900, a: 1.05, b: 1.1, hBaricentro: 0.55, inerzia: 1100, rigidezzaAnt: 60000, rigidezzaPost: 84000, aderenza: 1.22,
+    spintaMax: 4700, potenza: 60000, freno: 10800, resistenzaAria: 0.44, sterzoMax: 0.58, mezzaLarghezza: 0.8,
+  }),
+  // bassa e potente, più aderenza ma il retro scappa prima
+  spiderina: variante({
+    massa: 780, a: 1.05, b: 0.95, hBaricentro: 0.42, inerzia: 800, rigidezzaAnt: 56000, rigidezzaPost: 62000, aderenza: 1.3,
+    spintaMax: 4700, potenza: 64000, freno: 10200, resistenzaAria: 0.34, sterzoMax: 0.62, mezzaLarghezza: 0.78,
+  }),
+  // alto e morbido: trasferisce tanto carico, meno aderenza, frena presto
+  furgoncino: variante({
+    massa: 920, a: 0.95, b: 1.25, hBaricentro: 0.68, inerzia: 1150, rigidezzaAnt: 58000, rigidezzaPost: 80000, aderenza: 1.18,
+    spintaMax: 4600, potenza: 58000, freno: 10500, resistenzaAria: 0.52, sterzoMax: 0.62, mezzaLarghezza: 0.78,
+  }),
+  // la più pesante e la più spinta in salita, larga, lenta in cima
+  fuoristrada: variante({
+    massa: 1050, a: 1.05, b: 1.05, hBaricentro: 0.65, inerzia: 1250, rigidezzaAnt: 70000, rigidezzaPost: 90000, aderenza: 1.22,
+    spintaMax: 5700, potenza: 68000, freno: 12500, resistenzaAria: 0.55, sterzoMax: 0.58, mezzaLarghezza: 0.84,
+  }),
+}
+
+/** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */
+export const caratteristicheDi = (forma: string) => CARATTERISTICHE[forma] ?? UTILITARIA
+
+/** Il fondo della giornata (lo imposta meteo.ts): sul bagnato e sulla neve le gomme tengono meno. */
+export const fondoStrada = { aderenza: 1 }
+
+export interface Urto { forza: number; x: number; z: number; lato: number }
+
+export class Auto {
+  x = 0; z = 0; y = 0
+  θ = 0
+  vx = 0; vy = 0; r = 0
+  ax = 0; ay = 0 // accelerazioni locali (per il rollio della scocca e il suono)
+  sterzo = 0 // angolo reale delle ruote, segue il comando con un po' di ritardo
+  slittamento = 0 // 0 … 1, per il suono delle gomme e i segni sull'asfalto
+  giriRuote = 0
+  pos!: Posizione
+  urto: Urto | null = null
+
+  constructor(readonly c: Caratteristiche = UTILITARIA) {}
+
+  metti(pista: Pista, s: number, d = 0) {
+    const p = pista.a(s)
+    this.x = p.x + -p.tz * d; this.z = p.z + p.tx * d
+    this.θ = Math.atan2(p.tx, p.tz)
+    this.vx = this.vy = this.r = this.ax = this.ay = 0
+    this.pos = pista.trova(this.x, this.z, p.i)
+    this.y = this.pos.y
+  }
+
+  get velocità() { return Math.hypot(this.vx, this.vy) }
+
+  /** Velocità nel mondo (x, z). */
+  velMondo(): [number, number] {
+    const s = Math.sin(this.θ), c = Math.cos(this.θ)
+    return [this.vx * s + this.vy * c, this.vx * c - this.vy * s]
+  }
+
+  impostaVelMondo(wx: number, wz: number) {
+    const s = Math.sin(this.θ), c = Math.cos(this.θ)
+    this.vx = wx * s + wz * c
+    this.vy = wx * c - wz * s
+  }
+
+  passo(cmd: Comandi, pista: Pista) {
+    const c = this.c, dt = PASSO
+    const L = c.a + c.b
+    const v = Math.abs(this.vx)
+
+    // sterzo: più leggero alle alte velocità, e con un ritorno morbido
+    const max = c.sterzoMax / (1 + v / 16)
+    const voluto = -cmd.sterzo * max
+    const rapido = voluto * this.sterzo < 0 || Math.abs(voluto) < Math.abs(this.sterzo) ? 6 : 3.6 // si raddrizza in fretta
+    this.sterzo += Math.max(-dt * rapido, Math.min(dt * rapido, voluto - this.sterzo))
+    const δ = this.sterzo
+
+    // carichi sugli assi con il trasferimento in frenata e accelerazione
+    const trasf = (c.hBaricentro / L) * c.massa * this.ax
+    const Nf = Math.max(200, (c.massa * g * c.b) / L - trasf)
+    const Nr = Math.max(200, (c.massa * g * c.a) / L + trasf)
+
+    // spinta del motore, freni, freno a mano
+    let Fx = 0
+    const avanti = this.vx > -0.5
+    if (cmd.gas > 0) Fx += cmd.gas * Math.min(c.spintaMax, c.potenza / Math.max(v, 1))
+    if (cmd.freno > 0) {
+      if (this.vx > 0.6) Fx -= cmd.freno * c.freno * Math.min(1, fondoStrada.aderenza) // sul bagnato si frena più lungo
+      else Fx -= cmd.freno * (this.vx > -7 ? 2600 : 0) // retromarcia
+    }
+    let μr = c.aderenza * fondoStrada.aderenza
+    if (cmd.frenoAMano) {
+      μr *= 0.5
+      if (Math.abs(this.vx) > 0.3) Fx -= Math.sign(this.vx) * 2400
+    }
+    Fx -= c.resistenzaAria * this.vx * Math.abs(this.vx) + 14 * this.vx
+    // gravità lungo la salita
+    const lungoPista = Math.sin(this.θ) * this.pos.tx + Math.cos(this.θ) * this.pos.tz
+    Fx -= c.massa * g * this.pos.pendenza * lungoPista
+
+    // forze laterali delle gomme
+    const vxs = Math.max(Math.abs(this.vx), 3)
+    const αf = Math.atan2(this.vy + c.a * this.r, vxs) - δ
+    const αr = Math.atan2(this.vy - c.b * this.r, vxs)
+    const maxF = c.aderenza * fondoStrada.aderenza * Nf
+    const Fyf = Math.max(-maxF, Math.min(maxF, -c.rigidezzaAnt * αf))
+    const FxPost = Math.min(Math.abs(Fx), μr * Nr * 0.95)
+    const maxR = Math.sqrt(Math.max(0, (μr * Nr) ** 2 - FxPost ** 2))
+    const Fyr = Math.max(-maxR, Math.min(maxR, -c.rigidezzaPost * αr))
+
+    const ax = (Fx - Fyf * Math.sin(δ)) / c.massa + this.vy * this.r
+    const ay = (Fyr + Fyf * Math.cos(δ)) / c.massa - this.vx * this.r
+    const ar = (c.a * Fyf * Math.cos(δ) - c.b * Fyr) / c.inerzia
+
+    this.vx += ax * dt; this.vy += ay * dt; this.r += ar * dt
+    this.ax += (ax - this.ax) * 0.2; this.ay += (ay - this.ay) * 0.2
+
+    // controllo di stabilità: la coda segue il muso e l'auto non si mette di traverso da sola
+    // (con il freno a mano si può ancora fare la sbandata apposta)
+    if (c.aiuto > 0 && !cmd.frenoAMano && this.vx > 4) {
+      const rCin = (this.vx * Math.tan(δ)) / L
+      this.r += (rCin - this.r) * 0.1 * c.aiuto
+      this.vy *= 1 - 0.035 * c.aiuto
+    }
+
+    // a passo d'uomo il modello delle gomme non vale: si guida come una bicicletta
+    // (e anche in retromarcia)
+    const lento = avanti ? Math.max(0, Math.min(1, (Math.abs(this.vx) - 1) / 4)) : 0
+    if (lento < 1) {
+      const rCin = (this.vx * Math.tan(δ)) / L
+      this.r = this.r * lento + rCin * (1 - lento)
+      this.vy *= 0.85 + 0.15 * lento
+    }
+    // l'auto non si mette a fare marcia indietro da sola quando frena
+    if (cmd.freno > 0 && Math.abs(this.vx) < 0.4 && cmd.gas === 0 && Fx > -2700) this.vx *= 0.5
+    if (cmd.gas === 0 && cmd.freno === 0 && Math.abs(this.vx) < 0.3) this.vx *= 0.9
+
+    // spostamento
+    const s = Math.sin(this.θ), co = Math.cos(this.θ)
+    this.x += (this.vx * s + this.vy * co) * dt
+    this.z += (this.vx * co - this.vy * s) * dt
+    this.θ += this.r * dt
+    this.giriRuote += (this.vx / 0.29) * dt
+
+    const scivola = Math.max(Math.abs(αr) - 0.07, Math.abs(αf) - 0.12, 0) * 4 * lento
+    const sgasata = cmd.gas > 0.5 && v < 6 && Fx > 3000 ? 0.4 : 0
+    this.slittamento += (Math.min(1, scivola + sgasata) - this.slittamento) * 0.25
+
+    this.urto = null
+    this.pos = pista.trova(this.x, this.z, this.pos?.i ?? -1)
+    this.sponda(pista)
+    this.bordi(pista)
+    this.y = this.pos.y
+  }
+
+  /** Angolo tra il muso e la strada (positivo se l'auto punta a sinistra della strada). */
+  private angoloStrada() {
+    let a = this.θ - Math.atan2(this.pos.tx, this.pos.tz)
+    while (a > Math.PI) a -= 2 * Math.PI
+    while (a < -Math.PI) a += 2 * Math.PI
+    return a
+  }
+
+  /** Vicino alle transenne, se l'auto punta verso fuori, il muso viene accompagnato verso la strada. */
+  private sponda(pista: Pista) {
+    const p = this.pos, aiuto = this.c.aiuto
+    if (aiuto <= 0 || this.vx < 3 || p.s < 3 || p.s > pista.lunghezza - 2) return
+    const vicino = Math.abs(p.d) - (p.larghezza / 2 - this.c.mezzaLarghezza - 1.6)
+    if (vicino <= 0) return
+    const lato = Math.sign(p.d)
+    const fuori = Math.sin(this.θ) * -p.tz * lato + Math.cos(this.θ) * p.tx * lato
+    const a = this.angoloStrada()
+    if (fuori <= 0 || Math.abs(a) > Math.PI / 2) return
+    const k = 0.05 * aiuto * Math.min(1, vicino / 1.6)
+    const [wx, wz] = this.velMondo()
+    this.θ -= a * k
+    this.r *= 1 - k
+    this.impostaVelMondo(wx, wz)
+    // anche la velocità gira un poco con il muso, così non si va a sbattere di lato
+    const v = Math.hypot(this.vx, this.vy)
+    this.vy *= 1 - k
+    const v2 = Math.hypot(this.vx, this.vy)
+    if (v2 > 0) { this.vx *= v / v2; this.vy *= v / v2 }
+  }
+
+  /** Le transenne ai lati della strada: l'auto rimbalza e perde un po' di velocità. */
+  private bordi(pista: Pista) {
+    const p = this.pos
+    const lim = p.larghezza / 2 - this.c.mezzaLarghezza
+    let fuori = 0, nx = 0, nz = 0
+    if (Math.abs(p.d) > lim) {
+      fuori = Math.abs(p.d) - lim
+      const lato = Math.sign(p.d)
+      nx = -p.tz * lato; nz = p.tx * lato // verso l'esterno
+    }
+    // muro di partenza e d'arrivo
+    if (p.s < 3) { fuori = Math.max(fuori, 3 - p.s); nx = -p.tx; nz = -p.tz }
+    if (p.s > pista.lunghezza - 2) { fuori = p.s - (pista.lunghezza - 2); nx = p.tx; nz = p.tz }
+    if (fuori <= 0) return
+
+    this.x -= nx * fuori; this.z -= nz * fuori
+    const s = Math.sin(this.θ), co = Math.cos(this.θ)
+    let wx = this.vx * s + this.vy * co, wz = this.vx * co - this.vy * s
+    const vn = wx * nx + wz * nz
+    if (vn > 0) {
+      const elastico = this.c.aiuto > 0 ? 1.12 : 1.35 // con l'aiuto si struscia invece di rimbalzare
+      wx -= nx * vn * elastico; wz -= nz * vn * elastico
+      wx *= 0.985; wz *= 0.985 // strusciata
+      this.vx = wx * s + wz * co
+      this.vy = wx * co - wz * s
+      this.r *= 0.7 - 0.3 * this.c.aiuto
+      const a = this.angoloStrada()
+      if (this.c.aiuto > 0 && Math.abs(a) < Math.PI / 2 && p.s >= 3 && p.s <= pista.lunghezza - 2) {
+        this.θ -= a * 0.2 * this.c.aiuto // raddrizza il muso lungo la transenna
+        this.vx = wx * Math.sin(this.θ) + wz * Math.cos(this.θ)
+        this.vy = wx * Math.cos(this.θ) - wz * Math.sin(this.θ)
+      }
+      if (vn > 1.2) {
+        const lato = Math.sign(p.d) || 1
+        this.urto = { forza: Math.min(1, vn / 12), x: this.x + nx * 0.9, z: this.z + nz * 0.9, lato }
+      }
+    }
+    this.pos = pista.trova(this.x, this.z, p.i)
+  }
+
+  /** Giri del motore (per il suono): cambio a quattro marce. */
+  giriMotore() {
+    const v = Math.abs(this.vx) * 3.6
+    const marce = [0, 32, 58, 85, 200]
+    let m = 0
+    while (m < 3 && v > marce[m + 1]) m++
+    const t = (v - marce[m]) / (marce[m + 1] - marce[m])
+    return { marcia: m + 1, giri: 900 + Math.min(1, t) * 5200 * (m === 3 ? 0.9 : 1) }
+  }
+}
+
+/**
+ * Urti tra le auto: ogni auto è fatta di due cerchi (davanti e dietro).
+ * Le auto si spingono via, si scambiano un po' di velocità e girano un poco su se stesse.
+ */
+export function urtiTraAuto(auto: Auto[]): Urto[] {
+  const R = 0.85, M = 0.75
+  const urti: Urto[] = []
+  for (let i = 0; i < auto.length; i++) for (let j = i + 1; j < auto.length; j++) {
+    const a = auto[i], b = auto[j]
+    if (Math.abs(a.pos.s - b.pos.s) > 6) continue
+    const sa = Math.sin(a.θ), ca = Math.cos(a.θ), sb = Math.sin(b.θ), cb = Math.cos(b.θ)
+    for (const ka of [M, -M]) for (const kb of [M, -M]) {
+      const ax = a.x + sa * ka, az = a.z + ca * ka
+      const bx = b.x + sb * kb, bz = b.z + cb * kb
+      let nx = bx - ax, nz = bz - az
+      const d = Math.hypot(nx, nz)
+      if (d >= 2 * R || d < 1e-4) continue
+      nx /= d; nz /= d
+      const dentro = 2 * R - d
+      a.x -= nx * dentro / 2; a.z -= nz * dentro / 2
+      b.x += nx * dentro / 2; b.z += nz * dentro / 2
+      const [awx, awz] = a.velMondo(), [bwx, bwz] = b.velMondo()
+      const vrel = (bwx - awx) * nx + (bwz - awz) * nz
+      if (vrel < 0) {
+        const imp = -vrel * (1 + 0.35) / 2
+        a.impostaVelMondo(awx - nx * imp, awz - nz * imp)
+        b.impostaVelMondo(bwx + nx * imp, bwz + nz * imp)
+        // un colpo laterale fa girare l'auto
+        const giro = Math.min(1.5, imp * 0.25)
+        a.r += (ka > 0 ? -1 : 1) * giro * Math.sign(nx * ca - nz * sa)
+        b.r += (kb > 0 ? -1 : 1) * giro * Math.sign(-(nx * cb - nz * sb))
+        if (imp > 0.8) urti.push({ forza: Math.min(1, imp / 8), x: (ax + bx) / 2, z: (az + bz) / 2, lato: 0 })
+      }
+    }
+  }
+  return urti
+}

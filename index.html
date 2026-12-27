@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d2b36" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Il Giro dei Rioni</title>
+  <meta name="claude:search" content="Un gioco di corsa in 3D nel browser: si guida un’utilitaria d’epoca su strade chiuse con transenne, in salita tra case, tornanti e montagne. Si passa sotto le porte dei luoghi per raccogliere cartoline, contro il cronometro e il fantasma del proprio record. Si gioca con tastiera, gamepad o pulsanti touch, con vista da dietro o dall’alto." />
+  <link rel="stylesheet" href="./src/stile.css" />
+</head>
+<body>
+  <canvas id="scena"></canvas>
+  <div id="interfaccia"><div class="caricamento">
+    <svg class="sfondo-monti" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 L10 34 L16 38 L24 22 L30 30 L36 14 L41 24 L46 16 L52 28 L60 20 L68 32 L76 26 L86 38 L100 30 L100 60 L0 60 Z"/></svg>
+    <div class="carico"><div class="titolo"><span class="corsivo">Il Giro</span><span class="slab">dei Rioni</span></div><div class="si-va vuoto"></div>
+      <div class="strada"><div class="conto"><i></i></div></div><p>Preparo le strade…</p></div></div></div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
