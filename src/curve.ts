@@ -37,10 +37,10 @@ export function curveStrette(pista: Pista, soglia = 17): Curva[] {
   return curve.filter((c) => c.raggio < 12 || c.s1 - c.s0 >= 4)
 }
 
-/** Freccia «›» piatta lunga 1 m e larga 1,3 m, che punta verso +x locale (poi si gira con la matrice). */
+/** Freccia «›» piatta, 1,2 m nel verso della punta e 1,7 m di traverso, che punta verso +x locale (poi si gira con la matrice). */
 function freccia() {
   const f = new THREE.Shape()
-  f.moveTo(0.5, 0); f.lineTo(-0.15, 0.65); f.lineTo(-0.5, 0.65); f.lineTo(0.15, 0); f.lineTo(-0.5, -0.65); f.lineTo(-0.15, -0.65); f.closePath()
+  f.moveTo(0.6, 0); f.lineTo(-0.1, 0.85); f.lineTo(-0.6, 0.85); f.lineTo(0.1, 0); f.lineTo(-0.6, -0.85); f.lineTo(-0.1, -0.85); f.closePath()
   return new THREE.ShapeGeometry(f).rotateX(-Math.PI / 2)
 }
 
@@ -72,14 +72,14 @@ export function segnaCurve(scena: THREE.Scene, pista: Pista): Curva[] {
     const colore = c.raggio < 11 ? rosso : giallo
     // tre frecce in mezzo alla strada prima della curva, puntate verso dove gira
     // (nelle esse non si dipingono dentro la curva di prima)
-    for (const d of [24, 17, 10]) {
+    for (const d of [32, 23, 14]) {
       const s = c.s0 - d
       if (s < 10 || s < finePrima + 4) continue
       const a = pista.a(s)
       // la +x locale della freccia deve andare verso il lato della curva: a destra (-tz, tx), a sinistra (tz, -tx)
       const θ = Math.atan2(a.tx, a.tz) + (c.verso > 0 ? Math.PI : 0)
       Q.setFromAxisAngle(su, θ)
-      const k = Math.min(1.25, a.w / 5.2)
+      const k = Math.min(1.3, a.w / 4.8)
       frecce.push({ m: new THREE.Matrix4().compose(P.set(a.x, a.y + 0.035, a.z), Q.clone(), S.set(k, 1, k)), c: colore })
     }
     // cartelli sulla transenna all'esterno della curva, girati verso chi arriva

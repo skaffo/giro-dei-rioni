@@ -2,6 +2,9 @@
 // bloom misurato su fari, stop, scintille e sole, tonemapping AgX, un po' di colore e la vignettatura
 // da cartolina. N8AO si scarica a parte (import dinamico): in qualità bassa e sui telefoni non pesa nulla.
 // Se i fotogrammi restano pochi per qualche secondo, `alleggerisci` toglie un pezzo alla volta.
+// In qualità leggera (quella dei telefoni) niente composer: si disegna diretto sullo schermo col
+// tonemapping AgX di three.js, senza buffer intermedi in mezza precisione, bloom né SMAA (è la banda
+// della memoria, più dei triangoli, a fermare le GPU dei telefoni).
 
 import * as THREE from 'three'
 import {
@@ -11,16 +14,26 @@ import {
 import type { Qualità } from './scena'
 
 export class Effetti {
-  readonly composer: EffectComposer
+  /** null in qualità leggera: si disegna diretto */
+  readonly composer: EffectComposer | null = null
   private chiuso = false
   private ao: Pass | null = null
-  private smaa: EffectPass
+  private smaa: EffectPass | null = null
   private aoVoluta: boolean
-  constructor(private renderer: THREE.WebGLRenderer, scena: THREE.Scene, camera: THREE.Camera, q: Qualità, ao = q.nome !== 'bassa') {
+  /** il pixel ratio più basso a cui `alleggerisci` può arrivare */
+  minimoPixel = 1
+  constructor(private renderer: THREE.WebGLRenderer, private scena: THREE.Scene, private camera: THREE.Camera, q: Qualità, ao = q.nome !== 'bassa') {
+    this.aoVoluta = ao && q.nome !== 'bassa'
+    if (q.nome === 'bassa') {
+      renderer.toneMapping = THREE.AgXToneMapping
+      renderer.toneMappingExposure = 1
+      return
+    }
+    renderer.toneMapping = THREE.NoToneMapping
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType })
     this.composer.addPass(new RenderPass(scena, camera))
-    const bassa = q.nome === 'bassa'
-    const bloom = new BloomEffect({ luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: bassa ? 0.5 : 0.65, mipmapBlur: true, radius: 0.6, levels: bassa ? 4 : 6 })
+    const bassa = q.nome === 'media' // (la leggera non arriva qui) in media un bloom con meno livelli
+    const bloom = new BloomEffect({ luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: 0.65, mipmapBlur: true, radius: 0.6, levels: bassa ? 4 : 6 })
     const tono = new ToneMappingEffect({ mode: ToneMappingMode.AGX })
     const colore = new HueSaturationEffect({ saturation: 0.12 })
     const contrasto = new BrightnessContrastEffect({ contrast: 0.07 })
@@ -29,15 +42,14 @@ export class Effetti {
     this.composer.addPass(new EffectPass(camera, bloom, tono, colore, contrasto, vignetta))
     this.smaa = new EffectPass(camera, smaa)
     this.composer.addPass(this.smaa)
-    this.aoVoluta = ao
-    if (ao) void this.ombreggiatura(scena, camera, q)
+    if (this.aoVoluta) void this.ombreggiatura(scena, camera, q)
   }
 
   /** N8AO: ombre di contatto tra auto e asfalto, sotto le gronde, negli angoli delle case. */
   private async ombreggiatura(scena: THREE.Scene, camera: THREE.Camera, q: Qualità) {
     try {
       const { N8AOPostPass } = await import('n8ao')
-      if (this.chiuso || !this.aoVoluta) return
+      if (this.chiuso || !this.aoVoluta || !this.composer) return
       const s = new THREE.Vector2()
       this.composer.getRenderer().getSize(s)
       const ao = new N8AOPostPass(scena, camera, s.x, s.y)
@@ -58,24 +70,37 @@ export class Effetti {
   alleggerisci(): string | null {
     if (this.aoVoluta) {
       this.aoVoluta = false
-      if (this.ao) { this.composer.removePass(this.ao); this.ao.dispose(); this.ao = null }
+      if (this.ao) { this.composer?.removePass(this.ao); this.ao.dispose(); this.ao = null }
       return 'senza ombreggiatura ambientale'
     }
     const pr = this.renderer.getPixelRatio()
     if (pr > 1.01) {
       const nuovo = Math.max(1, Math.round((pr - 0.25) * 4) / 4)
-      this.renderer.setPixelRatio(nuovo)
-      const s = new THREE.Vector2(); this.renderer.getSize(s)
-      this.composer.setSize(s.x, s.y)
+      this.pixel(nuovo)
       return `risoluzione ×${nuovo}`
     }
-    if (this.smaa.enabled) { this.smaa.enabled = false; return 'senza SMAA' }
+    if (this.smaa?.enabled) { this.smaa.enabled = false; return 'senza SMAA' }
+    // ultima risorsa (telefoni lenti): un po' sotto la risoluzione dello schermo
+    if (pr > this.minimoPixel + 0.01) {
+      const nuovo = Math.max(this.minimoPixel, pr - 0.15)
+      this.pixel(nuovo)
+      return `risoluzione ×${nuovo.toFixed(2)}`
+    }
     return null
   }
 
-  dimensioni(w: number, h: number) { this.composer.setSize(w, h) }
-  disegna(dt: number) { this.composer.render(dt) }
-  libera() { this.chiuso = true; this.composer.dispose() }
+  private pixel(p: number) {
+    this.renderer.setPixelRatio(p)
+    const s = new THREE.Vector2(); this.renderer.getSize(s)
+    this.composer?.setSize(s.x, s.y)
+  }
+
+  dimensioni(w: number, h: number) { this.composer?.setSize(w, h) }
+  disegna(dt: number) {
+    if (this.composer) this.composer.render(dt)
+    else this.renderer.render(this.scena, this.camera)
+  }
+  libera() { this.chiuso = true; this.composer?.dispose() }
 }
 
 /** Conta i fotogrammi in corsa: se la media resta sotto la soglia per `durata` secondi chiede di alleggerire. */
@@ -83,8 +108,8 @@ export class Fluidità {
   private tempo = 0
   private fotogrammi = 0
   private sotto = 0
-  private attesa = 3 // i primi secondi non contano (shader che si compilano, trame che arrivano)
-  constructor(private soglia = 45, private durata = 3) {}
+  private attesa = 1.5 // il primo secondo e mezzo non conta (shader che si compilano, trame che arrivano)
+  constructor(private soglia = 45, private durata = 2) {}
   /** Vero quando conviene alleggerire. */
   campiona(dt: number): boolean {
     if (this.attesa > 0) { this.attesa -= dt; return false }
@@ -93,9 +118,9 @@ export class Fluidità {
     const fps = this.fotogrammi / this.tempo
     this.tempo = 0; this.fotogrammi = 0
     this.sotto = fps < this.soglia ? this.sotto + 1 : 0
-    if (this.sotto >= this.durata) { this.sotto = 0; this.attesa = 2; return true }
+    if (this.sotto >= this.durata) { this.sotto = 0; this.attesa = 1; return true }
     return false
   }
   /** Dopo una pausa o un cambio di schermata si ricomincia a contare. */
-  azzera() { this.tempo = 0; this.fotogrammi = 0; this.sotto = 0; this.attesa = 2 }
+  azzera() { this.tempo = 0; this.fotogrammi = 0; this.sotto = 0; this.attesa = 1.5 }
 }

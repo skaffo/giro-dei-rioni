@@ -50,12 +50,15 @@ const virgola = (n: number, c = 1) => n.toFixed(c).replace('.', ',')
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const BONUS_PORTA = 0.5
 
-// qualità: da ?q=, dalle impostazioni o automatica (telefono e tablet media, computer alta; poi si abbassa da sola se serve)
+// qualità: da ?q=, dalle impostazioni o automatica (telefono leggera, tablet media, computer alta;
+// poi si abbassa da sola se serve)
 const QUALITÀ_DATA = ['bassa', 'media', 'alta'].find((n) => n === (new URLSearchParams(location.search).get('q') || qualitàScelta()))
 function sceltaQualità(): Qualità {
-  const telefono = matchMedia('(pointer: coarse)').matches
-  const nome = (QUALITÀ_DATA as Qualità['nome']) || (telefono ? 'media' : 'alta')
-  if (nome === 'bassa') return { nome, ombre: 0, alberi: 600, pixel: 1 }
+  const tocco = matchMedia('(pointer: coarse)').matches, telefono = èTelefono()
+  const nome = (QUALITÀ_DATA as Qualità['nome']) || (telefono ? 'bassa' : tocco ? 'media' : 'alta')
+  // leggera: niente ombre in tempo reale (restano quelle morbide sotto le auto), niente composer;
+  // sui telefoni un filo sopra la risoluzione 1 perché gli schermi sono fitti
+  if (nome === 'bassa') return { nome, ombre: 0, alberi: telefono ? 450 : 600, pixel: telefono ? Math.min(devicePixelRatio, 1.25) : 1 }
   if (nome === 'media') return { nome, ombre: 1024, alberi: 1400, pixel: Math.min(devicePixelRatio, 1.5) }
   return { nome: 'alta', ombre: 2048, alberi: 2800, pixel: Math.min(devicePixelRatio, 2) }
 }
@@ -113,6 +116,7 @@ class Gioco {
   private statoPrimaPausa: Stato = 'corsa'
   private caricando = false
   private fluidità = new Fluidità()
+  private contaFotogrammi = 0
   private pausaDisegnata = false
   /** livello di difficoltà e guida assistita del giocatore (assistenza.ts) */
   private livello = livelloScelto()
@@ -157,7 +161,7 @@ class Gioco {
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
     const [dati, diario, arredo, facciate, panorama, territorio] = await Promise.all([passo(caricaTappa(id), 'le strade'), passo(caricaDiario(id), 'le foto delle vie'), passo(caricaArredo(id), 'lampioni e panchine'),
-      passo(caricaFacciate(id), 'le facciate'), passo(caricaPanorama(id), 'il cielo'), passo(caricaTerritorio(id), 'le montagne')])
+      passo(caricaFacciate(id, this.q.nome === 'bassa' ? 2048 : Infinity), 'le facciate'), passo(caricaPanorama(id, this.q.nome === 'bassa' ? 1024 : Infinity), 'il cielo'), passo(caricaTerritorio(id), 'le montagne')])
     this.diario = diario
     this.autoriFoto = [...new Set([...await autoriFacciate(id), ...(panorama ? [panorama.autore] : [])])]
     memoria.scrivi('giro.tappa', id)
@@ -166,7 +170,11 @@ class Gioco {
     await new Promise((r) => setTimeout(r, 30))
     this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio)
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q))
-    this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti)
+    this.effetti.minimoPixel = èTelefono() ? 0.8 : 1
+    this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti.composer ? { composer: this.effetti.composer } : null)
+    // ombre: in media si ridisegnano un fotogramma sì e uno no (la luce segue l'auto, la differenza non si vede)
+    this.renderer.shadowMap.enabled = this.q.ombre > 0
+    this.renderer.shadowMap.autoUpdate = this.q.nome !== 'media'
     this.meteo.suTuono = (f) => this.suonoMeteo.tuono(f)
     this.applicaMeteo()
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
@@ -212,6 +220,14 @@ class Gioco {
     const modello = creaAuto(colore, numero, false, forma, tetto)
     this.scena.scena.add(modello.gruppo)
     return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, cmd: fermo, forma }
+  }
+
+  /** Gradino della qualità automatica dopo quelli degli effetti: via le ombre in tempo reale. */
+  private senzaOmbre(): string | null {
+    if (!this.renderer.shadowMap.enabled) return null
+    this.renderer.shadowMap.enabled = false
+    this.scena.sole.castShadow = false
+    return 'senza ombre in tempo reale'
   }
 
   /** L'auto del giocatore: le caratteristiche della forma con il controllo di stabilità del livello. */
@@ -360,11 +376,12 @@ class Gioco {
     this.suoni(dt)
     if (inCorsa || this.stato === 'via') this.aggiornaHud(this.audio.marcia, dt)
     this.meteo.aggiorna(this.stato === 'pausa' ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
+    if (this.q.nome === 'media' && this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
     this.effetti.disegna(dt)
     this.pausaDisegnata = this.stato === 'pausa'
     // qualità automatica: se in corsa si resta sotto i 45 fotogrammi al secondo, un gradino in meno
-    if (!QUALITÀ_DATA && this.stato === 'corsa' && this.fluidità.campiona(dt)) {
-      const r = this.effetti.alleggerisci()
+    if (!QUALITÀ_DATA && (this.stato === 'corsa' || this.stato === 'via') && this.fluidità.campiona(dt)) {
+      const r = this.effetti.alleggerisci() ?? this.senzaOmbre()
       if (r) console.info('Qualità automatica:', r)
     }
   }

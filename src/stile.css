@@ -214,11 +214,12 @@ body { -webkit-touch-callout: none; }
 
   .cronometro { top: calc(env(safe-area-inset-top) + 52px); }
   .tempo { font-size: 32px; }
-  .sinistra-alto { top: calc(env(safe-area-inset-top) + 18px); width: calc(100vw - 230px); min-width: 110px; }
+  .sinistra-alto { top: calc(env(safe-area-inset-top) + 18px); width: calc(100vw - 268px); min-width: 96px; }
+  .tocco .pulsanti button { width: 40px; height: 40px; }
   .posizione { margin-top: 14px; }
   .posizione b { font-size: 38px; }
   .classifica { display: none; }
-  .pulsanti { gap: 6px; }
+  .pulsanti { gap: 5px; }
   .targa-via { top: calc(env(safe-area-inset-top) + 118px); font-size: 12.5px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
   .cartigli { top: calc(env(safe-area-inset-top) + 160px); }
   .cartiglio { width: min(280px, 78vw); }
@@ -244,8 +245,8 @@ body { -webkit-touch-callout: none; }
 @media (orientation: portrait) and (max-width: 370px) {
   .touch { --tasto: 64px; --gas-h: 92px; --spazio: 8px; }
   .tempo { font-size: 28px; }
-  .sinistra-alto { width: calc(100vw - 214px); }
-  .pulsanti button { width: 40px !important; height: 40px !important; }
+  .sinistra-alto { width: calc(100vw - 236px); min-width: 80px; }
+  .pulsanti button { width: 36px !important; height: 36px !important; font-size: 14px; }
 }
 
 /* ---- telefono in orizzontale (basso): HUD compatto, comandi ai lati */

@@ -12,15 +12,28 @@ interface Indice {
   autori: { autore: string; foto: string[] }[]
 }
 
+/** Trama da un'immagine; se è più larga di `max` pixel la si rimpicciolisce (telefoni: meno memoria, avvio più svelto). */
+async function caricaTrama(url: string, max = Infinity): Promise<THREE.Texture> {
+  const img = await new THREE.ImageLoader().loadAsync(url)
+  if (img.width <= max) { const t = new THREE.Texture(img); t.needsUpdate = true; return t }
+  const k = max / img.width
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * k); c.height = Math.max(1, Math.round(img.height * k))
+  const g = c.getContext('2d')!
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, 0, 0, c.width, c.height)
+  return new THREE.CanvasTexture(c)
+}
+
 let indice: Promise<Record<string, Indice>> | null = null
 const leggi = (): Promise<Record<string, Indice>> =>
   (indice ??= fetch('./piste/facciate.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
 
-export async function caricaFacciate(tappa: string): Promise<Facciate | null> {
+export async function caricaFacciate(tappa: string, max = Infinity): Promise<Facciate | null> {
   const voce = (await leggi())[tappa]
   if (!voce) return null
   // senza l'atlante le case restano con l'intonaco disegnato, ma con i colori veri
-  const trama = await new THREE.TextureLoader().loadAsync(`./piste/${voce.atlante}`).catch(() => null)
+  const trama = await caricaTrama(`./piste/${voce.atlante}`, max).catch(() => null)
   return { trama, muri: voce.muri, colori: voce.colori ?? [] }
 }
 
@@ -30,11 +43,11 @@ export async function autoriFacciate(tappa: string): Promise<string[]> {
 }
 
 /** La foto a 360° dell'arrivo (scripts/cielo-mapillary.py), per riflessi e sfondo del menu. */
-export async function caricaPanorama(tappa: string): Promise<{ trama: THREE.Texture; autore: string } | null> {
+export async function caricaPanorama(tappa: string, max = Infinity): Promise<{ trama: THREE.Texture; autore: string } | null> {
   try {
     const voce = (await (await fetch('./piste/cielo.json')).json())[tappa]
     if (!voce) return null
-    return { trama: await new THREE.TextureLoader().loadAsync(`./piste/${voce.file}`), autore: voce.autore }
+    return { trama: await caricaTrama(`./piste/${voce.file}`, max), autore: voce.autore }
   } catch {
     return null
   }
