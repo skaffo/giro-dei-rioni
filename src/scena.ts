@@ -521,7 +521,7 @@ export class Scena {
         if (f === undefined) { f = 0.82 + rr() * 0.36; spinta.set(k, f) }
         P.setXYZ(i, P.getX(i) * f + x, P.getY(i) * f * 0.92 + y, P.getZ(i) * f + z)
       }
-      return g.toNonIndexed()
+      return g // l'icosaedro di three è già senza indici
     }
     const conifera = mergeGeometries([
       new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6).translate(0, 1.1, 0).toNonIndexed(),
@@ -694,16 +694,21 @@ class Segni {
   private max = 1600
   private pos = new Float32Array(this.max * 6 * 3)
   private alpha = new Float32Array(this.max * 6)
+  private bordo = new Float32Array(this.max * 6)
   private geo = new THREE.BufferGeometry()
   private n = 0
   private ultimi: (THREE.Vector3 | null)[] = []
   constructor(scena: THREE.Scene) {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
     this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1))
+    // ogni vertice sa se è sul bordo della striscia (-1, +1): bordi sfumati, come la gomma vera
+    const b = this.bordo
+    for (let k = 0; k < this.max; k++) b.set([-1, 1, 1, -1, 1, -1], k * 6)
+    this.geo.setAttribute('bordo', new THREE.BufferAttribute(b, 1))
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
-      vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(0.06,0.06,0.06, vA*0.55); }',
+      vertexShader: 'attribute float alpha; attribute float bordo; varying float vA; varying float vB; void main(){ vA = alpha; vB = bordo; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: 'varying float vA; varying float vB; void main(){ float m = 1.0 - vB * vB; gl_FragColor = vec4(0.045,0.042,0.04, vA * 0.62 * (0.35 + 0.65 * m)); }',
     })
     const m = new THREE.Mesh(this.geo, mat); m.frustumCulled = false
     scena.add(m)
@@ -716,7 +721,7 @@ class Segni {
     if (!u || forza <= 0) return
     const dx = v.x - u.x, dz = v.z - u.z, l = Math.hypot(dx, dz)
     if (l < 0.05 || l > 3) return
-    const nx = (-dz / l) * 0.09, nz = (dx / l) * 0.09
+    const nx = (-dz / l) * 0.1, nz = (dx / l) * 0.1
     const k = (this.n % this.max) * 18
     const q = [u.x - nx, u.y, u.z - nz, u.x + nx, u.y, u.z + nz, v.x + nx, v.y, v.z + nz,
       u.x - nx, u.y, u.z - nz, v.x + nx, v.y, v.z + nz, v.x - nx, v.y, v.z - nz]
@@ -767,6 +772,13 @@ export class Particelle {
     this.vel.set([vx + (Math.random() - 0.5) * 0.4, 0.25 + Math.random() * 0.3, vz + (Math.random() - 0.5) * 0.4], k * 3)
     this.vita[k] = 0.9 + Math.random() * 0.4; this.tipo[k] = 2
   }
+  /** Polvere chiara quando si slitta sulla pietra. */
+  polvere(x: number, y: number, z: number, forza: number) {
+    const k = this.i++ % this.max
+    this.pos.set([x, y + 0.1, z], k * 3)
+    this.vel.set([(Math.random() - 0.5) * 1.4, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 1.4], k * 3)
+    this.vita[k] = 1.0 * forza + 0.5; this.tipo[k] = 3
+  }
   scintille(x: number, y: number, z: number, forza: number) {
     for (let j = 0; j < 10 + forza * 30; j++) {
       const k = this.i++ % this.max
@@ -784,7 +796,10 @@ export class Particelle {
       for (let a = 0; a < 3; a++) this.pos[k * 3 + a] += this.vel[k * 3 + a] * dt
       const v = Math.max(0, this.vita[k])
       if (sc) { this.col.set([1, 0.75 + v * 0.3, 0.35 + v * 0.4, Math.min(1, v * 3)], k * 4); this.dim[k] = 0.06 + v * 0.1 }
-      else if (this.tipo[k] === 2) {
+      else if (this.tipo[k] === 3) {
+        for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 1.6
+        this.col.set([0.72, 0.64, 0.55, Math.min(0.35, v * 0.35)], k * 4); this.dim[k] = 0.8 + (1.5 - v) * 2
+      } else if (this.tipo[k] === 2) {
         // fumo di scarico: rallenta, si allarga, sparisce in un secondo
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 2.5
         this.col.set([0.55, 0.57, 0.6, Math.min(0.28, v * 0.3)], k * 4); this.dim[k] = 0.25 + (1.3 - v) * 0.9

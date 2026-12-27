@@ -308,7 +308,11 @@ class Gioco {
         const x = a.x + s * m.dietro.z + co * m.dietro.x * lato, z = a.z + co * m.dietro.z - s * m.dietro.x * lato
         if (a.slittamento > 0.3) {
           this.scena.segno(x, a.y, z, n * 2 + k, a.slittamento)
-          if (Math.random() < a.slittamento * 0.5) this.scena.particelle.fumo(x, a.y, z, a.slittamento)
+          if (Math.random() < a.slittamento * 0.5) {
+            // sul porfido più polvere che fumo
+            if (this.pista.dati.fondo?.some(([s0, s1]) => a.pos.s >= s0 && a.pos.s <= s1)) this.scena.particelle.polvere(x, a.y, z, a.slittamento)
+            else this.scena.particelle.fumo(x, a.y, z, a.slittamento)
+          }
         } else this.scena.segno(x, a.y, z, n * 2 + k, 0)
       }
       // sbuffo dallo scarico quando si dà gas da fermi o a bassa velocità
