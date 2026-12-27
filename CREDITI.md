@@ -11,8 +11,8 @@
 | Facciate vere delle case (`public/piste/facciate-*.jpg`) | ritagliate dalle foto di Mapillary dei loro autori (elenco in `public/piste/facciate.json` e nei crediti del gioco) | CC BY-SA 4.0: l'atlante si ridistribuisce con la stessa licenza |
 | Cielo e riflessi (`public/piste/cielo-*.jpg`) | panoramiche a 360° di Mapillary vicino all'arrivo, autore in `public/piste/cielo.json` | CC BY-SA 4.0 |
 | Visore delle foto | [MapillaryJS](https://github.com/mapillary/mapillary-js) | MIT |
-| Fuoristrada (`public/modelli/kenney/`) | Kenney, [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing) | CC0 |
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |
-| Trame, auto, suoni | disegnati nel codice del gioco (`src/trame.ts`, `src/auto.ts`, `src/audio.ts`) | del progetto |
+| Auto (Tonda, Scatoletta, Furgoncino, Fuoristrada) | disegnate nel codice del gioco (`src/auto.ts`): forme inventate, senza marchi né copie di modelli veri | del progetto |
+| Trame, suoni | disegnati nel codice del gioco (`src/trame.ts`, `src/audio.ts`) | del progetto |
 
 Ogni nuova risorsa (texture, modello, suono, carattere) va aggiunta qui con la sua licenza prima di usarla.

@@ -658,6 +658,13 @@ export class Particelle {
     this.vel.set([(Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8], k * 3)
     this.vita[k] = 1.4 * forza + 0.4; this.tipo[k] = 0
   }
+  /** Sbuffo dallo scarico: piccolo, grigio azzurro, spinto indietro. */
+  scarico(x: number, y: number, z: number, vx: number, vz: number) {
+    const k = this.i++ % this.max
+    this.pos.set([x, y, z], k * 3)
+    this.vel.set([vx + (Math.random() - 0.5) * 0.4, 0.25 + Math.random() * 0.3, vz + (Math.random() - 0.5) * 0.4], k * 3)
+    this.vita[k] = 0.9 + Math.random() * 0.4; this.tipo[k] = 2
+  }
   scintille(x: number, y: number, z: number, forza: number) {
     for (let j = 0; j < 10 + forza * 30; j++) {
       const k = this.i++ % this.max
@@ -674,8 +681,16 @@ export class Particelle {
       if (sc) this.vel[k * 3 + 1] -= 12 * dt
       for (let a = 0; a < 3; a++) this.pos[k * 3 + a] += this.vel[k * 3 + a] * dt
       const v = Math.max(0, this.vita[k])
-      if (sc) { this.col.set([1, 0.75, 0.35, Math.min(1, v * 3)], k * 4); this.dim[k] = 0.12 }
-      else { this.col.set([0.9, 0.9, 0.88, Math.min(0.45, v * 0.4)], k * 4); this.dim[k] = 1.2 + (1.6 - v) * 2.2 }
+      if (sc) { this.col.set([1, 0.75 + v * 0.3, 0.35 + v * 0.4, Math.min(1, v * 3)], k * 4); this.dim[k] = 0.06 + v * 0.1 }
+      else if (this.tipo[k] === 2) {
+        // fumo di scarico: rallenta, si allarga, sparisce in un secondo
+        for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 2.5
+        this.col.set([0.55, 0.57, 0.6, Math.min(0.28, v * 0.3)], k * 4); this.dim[k] = 0.25 + (1.3 - v) * 0.9
+      } else {
+        // fumo delle gomme: sale piano e si apre, più denso all'inizio
+        for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 1.2
+        this.col.set([0.88, 0.88, 0.86, Math.min(0.5, v * 0.45)], k * 4); this.dim[k] = 1.0 + (1.8 - v) * 2.6
+      }
     }
     this.geo.attributes.position.needsUpdate = true
     this.geo.attributes.colore.needsUpdate = true

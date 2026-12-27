@@ -1,0 +1,27 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script type="module">
+import * as THREE from 'three'
+import { Sky } from 'three/examples/jsm/objects/Sky.js'
+import { creaAuto, COLORI_AUTO } from '/src/auto.ts'
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true })
+r.setSize(innerWidth, innerHeight, false); r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping
+const sc = new THREE.Scene()
+const sole = new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - 0.3, 4.27)
+const sky = new Sky(); sky.scale.setScalar(5000); sky.material.uniforms.sunPosition.value.copy(sole); sc.add(sky)
+const pm = new THREE.PMREMGenerator(r)
+const tex = await new THREE.TextureLoader().loadAsync('/public/piste/cielo-laorca.jpg').catch(() => null)
+if (tex) { tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; sc.environment = pm.fromEquirectangular(tex).texture; sc.environmentIntensity = 0.55 }
+sc.add(new THREE.HemisphereLight('#cfe0f0', '#5a5040', 0.9))
+const l = new THREE.DirectionalLight('#ffe1b8', 3.2); l.position.copy(sole).multiplyScalar(30); l.castShadow = true
+l.shadow.camera.left = l.shadow.camera.bottom = -12; l.shadow.camera.right = l.shadow.camera.top = 12; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0004
+sc.add(l)
+const suolo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#55575a', roughness: 0.9 }))
+suolo.receiveShadow = true; sc.add(suolo)
+const forme = ['tonda', 'scatoletta', 'furgoncino', 'fuoristrada'], col = ['rosso', 'azzurro', 'crema', 'verde']
+forme.forEach((f, i) => { const m = creaAuto(COLORI_AUTO[col[i]], i + 2, false, f); m.gruppo.position.x = (i - 1.5) * 2.6; sc.add(m.gruppo); window['m' + i] = m })
+const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 10000)
+const v = new URLSearchParams(location.search).get('v') || '0'
+const pose = { 0: [[7, 3.2, 9], [0, 0.7, 0]], 1: [[-7, 3, -9], [0, 0.7, 0]], 2: [[14, 1.2, 0.01], [0, 0.8, 0]], 3: [[0.01, 22, 0], [0, 0, 0]] }[v]
+cam.position.set(...pose[0]); cam.lookAt(...pose[1])
+r.render(sc, cam); window.pronto = true
+</script></body></html>

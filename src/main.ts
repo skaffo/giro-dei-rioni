@@ -2,7 +2,7 @@
 
 import * as THREE from 'three'
 import { Audio } from './audio'
-import { caricaFuoristrada, COLORI_AUTO, creaAuto, type Forma, type ModelloAuto } from './auto'
+import { COLORI_AUTO, creaAuto, NOMI_FORME, type Forma, type ModelloAuto } from './auto'
 import { Ingressi } from './comandi'
 import { Effetti } from './effetti'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
@@ -89,7 +89,6 @@ class Gioco {
   private orbita = 0
   private statoPrimaPausa: Stato = 'corsa'
   private caricando = false
-  private modelliPronti: Promise<void> | null = null
 
   constructor() {
     const canvas = $<HTMLCanvasElement>('#scena')
@@ -114,7 +113,7 @@ class Gioco {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
-    const [dati, diario, arredo, facciate, panorama] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), caricaFacciate(id), caricaPanorama(id), this.modelliPronti ??= caricaFuoristrada()])
+    const [dati, diario, arredo, facciate, panorama] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), caricaFacciate(id), caricaPanorama(id)])
     this.diario = diario
     this.autoriFoto = [...new Set([...await autoriFacciate(id), ...(panorama ? [panorama.autore] : [])])]
     memoria.scrivi('giro.tappa', id)
@@ -300,15 +299,21 @@ class Gioco {
       if (this.modo === 'crono') this.registratore.registra(this.auto.x, this.auto.y, this.auto.z, this.auto.θ)
     }
 
-    // segni delle gomme posteriori e fumo, per tutte le auto
+    // segni delle gomme posteriori, fumo delle gomme e dello scarico, per tutte le auto
     this.tutti.forEach((c, n) => {
-      const a = c.auto, s = Math.sin(a.θ), co = Math.cos(a.θ)
+      const a = c.auto, s = Math.sin(a.θ), co = Math.cos(a.θ), m = c.modello
       for (const [k, lato] of [[0, -1], [1, 1]] as const) {
-        const x = a.x - s * 0.95 + co * 0.62 * lato, z = a.z - co * 0.95 - s * 0.62 * lato
+        const x = a.x + s * m.dietro.z + co * m.dietro.x * lato, z = a.z + co * m.dietro.z - s * m.dietro.x * lato
         if (a.slittamento > 0.3) {
           this.scena.segno(x, a.y, z, n * 2 + k, a.slittamento)
           if (Math.random() < a.slittamento * 0.5) this.scena.particelle.fumo(x, a.y, z, a.slittamento)
         } else this.scena.segno(x, a.y, z, n * 2 + k, 0)
+      }
+      // sbuffo dallo scarico quando si dà gas da fermi o a bassa velocità
+      const gas = c.cmd.gas
+      if (gas > 0.5 && a.vx < 14 && Math.random() < 0.35 * gas * (1 - a.vx / 14)) {
+        const e = m.scarico
+        this.scena.particelle.scarico(a.x + s * e.z + co * e.x, a.y + e.y, a.z + co * e.z - s * e.x, -s * 1.2, -co * 1.2)
       }
     })
   }
@@ -361,7 +366,15 @@ class Gioco {
       m.scocca.rotation.x = THREE.MathUtils.clamp(-a.ax * 0.006, -0.04, 0.04)
       for (const r of m.ruote) r.rotation.x = a.giriRuote
       for (const f of m.anteriori) f.rotation.y = a.sterzo
-      m.stop.emissiveIntensity = c.cmd.freno > 0 ? 3 : 0.4
+      // luci: stop in frenata, retromarcia, frecce lampeggianti (quattro frecce dopo l'arrivo)
+      const indietro = a.vx < -0.3
+      m.stop.emissiveIntensity = c.cmd.freno > 0 && !indietro ? 3.2 : 0.35
+      m.retro.emissiveIntensity = indietro ? 2.2 : 0
+      const lampo = Math.floor(performance.now() / 380) % 2 === 0
+      const quattro = c.arrivo !== null
+      const sx = quattro || (a.velocità < 9 && c.cmd.sterzo < -0.45), dx = quattro || (a.velocità < 9 && c.cmd.sterzo > 0.45)
+      m.frecce[0].emissiveIntensity = sx && lampo ? 2.6 : 0
+      m.frecce[1].emissiveIntensity = dx && lampo ? 2.6 : 0
     }
     const g = this.io.modello.gruppo.position
     this.scena.seguiOmbra(g.x, g.y, g.z)
@@ -406,8 +419,10 @@ class Gioco {
     if (subito) { this.camPos.copy(pos); this.camGuarda.copy(guarda) }
     else { this.camPos.lerp(pos, 1 - Math.exp(-dt * (alto ? 5 : 9))); this.camGuarda.lerp(guarda, 1 - Math.exp(-dt * (alto ? 6 : 14))) }
     this.camera.position.copy(this.camPos)
-    if (this.scossa > 0) {
-      const s = this.scossa * this.scossa * (alto ? 0.8 : 0.35)
+    // un tremolio leggero quando si va forte (sul pavé e sui rattoppi), più la scossa degli urti
+    const tremolio = this.stato === 'corsa' ? Math.max(0, v - 16) * 0.0022 : 0
+    if (this.scossa > 0 || tremolio > 0) {
+      const s = this.scossa * this.scossa * (alto ? 0.8 : 0.35) + tremolio * (alto ? 1.5 : 1)
       this.camera.position.x += (Math.random() - 0.5) * s
       this.camera.position.y += (Math.random() - 0.5) * s
       this.camera.position.z += (Math.random() - 0.5) * s
@@ -445,7 +460,7 @@ class Gioco {
             <button class="modo ${this.modo === 'gara' ? 'scelto' : ''}" data-m="gara"><b>Gara</b>contro 3 piloti del rione</button>
             <button class="modo ${this.modo === 'crono' ? 'scelto' : ''}" data-m="crono"><b>Cronometro</b>da solo, contro il tuo record</button>
           </div>
-          <div class="forme">${(['tonda', 'scatoletta', 'furgoncino', 'fuoristrada'] as Forma[]).map((f) => `<button class="forma ${f === this.forma ? 'scelta' : ''}" data-f="${f}">${{ tonda: 'Tonda', scatoletta: 'Scatoletta', furgoncino: 'Furgoncino', fuoristrada: 'Fuoristrada' }[f]}</button>`).join('')}</div>
+          <div class="forme">${(Object.keys(NOMI_FORME) as Forma[]).map((f) => `<button class="forma ${f === this.forma ? 'scelta' : ''}" data-f="${f}">${NOMI_FORME[f]}</button>`).join('')}</div>
           <div class="colori">${Object.entries(COLORI_AUTO).map(([k, c]) => `<button class="colore ${k === this.colore ? 'scelto' : ''}" data-c="${k}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div>
           <button class="parti">Parti!</button>
           <div class="aiuto">${telefono
@@ -459,11 +474,7 @@ class Gioco {
       this.colore = b.dataset.c!
       memoria.scrivi('giro.colore', this.colore)
       this.io.colore = COLORI_AUTO[this.colore]
-      if (this.forma === 'fuoristrada') {
-        this.scena.scena.remove(this.io.modello.gruppo)
-        this.io.modello = creaAuto(this.io.colore, 7, false, this.forma)
-        this.scena.scena.add(this.io.modello.gruppo)
-      } else this.io.modello.carrozzeria.color.set(this.io.colore)
+      this.io.modello.carrozzeria.color.set(this.io.colore)
       this.ui.querySelectorAll('.colore').forEach((x) => x.classList.toggle('scelto', x === b))
       this.preparaCorsa()
     }))
