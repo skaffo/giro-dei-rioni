@@ -956,5 +956,94 @@
     "lon": 9.42541
    }
   ]
+ },
+ {
+  "id": "castello",
+  "numero": 1,
+  "nome": "Castello",
+  "colore": "#a0522d",
+  "citazione": null,
+  "pedonali": true,
+  "sottotitolo": "Su per corso Matteotti e via Papa Giovanni XXIII, via Montanara, via Pasubio e via Calatafimi, poi il tratto pedonale di via Galandra fino ai Santi Gervasio e Protasio",
+  "passaggi": [
+   [
+    45.85716,
+    9.39299,
+    "Corso Giacomo Matteotti"
+   ],
+   [
+    45.85948,
+    9.3955,
+    "Via Papa Giovanni Ventitreesimo"
+   ],
+   [
+    45.8605,
+    9.39405,
+    "Via Montanara"
+   ],
+   [
+    45.86151,
+    9.39268,
+    "Via Pasubio"
+   ],
+   [
+    45.8623,
+    9.39187,
+    "Via Pasubio"
+   ],
+   [
+    45.86258,
+    9.39243,
+    "Via Calatafimi"
+   ],
+   [
+    45.8623,
+    9.39336,
+    "Via Calatafimi"
+   ],
+   [
+    45.86233,
+    9.3936,
+    "Via Galandra"
+   ],
+   [
+    45.86205,
+    9.39469,
+    "Via Galandra"
+   ],
+   [
+    45.86126,
+    9.39606,
+    "Via Galandra"
+   ],
+   [
+    45.86129,
+    9.39695,
+    "Via Moneta"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Montanara",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8604,
+    "lon": 9.3943
+   },
+   {
+    "nome": "Via Galandra",
+    "riga": "Tratto pedonale",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86155,
+    "lon": 9.3956
+   },
+   {
+    "nome": "Chiesa dei Santi Gervasio e Protasio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86085,
+    "lon": 9.39668
+   }
+  ]
  }
 ]
