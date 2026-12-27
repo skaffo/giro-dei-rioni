@@ -668,5 +668,98 @@
     "lon": 9.41129
    }
   ]
+ },
+ {
+  "id": "belledo",
+  "numero": 7,
+  "nome": "Belledo",
+  "colore": "#3f6f8f",
+  "citazione": null,
+  "sottotitolo": "Da via Masaccio per via Giotto, via Turbada e via Risorgimento, poi via Santa Barbara davanti a Sant'Alessandro e su per via Fiocchi fino alla chiesa dei Santi Sisinio, Martirio e Alessandro",
+  "passaggi": [
+   [
+    45.84566,
+    9.40748,
+    "Via Masaccio"
+   ],
+   [
+    45.84648,
+    9.40903,
+    "Via Giotto"
+   ],
+   [
+    45.84743,
+    9.40942,
+    "Via Giotto"
+   ],
+   [
+    45.84811,
+    9.40916,
+    "Via Turbada"
+   ],
+   [
+    45.84911,
+    9.40929,
+    "Via Monsignor Giuseppe Polvara"
+   ],
+   [
+    45.84865,
+    9.41045,
+    "Via Risorgimento"
+   ],
+   [
+    45.84666,
+    9.41028,
+    "Via Tonio da Belledo"
+   ],
+   [
+    45.84671,
+    9.41065,
+    "Via Santa Barbara"
+   ],
+   [
+    45.84742,
+    9.41303,
+    "Via Santa Barbara"
+   ],
+   [
+    45.84793,
+    9.41368,
+    "Via Giulio Fiocchi"
+   ],
+   [
+    45.84929,
+    9.41303,
+    "Via Tonio da Belledo"
+   ],
+   [
+    45.85033,
+    9.41387,
+    "Via Tonio da Belledo"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Risorgimento",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84866,
+    "lon": 9.41045
+   },
+   {
+    "nome": "Chiesa di Sant'Alessandro",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84709,
+    "lon": 9.41318
+   },
+   {
+    "nome": "Chiesa dei Santi Sisinio, Martirio ed Alessandro",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.84891,
+    "lon": 9.41317
+   }
+  ]
  }
 ]

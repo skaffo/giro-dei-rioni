@@ -194,7 +194,7 @@
     "pano": true
    },
    "Piazza XX Settembre": {
-    "id": "1473957223947822",
+    "id": "1091023846551880",
     "autore": "mapconcierge",
     "data": "2025-08-30",
     "pano": true
@@ -665,7 +665,7 @@
     "s0": 917.1,
     "s1": 1115.0,
     "foto": {
-     "id": "1471752713879331",
+     "id": "1340902967380302",
      "autore": "doriel",
      "data": "2025-09-20",
      "pano": false
@@ -854,6 +854,64 @@
    }
   }
  },
+ "maggianico": {
+  "vie": [
+   {
+    "nome": "Via Amilcare Ponchielli",
+    "s0": 0.0,
+    "s1": 315.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Paisiello",
+    "s0": 317.9,
+    "s1": 555.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Giuseppe Zelioli",
+    "s0": 557.9,
+    "s1": 805.8,
+    "foto": null
+   },
+   {
+    "nome": "Via San Rocco",
+    "s0": 807.8,
+    "s1": 945.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Mario Martelli",
+    "s0": 947.8,
+    "s1": 1031.8,
+    "foto": {
+     "id": "648618301384492",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Corso Emanuele Filiberto",
+    "s0": 1033.8,
+    "s1": 1987.6,
+    "foto": {
+     "id": "1159978909329381",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Corso Emanuele Filiberto": {
+    "id": "1346142427224068",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   }
+  }
+ },
  "sangiovanni": {
   "vie": [
    {
@@ -966,5 +1024,91 @@
     "pano": false
    }
   }
+ },
+ "chiuso": {
+  "vie": [
+   {
+    "nome": "Corso Bergamo",
+    "s0": 0.0,
+    "s1": 731.9,
+    "foto": {
+     "id": "666090042791581",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Don Carlo Gottifredi",
+    "s0": 733.9,
+    "s1": 795.8,
+    "foto": {
+     "id": "25027145800244774",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via ai Molini",
+    "s0": 797.8,
+    "s1": 1159.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Paolo Laini",
+    "s0": 1161.8,
+    "s1": 1299.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Don Serafino Morazzone",
+    "s0": 1301.7,
+    "s1": 2043.6,
+    "foto": {
+     "id": "1158607346234984",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Chiesa di Santa Maria Assunta": {
+    "id": "785409087811693",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   },
+   "Chiesa di San Giovanni Battista": {
+    "id": "1515626559564876",
+    "autore": "mapconcierge",
+    "data": "2025-08-30",
+    "pano": false
+   }
+  }
+ },
+ "bonacina": {
+  "vie": [
+   {
+    "nome": "Via Galileo Galilei",
+    "s0": 0.0,
+    "s1": 638.0,
+    "foto": null
+   },
+   {
+    "nome": "Via Antonio Piloni",
+    "s0": 640.0,
+    "s1": 803.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Sant'Egidio",
+    "s0": 805.9,
+    "s1": 1587.9,
+    "foto": null
+   }
+  ],
+  "porte": {}
  }
 }

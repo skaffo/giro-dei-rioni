@@ -206,9 +206,14 @@ def percorso_minimo(coord, archi, da, a, vietati=frozenset()):
     return strada[::-1], infos[::-1]
 
 
-def nodo_vicino(coord, lon, lat):
+def nodo_vicino(coord, lon, lat, archi=None, via=None):
+    """Nodo più vicino; con `via` solo fra i nodi di quella strada (utile sulle carreggiate doppie)."""
     c = np.array(coord)
     d = (c[:, 0] - lon) ** 2 * math.cos(math.radians(lat)) ** 2 + (c[:, 1] - lat) ** 2
+    if via and archi is not None:
+        ok = np.array([any(e[2]['nome'] == via for e in archi[i]) for i in range(len(c))])
+        if ok.any():
+            d = np.where(ok, d, np.inf)
     return int(np.argmin(d))
 
 
@@ -487,8 +492,11 @@ def costruisci(tappa, cache):
     # percorso: il più breve tra un passaggio e l'altro, senza ripassare sugli archi già fatti
     nodi, infos, usati = [], [], set()
     wp = tappa['passaggi']
-    for (lat1, lon1), (lat2, lon2) in zip(wp, wp[1:]):
-        a, b = nodo_vicino(coord, lon1, lat1), nodo_vicino(coord, lon2, lat2)
+    # un passaggio è [lat, lon] oppure [lat, lon, "nome della via"]
+    for p1, p2 in zip(wp, wp[1:]):
+        (lat1, lon1), (lat2, lon2) = p1[:2], p2[:2]
+        a = nodo_vicino(coord, lon1, lat1, archi, p1[2] if len(p1) > 2 else None)
+        b = nodo_vicino(coord, lon2, lat2, archi, p2[2] if len(p2) > 2 else None)
         n, c = percorso_minimo(coord, archi, a, b, frozenset(usati))
         doppi = sum(1 for u, v in zip(n, n[1:]) if (min(u, v), max(u, v)) in usati)
         if doppi:
