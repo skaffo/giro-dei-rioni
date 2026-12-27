@@ -4,13 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1d2b36" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
   <title>Il Giro dei Rioni</title>
   <meta name="claude:search" content="Un gioco di corsa in 3D nel browser: si guida un’utilitaria d’epoca su strade chiuse con transenne, in salita tra case, tornanti e montagne. Si passa sotto le porte dei luoghi per raccogliere cartoline, contro il cronometro e il fantasma del proprio record. Si gioca con tastiera, gamepad o pulsanti touch, con vista da dietro o dall’alto." />
   <link rel="stylesheet" href="./src/stile.css" />
 </head>
 <body>
   <canvas id="scena"></canvas>
-  <div id="interfaccia"></div>
+  <div id="interfaccia"><div class="caricamento"><div class="titolo">Il Giro dei Rioni</div><div class="barra"><i></i></div><p>Preparo le strade…</p></div></div>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

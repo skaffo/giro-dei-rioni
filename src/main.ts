@@ -3,8 +3,9 @@
 import * as THREE from 'three'
 import { Audio } from './audio'
 import { COLORI_AUTO, creaAuto, DESCRIZIONI_FORME, FORME, formaValida, NOMI_FORME, pulisci, vivi, type Forma, type ModelloAuto } from './auto'
-import { Ingressi } from './comandi'
-import { Effetti } from './effetti'
+import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
+import { Effetti, Fluidità } from './effetti'
+import { apriImpostazioni, condividi, qualitàScelta } from './impostazioni'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
@@ -47,14 +48,17 @@ const virgola = (n: number, c = 1) => n.toFixed(c).replace('.', ',')
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const BONUS_PORTA = 0.5
 
+// qualità: da ?q=, dalle impostazioni o automatica (telefono e tablet media, computer alta; poi si abbassa da sola se serve)
+const QUALITÀ_DATA = ['bassa', 'media', 'alta'].find((n) => n === (new URLSearchParams(location.search).get('q') || qualitàScelta()))
 function sceltaQualità(): Qualità {
-  const p = new URLSearchParams(location.search).get('q')
   const telefono = matchMedia('(pointer: coarse)').matches
-  const nome = (p as Qualità['nome']) || (telefono ? 'media' : 'alta')
+  const nome = (QUALITÀ_DATA as Qualità['nome']) || (telefono ? 'media' : 'alta')
   if (nome === 'bassa') return { nome, ombre: 0, alberi: 600, pixel: 1 }
   if (nome === 'media') return { nome, ombre: 1024, alberi: 1400, pixel: Math.min(devicePixelRatio, 1.5) }
   return { nome: 'alta', ombre: 2048, alberi: 2800, pixel: Math.min(devicePixelRatio, 2) }
 }
+/** N8AO: in alta sempre, in media solo fuori dai telefoni (lì costa troppo per quel che si vede). */
+const conOmbreggiatura = (q: Qualità) => q.nome === 'alta' || (q.nome === 'media' && !èTelefono())
 
 class Gioco {
   private renderer: THREE.WebGLRenderer
@@ -95,6 +99,8 @@ class Gioco {
   private orbita = 0
   private statoPrimaPausa: Stato = 'corsa'
   private caricando = false
+  private fluidità = new Fluidità()
+  private pausaDisegnata = false
 
   constructor() {
     const canvas = $<HTMLCanvasElement>('#scena')
@@ -105,6 +111,14 @@ class Gioco {
     this.renderer.toneMapping = THREE.NoToneMapping
     addEventListener('resize', () => this.dimensioni())
     this.ingressi.onAzione = (a) => this.azione(a)
+    // pagina nascosta (altra app, schermo spento): pausa
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && (this.stato === 'corsa' || this.stato === 'via')) this.azione('pausa')
+    })
+    // il primo tocco o tasto sblocca l'audio (i browser lo vogliono dentro un gesto)
+    const sblocca = () => { void this.audio.avvia(); removeEventListener('pointerup', sblocca); removeEventListener('keydown', sblocca) }
+    addEventListener('pointerup', sblocca)
+    addEventListener('keydown', sblocca)
   }
 
   get auto() { return this.io.auto }
@@ -114,12 +128,15 @@ class Gioco {
     if (this.caricando) return
     this.caricando = true
     this.renderer.setAnimationLoop(null)
-    this.ui.innerHTML = `<div class="caricamento"><div class="titolo">Il Giro dei Rioni</div><div class="barra"><i></i></div><p>Preparo le strade…</p></div>`
+    this.ui.innerHTML = `<div class="caricamento"><div class="titolo">Il Giro dei Rioni</div><div class="barra"><i></i></div><div class="conto"><i></i></div><p>Preparo le strade…</p></div>`
+    let fatti = 0
+    const passo = <T>(p: Promise<T>, cosa: string) => p.finally(() => this.progresso(++fatti / 7, cosa))
     try {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
-    const [dati, diario, arredo, facciate, panorama, territorio] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), caricaFacciate(id), caricaPanorama(id), caricaTerritorio(id)])
+    const [dati, diario, arredo, facciate, panorama, territorio] = await Promise.all([passo(caricaTappa(id), 'le strade'), passo(caricaDiario(id), 'le foto delle vie'), passo(caricaArredo(id), 'lampioni e panchine'),
+      passo(caricaFacciate(id), 'le facciate'), passo(caricaPanorama(id), 'il cielo'), passo(caricaTerritorio(id), 'le montagne')])
     this.diario = diario
     this.autoriFoto = [...new Set([...await autoriFacciate(id), ...(panorama ? [panorama.autore] : [])])]
     memoria.scrivi('giro.tappa', id)
@@ -127,7 +144,7 @@ class Gioco {
     this.pista = new Pista(dati)
     await new Promise((r) => setTimeout(r, 30))
     this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio)
-    this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q)
+    this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q))
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.recFantasma = leggiFantasma(id)
     this.dimensioni()
@@ -167,6 +184,15 @@ class Gioco {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix()
     this.effetti?.dimensioni(w, h)
+    this.pausaDisegnata = false
+  }
+
+  /** Barra della schermata di caricamento (da 0 a 1). */
+  private progresso(f: number, cosa: string) {
+    const c = $('.caricamento', this.ui)
+    if (!c) return
+    c.querySelector<HTMLElement>('.conto i')!.style.width = `${Math.round(f * 100)}%`
+    c.querySelector('p')!.textContent = f < 1 ? `Arrivano ${cosa}… ${Math.round(f * 100)}%` : 'Monto la scena…'
   }
 
   // ---------------------------------------------------------------- stati
@@ -216,6 +242,8 @@ class Gioco {
     this.stato = 'via'
     this.scena.sfondoPanorama(false)
     this.attesa = 3.2
+    this.audio.sospendi(false)
+    this.fluidità.azzera()
     this.hud()
   }
 
@@ -228,17 +256,21 @@ class Gioco {
       else if (this.stato === 'pausa') this.riprendi()
     }
   }
-  private riprendi() { this.stato = this.statoPrimaPausa; $('.pannello')?.remove() }
+  private riprendi() { this.stato = this.statoPrimaPausa; $('.pannello')?.remove(); this.audio.sospendi(false); this.fluidità.azzera() }
 
   // ---------------------------------------------------------------- ciclo
   private fotogramma() {
     const ora = performance.now()
     const dt = Math.min((ora - this.ultimoT) / 1000, 0.1)
+    // il semaforo segue l'orologio vero anche quando i fotogrammi sono pochi (telefoni lenti, prove senza GPU)
+    const dtVero = Math.min((ora - this.ultimoT) / 1000, 0.5)
     this.ultimoT = ora
+    // in pausa la scena è ferma: basta averla disegnata una volta
+    if (this.stato === 'pausa' && this.pausaDisegnata) return
 
     if (this.stato === 'via') {
       const prima = Math.ceil(this.attesa)
-      this.attesa -= dt
+      this.attesa -= dtVero
       const dopo = Math.ceil(this.attesa)
       if (dopo !== prima && dopo >= 1 && dopo <= 3) { this.audio.semaforo(false); this.semaforo(4 - dopo) }
       if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa' }
@@ -264,6 +296,12 @@ class Gioco {
     this.suoni(dt)
     if (inCorsa || this.stato === 'via') this.aggiornaHud(this.audio.marcia)
     this.effetti.disegna(dt)
+    this.pausaDisegnata = this.stato === 'pausa'
+    // qualità automatica: se in corsa si resta sotto i 45 fotogrammi al secondo, un gradino in meno
+    if (!QUALITÀ_DATA && this.stato === 'corsa' && this.fluidità.campiona(dt)) {
+      const r = this.effetti.alleggerisci()
+      if (r) console.info('Qualità automatica:', r)
+    }
   }
 
   /** Motori, gomme e vento: il cambio automatico dell'audio dà anche la marcia del cruscotto. */
@@ -357,7 +395,8 @@ class Gioco {
     const dist = Math.hypot(u.x - this.auto.x, u.z - this.auto.z)
     if (mio) {
       this.ultimoUrto = this.passi * PASSO
-      this.scossa = Math.max(this.scossa, u.forza)
+      this.scossa = Math.max(this.scossa, u.forza * (document.documentElement.classList.contains('meno-movimento') ? 0.25 : 1))
+      this.ingressi.vibra(u.forza)
     }
     if (dist < 40) this.audio.urto(u.forza * (mio ? 1 : 0.5))
   }
@@ -454,7 +493,7 @@ class Gioco {
     else { this.camPos.lerp(pos, 1 - Math.exp(-dt * (alto ? 5 : 9))); this.camGuarda.lerp(guarda, 1 - Math.exp(-dt * (alto ? 6 : 14))) }
     this.camera.position.copy(this.camPos)
     // un tremolio leggero quando si va forte (sul pavé e sui rattoppi), più la scossa degli urti
-    const tremolio = this.stato === 'corsa' ? Math.max(0, v - 16) * 0.0022 : 0
+    const tremolio = this.stato === 'corsa' && !document.documentElement.classList.contains('meno-movimento') ? Math.max(0, v - 16) * 0.0022 : 0
     if (this.scossa > 0 || tremolio > 0) {
       const s = this.scossa * this.scossa * (alto ? 0.8 : 0.35) + tremolio * (alto ? 1.5 : 1)
       this.camera.position.x += (Math.random() - 0.5) * s
@@ -462,7 +501,9 @@ class Gioco {
       this.camera.position.z += (Math.random() - 0.5) * s
     }
     this.camera.lookAt(this.camGuarda)
-    const fov = (alto ? 42 : 60) + Math.min(alto ? 6 : 14, v * 0.32)
+    let fov = (alto ? 42 : 60) + Math.min(alto ? 6 : 14, v * 0.32)
+    // schermo in verticale: il campo orizzontale sarebbe stretto, lo allargo (con un tetto) per vedere la strada ai lati
+    if (this.camera.aspect < 1) fov = Math.min(alto ? 66 : 82, fov / Math.sqrt(this.camera.aspect))
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 3); this.camera.updateProjectionMatrix() }
   }
 
@@ -478,6 +519,7 @@ class Gioco {
     this.ui.innerHTML = `
       <div class="menu" style="--rione:${d.colore}">
         <div class="cartolina">
+          <button class="imposta" aria-label="Impostazioni" title="Impostazioni">⚙</button>
           <div class="soprattitolo">Il Giro dei Rioni</div>
           <div class="tappe">${this.indice.map((t) => `<button class="tappa-b ${t.id === d.id ? 'scelta' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)}">${t.numero ? `<small>${t.numero}</small>` : ''}${esc(t.nome)}</button>`).join('')}</div>
           <div class="tappa">Tappa ${d.numero ?? ''}</div>
@@ -531,6 +573,7 @@ class Gioco {
       if (b.dataset.t !== d.id) this.avvia(b.dataset.t!)
     }))
     $('.parti', this.ui).addEventListener('click', () => this.via())
+    $('.imposta', this.ui).addEventListener('click', () => apriImpostazioni(this.ui, this.ingressi))
   }
 
   private hud() {
@@ -548,16 +591,20 @@ class Gioco {
         <div class="pulsanti">
           <button data-a="vista" aria-label="Cambia vista">🎥</button>
           <button data-a="audio" aria-label="Audio">🔊</button>
+          ${schermoInteroPossibile() ? '<button data-s="schermo" aria-label="Schermo intero">⛶</button>' : ''}
           <button data-a="pausa" aria-label="Pausa">❚❚</button>
         </div>
+        <div class="gira" aria-hidden="true">↻ Gira il telefono: si vede più strada</div>
         <div class="targa-via"></div>
         <div class="cartigli"></div>
         <div class="semaforo"><i></i><i></i><i></i></div>
       </div>`
-    this.ui.querySelectorAll<HTMLButtonElement>('.pulsanti button').forEach((b) =>
+    this.ui.querySelectorAll<HTMLButtonElement>('.pulsanti button[data-a]').forEach((b) =>
       b.addEventListener('click', () => this.azione(b.dataset.a as 'vista')))
+    $('[data-s="schermo"]', this.ui)?.addEventListener('click', () => void alternaSchermoIntero())
     this.aggiornaPulsanti()
     if (telefono) this.ingressi.creaTouch($('.hud', this.ui))
+    this.ingressi.guida($('.hud', this.ui))
   }
 
   private aggiornaPulsanti() {
@@ -671,7 +718,7 @@ class Gioco {
         ${Object.keys(foto).length ? '<p class="nota">Le cartoline raccolte aprono la foto vera del posto.</p>' : ''}
         ${vieConFoto.length ? `<div class="vie"><small>Le vie della tappa · guarda le strade vere</small>${vieConFoto.map((v, i) => `<button class="via" data-v="${i}">${esc(v.nome)}</button>`).join('')}</div>` : ''}
         ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}
-        <div class="bottoni"><button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button></div>`
+        <div class="bottoni"><button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
       this.ui.appendChild(el)
       el.querySelectorAll<HTMLElement>('.con-foto').forEach((b) => b.addEventListener('click', () => {
         const p = d.porte.find((x) => x.nome === b.dataset.porta)!
@@ -683,6 +730,12 @@ class Gioco {
       }))
       $('.riparti', el).addEventListener('click', () => this.via())
       $('.menu-b', el).addEventListener('click', () => { this.preparaCorsa(); this.menu() })
+      const cond = $<HTMLButtonElement>('.condividi', el)
+      cond.addEventListener('click', async () => {
+        const pos = this.classifica().indexOf(this.io) + 1
+        const esito = await condividi(`Il Giro dei Rioni · ${d.nome}: ${this.modo === 'crono' ? `${tempoTesto(tempo)} a cronometro` : `${pos}° posto in ${tempoTesto(tempo)}`}`)
+        if (esito === 'copiato') cond.textContent = 'Copiato ✓'
+      })
       // l'ordine d'arrivo si completa man mano che arrivano gli altri
       const ordine = $('.ordine', el)
       if (ordine) {
@@ -700,8 +753,11 @@ class Gioco {
     const el = document.createElement('div')
     el.className = 'pannello'
     el.innerHTML = `<div class="grande piccolo">Pausa</div>
-      <div class="bottoni"><button class="continua">Continua</button><button class="riparti">Riparti</button><button class="menu-b">Menu</button></div>`
+      <div class="bottoni"><button class="continua">Continua</button><button class="riparti">Riparti</button><button class="menu-b">Menu</button></div>
+      <button class="imposta-b">⚙ Impostazioni</button>`
     this.ui.appendChild(el)
+    this.audio.sospendi(true)
+    $('.imposta-b', el).addEventListener('click', () => apriImpostazioni(this.ui, this.ingressi))
     $('.continua', el).addEventListener('click', () => this.riprendi())
     $('.riparti', el).addEventListener('click', () => this.via())
     $('.menu-b', el).addEventListener('click', () => { this.preparaCorsa(); this.menu() })

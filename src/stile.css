@@ -104,16 +104,54 @@ kbd { font: 600 12px var(--testo); border: 1px solid #b9ab8f; border-bottom-widt
 .semaforo i.rosso { background: #ff3b2f; box-shadow: 0 0 18px #ff3b2f; }
 .semaforo i.verde { background: #3be36a; box-shadow: 0 0 18px #3be36a; }
 
-/* ---- comandi touch: lontani dai bordi per non scatenare i gesti di sistema */
-.touch .gruppo { position: absolute; bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px)); display: flex; gap: 14px; align-items: flex-end; }
-.touch .sinistra { left: max(28px, calc(env(safe-area-inset-left) + 20px)); }
-.touch .destra { right: max(150px, calc(env(safe-area-inset-right) + 140px)); }
-.touch button { width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.7); background: rgba(30,30,30,0.35); color: #fff; font-size: 26px; touch-action: none; backdrop-filter: blur(3px); }
-.touch button.gas { height: 110px; border-radius: 22px; background: rgba(47,125,58,0.45); }
-.touch button.freno { background: rgba(160,40,40,0.4); }
-.touch button.piccolo { width: 56px; height: 56px; font-size: 18px; }
-.touch button.premuto { background: rgba(255,255,255,0.45); transform: scale(0.95); }
-@media (pointer: coarse) { .tachimetro { width: 92px; height: 92px; bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); } .kmh { font-size: 28px; } }
+/* ---- comandi touch: grandi, lontani dai bordi (gesti di sistema) e dentro le safe area */
+.touch { --tasto: 76px; --gas-h: 112px; --spazio: 14px; --bordo: 22px; position: absolute; inset: 0; pointer-events: none; }
+.touch .gruppo { position: absolute; bottom: calc(env(safe-area-inset-bottom) + var(--bordo)); display: flex; gap: var(--spazio); align-items: flex-end; }
+.touch .sinistra { left: calc(env(safe-area-inset-left) + var(--bordo)); }
+.touch .destra { right: calc(env(safe-area-inset-right) + var(--bordo)); }
+.touch button { pointer-events: auto; position: relative; width: var(--tasto); height: var(--tasto); padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,0.75); background: rgba(30,30,30,0.38); color: #fff; font: 700 26px/1 var(--testo) !important; touch-action: none; -webkit-touch-callout: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); box-shadow: 0 3px 10px rgba(0,0,0,0.25); transition: transform 0.06s, background-color 0.06s; display: grid; place-content: center; justify-items: center; }
+.touch button small { display: block; margin-top: 3px; font: 700 9.5px var(--testo); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.touch button.gas { height: var(--gas-h); border-radius: 24px; background: rgba(47,125,58,0.5); }
+.touch button.freno { background: rgba(160,40,40,0.45); }
+.touch button.piccolo { width: calc(var(--tasto) * 0.8); height: calc(var(--tasto) * 0.8); font-size: 20px !important; }
+.touch button.premuto { background: rgba(255,255,255,0.5); color: #1b1b1b; transform: scale(0.93); border-color: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,0.25); }
+/* sterzo a trascinamento: un cursore che segue il dito */
+.touch .pad, .touch .inclina-segno { display: none; }
+.touch.sterzo-trascina [data-k="sx"], .touch.sterzo-trascina [data-k="dx"], .touch.sterzo-inclina [data-k="sx"], .touch.sterzo-inclina [data-k="dx"] { display: none; }
+.touch.sterzo-trascina .pad { display: block; position: relative; width: calc(var(--tasto) * 2 + var(--spazio)); height: var(--tasto); border-radius: calc(var(--tasto) / 2); border: 2px dashed rgba(255,255,255,0.6); background: rgba(30,30,30,0.25); }
+.touch .pad i { position: absolute; top: 50%; left: 50%; width: calc(var(--tasto) - 14px); height: calc(var(--tasto) - 14px); margin: calc((var(--tasto) - 14px) / -2); border-radius: 50%; background: rgba(255,255,255,0.55); transform: translateX(calc(var(--trascina, 0) * var(--tasto) * 0.6)); }
+.touch .pad span { position: absolute; inset: auto 0 calc(100% + 6px); text-align: center; font: 700 11px var(--testo); color: #fff; text-shadow: 0 1px 3px #000; }
+.touch .pad.premuto { border-style: solid; background: rgba(255,255,255,0.18); }
+.touch.sterzo-inclina .inclina-segno { display: block; font: 700 12px var(--testo); color: #fff; text-shadow: 0 1px 3px #000; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,0.3); }
+/* mancini: sterzo a destra, pedali a sinistra (con il gas all'esterno) */
+.mancino .touch .sinistra { left: auto; right: calc(env(safe-area-inset-right) + var(--bordo)); }
+.mancino .touch .destra { right: auto; left: calc(env(safe-area-inset-left) + var(--bordo)); flex-direction: row-reverse; }
+.pulsanti-grandi .touch { --tasto: 90px; --gas-h: 128px; }
+/* il cruscotto sul telefono: piccolo, in basso al centro (in verticale sopra lo sterzo) */
+.tocco .tachimetro { width: 84px; height: 84px; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 20px); border-width: 2px; }
+.tocco .kmh { font-size: 27px; }
+.tocco .marcia { top: 10px; right: 13px; }
+.tocco .pulsanti button { width: 44px; height: 44px; }
+
+/* avviso di girare il telefono: piccolo, non blocca e sparisce da solo */
+.gira { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .gira { display: block; position: absolute; left: 50%; top: 42%; transform: translateX(-50%); padding: 8px 14px; border-radius: 16px; background: rgba(20,20,20,0.62); color: #fff; font: 600 13px var(--testo); white-space: nowrap; pointer-events: none; animation: gira 6s ease-in forwards; }
+}
+@keyframes gira { 0%, 75% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+/* guida delle prime partenze */
+.guida { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.6s; }
+.guida.via { opacity: 0; }
+.guida p { position: absolute; margin: 0; padding: 8px 12px; border-radius: 6px; background: rgba(243,234,214,0.94); color: var(--inchiostro); font: 600 13.5px/1.35 var(--testo); box-shadow: var(--ombra); max-width: 46vw; animation: entra 0.5s cubic-bezier(.2,.8,.2,1) both 1s; }
+.guida .g-sterzo { left: calc(env(safe-area-inset-left) + 22px); bottom: calc(env(safe-area-inset-bottom) + 112px); }
+.guida .g-pedali { right: calc(env(safe-area-inset-right) + 22px); bottom: calc(env(safe-area-inset-bottom) + 148px); text-align: right; }
+.mancino .guida .g-sterzo { left: auto; right: calc(env(safe-area-inset-right) + 22px); }
+.mancino .guida .g-pedali { right: auto; left: calc(env(safe-area-inset-left) + 22px); text-align: left; }
+.guida .g-porte { left: 50%; top: 40%; transform: translateX(-50%); text-align: center; font: italic 15px var(--titoli); animation-delay: 4.5s; }
+.guida .g-salta { pointer-events: auto; position: absolute; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 124px); min-height: 40px; padding: 6px 14px; border-radius: 20px; border: 0; background: rgba(20,20,20,0.6); color: #fff; font: 600 13px var(--testo) !important; }
+.guida.via .g-salta { pointer-events: none; }
+.guida .g-tasti { left: 50%; bottom: 150px; transform: translateX(-50%); white-space: nowrap; max-width: none; }
 
 /* ---- pannelli: arrivo e pausa */
 .pannello { pointer-events: auto; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, 92vw); background: var(--carta); padding: 24px 26px; border-radius: 4px; box-shadow: var(--ombra); text-align: center; animation: entra 0.5s cubic-bezier(.2,.8,.2,1); border: 1px solid #d9cba9; }
@@ -179,3 +217,152 @@ button.francobollo:hover, button.francobollo:focus-visible { box-shadow: 0 4px 1
 .vie .via:hover { background: #fff; }
 @media (max-height: 540px) { .targa-via { top: 72px; font-size: 12px; } }
 .pannello.arrivo { max-height: 94vh; overflow-y: auto; }
+
+/* ======================================================================= telefono e accessibilità */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-touch-callout: none; }
+#interfaccia { padding: 0; }
+
+/* caricamento: progresso vero sotto la barra che scorre */
+.caricamento .conto { width: 220px; height: 6px; margin: -10px auto 14px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.caricamento .conto i { display: block; width: 0; height: 100%; background: var(--carta); transition: width 0.3s; }
+.caricamento p { font-size: 14px; opacity: 0.85; padding: 0 20px; }
+
+/* menu: si scorre se non ci sta, la cartolina non esce mai dallo schermo */
+.menu { pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; justify-content: safe center; -webkit-overflow-scrolling: touch; }
+.cartolina { flex-shrink: 0; }
+.imposta { position: absolute; z-index: 2; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #b9ab8f; background: #fffaf0; color: var(--inchiostro); font-size: 20px !important; line-height: 1; padding: 0; }
+.cartolina::after { right: 70px; }
+.tocco .tappa-b { min-height: 40px; padding: 6px 12px; }
+.tocco .forma { min-height: 42px; }
+.tocco .modo { min-height: 52px; }
+.tocco .colori { flex-wrap: wrap; gap: 9px; }
+.tocco .colore { width: 36px; height: 36px; }
+.tocco .bottoni button { min-height: 48px; }
+.tocco .francobollo { min-height: 84px; }
+
+/* impostazioni */
+.impostazioni { pointer-events: auto; position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(20,15,10,0.5); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); animation: entra 0.3s ease-out; }
+.impostazioni .foglio { width: min(520px, 100%); background: var(--carta); border-radius: 4px; box-shadow: var(--ombra); padding: 16px 18px; border: 1px solid #d9cba9; }
+.impostazioni .testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.impostazioni .testa b { font: 700 24px var(--titoli); }
+.impostazioni .chiudi { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--inchiostro); background: transparent; font: 700 18px var(--testo) !important; }
+.impostazioni .riga { display: grid; gap: 6px; padding: 9px 0; border-top: 1px solid #e2d5b8; }
+.impostazioni .riga > span { font: 700 14px var(--testo); }
+.impostazioni .riga small { display: block; font-weight: 400; font-size: 12px; color: #6b5d4f; }
+.impostazioni .voci { display: flex; flex-wrap: wrap; gap: 6px; }
+.impostazioni .voce { flex: 1 1 auto; min-height: 42px; padding: 6px 10px; border-radius: 3px; border: 1.5px solid #d6c7a6; background: #fffaf0; color: var(--inchiostro); font: 600 14px var(--testo) !important; }
+.impostazioni .voce.scelta { border-color: var(--rione); background: var(--rione); color: #fff8ea; }
+.impostazioni .fatto { width: 100%; margin-top: 10px; min-height: 48px; border: 0; border-radius: 3px; background: var(--rione); color: #fff8ea; font: 700 18px var(--titoli) !important; }
+.nota-imp { font-size: 12.5px; color: #6b5d4f; line-height: 1.9; }
+.imposta-b { margin-top: 12px; min-height: 44px; padding: 8px 16px; border: 0; background: transparent; color: var(--inchiostro); font: 600 15px var(--testo) !important; text-decoration: underline; }
+
+/* pannelli: mai più alti dello schermo, scorrono dentro */
+.pannello { max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.bottoni .condividi { border-style: dashed !important; }
+
+/* ---- telefono in verticale: testata su due righe, niente classifica lunga, comandi più stretti */
+@media (orientation: portrait) and (max-width: 600px) {
+  .menu { padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); align-items: center; background: linear-gradient(180deg, rgba(15,20,25,0.5), rgba(15,20,25,0.1)); }
+  .cartolina { width: 100%; padding: 18px 18px 14px; }
+  .cartolina::after { display: none; }
+  .cartolina h1 { font-size: 44px; }
+  .sotto { font-size: 14px; margin-bottom: 10px; }
+  .citazione { display: none; }
+  .dati { padding: 8px 0; margin-bottom: 12px; }
+  .dati span { font-size: 10px; }
+  .dati b { font-size: 16px; }
+  .modo { font-size: 11.5px !important; }
+  .parti { padding: 12px; }
+  .aiuto { line-height: 1.5; }
+  .avviso { text-align: center; align-self: center; }
+  .crediti { position: static; max-width: none; text-align: center; margin-top: 8px; font-size: 9.5px; }
+  .tappe { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin-right: 48px; scrollbar-width: none; touch-action: pan-x; }
+  .tappa-b { flex-shrink: 0; }
+
+  .cronometro { top: calc(env(safe-area-inset-top) + 52px); }
+  .tempo { font-size: 32px; }
+  .sinistra-alto { top: calc(env(safe-area-inset-top) + 18px); width: calc(100vw - 230px); min-width: 110px; }
+  .posizione { margin-top: 14px; }
+  .posizione b { font-size: 38px; }
+  .classifica { display: none; }
+  .pulsanti { gap: 6px; }
+  .targa-via { top: calc(env(safe-area-inset-top) + 118px); font-size: 12.5px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  .cartigli { top: calc(env(safe-area-inset-top) + 160px); }
+  .cartiglio { width: min(280px, 78vw); }
+  .semaforo { top: 30%; }
+  .touch { --tasto: 70px; --gas-h: 100px; --spazio: 10px; --bordo: 14px; }
+  .pulsanti-grandi .touch { --tasto: 80px; --gas-h: 112px; }
+  .touch .destra { display: grid; grid-template-columns: auto auto; align-items: end; }
+  .touch .destra .piccolo { grid-column: 1; grid-row: 1; justify-self: center; margin-bottom: 4px; }
+  .touch .destra .freno { grid-column: 1; grid-row: 2; }
+  .touch .destra .gas { grid-column: 2; grid-row: 1 / 3; }
+  .mancino .touch .destra .freno, .mancino .touch .destra .piccolo { grid-column: 2; }
+  .mancino .touch .destra .gas { grid-column: 1; }
+  .tocco .tachimetro { width: 70px; height: 70px; left: calc(env(safe-area-inset-left) + 14px); transform: none; bottom: calc(env(safe-area-inset-bottom) + 100px); }
+  .mancino.tocco .tachimetro { left: auto; right: calc(env(safe-area-inset-right) + 14px); }
+  .tocco .kmh { font-size: 23px; }
+  .tocco .marcia { top: 7px; right: 10px; font-size: 11px; }
+  .guida .g-sterzo { bottom: calc(env(safe-area-inset-bottom) + 182px); }
+  .guida .g-pedali { bottom: calc(env(safe-area-inset-bottom) + 182px); }
+  .pannello { width: calc(100vw - 20px); padding: 18px 16px; }
+  .francobollo { width: 30%; min-width: 96px; }
+}
+/* schermi molto stretti (360 px) */
+@media (orientation: portrait) and (max-width: 370px) {
+  .touch { --tasto: 64px; --gas-h: 92px; --spazio: 8px; }
+  .tempo { font-size: 28px; }
+  .sinistra-alto { width: calc(100vw - 214px); }
+  .pulsanti button { width: 40px !important; height: 40px !important; }
+  .cartolina h1 { font-size: 38px; }
+}
+
+/* ---- telefono in orizzontale (basso): HUD compatto, comandi ai lati */
+@media (max-height: 540px) and (orientation: landscape) {
+  .cronometro { top: max(8px, env(safe-area-inset-top)); }
+  .tempo { font-size: 28px; }
+  .confronto { font-size: 11.5px; }
+  .sinistra-alto { top: max(10px, env(safe-area-inset-top)); width: min(24vw, 200px); }
+  .posizione { margin-top: 6px; }
+  .posizione b { font-size: 34px; }
+  .pulsanti { top: max(8px, env(safe-area-inset-top)); gap: 6px; }
+  .targa-via { top: calc(max(8px, env(safe-area-inset-top)) + 60px); font-size: 11.5px; padding: 4px 12px; }
+  .cartigli { top: calc(max(8px, env(safe-area-inset-top)) + 100px); left: 50%; transform: translateX(-50%); }
+  .cartiglio { width: min(300px, 40vw); padding: 7px 12px 8px; }
+  .cartiglio b { font-size: 17px; }
+  .cartiglio p { font-size: 12.5px; }
+  .semaforo { top: 34%; }
+  .touch { --tasto: 74px; --gas-h: 104px; --bordo: 18px; }
+  /* accanto allo sterzo, non sopra l'auto che dall'alto sta in basso al centro */
+  .tocco .tachimetro { width: 76px; height: 76px; transform: none; left: calc(env(safe-area-inset-left) + 200px); bottom: calc(env(safe-area-inset-bottom) + 18px); }
+  .pulsanti-grandi.tocco .tachimetro { left: calc(env(safe-area-inset-left) + 228px); }
+  .mancino.tocco .tachimetro { left: auto; right: calc(env(safe-area-inset-right) + 200px); }
+  .tocco .kmh { font-size: 24px; }
+  .pannello { padding: 14px 18px; width: min(560px, 80vw); }
+  .pannello .grande { font-size: 40px; margin: 2px 0; }
+  .album { margin: 8px 0 4px; }
+  .francobollo { min-height: 64px; width: 110px; }
+  .bottoni { margin-top: 8px; }
+  .guida .g-sterzo { bottom: calc(env(safe-area-inset-bottom) + 108px); }
+  .guida .g-pedali { bottom: calc(env(safe-area-inset-bottom) + 136px); }
+  .impostazioni .riga { grid-template-columns: 150px 1fr; align-items: center; padding: 6px 0; }
+  .imposta { top: 8px; right: 8px; width: 40px; height: 40px; }
+}
+
+/* testo grande */
+.testo-grande .aiuto, .testo-grande .nota, .testo-grande .sotto { font-size: 16px; }
+.testo-grande .classifica li, .testo-grande .confronto, .testo-grande .targa-via { font-size: 16px; }
+.testo-grande .cartiglio b { font-size: 24px; } .testo-grande .cartiglio p { font-size: 16px; }
+.testo-grande .tempo { font-size: 40px; }
+.testo-grande .modo, .testo-grande .tappa-b, .testo-grande .impostazioni .voce { font-size: 15.5px !important; }
+.testo-grande .crediti { font-size: 12px; }
+.testo-grande .touch button small { font-size: 11px; }
+
+/* meno movimento: niente animazioni che entrano o volano */
+.meno-movimento *, .meno-movimento *::before, .meno-movimento *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+.meno-movimento .targa-via.vista { animation-duration: 4.5s !important; }
+.meno-movimento .gira { animation-duration: 6s !important; }
+/* arrivo: i pulsanti restano in vista anche quando il pannello scorre; sotto i pannelli i comandi spariscono */
+.pannello .bottoni { position: sticky; bottom: -24px; z-index: 1; margin-left: -12px; margin-right: -12px; padding: 10px 12px 12px; background: linear-gradient(rgba(243,234,214,0), var(--carta) 30%); }
+#interfaccia:has(.pannello, .impostazioni, .diario) .touch { visibility: hidden; }
+@media (max-height: 540px) and (orientation: landscape) { .pannello .bottoni { bottom: -14px; } }

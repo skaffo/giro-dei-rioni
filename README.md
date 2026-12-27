@@ -285,6 +285,33 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
   risolto nel Crapun 3D), oppure sterzo inclinando il telefono (DeviceOrientation, con permesso).
   Acceleratore automatico come opzione.
 
+### Sul telefono (`src/comandi.ts`, `src/impostazioni.ts`, `src/stile.css`)
+
+Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale e in orizzontale.
+- **Comandi touch:** pulsanti da 64–90 px dentro le safe area. Lo sterzo è a sinistra e i pedali a destra,
+  oppure al contrario per i mancini. Ogni dito si segue da solo (pointer events): si sterza e si accelera
+  insieme, e si scivola dal ◀ al ▶ senza staccare. Lo sterzo ha una rampa dolce. Nelle ⚙ Impostazioni si
+  sceglie tra **pulsanti**, **trascina il dito** e **inclina il telefono** (DeviceOrientation, con il permesso
+  iOS chiesto al tocco; spento di default), e poi la sensibilità, i pulsanti grandi, il testo grande, il
+  movimento ridotto (segue anche `prefers-reduced-motion`), la vibrazione negli urti e la grafica.
+- **Niente gesti del browser:** `touch-action`, `user-select` e listener `passive: false` tolgono zoom,
+  doppio tocco, menu del tasto lungo e scroll della pagina. Scorrono solo il menu, i pannelli e le impostazioni.
+- **Layout:** in verticale la testata va su due righe e la classifica lunga sparisce. La camera allarga il
+  campo visivo in base all'aspect ratio e un piccolo avviso, non bloccante, suggerisce di girare il telefono.
+  In orizzontale l'HUD è compatto e il tachimetro sta accanto allo sterzo. I pannelli non escono mai dallo
+  schermo, con i pulsanti sempre in vista. Il pulsante ⛶ compare solo dove c'è la Fullscreen API (non su
+  iPhone e di solito non negli iframe).
+- **Prestazioni:** sui telefoni la qualità di partenza è «media» senza N8AO, con pixel ratio ≤ 1,5 (alta ≤ 2).
+  Se in corsa si resta sotto i 45 fps per 3 s, `Effetti.alleggerisci()` toglie un gradino alla volta:
+  N8AO, poi la risoluzione fino a 1, poi l'SMAA. Con `?q=` o la grafica scelta nelle impostazioni la qualità
+  resta fissa. Con la pagina nascosta il gioco va in pausa, e in pausa l'AudioContext si sospende e la scena
+  non si ridisegna.
+- **Avvio:** barra di caricamento con il progresso reale. Il primo tocco sblocca l'audio. La guida delle prime
+  due partenze si chiude con «Ho capito», da sola, o con `?tutorial=0` (per le prove automatiche).
+  Il semaforo del via segue l'orologio vero anche con pochi fotogrammi.
+- **Altro:** «Condividi» il tempo all'arrivo (foglio di condivisione o appunti). Gamepad: croce o levetta per
+  sterzare, grilletti per i pedali, Start per la pausa, Select per la vista, Y per ripartire.
+
 ### Prestazioni (obiettivi)
 
 | Voce | Telefono medio | Computer |
