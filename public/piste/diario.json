@@ -194,9 +194,9 @@
     "pano": true
    },
    "Piazza XX Settembre": {
-    "id": "736081132516355",
-    "autore": "Hol_Ger",
-    "data": "2025-12-27",
+    "id": "1473957223947822",
+    "autore": "mapconcierge",
+    "data": "2025-08-30",
     "pano": true
    }
   }
@@ -549,6 +549,162 @@
     "id": "893651024750688",
     "autore": "maxxer",
     "data": "2017-04-09",
+    "pano": false
+   }
+  }
+ },
+ "germanedo": {
+  "vie": [
+   {
+    "nome": "Via Onorevole Celestino Ferrario",
+    "s0": 45.9,
+    "s1": 295.6,
+    "foto": {
+     "id": "2950152701976734",
+     "autore": "maxxer",
+     "data": "2016-10-31",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via alla Chiesa",
+    "s0": 297.6,
+    "s1": 525.3,
+    "foto": null
+   },
+   {
+    "nome": "Via al Ponte",
+    "s0": 527.3,
+    "s1": 611.2,
+    "foto": null
+   },
+   {
+    "nome": "Via Filanda",
+    "s0": 613.2,
+    "s1": 982.7,
+    "foto": null
+   },
+   {
+    "nome": "Via dell'Eremo",
+    "s0": 984.7,
+    "s1": 1324.3,
+    "foto": {
+     "id": "1115380075650691",
+     "autore": "maxxer",
+     "data": "2016-10-31",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Belfiore",
+    "s0": 1326.3,
+    "s1": 1546.0,
+    "foto": null
+   },
+   {
+    "nome": "Via Lamarmora",
+    "s0": 1548.0,
+    "s1": 1653.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Montelungo",
+    "s0": 1655.9,
+    "s1": 1797.7,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Via dell'Eremo": {
+    "id": "806544186965851",
+    "autore": "maxxer",
+    "data": "2016-10-31",
+    "pano": false
+   }
+  }
+ },
+ "belledo": {
+  "vie": [
+   {
+    "nome": "Via Masaccio",
+    "s0": 0.0,
+    "s1": 239.8,
+    "foto": {
+     "id": "31697929106521795",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giotto",
+    "s0": 241.8,
+    "s1": 453.6,
+    "foto": null
+   },
+   {
+    "nome": "Via Turbada",
+    "s0": 455.6,
+    "s1": 613.4,
+    "foto": null
+   },
+   {
+    "nome": "Via Monsignor Giuseppe Polvara",
+    "s0": 615.4,
+    "s1": 729.3,
+    "foto": null
+   },
+   {
+    "nome": "Via Risorgimento",
+    "s0": 731.3,
+    "s1": 915.1,
+    "foto": null
+   },
+   {
+    "nome": "Via Tonio da Belledo",
+    "s0": 917.1,
+    "s1": 1115.0,
+    "foto": {
+     "id": "1471752713879331",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Santa Barbara",
+    "s0": 1160.9,
+    "s1": 1440.7,
+    "foto": {
+     "id": "803616052615911",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giulio Fiocchi",
+    "s0": 1476.6,
+    "s1": 1646.5,
+    "foto": null
+   },
+   {
+    "nome": "Via Tonio da Belledo",
+    "s0": 1648.5,
+    "s1": 1820.3,
+    "foto": {
+     "id": "1507238020306080",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Chiesa dei Santi Sisinio, Martirio ed Alessandro": {
+    "id": "2936105123240124",
+    "autore": "doriel",
+    "data": "2025-09-20",
     "pano": false
    }
   }

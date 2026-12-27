@@ -564,5 +564,109 @@
     "lon": 9.40865
    }
   ]
+ },
+ {
+  "id": "germanedo",
+  "numero": 6,
+  "nome": "Germanedo",
+  "colore": "#9a6b2f",
+  "citazione": null,
+  "sottotitolo": "Da piazza Quinto Alpini su per via Ferrario, davanti alla chiesa dei Santi Cipriano e Giustina, giù per via Filanda e su per via dell'Eremo",
+  "passaggi": [
+   [
+    45.85574,
+    9.41155
+   ],
+   [
+    45.85601,
+    9.41271
+   ],
+   [
+    45.85511,
+    9.41323
+   ],
+   [
+    45.85402,
+    9.41452
+   ],
+   [
+    45.85402,
+    9.41581
+   ],
+   [
+    45.85357,
+    9.41697
+   ],
+   [
+    45.85293,
+    9.41639
+   ],
+   [
+    45.85212,
+    9.41619
+   ],
+   [
+    45.85149,
+    9.41529
+   ],
+   [
+    45.85105,
+    9.41454
+   ],
+   [
+    45.85203,
+    9.41374
+   ],
+   [
+    45.85348,
+    9.41284
+   ],
+   [
+    45.85364,
+    9.41116
+   ],
+   [
+    45.8542,
+    9.40952
+   ],
+   [
+    45.85464,
+    9.41026
+   ],
+   [
+    45.85473,
+    9.41129
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa dei Santi Cipriano e Giustina",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8543,
+    "lon": 9.41423
+   },
+   {
+    "nome": "Via Filanda",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85237,
+    "lon": 9.41617
+   },
+   {
+    "nome": "Via dell'Eremo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85218,
+    "lon": 9.41374
+   },
+   {
+    "nome": "Via Montelungo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85464,
+    "lon": 9.41129
+   }
+  ]
  }
 ]
