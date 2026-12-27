@@ -14,6 +14,7 @@ import { memoria } from './memoria'
 import { Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista } from './pista'
 import { Scena, type Qualità } from './scena'
+import { caricaTerritorio, CREDITO_SENTINEL } from './territorio'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa'
 type Vista = 'dietro' | 'alto'
@@ -113,14 +114,14 @@ class Gioco {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
-    const [dati, diario, arredo, facciate, panorama] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), caricaFacciate(id), caricaPanorama(id)])
+    const [dati, diario, arredo, facciate, panorama, territorio] = await Promise.all([caricaTappa(id), caricaDiario(id), caricaArredo(id), caricaFacciate(id), caricaPanorama(id), caricaTerritorio(id)])
     this.diario = diario
     this.autoriFoto = [...new Set([...await autoriFacciate(id), ...(panorama ? [panorama.autore] : [])])]
     memoria.scrivi('giro.tappa', id)
     if (this.scena) this.libera()
     this.pista = new Pista(dati)
     await new Promise((r) => setTimeout(r, 30))
-    this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null)
+    this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio)
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q)
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.recFantasma = leggiFantasma(id)
@@ -144,7 +145,7 @@ class Gioco {
       }
     })
     this.scena.scena.environment?.dispose()
-    this.effetti.composer.dispose()
+    this.effetti.libera()
     this.rivali = []
     this.fantasma = null
   }
@@ -250,6 +251,7 @@ class Gioco {
     this.scossa = Math.max(0, this.scossa - dt * 2.5)
     this.posaCamera(dt)
     this.scena.particelle.aggiorna(this.stato === 'pausa' ? 0 : dt)
+    this.scena.aggiorna(this.stato === 'pausa' ? 0 : dt)
     const giri = this.auto.giriMotore()
     const gasVia = this.stato === 'via' ? this.io.cmd.gas : 0
     this.audio.aggiorna(this.stato === 'via' ? 900 + gasVia * 4000 : giri.giri, inCorsa ? this.io.cmd.gas : gasVia,
@@ -468,7 +470,7 @@ class Gioco {
             : '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> guida · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti'}</div>
         </div>
         <p class="avviso">Gioco a strade chiuse. In città si va piano.</p>
-        <p class="crediti">${d.crediti.map(esc).join(' · ')} · Facciate, arredo e foto delle strade: Mapillary, CC BY-SA 4.0${this.autoriFoto.length ? ` (foto di ${this.autoriFoto.map(esc).join(', ')})` : ''}</p>
+        <p class="crediti">${[...d.crediti, CREDITO_SENTINEL].map(esc).join(' · ')} · Facciate, arredo e foto delle strade: Mapillary, CC BY-SA 4.0${this.autoriFoto.length ? ` (foto di ${this.autoriFoto.map(esc).join(', ')})` : ''}</p>
       </div>`
     this.ui.querySelectorAll<HTMLButtonElement>('.colore').forEach((b) => b.addEventListener('click', () => {
       this.colore = b.dataset.c!

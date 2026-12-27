@@ -5,6 +5,9 @@
 | Strade ed edifici | © OpenStreetMap contributors, tramite Overture Maps (rilascio 2026-12-16.0) | ODbL 1.0 |
 | Rilievo (terreno e montagne) | Tessere Terrarium, Mapzen / AWS Open Data (elevation-tiles-prod) | uso libero con attribuzione |
 | Motore 3D | three.js | MIT |
+| Colori del territorio (`public/piste/territorio-*.jpg`) | Copernicus Sentinel-2 L2A, scena S2B_32TNR_20250609 (9 giugno 2025), dai COG pubblici di Element 84 / AWS Open Data (`sentinel-cogs`), elaborati con `scripts/territorio-sentinel.py`. **Contiene dati Copernicus Sentinel modificati 2025** | dati Copernicus: uso libero, con questa attribuzione |
+| Onde del lago (`public/trame/acqua-normali.jpg`) | `waternormals.jpg` dagli esempi di [three.js](https://github.com/mrdoob/three.js/tree/r170/examples/textures), ridotta a 512 px | MIT |
+| Ombreggiatura ambientale | [n8ao](https://github.com/N8python/n8ao) (N8python) | CC0 |
 | Effetti di immagine | postprocessing (pmndrs) | Zlib |
 | Foto di strada e nomi nel diario (`public/piste/diario.json`) | autori di [Mapillary](https://www.mapillary.com), citati accanto a ogni foto; nomi delle vie © OpenStreetMap contributors | CC BY-SA 4.0 / ODbL 1.0 |
 | Arredo delle strade (`public/piste/arredo.json`): lampioni, cartelli, semafori, strisce, insegne… | oggetti riconosciuti da [Mapillary](https://www.mapillary.com) nelle foto dei suoi autori | CC BY-SA 4.0 |

@@ -160,3 +160,4 @@ export function puntino() {
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64)
   return trama(c, false)
 }
+

@@ -6,6 +6,7 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
 import type { Pista } from './pista'
+import { conDettaglio, type Territorio } from './territorio'
 import * as T from './trame'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
@@ -34,8 +35,9 @@ export class Scena {
   readonly particelle: Particelle
   private cielo: Sky
   private panorama: THREE.Texture | null = null
+  private onde: THREE.Texture | null = null
 
-  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = [], facciate: Facciate | null = null, panorama: THREE.Texture | null = null) {
+  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = [], facciate: Facciate | null = null, panorama: THREE.Texture | null = null, readonly territorio: Territorio | null = null) {
     const sc = this.scena
     const colore = pista.dati.colore
 
@@ -48,13 +50,16 @@ export class Scena {
     const u = cielo.material.uniforms
     u.turbidity.value = 5; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82
     u.sunPosition.value.copy(this.dirSole)
+    // cumuli di bel tempo disegnati dal cielo stesso, illuminati dal sole basso (non in qualità bassa)
+    u.cloudCoverage.value = q.nome === 'bassa' ? 0 : 0.36
+    u.cloudDensity.value = 0.55; u.cloudElevation.value = 0.55; u.cloudScale.value = 0.00016
     sc.add(cielo)
 
     // mappa d'ambiente dal cielo, per i riflessi sulla carrozzeria
     const pmrem = new THREE.PMREMGenerator(renderer)
     const scenaCielo = new THREE.Scene(); const c2 = new Sky(); c2.scale.setScalar(1000)
     Object.assign(c2.material.uniforms.sunPosition.value, this.dirSole)
-    for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG'] as const) c2.material.uniforms[k].value = u[k].value
+    for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG', 'cloudCoverage', 'cloudDensity', 'cloudElevation', 'cloudScale'] as const) c2.material.uniforms[k].value = u[k].value
     scenaCielo.add(c2)
     sc.environment = pmrem.fromScene(scenaCielo, 0, 0.1, 2000).texture
     if (panorama) {
@@ -67,7 +72,8 @@ export class Scena {
     }
     sc.environmentIntensity = 0.55
 
-    sc.fog = new THREE.FogExp2('#c4cdd2', 0.00016)
+    // foschia sul lago: prospettiva aerea azzurrina, le montagne lontane sfumano nel cielo
+    sc.fog = new THREE.FogExp2('#bfcbd3', 0.00015)
 
     const emi = new THREE.HemisphereLight('#cfe0f0', '#5a5040', 0.9)
     sc.add(emi)
@@ -100,6 +106,12 @@ export class Scena {
     this.scena.background = su ? this.panorama : null
     this.scena.backgroundBlurriness = su ? 0.045 : 0
     this.cielo.visible = !su
+  }
+
+  /** Animazioni della scena: onde del lago, nuvole che passano piano. */
+  aggiorna(dt: number) {
+    if (this.onde) { this.onde.offset.x += dt * 0.012; this.onde.offset.y += dt * 0.007 }
+    this.cielo.material.uniforms.time.value += dt
   }
 
   /** L'ombra segue l'auto. */
@@ -141,16 +153,30 @@ export class Scena {
       col.set([c.r, c.g, c.b], i * 3)
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }))
+    // i colori veri dal satellite (Sentinel-2), se ci sono; altrimenti quelli per quota e pendenza
+    const foto = this.territorio?.lontano
+    const m = new THREE.Mesh(geo, foto
+      ? new THREE.MeshStandardMaterial({ map: foto, roughness: 0.95 })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }))
     m.receiveShadow = false
     this.scena.add(m)
 
-    // il lago (dove il terreno scende sotto la quota dell'acqua)
-    const acqua = new THREE.Mesh(
-      new THREE.PlaneGeometry((n - 1) * L.cella, (n - 1) * L.cella).rotateX(-Math.PI / 2),
-      new THREE.MeshPhysicalMaterial({ color: '#2f5560', roughness: 0.08, metalness: 0.1, clearcoat: 1, envMapIntensity: 1.2 }),
-    )
-    acqua.position.set(L.x0 + ((n - 1) * L.cella) / 2, this.pista.dati.acqua ?? 198.5, L.z0 + ((n - 1) * L.cella) / 2)
+    // il lago e l'Adda (dove il terreno scende sotto la quota dell'acqua): verde-blu del Lario, onde che
+    // si muovono, riflessi del cielo vero e luccichii del sole; nessun rendering in più per i riflessi
+    const lato = (n - 1) * L.cella
+    const onde = this.territorio?.onde ?? null
+    if (onde) {
+      onde.wrapS = onde.wrapT = THREE.RepeatWrapping
+      onde.repeat.set(lato / 22, lato / 22)
+      this.onde = onde
+    }
+    const acquaMat = new THREE.MeshStandardMaterial({
+      color: '#1d4048', roughness: onde ? 0.06 : 0.1, metalness: 0, envMapIntensity: 1.7,
+      normalMap: onde, normalScale: new THREE.Vector2(0.32, 0.32),
+    })
+    const acqua = new THREE.Mesh(new THREE.PlaneGeometry(lato, lato).rotateX(-Math.PI / 2), acquaMat)
+    acqua.position.set(L.x0 + lato / 2, this.pista.dati.acqua ?? 198.5, L.z0 + lato / 2)
+    acqua.receiveShadow = this.q.ombre > 0
     this.scena.add(acqua)
   }
 
@@ -176,8 +202,16 @@ export class Scena {
       uv.setXY(i, pos.getX(i) / 24, pos.getZ(i) / 24)
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    const map = T.prato()
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 1 }))
+    const foto = this.territorio?.vicino
+    let mat: THREE.MeshStandardMaterial
+    if (foto) {
+      // la foto del satellite ricopre la griglia (uv 0…1 come la PlaneGeometry), l'erba disegnata dà la grana
+      const uv0 = new THREE.PlaneGeometry(1, 1, T0.nx - 1, T0.nz - 1).attributes.uv
+      geo.setAttribute('uv', uv0)
+      mat = new THREE.MeshStandardMaterial({ map: foto, roughness: 1 })
+      conDettaglio(mat, T.prato(), 7, 0.75)
+    } else mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: T.prato(), roughness: 1 })
+    const m = new THREE.Mesh(geo, mat)
     m.receiveShadow = true
     this.scena.add(m)
   }

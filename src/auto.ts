@@ -121,6 +121,9 @@ function valuta(c: Curva, t: number) {
   return (2 * s3 - 3 * s2 + 1) * c[i][1] + (s3 - 2 * s2 + s) * h * m(i) + (-2 * s3 + 3 * s2) * c[i + 1][1] + (s3 - s2) * h * m(i + 1)
 }
 
+/** senza indici (per unire i pezzi), senza avvisi se lo è già */
+const ni = (g: THREE.BufferGeometry) => (g.index ? g.toNonIndexed() : g)
+
 const liscio = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 // ---------------------------------------------------------------- carrozzeria a sezioni
@@ -318,7 +321,7 @@ function ruota(d: Disegno) {
   }
   profilo.push(new THREE.Vector2(rc, w / 2))
   const gomma = new THREE.LatheGeometry(profilo, 28).rotateZ(-Math.PI / 2)
-  const pezzi: { geo: THREE.BufferGeometry; mat: Chiave }[] = [{ geo: gomma.toNonIndexed(), mat: 'gomma' }]
+  const pezzi: { geo: THREE.BufferGeometry; mat: Chiave }[] = [{ geo: ni(gomma), mat: 'gomma' }]
   const cer: THREE.BufferGeometry[] = []
   const fuori = w / 2 - 0.02 // la faccia esterna del cerchio, verso +x (si gira per le ruote di sinistra)
   cer.push(new THREE.CylinderGeometry(rc, rc, 0.02, 24).rotateZ(Math.PI / 2).translate(fuori - 0.05, 0, 0))
@@ -328,15 +331,15 @@ function ruota(d: Disegno) {
     const a = (i / razze) * Math.PI * 2
     cer.push(new THREE.BoxGeometry(0.02, rc * 0.82, 0.05).translate(0, rc * 0.45, 0).rotateX(a).translate(fuori - 0.025, 0, 0))
   }
-  pezzi.push({ geo: mergeGeometries(cer.map((g) => g.toNonIndexed())), mat: 'cerchio' })
+  pezzi.push({ geo: mergeGeometries(cer.map(ni)), mat: 'cerchio' })
   // coprimozzo cromato (bombato sulle vecchie)
   const mozzo = d.epoca === 'vecchia'
     ? new THREE.SphereGeometry(rc * 0.78, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.28, 1).rotateZ(-Math.PI / 2).translate(fuori - 0.035, 0, 0)
     : new THREE.CylinderGeometry(rc * 0.25, rc * 0.28, 0.03, 12).rotateZ(Math.PI / 2).translate(fuori - 0.02, 0, 0)
-  pezzi.push({ geo: mozzo.toNonIndexed(), mat: 'cromo' })
+  pezzi.push({ geo: ni(mozzo), mat: 'cromo' })
   if (d.epoca === 'vecchia') {
     // cerchio in lamiera color crema, dietro il coprimozzo
-    pezzi.push({ geo: new THREE.CircleGeometry(rc * 0.98, 24).rotateY(Math.PI / 2).translate(fuori - 0.045, 0, 0).toNonIndexed(), mat: 'interno' })
+    pezzi.push({ geo: ni(new THREE.CircleGeometry(rc * 0.98, 24).rotateY(Math.PI / 2).translate(fuori - 0.045, 0, 0)), mat: 'interno' })
   }
   return pezzi
 }
@@ -349,7 +352,7 @@ function sagoma(forma: Forma): Sagoma {
   const d = DISEGNI[forma]
   const { pezzi, forma: su } = carrozzeria(d)
   const mezzo = d.L / 2
-  const P = (geo: THREE.BufferGeometry, mat: Chiave) => pezzi.push({ geo: geo.index ? geo.toNonIndexed() : geo, mat })
+  const P = (geo: THREE.BufferGeometry, mat: Chiave) => pezzi.push({ geo: ni(geo), mat })
   const vecchia = d.epoca === 'vecchia'
   const fronte = su(1), coda = su(-1)
   const zF = mezzo + 0.004, zC = -mezzo - 0.004
@@ -467,7 +470,7 @@ function sagoma(forma: Forma): Sagoma {
   // unisce i pezzi con lo stesso materiale: poche chiamate di disegno per auto
   const perMat = new Map<Chiave, THREE.BufferGeometry[]>()
   for (const p of pezzi) {
-    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo
+    const g = ni(p.geo)
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k)
     if (!g.getAttribute('normal')) g.computeVertexNormals()
     if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2))
