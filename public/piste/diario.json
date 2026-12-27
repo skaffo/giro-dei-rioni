@@ -34,7 +34,7 @@
     "s0": 263.9,
     "s1": 735.7,
     "foto": {
-     "id": "1082268449806685",
+     "id": "275984198599987",
      "autore": "borovac",
      "data": "2023-05-01",
      "pano": false
@@ -201,6 +201,86 @@
    }
   }
  },
+ "rancio": {
+  "vie": [
+   {
+    "nome": "Via Isidoro Calloni",
+    "s0": 2.0,
+    "s1": 139.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Pio Gallli",
+    "s0": 141.9,
+    "s1": 249.8,
+    "foto": null
+   },
+   {
+    "nome": "Via San Giovanni Bosco",
+    "s0": 251.8,
+    "s1": 545.5,
+    "foto": {
+     "id": "182923493681872",
+     "autore": "maxxer",
+     "data": "2017-03-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Padre Domenico Mazzucconi",
+    "s0": 547.5,
+    "s1": 1300.8,
+    "foto": {
+     "id": "295377058841880",
+     "autore": "maxxer",
+     "data": "2017-03-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Corso Monte San Gabriele",
+    "s0": 1302.8,
+    "s1": 1432.7,
+    "foto": {
+     "id": "1393859935933188",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Quarto",
+    "s0": 1434.6,
+    "s1": 1888.2,
+    "foto": {
+     "id": "1693937248399689",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "via Cesare Fumagalli",
+    "s0": 1890.2,
+    "s1": 2018.1,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Via Padre Domenico Mazzucconi": {
+    "id": "986671435471665",
+    "autore": "maxxer",
+    "data": "2017-03-05",
+    "pano": false
+   },
+   "Via Quarto": {
+    "id": "1370673781442211",
+    "autore": "Hol_Ger",
+    "data": "2026-06-12",
+    "pano": true
+   }
+  }
+ },
  "laorca": {
   "vie": [
    {
@@ -360,6 +440,116 @@
     "autore": "Hol_Ger",
     "data": "2026-06-12",
     "pano": true
+   }
+  }
+ },
+ "acquate": {
+  "vie": [
+   {
+    "nome": "Corso Promessi Sposi",
+    "s0": 0.0,
+    "s1": 213.9,
+    "foto": {
+     "id": "4501802153181984",
+     "autore": "maxxer",
+     "data": "2016-10-31",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Viale Montegrappa",
+    "s0": 215.9,
+    "s1": 535.6,
+    "foto": {
+     "id": "804332100202583",
+     "autore": "maxxer",
+     "data": "2017-04-09",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Viale Tonale",
+    "s0": 537.6,
+    "s1": 775.5,
+    "foto": null
+   },
+   {
+    "nome": "Via Cernaia",
+    "s0": 777.5,
+    "s1": 1039.3,
+    "foto": null
+   },
+   {
+    "nome": "Via Garabuso",
+    "s0": 1041.3,
+    "s1": 1337.1,
+    "foto": null
+   },
+   {
+    "nome": "Via Don Rodrigo",
+    "s0": 1339.1,
+    "s1": 1509.0,
+    "foto": null
+   },
+   {
+    "nome": "Via Lucia",
+    "s0": 1511.0,
+    "s1": 1602.9,
+    "foto": null
+   },
+   {
+    "nome": "Piazza della Vittoria",
+    "s0": 1604.9,
+    "s1": 1662.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Perpetua",
+    "s0": 1664.9,
+    "s1": 1730.8,
+    "foto": null
+   },
+   {
+    "nome": "Via dei Tartari",
+    "s0": 1760.8,
+    "s1": 1822.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Paolino dei Morti",
+    "s0": 1824.8,
+    "s1": 1876.7,
+    "foto": {
+     "id": "486827065851347",
+     "autore": "maxxer",
+     "data": "2017-04-09",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via ai Poggi",
+    "s0": 1878.7,
+    "s1": 1978.7,
+    "foto": {
+     "id": "559912418304568",
+     "autore": "maxxer",
+     "data": "2017-04-09",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Corso Promessi Sposi",
+    "s0": 1980.7,
+    "s1": 2054.6,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Chiesa di San Giorgio": {
+    "id": "893651024750688",
+    "autore": "maxxer",
+    "data": "2017-04-09",
+    "pano": false
    }
   }
  },

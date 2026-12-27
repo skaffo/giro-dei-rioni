@@ -376,5 +376,85 @@
     "lon": 9.3959
    }
   ]
+ },
+ {
+  "id": "rancio",
+  "numero": 3,
+  "nome": "Rancio",
+  "colore": "#8a5a8c",
+  "citazione": null,
+  "sottotitolo": "Dalla chiesa di Rancio su per via Mazzucconi fino al corso, poi via Quarto e su al santuario di Santa Maria Gloriosa",
+  "passaggi": [
+   [
+    45.8694,
+    9.3961
+   ],
+   [
+    45.8688,
+    9.39613
+   ],
+   [
+    45.86836,
+    9.398
+   ],
+   [
+    45.869,
+    9.4011
+   ],
+   [
+    45.87124,
+    9.40157
+   ],
+   [
+    45.87233,
+    9.40255
+   ],
+   [
+    45.873,
+    9.40178
+   ],
+   [
+    45.87211,
+    9.40013
+   ],
+   [
+    45.87103,
+    9.39961
+   ],
+   [
+    45.87016,
+    9.39909
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di Santa Maria Assunta",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86817,
+    "lon": 9.39887
+   },
+   {
+    "nome": "Via Padre Domenico Mazzucconi",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87124,
+    "lon": 9.40157
+   },
+   {
+    "nome": "Via Quarto",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87211,
+    "lon": 9.40013
+   },
+   {
+    "nome": "Santuario di Santa Maria Gloriosa",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87075,
+    "lon": 9.39824
+   }
+  ]
  }
 ]
