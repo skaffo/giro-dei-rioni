@@ -52,8 +52,10 @@ export class Ingressi {
   /** Sensibilità dello sterzo touch: 0,7 dolce, 1 normale, 1,35 pronta. */
   sensibilità = Number(memoria.leggi('giro.sensibilita')) || 1
   /** Azioni una tantum (ricomincia, cambia vista…) */
-  onAzione: (a: 'ricomincia' | 'vista' | 'pausa' | 'audio') => void = () => {}
+  onAzione: (a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada') => void = () => {}
   touchAttivo = false
+  /** gas automatico: il pulsante del gas sparisce, resta il freno */
+  private gasAuto = false
 
   constructor() {
     addEventListener('keydown', (e) => {
@@ -63,6 +65,7 @@ export class Ingressi {
       if (e.code === 'KeyC') this.onAzione('vista')
       if (e.code === 'Escape' || e.code === 'KeyP') this.onAzione('pausa')
       if (e.code === 'KeyM') this.onAzione('audio')
+      if (e.code === 'KeyT' || e.code === 'Backspace') this.onAzione('strada')
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault()
     })
     addEventListener('keyup', (e) => this.tasti.delete(e.code))
@@ -81,9 +84,10 @@ export class Ingressi {
   }
 
   /** Pulsanti a schermo: sterzo a sinistra, pedali a destra (o al contrario per i mancini), lontani dai bordi. */
-  creaTouch(contenitore: HTMLElement) {
+  creaTouch(contenitore: HTMLElement, gasAuto = false) {
     const el = document.createElement('div')
-    el.className = `touch sterzo-${this.modoSterzo}`
+    this.gasAuto = gasAuto
+    el.className = `touch sterzo-${this.modoSterzo}${gasAuto ? ' gas-auto' : ''}`
     el.innerHTML = `
       <div class="gruppo sinistra">
         <button data-k="sx" aria-label="Sinistra">◀</button>
@@ -112,9 +116,9 @@ export class Ingressi {
     el.className = 'guida'
     const sterzo = this.modoSterzo === 'trascina' ? 'Trascina qui il dito per sterzare' : this.modoSterzo === 'inclina' ? 'Inclina il telefono per sterzare' : 'Tieni premuto per sterzare'
     el.innerHTML = this.touchAttivo
-      ? `<p class="g-sterzo">${sterzo}</p><p class="g-pedali">Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia</p>
+      ? `<p class="g-sterzo">${sterzo}</p><p class="g-pedali">${this.gasAuto ? 'Il gas va da solo<br>▼ frena e fa retromarcia' : 'Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia'}</p>
          <p class="g-porte">Passa sotto le porte dei luoghi per raccogliere le cartoline</p>`
-      : `<p class="g-tasti"><kbd>↑</kbd> gas · <kbd>↓</kbd> freno e retro · <kbd>←</kbd><kbd>→</kbd> sterzo · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti</p>
+      : `<p class="g-tasti"><kbd>↑</kbd> gas · <kbd>↓</kbd> freno e retro · <kbd>←</kbd><kbd>→</kbd> sterzo · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti · <kbd>T</kbd> torna in strada</p>
          <p class="g-porte">Passa sotto le porte dei luoghi per raccogliere le cartoline</p>`
     el.insertAdjacentHTML('beforeend', '<button class="g-salta" aria-label="Salta la guida">Ho capito ✕</button>')
     contenitore.appendChild(el)
@@ -123,7 +127,7 @@ export class Ingressi {
     el.querySelector('.g-salta')!.addEventListener('click', () => { memoria.scrivi('giro.guida', '2'); via() })
     const controlla = () => {
       if (!el.isConnected || fatto) return
-      if (this.touch.gas || this.tasti.has('ArrowUp') || this.tasti.has('KeyW')) setTimeout(via, 2500)
+      if (this.touch.gas || this.gasAuto || this.tasti.has('ArrowUp') || this.tasti.has('KeyW')) setTimeout(via, this.gasAuto ? 6000 : 2500)
       else requestAnimationFrame(controlla)
     }
     controlla()
@@ -136,7 +140,7 @@ export class Ingressi {
     this.modoSterzo = m
     memoria.scrivi('giro.sterzo', m)
     if (m === 'inclina') this.ascoltaInclinazione()
-    if (this.el) this.el.className = `touch sterzo-${m}`
+    if (this.el) this.el.className = `touch sterzo-${m}${this.gasAuto ? ' gas-auto' : ''}`
     this.lasciaTutto()
     return m
   }

@@ -99,6 +99,11 @@ export class Auto {
   giriRuote = 0
   pos!: Posizione
   urto: Urto | null = null
+  /** Transenne morbide (0 … 1, dal livello di difficoltà): a 1 l'auto struscia lungo il bordo senza
+   *  rimbalzare né girarsi e quasi senza perdere velocità; a 0 rimbalza come una volta. */
+  morbido = 0
+  /** Peso negli urti tra auto (il giocatore in «Facile» ne ha di più: gli avversari non lo spostano) */
+  peso = 1
 
   constructor(readonly c: Caratteristiche = UTILITARIA) {}
 
@@ -227,13 +232,14 @@ export class Auto {
   private sponda(pista: Pista) {
     const p = this.pos, aiuto = this.c.aiuto
     if (aiuto <= 0 || this.vx < 3 || p.s < 3 || p.s > pista.lunghezza - 2) return
-    const vicino = Math.abs(p.d) - (p.larghezza / 2 - this.c.mezzaLarghezza - 1.6)
+    const fascia = 1.6 + 0.8 * this.morbido // con le transenne morbide il muso si accompagna da più lontano
+    const vicino = Math.abs(p.d) - (p.larghezza / 2 - this.c.mezzaLarghezza - fascia)
     if (vicino <= 0) return
     const lato = Math.sign(p.d)
     const fuori = Math.sin(this.θ) * -p.tz * lato + Math.cos(this.θ) * p.tx * lato
     const a = this.angoloStrada()
     if (fuori <= 0 || Math.abs(a) > Math.PI / 2) return
-    const k = 0.05 * aiuto * Math.min(1, vicino / 1.6)
+    const k = (0.05 + 0.07 * this.morbido) * aiuto * Math.min(1, vicino / fascia)
     const [wx, wz] = this.velMondo()
     this.θ -= a * k
     this.r *= 1 - k
@@ -265,15 +271,19 @@ export class Auto {
     let wx = this.vx * s + this.vy * co, wz = this.vx * co - this.vy * s
     const vn = wx * nx + wz * nz
     if (vn > 0) {
-      const elastico = this.c.aiuto > 0 ? 1.12 : 1.35 // con l'aiuto si struscia invece di rimbalzare
+      const m = this.morbido
+      // con l'aiuto si struscia invece di rimbalzare; morbide: la velocità contro il bordo sparisce e basta,
+      // quella lungo il bordo resta quasi tutta (di striscio si perde pochissimo)
+      const elastico = this.c.aiuto > 0 ? 1.12 - 0.12 * m : 1.35
       wx -= nx * vn * elastico; wz -= nz * vn * elastico
-      wx *= 0.985; wz *= 0.985 // strusciata
+      const strusciata = 0.985 + 0.012 * m
+      wx *= strusciata; wz *= strusciata
       this.vx = wx * s + wz * co
       this.vy = wx * co - wz * s
-      this.r *= 0.7 - 0.3 * this.c.aiuto
+      this.r *= (0.7 - 0.3 * this.c.aiuto) * (1 - 0.7 * m)
       const a = this.angoloStrada()
       if (this.c.aiuto > 0 && Math.abs(a) < Math.PI / 2 && p.s >= 3 && p.s <= pista.lunghezza - 2) {
-        this.θ -= a * 0.2 * this.c.aiuto // raddrizza il muso lungo la transenna
+        this.θ -= a * (0.2 + 0.35 * m) * this.c.aiuto // raddrizza il muso lungo la transenna
         this.vx = wx * Math.sin(this.θ) + wz * Math.cos(this.θ)
         this.vy = wx * Math.cos(this.θ) - wz * Math.sin(this.θ)
       }
@@ -315,19 +325,23 @@ export function urtiTraAuto(auto: Auto[]): Urto[] {
       if (d >= 2 * R || d < 1e-4) continue
       nx /= d; nz /= d
       const dentro = 2 * R - d
-      a.x -= nx * dentro / 2; a.z -= nz * dentro / 2
-      b.x += nx * dentro / 2; b.z += nz * dentro / 2
+      // chi pesa di più si sposta di meno (il giocatore in «Facile» pesa più degli avversari)
+      const qa = b.peso / (a.peso + b.peso), qb = a.peso / (a.peso + b.peso)
+      a.x -= nx * dentro * qa; a.z -= nz * dentro * qa
+      b.x += nx * dentro * qb; b.z += nz * dentro * qb
       const [awx, awz] = a.velMondo(), [bwx, bwz] = b.velMondo()
       const vrel = (bwx - awx) * nx + (bwz - awz) * nz
       if (vrel < 0) {
-        const imp = -vrel * (1 + 0.35) / 2
-        a.impostaVelMondo(awx - nx * imp, awz - nz * imp)
-        b.impostaVelMondo(bwx + nx * imp, bwz + nz * imp)
+        // urti più morbidi se una delle due ha le transenne morbide (livello facile): poco rimbalzo, poco giro
+        const gentile = Math.max(a.morbido, b.morbido)
+        const imp = -vrel * (1 + 0.35 - 0.25 * gentile)
+        a.impostaVelMondo(awx - nx * imp * qa, awz - nz * imp * qa)
+        b.impostaVelMondo(bwx + nx * imp * qb, bwz + nz * imp * qb)
         // un colpo laterale fa girare l'auto
-        const giro = Math.min(1.5, imp * 0.25)
-        a.r += (ka > 0 ? -1 : 1) * giro * Math.sign(nx * ca - nz * sa)
-        b.r += (kb > 0 ? -1 : 1) * giro * Math.sign(-(nx * cb - nz * sb))
-        if (imp > 0.8) urti.push({ forza: Math.min(1, imp / 8), x: (ax + bx) / 2, z: (az + bz) / 2, lato: 0 })
+        const giro = Math.min(1.5, imp * 0.125) * (1 - 0.8 * gentile)
+        a.r += (ka > 0 ? -1 : 1) * giro * 2 * qa * Math.sign(nx * ca - nz * sa)
+        b.r += (kb > 0 ? -1 : 1) * giro * 2 * qb * Math.sign(-(nx * cb - nz * sb))
+        if (imp > 1.6) urti.push({ forza: Math.min(1, imp / 16), x: (ax + bx) / 2, z: (az + bz) / 2, lato: 0 })
       }
     }
   }

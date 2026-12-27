@@ -114,6 +114,14 @@ export class Pista {
     return { x: L(this.X), y: L(this.Y), z: L(this.Z), w: L(this.W), tx: this.TX[lo], tz: this.TZ[lo], i: lo }
   }
 
+  /** Curvatura della strada (1/raggio) alla distanza s, su una finestra di 8 m; col segno se `segno`
+   *  (positiva quando la strada gira a destra). */
+  curvatura(s: number, segno = false) {
+    const a = this.a(s - 4), b = this.a(s + 4)
+    const ang = Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)
+    return (segno ? ang : Math.abs(ang)) / 8
+  }
+
   /** Quota del terreno vicino (griglia), con interpolazione. */
   quotaTerreno(x: number, z: number) {
     const T = this.dati.terreno
