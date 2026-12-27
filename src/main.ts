@@ -282,6 +282,8 @@ class Gioco {
         slittamento: this.stato === 'via' ? 0 : a.slittamento, forma: this.forma, pietra },
       avanti: [this.camGuarda.x - this.camPos.x, this.camGuarda.z - this.camPos.z],
       rivali: this.rivali.map(rivale),
+      vista: this.vista,
+      strada: { dati: this.pista.dati, i: a.pos.i, d: a.pos.d },
     })
   }
 

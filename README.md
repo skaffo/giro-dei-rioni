@@ -262,8 +262,16 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
 - **Giri e marce:** la fisica dà solo la velocità; `Cambio` ricava giri e marcia (4 marce, frizione che slitta
   in partenza, taglio del gas in cambiata, colpo di gas in scalata, limitatore). La marcia del cruscotto è questa.
 - **Contorno:** stridio su asfalto, raspare e battito dei cubetti sul porfido (`fondo` della tappa), vento,
-  urti di lamiera secondo la forza, lago e brusio lontano. Le tre auto del computer si sentono con volume,
-  panorama stereo e un leggero Doppler secondo la distanza; oltre 150 m la voce non calcola nulla.
+  urti di lamiera secondo la forza, fischio della retromarcia, lago e brusio lontano (coperti dal motore
+  quando si va forte). Le tre auto del computer si sentono con volume, panorama stereo, un leggero Doppler
+  e lo stridio delle loro gomme; oltre 150 m la voce non calcola nulla.
+- **Eco tra le case:** all'inizio della tappa un raggio a destra e a sinistra di ogni punto del percorso trova
+  la parete più vicina tra gli edifici (~15 ms). Due ritardi, uno per lato, rimandano motore e gomme con il
+  tempo di andata e ritorno fino al muro; con case da tutte e due le parti si rimbalzano il suono (vie strette).
+- **Vista:** con la telecamera alta il motore arriva più morbido e più piano, e l'eco pesa un po' di più.
+- **Per il meteo:** `audio.suAvvio(fn)` dà contesto, bus dell'ambiente e del gioco e i rumori già pronti
+  (`BusMeteo`); `audio.bagnato(0…1)` fa soffiare le gomme sull'acqua e le fa stridere meno;
+  `audio.ovatta(0…1)` chiude piano gli acuti di tutto il mix (neve); `audio.sospendi(sì)` ferma il contesto.
 - **Misura:** acuti ammorbiditi, compressore e limitatore finali; pausa e menu fanno tacere le auto, il tasto
   🔊 spegne tutto e sospende il contesto (anche quando la pagina è nascosta). Senza AudioWorklet (pagina non
   sicura, browser vecchi) si ripiega su un oscillatore con le armoniche del motore.

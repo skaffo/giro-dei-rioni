@@ -54,7 +54,7 @@ const BERLINETTA: Profilo = {
   rapporti: [420, 270, 190, 145], inerzia: 13, tempoCambio: 0.18,
   tau: 0.16, tubo: 270, tuboFb: -0.5, smorza: 0.45, marmitta: 1900, secco: 0.35,
   formanti: [[460, 2.5, 1], [1250, 3.5, 0.55], [2500, 5, 0.18]], corpo: 0.45,
-  ruvido: 0.45, aspirazione: 1300, aspLivello: 0.09, irregolare: 0.06, scoppi: 1, saturazione: 2.2, livello: 0.45,
+  ruvido: 0.45, aspirazione: 1300, aspLivello: 0.09, irregolare: 0.06, scoppi: 0.7, saturazione: 2.2, livello: 0.45,
 }
 const FURGONCINO: Profilo = {
   // quattro cilindri tranquillo e pesante: cassone che rimbomba, marmitta chiusa

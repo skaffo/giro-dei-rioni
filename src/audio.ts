@@ -2,7 +2,8 @@
 // - motore dell'auto del giocatore e di quelle dei piloti del computer (src/motore.ts e src/motore.worklet.js),
 //   queste ultime con volume, panorama e un leggero effetto Doppler secondo dove sono;
 // - gomme che stridono (diverse su asfalto e porfido), rotolamento, vento, urti metallici, cambiate;
-// - un'ambienza leggera di lago e città;
+// - eco tra le case: le pareti vicine (gli edifici della tappa) rimandano il suono a destra e a sinistra;
+// - un'ambienza leggera di lago e città, e un'API per il meteo (pioggia, strada bagnata, neve che ovatta);
 // - campanella delle porte, semaforo, arrivo.
 // In fondo alla catena un compressore e un limitatore: il mix resta pulito e non satura mai.
 // Il motore dell'auto «pensa» anche senza audio: il cambio automatico serve pure al cruscotto.
@@ -21,12 +22,78 @@ export interface AutoAudio {
   forma: string
 }
 
+/** Quel che serve della tappa per l'eco tra le case (vedi src/pista.ts). */
+export interface DatiStrada {
+  percorso: [number, number, number, number][]
+  edifici: { p: [number, number][]; h: number }[]
+}
+
 export interface StatoAudio {
   stato: 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa'
   io: AutoAudio & { pietra: boolean }
   /** direzione in cui guarda la telecamera (x, z), per il panorama delle altre auto */
   avanti: [number, number]
   rivali: AutoAudio[]
+  /** 'alto' = telecamera lontana (motore più morbido, più ambiente), altrimenti vicina */
+  vista?: string
+  /** dove è l'auto sulla strada: tratto del percorso e scostamento (positivo a destra) */
+  strada?: { dati: DatiStrada; i: number; d: number }
+}
+
+/** Per il meteo: contesto, bus e rumori già pronti, così la pioggia non ne crea altri. */
+export interface BusMeteo {
+  ctx: BaseAudioContext
+  /** bus dell'ambienza: si attenua in pausa e nel menu, passa dal compressore finale */
+  ambiente: AudioNode
+  /** bus del gioco: tace in pausa e nel menu (per i suoni legati alla corsa, gli schizzi per esempio) */
+  gioco: AudioNode
+  bianco: AudioBuffer
+  marrone: AudioBuffer
+}
+
+/**
+ * Distanza delle pareti a sinistra e a destra lungo il percorso, con un raggio perpendicolare alla strada
+ * contro i lati degli edifici: [sinistra, altezza, destra, altezza] per ogni punto (99 = nessuna parete).
+ * Si calcola una volta per tappa (qualche millisecondo).
+ */
+const pareti = new WeakMap<DatiStrada, Float32Array>()
+function chiusura(dati: DatiStrada): Float32Array {
+  const pronta = pareti.get(dati)
+  if (pronta) return pronta
+  const P = dati.percorso, n = P.length, out = new Float32Array(n * 4).fill(99)
+  const MAX = 30
+  const scatole = dati.edifici.map((e) => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+    for (const [x, z] of e.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z) }
+    return { x0, x1, z0, z1 }
+  })
+  const passo = 3
+  for (let i = 0; i < n; i += passo) {
+    const a = P[Math.max(0, i - 2)], b = P[Math.min(n - 1, i + 2)]
+    let tx = b[0] - a[0], tz = b[2] - a[2]
+    const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l
+    const px = P[i][0], pz = P[i][2]
+    for (const [lato, nx, nz] of [[0, tz, -tx], [2, -tz, tx]] as const) {
+      let migliore = 99, h = 0
+      dati.edifici.forEach((e, k) => {
+        const q = scatole[k]
+        if (q.x1 < px - MAX || q.x0 > px + MAX || q.z1 < pz - MAX || q.z0 > pz + MAX) return
+        for (let j = 0; j < e.p.length; j++) {
+          const [ax, az] = e.p[j], [bx, bz] = e.p[(j + 1) % e.p.length]
+          // raggio p + t·n contro il segmento a + u·(b − a)
+          const ex = bx - ax, ez = bz - az
+          const den = nx * ez - nz * ex
+          if (Math.abs(den) < 1e-9) continue
+          const t = ((ax - px) * ez - (az - pz) * ex) / den
+          const u = ((ax - px) * nz - (az - pz) * nx) / den
+          if (t > 0 && t < migliore && u >= 0 && u <= 1) { migliore = t; h = e.h }
+        }
+      })
+      if (migliore <= MAX) for (let k = i; k < Math.min(n, i + passo); k++) { out[k * 4 + lato] = migliore; out[k * 4 + lato + 1] = h }
+    }
+  }
+  pareti.set(dati, out)
+  return out
 }
 
 interface VoceAuto {
@@ -36,6 +103,11 @@ interface VoceAuto {
   gain: GainNode
   lp: BiquadFilterNode | null
   pan: StereoPannerNode | null
+  /** solo per il giocatore: timbro secondo la vista */
+  timbro: BiquadFilterNode | null
+  /** solo per gli altri: stridio delle gomme */
+  gomme: GainNode | null
+  fonte: AudioBufferSourceNode | null
 }
 
 const VOLUME = 0.8
@@ -63,7 +135,13 @@ export class Audio {
     pietra: GainNode; ghiaia: BiquadFilterNode
     rotola: GainNode; rotolaLp: BiquadFilterNode; cubetti: OscillatorNode; cubettiProf: GainNode
     vento: GainNode; ventoBp: BiquadFilterNode
+    acqua: GainNode; acquaBp: BiquadFilterNode
+    retro: OscillatorNode; retroG: GainNode
+    ecoL: DelayNode; ecoR: DelayNode; ecoGL: GainNode; ecoGR: GainNode; ecoFL: GainNode; ecoFR: GainNode
   }
+  private ovattaF!: BiquadFilterNode
+  private bagnatoQ = 0
+  private avvisi: ((b: BusMeteo) => void)[] = []
   muto = memoria.leggi('giro.muto') === '1'
 
   /** Marcia inserita dal cambio automatico dell'auto del giocatore. */
@@ -99,7 +177,9 @@ export class Audio {
     comp.threshold.value = -18; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.25
     const lim = ctx.createDynamicsCompressor()
     lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08
-    this.master.connect(morbido).connect(comp).connect(lim).connect(ctx.destination)
+    // filtro «ovattato» (neve): aperto del tutto finché il meteo non lo chiude
+    this.ovattaF = ctx.createBiquadFilter(); this.ovattaF.type = 'lowpass'; this.ovattaF.frequency.value = 20000; this.ovattaF.Q.value = 0.5
+    this.master.connect(this.ovattaF).connect(morbido).connect(comp).connect(lim).connect(ctx.destination)
 
     this.gioco = ctx.createGain(); this.gioco.gain.value = 0; this.gioco.connect(this.master)
     this.motori = ctx.createGain(); this.motori.gain.value = 1; this.motori.connect(this.gioco)
@@ -120,7 +200,36 @@ export class Audio {
 
     this.worklet = await caricaMotore(ctx)
     this.pronto = true
+    const bus = this.busMeteo()
+    for (const f of this.avvisi.splice(0)) f(bus)
   }
+
+  private busMeteo(): BusMeteo {
+    return { ctx: this.ctx!, ambiente: this.ambiente, gioco: this.gioco, bianco: this.bianco, marrone: this.marrone }
+  }
+
+  /** Chiama `fn` appena l'audio è pronto (subito, se lo è già): per collegare la pioggia ai bus. */
+  suAvvio(fn: (b: BusMeteo) => void) {
+    if (this.pronto && this.ctx) fn(this.busMeteo())
+    else this.avvisi.push(fn)
+  }
+
+  /** Ferma o riprende il contesto audio (pausa lunga, pagina nascosta): con il muto resta fermo. */
+  sospendi(sì: boolean) {
+    const ctx = this.ctx
+    if (!(ctx instanceof AudioContext)) return
+    if (sì) ctx.suspend().catch(() => {})
+    else if (!this.muto) ctx.resume().catch(() => {})
+  }
+
+  /** Neve: 0 = niente, 1 = tutto ovattato (gli acuti spariscono piano piano, come sotto la neve che cade). */
+  ovatta(quanto: number) {
+    const q = Math.max(0, Math.min(1, quanto))
+    if (this.ctx) this.ovattaF.frequency.setTargetAtTime(20000 * Math.pow(2600 / 20000, q), this.ctx.currentTime, 0.5)
+  }
+
+  /** Strada bagnata: 0 … 1. Le gomme soffiano sull'acqua e stridono meno. */
+  bagnato(quanto: number) { this.bagnatoQ = Math.max(0, Math.min(1, quanto)) }
 
   private sorgente(buf: AudioBuffer, ritmo = 1) {
     const ctx = this.ctx!
@@ -171,7 +280,33 @@ export class Audio {
     const vento = guadagno(0)
     bianco.connect(ventoBp).connect(raffica).connect(filtro('lowpass', 2200, 0.7)).connect(vento).connect(this.gioco)
 
-    this.c = { asfalto, stridio1, stridio2, pietra, ghiaia, rotola, rotolaLp, cubetti, cubettiProf, vento, ventoBp }
+    // strada bagnata: il soffio delle gomme sull'acqua
+    const acquaBp = filtro('bandpass', 1500, 0.7)
+    const acqua = guadagno(0)
+    bianco.connect(acquaBp).connect(filtro('lowpass', 3500, 0.7)).connect(acqua).connect(this.gioco)
+
+    // retromarcia: i denti diritti degli ingranaggi fischiano piano, in proporzione alla velocità
+    const retro = oscillatore(200, 'triangle'), retroG = guadagno(0)
+    retro.connect(filtro('lowpass', 1800, 0.7)).connect(retroG).connect(this.gioco)
+
+    // eco tra le case: due ritardi (pareti a sinistra e a destra) che si rimandano il suono tra loro
+    const eco = filtro('lowpass', 2600, 0.6)
+    const giù = filtro('highpass', 160, 0.6) // le basse si perdono, le pareti rimandano il «corpo» del suono
+    this.motori.connect(eco); asfalto.connect(eco)
+    eco.connect(giù)
+    const ecoL = ctx.createDelay(0.25), ecoR = ctx.createDelay(0.25)
+    ecoL.delayTime.value = 0.05; ecoR.delayTime.value = 0.05
+    const ecoGL = guadagno(0), ecoGR = guadagno(0), ecoFL = guadagno(0), ecoFR = guadagno(0)
+    giù.connect(ecoL); giù.connect(ecoR)
+    ecoL.connect(ecoFL).connect(ecoR) // da una parete all'altra: le vie strette «suonano»
+    ecoR.connect(ecoFR).connect(ecoL)
+    const unisci = ctx.createChannelMerger(2)
+    ecoL.connect(ecoGL).connect(unisci, 0, 0)
+    ecoR.connect(ecoGR).connect(unisci, 0, 1)
+    unisci.connect(this.gioco)
+
+    this.c = { asfalto, stridio1, stridio2, pietra, ghiaia, rotola, rotolaLp, cubetti, cubettiProf, vento, ventoBp,
+      acqua, acquaBp, retro, retroG, ecoL, ecoR, ecoGL, ecoGR, ecoFL, ecoFR }
   }
 
   /** Il lago che sciaborda piano e un brusio lontano di città: si sente solo quando il motore tace. */
@@ -203,20 +338,27 @@ export class Audio {
   private voceAuto(prima: VoceAuto | null, forma: string, leggera: boolean): VoceAuto {
     if (prima && prima.forma === forma) return prima
     const ctx = this.ctx!
-    if (prima) { prima.voce.chiudi(); prima.gain.disconnect() }
+    if (prima) { prima.voce.chiudi(); prima.gain.disconnect(); prima.fonte?.stop() }
     const voce = creaVoce(ctx, profiloDi(forma), this.worklet, leggera)
     const gain = ctx.createGain(); gain.gain.value = 0
-    let lp: BiquadFilterNode | null = null, pan: StereoPannerNode | null = null
+    let lp: BiquadFilterNode | null = null, pan: StereoPannerNode | null = null, timbro: BiquadFilterNode | null = null
+    let gomme: GainNode | null = null, fonte: AudioBufferSourceNode | null = null
     if (leggera) {
       lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000
       pan = ctx.createStereoPanner()
       voce.uscita.connect(lp).connect(gain).connect(pan).connect(this.motori)
+      // le gomme degli altri: una banda stretta sola, nello stesso filtro della distanza
+      fonte = this.sorgente(this.bianco, 0.9 + Math.random() * 0.2)
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 820 + Math.random() * 200; bp.Q.value = 8
+      gomme = ctx.createGain(); gomme.gain.value = 0
+      fonte.connect(bp).connect(gomme).connect(lp)
     } else {
       gain.gain.value = 0.62
-      voce.uscita.connect(gain).connect(this.motori)
+      timbro = ctx.createBiquadFilter(); timbro.type = 'highshelf'; timbro.frequency.value = 1800; timbro.gain.value = 0
+      voce.uscita.connect(timbro).connect(gain).connect(this.motori)
     }
     const cambio = leggera ? new Cambio(profiloDi(forma)) : this.cambioIo
-    return { forma, voce, cambio, gain, lp, pan }
+    return { forma, voce, cambio, gain, lp, pan, timbro, gomme, fonte }
   }
 
   /**
@@ -245,6 +387,10 @@ export class Audio {
     v.cambio = this.cambioIo
     const c = this.cambioIo
     v.voce.imposta(t, c.giri, c.carico, c.accensione, 1, suona)
+    // telecamera lontana: il motore arriva più morbido e un po' più piano
+    const lontana = s.vista === 'alto'
+    v.gain.gain.setTargetAtTime(lontana ? 0.5 : 0.62, t, 0.3)
+    v.timbro!.gain.setTargetAtTime(lontana ? -5 : 0, t, 0.3)
     if (c.cambiata && suona) this.cambiata(t)
 
     // motori degli altri: volume e filtro secondo la distanza, panorama, Doppler
@@ -269,6 +415,8 @@ export class Audio {
       w.gain.gain.setTargetAtTime(vicina ? vol * 0.55 : 0, t, 0.05)
       w.lp!.frequency.setTargetAtTime(700 + 9000 / (1 + d / 10), t, 0.05)
       w.pan!.pan.setTargetAtTime(Math.max(-1, Math.min(1, lato * Math.min(1, d / 4))) * 0.8, t, 0.05)
+      const sr = Math.max(0, r.slittamento - 0.2) / 0.8
+      w.gomme!.gain.setTargetAtTime(suona && vicina ? sr * sr * 0.25 * (1 - this.bagnatoQ * 0.6) : 0, t, 0.05)
     }
 
     // gomme, rotolamento, vento
@@ -277,7 +425,8 @@ export class Audio {
     const sl = Math.max(0, io.slittamento - 0.15) / 0.85
     const presa = Math.pow(sl, 1.3) * Math.min(1, vel / 4)
     const T = 0.05
-    k.asfalto.gain.setTargetAtTime(suona ? presa * (io.pietra ? 0.05 : 0.2) : 0, t, T)
+    const asciutto = 1 - this.bagnatoQ * 0.65 // sul bagnato le gomme cantano meno
+    k.asfalto.gain.setTargetAtTime(suona ? presa * (io.pietra ? 0.05 : 0.2) * asciutto : 0, t, T)
     k.pietra.gain.setTargetAtTime(suona && io.pietra ? presa * 0.32 : 0, t, T)
     k.stridio1.frequency.setTargetAtTime(760 + sl * 260 + Math.min(vel, 30) * 5, t, 0.1)
     k.stridio2.frequency.setTargetAtTime(1300 + sl * 400 + Math.min(vel, 30) * 6, t, 0.1)
@@ -290,6 +439,36 @@ export class Audio {
     const ve = Math.min(1, Math.max(0, (vel - 10) / 35))
     k.vento.gain.setTargetAtTime(suona ? ve * ve * 0.16 : 0, t, 0.2)
     k.ventoBp.frequency.setTargetAtTime(300 + vel * 14, t, 0.2)
+
+    // strada bagnata: soffio che sale con la velocità (e un po' con lo slittamento)
+    const bv = Math.min(1, vel / 22)
+    k.acqua.gain.setTargetAtTime(suona ? this.bagnatoQ * (bv * Math.sqrt(bv) * 0.22 + sl * 0.05) : 0, t, 0.1)
+    k.acquaBp.frequency.setTargetAtTime(900 + vel * 40, t, 0.2)
+
+    // fischio della retromarcia
+    const indietro = io.vx < -0.4 && suona
+    k.retro.frequency.setTargetAtTime(Math.max(60, -io.vx * 110), t, 0.05)
+    k.retroG.gain.setTargetAtTime(indietro ? Math.min(1, -io.vx / 3) * (0.3 + 0.7 * io.gas) * 0.05 : 0, t, 0.08)
+
+    // il motore copre l'ambienza quando si va forte
+    if (suona) this.ambiente.gain.setTargetAtTime(1 - 0.45 * Math.min(1, vel / 30), t, 0.5)
+
+    // eco tra le case: ritardo = andata e ritorno fino alla parete, più forte se è vicina e alta
+    let gl = 0, gr = 0, dl = 20, dr = 20
+    if (s.strada && suona) {
+      const P = chiusura(s.strada.dati), i = Math.max(0, Math.min(s.strada.dati.percorso.length - 1, s.strada.i)) * 4
+      dl = Math.max(1.5, P[i] + s.strada.d); dr = Math.max(1.5, P[i + 2] - s.strada.d)
+      const forza = (dist: number, h: number) => dist > 28 ? 0 : Math.min(1, (28 - dist) / 20) * Math.min(1, 0.35 + h / 12)
+      gl = forza(dl, P[i + 1]) * 0.3; gr = forza(dr, P[i + 3]) * 0.3
+    }
+    const lontanaEco = lontana ? 1.25 : 1
+    k.ecoL.delayTime.setTargetAtTime(Math.min(0.2, (2 * dl) / SUONO + 0.004), t, 0.15)
+    k.ecoR.delayTime.setTargetAtTime(Math.min(0.2, (2 * dr) / SUONO + 0.004), t, 0.15)
+    k.ecoGL.gain.setTargetAtTime(gl * lontanaEco, t, 0.15)
+    k.ecoGR.gain.setTargetAtTime(gr * lontanaEco, t, 0.15)
+    const rimbalzo = Math.min(gl, gr) * 1.1 // solo con pareti da tutte e due le parti
+    k.ecoFL.gain.setTargetAtTime(rimbalzo, t, 0.15)
+    k.ecoFR.gain.setTargetAtTime(rimbalzo, t, 0.15)
   }
 
   /** Il «clac» leggero della leva e della frizione. */
