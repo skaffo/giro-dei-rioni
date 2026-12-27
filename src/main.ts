@@ -2,16 +2,17 @@
 
 import * as THREE from 'three'
 import { Audio } from './audio'
-import { COLORI_AUTO, creaAuto, DESCRIZIONI_FORME, FORME, formaValida, NOMI_FORME, pulisci, vivi, type Forma, type ModelloAuto } from './auto'
+import { COLORI_AUTO, creaAuto, FORME, formaValida, pulisci, vivi, type Forma, type ModelloAuto } from './auto'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
-import { apriImpostazioni, condividi, qualitàScelta } from './impostazioni'
+import { apriImpostazioni, condividi, menoMovimento, qualitàScelta } from './impostazioni'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
 import { autoriFacciate, caricaFacciate, caricaPanorama } from './facciate'
 import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './diario'
 import { memoria } from './memoria'
+import { disegnaMenu, htmlCaricamento, type Modo, type VoceIndice } from './menu'
 import { Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista } from './pista'
 import { Scena, type Qualità } from './scena'
@@ -21,8 +22,6 @@ import { caricaTerritorio, CREDITO_SENTINEL } from './territorio'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa'
 type Vista = 'dietro' | 'alto'
-type Modo = 'gara' | 'crono'
-interface VoceIndice { id: string; nome: string; numero: number | null; colore: string }
 
 /** Un'auto in pista, del giocatore o del computer. */
 interface Concorrente {
@@ -103,6 +102,11 @@ class Gioco {
   private ui = $('#interfaccia')
   private ultimoT = performance.now()
   private orbita = 0
+  /** menu: riquadro dove sta l'auto in vetrina, distanza della camera (si avvicina all'ingresso) */
+  private vetrina: HTMLElement | null = null
+  private camDist = 0
+  private tempoVetrina = 0
+  private misureAuto = { gruppo: null as THREE.Object3D | null, largo: 4.5, alto: 1.6 }
   private statoPrimaPausa: Stato = 'corsa'
   private caricando = false
   private fluidità = new Fluidità()
@@ -135,7 +139,7 @@ class Gioco {
     if (this.caricando) return
     this.caricando = true
     this.renderer.setAnimationLoop(null)
-    this.ui.innerHTML = `<div class="caricamento"><div class="titolo">Il Giro dei Rioni</div><div class="barra"><i></i></div><div class="conto"><i></i></div><p>Preparo le strade…</p></div>`
+    this.ui.innerHTML = htmlCaricamento(this.scena ? this.indice.find((t) => t.id === id) : undefined)
     let fatti = 0
     const passo = <T>(p: Promise<T>, cosa: string) => p.finally(() => this.progresso(++fatti / 7, cosa))
     try {
@@ -482,19 +486,50 @@ class Gioco {
     if (f) { this.fantasma.gruppo.position.set(f.x, f.y, f.z); this.fantasma.gruppo.rotation.y = f.θ }
   }
 
+  /** Menu: camera un po' alta e stretta intorno all'auto ferma sulla partenza, come in una vetrina.
+   *  L'auto finisce al centro di `.vetrina` (spostando il centro dell'immagine) e grande quanto il riquadro. */
+  private cameraVetrina(dt: number) {
+    const g = this.io.modello.gruppo, a = g.position, θa = g.rotation.y
+    for (const r of this.rivali) r.modello.gruppo.visible = false
+    if (this.misureAuto.gruppo !== g) {
+      const box = new THREE.Box3().setFromObject(g), dim = box.getSize(new THREE.Vector3())
+      this.misureAuto = { gruppo: g, largo: Math.hypot(dim.x, dim.z), alto: dim.y }
+    }
+    const W = innerWidth, H = innerHeight
+    const r = this.vetrina?.isConnected ? this.vetrina.getBoundingClientRect() : null
+    const rw = r && r.width > 40 ? r.width : W * 0.5, rh = r && r.height > 40 ? r.height : H * 0.5
+    // un po' sotto il centro del riquadro: l'auto «posa» sulla strada e sopra resta aria
+    const cx = r && r.width > 40 ? r.left + r.width / 2 : W / 2, cy = r && r.height > 40 ? r.top + r.height * 0.52 : H / 2
+    const fov = 40, tan = Math.tan(THREE.MathUtils.degToRad(fov / 2))
+    // distanza perché l'auto (vista da ogni lato) riempia quasi tutto il riquadro
+    // (in larghezza lascia posto alle frecce ◀ ▶; in altezza conta anche il cofano visto dall'alto)
+    const el = THREE.MathUtils.degToRad(17)
+    const dLargo = this.misureAuto.largo / (2 * tan * this.camera.aspect * (rw / W) * 0.95)
+    const dAlto = (this.misureAuto.alto * Math.cos(el) + this.misureAuto.largo * Math.sin(el) * 0.6) / (2 * tan * (rh / H) * 0.9)
+    const d = THREE.MathUtils.clamp(Math.max(dLargo, dAlto), 6, 60)
+    const fermo = menoMovimento()
+    if (!this.camDist) this.camDist = fermo ? d : d * 1.9
+    this.camDist += (d - this.camDist) * (1 - Math.exp(-dt * 2.2))
+    // un'oscillazione lenta fra il muso e il fianco, dal lato del centro della strada (da dietro le transenne
+    // si vedrebbero i teli a rovescio); trascinando la vetrina si gira dove si vuole
+    if (!fermo) this.tempoVetrina += dt
+    const verso = this.auto.pos.d >= 0 ? 1 : -1 // la camera sta dal lato del centro della strada
+    const φ = θa + verso * (0.32 + Math.sin(this.tempoVetrina * 0.16) * 0.17) + this.orbita
+    const dist = this.camDist
+    const pos = new THREE.Vector3(a.x + Math.sin(φ) * dist * Math.cos(el), a.y + 0.55 + dist * Math.sin(el), a.z + Math.cos(φ) * dist * Math.cos(el))
+    pos.y = Math.max(pos.y, this.pista.quotaTerreno(pos.x, pos.z) + 1)
+    this.camera.position.copy(pos)
+    this.camera.lookAt(a.x, a.y + 0.55, a.z)
+    this.camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H)
+    if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix() }
+  }
+
   private posaCamera(dt: number, subito = false) {
     const a = this.io.modello.gruppo.position
     const θa = this.io.modello.gruppo.rotation.y
-    // nel menu la telecamera gira piano intorno alla griglia di partenza
-    if (this.stato === 'menu') {
-      this.orbita += dt * 0.1
-      const r = this.modo === 'gara' ? 13 : 7.5
-      const cx = a.x + Math.sin(θa) * (this.modo === 'gara' ? 7 : 0), cz = a.z + Math.cos(θa) * (this.modo === 'gara' ? 7 : 0)
-      this.camera.position.set(cx + Math.sin(θa + 2.4 + this.orbita) * r, a.y + (this.modo === 'gara' ? 8 : 2.2), cz + Math.cos(θa + 2.4 + this.orbita) * r)
-      this.camera.lookAt(cx, a.y + 0.8, cz)
-      if (this.camera.fov !== 45) { this.camera.fov = 45; this.camera.updateProjectionMatrix() }
-      return
-    }
+    // nel menu: l'auto in vetrina, inquadrata nel riquadro vuoto del menu, con la camera che le gira intorno piano
+    if (this.stato === 'menu') { this.cameraVetrina(dt); return }
+    if (this.camera.view?.enabled) this.camera.clearViewOffset()
     // segue la direzione dell'auto con calma (e quella del movimento quando derapa)
     const v = this.auto.velocità
     let dirMoto = θa
@@ -532,72 +567,39 @@ class Gioco {
   // ---------------------------------------------------------------- interfaccia
   private menu() {
     this.stato = 'menu'
-    this.scena.sfondoPanorama(true)
+    this.scena.sfondoPanorama(false)
     const d = this.pista.dati
-    const salita = Math.round(Math.max(...d.percorso.map((p) => p[1])) - Math.min(...d.percorso.map((p) => p[1])))
-    const rec = this.recFantasma ? tempoTesto(this.recFantasma.tempo) : '—'
-    const vittorie = Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0)
-    const telefono = matchMedia('(pointer: coarse)').matches
-    this.ui.innerHTML = `
-      <div class="menu" style="--rione:${d.colore}">
-        <div class="cartolina">
-          <button class="imposta" aria-label="Impostazioni" title="Impostazioni">⚙</button>
-          <div class="soprattitolo">Il Giro dei Rioni</div>
-          <div class="tappe">${this.indice.map((t) => `<button class="tappa-b ${t.id === d.id ? 'scelta' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)}">${t.numero ? `<small>${t.numero}</small>` : ''}${esc(t.nome)}</button>`).join('')}</div>
-          <div class="tappa">Tappa ${d.numero ?? ''}</div>
-          <h1>${esc(d.nome)}</h1>
-          <p class="sotto">${esc(d.sottotitolo)}</p>
-          ${d.citazione ? `<p class="citazione">${esc(d.citazione)}</p>` : ''}
-          <div class="dati">
-            <span><b>${virgola(d.lunghezza / 1000)} km</b>percorso</span>
-            <span><b>${salita} m</b>dislivello</span>
-            <span><b>${d.porte.length}</b>luoghi</span>
-            <span>${this.modo === 'gara' ? `<b>${vittorie}</b>vittorie` : `<b>${rec}</b>record`}</span>
-          </div>
-          <div class="modi">
-            <button class="modo ${this.modo === 'gara' ? 'scelto' : ''}" data-m="gara"><b>Gara</b>contro 3 piloti del rione</button>
-            <button class="modo ${this.modo === 'crono' ? 'scelto' : ''}" data-m="crono"><b>Cronometro</b>da solo, contro il tuo record</button>
-          </div>
-          <div class="forme" style="grid-template-columns:repeat(3,minmax(0,1fr))">${FORME.map((f) => `<button class="forma ${f === this.forma ? 'scelta' : ''}" data-f="${f}" title="${DESCRIZIONI_FORME[f]}">${NOMI_FORME[f]}</button>`).join('')}</div>
-          <div class="colori">${Object.entries(COLORI_AUTO).map(([k, c]) => `<button class="colore ${k === this.colore ? 'scelto' : ''}" data-c="${k}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div>
-          ${menuMeteo(this.sceltaMeteo)}
-          <button class="parti">Parti!</button>
-          <div class="aiuto">${telefono
-            ? 'Sterzo a sinistra, pedali a destra'
-            : '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> guida · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti'}</div>
-        </div>
-        <p class="avviso">Gioco a strade chiuse. In città si va piano.</p>
-        <p class="crediti">${[...d.crediti, CREDITO_SENTINEL].map(esc).join(' · ')} · Facciate, arredo e foto delle strade: Mapillary, CC BY-SA 4.0${this.autoriFoto.length ? ` (foto di ${this.autoriFoto.map(esc).join(', ')})` : ''}</p>
-      </div>`
-    this.ui.querySelectorAll<HTMLButtonElement>('.colore').forEach((b) => b.addEventListener('click', () => {
-      this.colore = b.dataset.c!
-      memoria.scrivi('giro.colore', this.colore)
-      this.io.colore = COLORI_AUTO[this.colore]
-      this.io.modello.carrozzeria.color.set(this.io.colore)
-      this.ui.querySelectorAll('.colore').forEach((x) => x.classList.toggle('scelto', x === b))
-      this.preparaCorsa()
-    }))
-    this.ui.querySelectorAll<HTMLButtonElement>('.forma').forEach((b) => b.addEventListener('click', () => {
-      this.forma = b.dataset.f as Forma
-      memoria.scrivi('giro.forma', this.forma)
-      this.io.auto = new Auto(caratteristicheDi(this.forma))
-      this.scena.scena.remove(this.io.modello.gruppo)
-      this.io.modello = creaAuto(this.io.colore, 7, false, this.forma)
-      this.scena.scena.add(this.io.modello.gruppo)
-      this.ui.querySelectorAll('.forma').forEach((x) => x.classList.toggle('scelta', x === b))
-      this.preparaCorsa()
-    }))
-    this.ui.querySelectorAll<HTMLButtonElement>('.modo').forEach((b) => b.addEventListener('click', () => {
-      this.modo = b.dataset.m as Modo
-      memoria.scrivi('giro.modo', this.modo)
-      this.preparaCorsa(); this.menu()
-    }))
-    this.ui.querySelectorAll<HTMLButtonElement>('.tappa-b').forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.t !== d.id) this.avvia(b.dataset.t!)
-    }))
-    collegaMenuMeteo(this.ui, (s) => { this.sceltaMeteo = s; this.condizione = risolviMeteo(s); this.applicaMeteo() })
-    $('.parti', this.ui).addEventListener('click', () => this.via())
-    $('.imposta', this.ui).addEventListener('click', () => apriImpostazioni(this.ui, this.ingressi))
+    this.camDist = 0; this.orbita = 0
+    this.vetrina = disegnaMenu(this.ui, {
+      indice: this.indice, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
+      record: this.recFantasma ? tempoTesto(this.recFantasma.tempo) : '—',
+      vittorie: Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0),
+      crediti: `${[...d.crediti, CREDITO_SENTINEL].map(esc).join(' · ')} · Facciate, arredo e foto delle strade: Mapillary, CC BY-SA 4.0${this.autoriFoto.length ? ` (foto di ${this.autoriFoto.map(esc).join(', ')})` : ''}`,
+      telefono: matchMedia('(pointer: coarse)').matches,
+      meteo: { html: menuMeteo(this.sceltaMeteo), collega: (r) => collegaMenuMeteo(r, (s) => { this.sceltaMeteo = s; this.condizione = risolviMeteo(s); this.applicaMeteo() }) },
+    }, {
+      tappa: (id) => void this.avvia(id),
+      modo: (m) => { this.modo = m; memoria.scrivi('giro.modo', m); this.preparaCorsa() },
+      forma: (f) => {
+        this.forma = f
+        memoria.scrivi('giro.forma', f)
+        this.io.auto = new Auto(caratteristicheDi(f))
+        this.scena.scena.remove(this.io.modello.gruppo)
+        this.io.modello = creaAuto(this.io.colore, 7, false, f)
+        this.scena.scena.add(this.io.modello.gruppo)
+        this.preparaCorsa()
+      },
+      colore: (c) => {
+        this.colore = c
+        memoria.scrivi('giro.colore', c)
+        this.io.colore = COLORI_AUTO[c]
+        this.io.modello.carrozzeria.color.set(this.io.colore)
+        this.preparaCorsa()
+      },
+      parti: () => this.via(),
+      impostazioni: () => apriImpostazioni(this.ui, this.ingressi),
+      gira: (dθ) => { this.orbita -= dθ },
+    })
   }
 
   private hud() {

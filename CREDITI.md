@@ -17,6 +17,7 @@
 | Visore delle foto | [MapillaryJS](https://github.com/mapillary/mapillary-js) | MIT |
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |
 | Auto (Pulcina, Berlinetta, Giardinetta, Spiderina, Furgoncino, Montanara) e le loro trame (legno, tela, polvere) | disegnate nel codice del gioco (`src/auto.ts`): forme d'epoca inventate da tratti di categoria, senza marchi, nomi commerciali né copie di modelli veri | del progetto |
+| Caratteri del menu: Alfa Slab One (© 2016 The Alfa Slab One Project Authors) e Yesteryear (© 2011 Astigmatic), file `public/fonts/*.woff2`, presi dai pacchetti npm `@fontsource/alfa-slab-one` e `@fontsource/yesteryear` | [Fontsource](https://fontsource.org) / Google Fonts, testo della licenza in `public/fonts/OFL-*.txt` | SIL Open Font License 1.1 |
 | Trame, suoni | disegnati e sintetizzati nel codice del gioco (`src/trame.ts`, `src/audio.ts`, `src/motore.ts`, `src/motore.worklet.js`): nessun campione audio | del progetto |
 
 Ogni nuova risorsa (texture, modello, suono, carattere) va aggiunta qui con la sua licenza prima di usarla.

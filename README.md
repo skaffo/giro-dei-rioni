@@ -208,6 +208,7 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
+src/menu.ts                schermata d'ingresso: caricamento e menu (manifesto, francobolli, cartellino)
 src/pista.ts               dati della tappa e domande sulla strada (dove sono, quanto è larga, a che quota)
 src/fisica.ts              auto a passo fisso 60 Hz: modello a bicicletta, gomme, carichi, freno a mano, transenne
 src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, terreno, strada (righe disegnate
@@ -351,6 +352,31 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
 - **Telefono:** pedali e sterzo a schermo lontani dai bordi (vedi il problema dei gesti di sistema
   risolto nel Crapun 3D), oppure sterzo inclinando il telefono (DeviceOrientation, con permesso).
   Acceleratore automatico come opzione.
+
+### Schermata d'ingresso (`src/menu.ts`, `src/stile.css`)
+
+Un manifesto della festa dei rioni anni '50 sopra la scena 3D viva, non una finestra di impostazioni.
+- **Titolo** «Il Giro» in corsivo dorato e «dei Rioni» in lettere da locandina con l'ombra nel colore del rione;
+  festoni di bandierine in cima. Caratteri OFL in `public/fonts/` (Alfa Slab One, Yesteryear), niente CDN.
+- **Vetrina:** `.vetrina` è un riquadro vuoto del menu; `cameraVetrina()` in `main.ts` mette l'auto scelta
+  al suo centro (`camera.setViewOffset`) e grande quanto il riquadro, con la camera che oscilla piano fra
+  muso e fianco dal lato del centro della strada (da fuori si vedrebbero i teli delle transenne a rovescio).
+  All'ingresso la camera si avvicina; con «movimento ridotto» sta ferma. Gli avversari nel menu sono nascosti.
+  Il cielo è quello del meteo scelto (non più la panoramica sfocata), così la scelta del tempo si vede subito.
+- **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata veloce sulla vetrina; trascinare
+  la gira. Il cartellino appeso mostra nome, descrizione e tre doti (velocità, spunto, curve) da 1 a 5,
+  **ricavate da `fisica.ts`**, non scritte a mano; sotto i colori.
+- **Tappe:** francobolli dentellati in una fila che scorre (ordinati per numero, presi da `piste/indice.json`:
+  reggono 12 tappe e più), la scelta alzata col timbro «Lecco · Via!». Classe `.tappa-b[data-t]` per le prove.
+- **Modo e meteo:** interruttore Gara/Cronometro e la fila di icone del meteo (`menuMeteo()` di `meteo.ts`,
+  passato a `disegnaMenu()` come `meteo`; senza resta un `<div class="meteo-scelta">` vuoto).
+- **Parti!:** un biglietto con le tacche (classe `.parti`, anche Invio). Crediti obbligatori in basso, piccoli
+  ma leggibili.
+- **Impaginazioni:** computer (tre colonne), tablet (due), telefono in verticale (titolo in alto, auto al
+  centro, foglio di carta in basso con tutto a portata di pollice), telefono in orizzontale (tre colonne strette).
+  Pulsanti ≥44 px, safe area rispettate; se lo schermo è troppo basso il menu scorre.
+- **Caricamento:** il lago di sera con le montagne, la strada che si riempie con un'auto in cima; cambiando
+  tappa dice «Si va a …» nel colore del rione.
 
 ### Sul telefono (`src/comandi.ts`, `src/impostazioni.ts`, `src/stile.css`)
 
