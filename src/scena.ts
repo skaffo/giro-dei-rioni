@@ -219,14 +219,23 @@ export class Scena {
   // ---------------------------------------------------------------- strada, cordoli, transenne
   private strada(colore: string) {
     const p = this.pista, n = p.n
-    const pos: number[] = [], uv: number[] = [], idx: number[] = []
+    const fondo = p.dati.fondo ?? []
+    const diPietra = (s: number) => fondo.some(([a, b]) => s >= a && s <= b)
+    // la carreggiata in due pezzi: asfalto (con le righe) e pietra; uv in metri (di lato, lungo)
+    const carreggiata = { asfalto: { P: [] as number[], U: [] as number[], L: [] as number[], I: [] as number[] }, pietra: { P: [] as number[], U: [] as number[], L: [] as number[], I: [] as number[] } }
     const marc: number[] = [], muv: number[] = [], midx: number[] = []
     const tr: number[] = [], tuv: number[] = [], tidx: number[] = []
     for (let i = 0; i < n; i++) {
       const nx = -p.TZ[i], nz = p.TX[i], w = p.W[i] / 2, x = p.X[i], y = p.Y[i], z = p.Z[i], s = p.S[i]
-      pos.push(x - nx * w, y + 0.02, z - nz * w, x + nx * w, y + 0.02, z + nz * w)
-      uv.push(0, s / 8, 1, s / 8)
-      // marciapiede: bordo verticale, piano, scarpata verso il terreno (per lato)
+      // un tratto va nel pezzo di pietra se lo è uno dei suoi due estremi
+      for (const [k, c] of Object.entries(carreggiata)) {
+        const pietra = k === 'pietra'
+        const base = c.P.length / 3
+        c.P.push(x - nx * w, y + 0.02, z - nz * w, x + nx * w, y + 0.02, z + nz * w)
+        c.U.push(-w, s, w, s); c.L.push(2 * w, 2 * w)
+        if (i < n - 1 && (diPietra(s) || diPietra(p.S[i + 1])) === pietra) c.I.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
+      }
+      // marciapiede: bordo verticale (cordolo), piano, scarpata verso il terreno (per lato)
       for (const lato of [-1, 1]) {
         const a = w, b = w + 1.1
         const X = (d: number) => x + nx * d * lato, Z = (d: number) => z + nz * d * lato
@@ -238,8 +247,6 @@ export class Scena {
         tuv.push((-lato * s) / 16, 0, (-lato * s) / 16, 1) // a destra al contrario, così le scritte si leggono
       }
       if (i < n - 1) {
-        const a = i * 2
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
         for (let lato = 0; lato < 2; lato++) {
           const b = i * 8 + lato * 4, c = b + 8
           const f = (q: number[]) => midx.push(...(lato === 0 ? q : [q[0], q[2], q[1]]))
@@ -257,13 +264,57 @@ export class Scena {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2))
       g.setIndex(I); g.computeVertexNormals(); return g
     }
-    const strada = new THREE.Mesh(geo(pos, uv, idx), new THREE.MeshStandardMaterial({ map: T.asfalto(), roughness: 0.88 }))
+    // asfalto: trama a 4 m con rilievo, righe disegnate dallo shader secondo la larghezza vera
+    const A = T.asfaltoVero()
+    for (const t of [A.colore, A.normali]) t.repeat.set(0.25, 0.25)
+    const asfalto = new THREE.MeshStandardMaterial({ map: A.colore, normalMap: A.normali, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.86 })
+    asfalto.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float larg;\nvarying vec2 vStrada;\nvarying float vLarg;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvStrada = uv; vLarg = larg;')
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vStrada;\nvarying float vLarg;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float d = abs(vStrada.x), s = vStrada.y, W = vLarg;
+          float aa = fwidth(d) * 1.2 + 0.004;
+          // righe di bordo a 30 cm dal cordolo (strade da più di 4,2 m), mezzeria tratteggiata da 5,6 m in su
+          float bordo = step(4.2, W) * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, abs(d - (W * 0.5 - 0.3))));
+          float tratto = step(fract(s / 7.5), 0.4);
+          float mezzo = step(5.6, W) * tratto * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, d));
+          // consumate dove passano le ruote, a chiazze
+          float usura = 0.65 + 0.35 * diffuseColor.r * 2.2;
+          float riga = clamp((bordo + mezzo) * usura, 0.0, 1.0);
+          // sporco e polvere lungo il cordolo, asfalto più lucido nelle carreggiate
+          float lungoBordo = smoothstep(W * 0.5 - 0.55, W * 0.5, d);
+          float ruote = exp(-pow((d - W * 0.25) / 0.45, 2.0));
+          // rattoppi e asfalto rifatto: la stessa trama letta 30 volte più grande (sfocata) fa chiazze di decine di metri
+          // rattoppi rettangolari di asfalto più nuovo (celle di 1,6 × 5 m scelte a caso) e toni che cambiano piano
+          vec2 cel = floor(vec2(vStrada.x / 1.6, vStrada.y / 5.0));
+          float h = fract(sin(dot(cel, vec2(12.9898, 78.233))) * 43758.5453);
+          float tono = 1.0 + 0.06 * sin(s * 0.043) * sin(vStrada.x * 0.6 + s * 0.011);
+          diffuseColor.rgb *= (1.0 - 0.22 * lungoBordo) * (1.0 - 0.07 * ruote) * tono * (h > 0.94 ? 0.8 : h < 0.04 ? 1.1 : 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.77, 0.72), riga * 0.92);
+        }`)
+    }
+    const asf = carreggiata.asfalto
+    const ga = geo(asf.P, asf.U, asf.I); ga.setAttribute('larg', new THREE.Float32BufferAttribute(asf.L, 1))
+    const strada = new THREE.Mesh(ga, asfalto)
     strada.receiveShadow = true
-    const marciapiede = new THREE.Mesh(geo(marc, muv, midx), new THREE.MeshStandardMaterial({ map: T.pietra(), roughness: 0.9, side: THREE.DoubleSide }))
+    this.scena.add(strada)
+    const pi = carreggiata.pietra
+    if (pi.I.length) {
+      const Pf = T.porfido()
+      for (const t of [Pf.colore, Pf.normali]) t.repeat.set(1, 1)
+      const m = new THREE.Mesh(geo(pi.P, pi.U, pi.I), new THREE.MeshStandardMaterial({ map: Pf.colore, normalMap: Pf.normali, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.78 }))
+      m.receiveShadow = true
+      this.scena.add(m)
+    }
+    const marciapiede = new THREE.Mesh(geo(marc, muv, midx), new THREE.MeshStandardMaterial({ map: T.marciapiede(), roughness: 0.9, side: THREE.DoubleSide }))
     marciapiede.receiveShadow = true
     const teli = new THREE.Mesh(geo(tr, tuv, tidx), new THREE.MeshStandardMaterial({ map: T.transenna(colore, p.dati.nome), roughness: 0.75, side: THREE.DoubleSide }))
     teli.castShadow = true; teli.receiveShadow = true
-    this.scena.add(strada, marciapiede, teli)
+    this.scena.add(marciapiede, teli)
 
     // righe a scacchi di partenza e d'arrivo
     for (const s of [6, p.lunghezza - 12]) {
@@ -459,22 +510,39 @@ export class Scena {
       if (y < (p.dati.acqua ?? -1e9) + 0.3) continue // niente alberi nel lago
       posti.push([x, y, z, 0.7 + r() * 0.7])
     }
+    // chiome a ciuffi: sfere spigolose deformate col rumore, più scure sotto e dentro (ombra della chioma)
+    const ciuffo = (r: number, x: number, y: number, z: number, dett: number, seme: number) => {
+      const g = new THREE.IcosahedronGeometry(r, dett)
+      const P = g.attributes.position, rr = casuale(seme)
+      const spinta = new Map<string, number>() // stessi vertici, stessa spinta (niente buchi)
+      for (let i = 0; i < P.count; i++) {
+        const k = `${P.getX(i).toFixed(3)},${P.getY(i).toFixed(3)},${P.getZ(i).toFixed(3)}`
+        let f = spinta.get(k)
+        if (f === undefined) { f = 0.82 + rr() * 0.36; spinta.set(k, f) }
+        P.setXYZ(i, P.getX(i) * f + x, P.getY(i) * f * 0.92 + y, P.getZ(i) * f + z)
+      }
+      return g.toNonIndexed()
+    }
     const conifera = mergeGeometries([
-      new THREE.CylinderGeometry(0.15, 0.22, 2, 5).translate(0, 1, 0),
-      new THREE.ConeGeometry(1.7, 4.2, 7).translate(0, 3.6, 0),
-      new THREE.ConeGeometry(1.25, 3.2, 7).translate(0, 5.6, 0),
-    ].map((g) => g.toNonIndexed()))
-    const latifoglia = mergeGeometries([
-      new THREE.CylinderGeometry(0.18, 0.26, 2.6, 5).translate(0, 1.3, 0).toNonIndexed(),
-      new THREE.IcosahedronGeometry(2.3, 0).scale(1, 1.1, 1).translate(0, 4.2, 0).toNonIndexed(),
-      new THREE.IcosahedronGeometry(1.6, 0).translate(0.9, 5.2, 0.5).toNonIndexed(),
+      new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6).translate(0, 1.1, 0).toNonIndexed(),
+      ...[0, 1, 2, 3].map((i) => new THREE.ConeGeometry(1.9 - i * 0.38, 2.6, 9, 1, true).translate(0, 2.4 + i * 1.35, 0).toNonIndexed()),
     ])
-    // il tronco più scuro: colore per vertice (bassi = tronco)
+    const latifoglia = mergeGeometries([
+      new THREE.CylinderGeometry(0.16, 0.26, 2.8, 6).translate(0, 1.4, 0).toNonIndexed(),
+      // in qualità alta una chioma più fitta di facce, altrove più leggera
+      ciuffo(1.9, 0, 4.4, 0, this.q.nome === 'alta' ? 1 : 0, 1),
+      ciuffo(1.35, 1.1, 3.9, 0.5, 0, 2),
+      ciuffo(1.25, -0.9, 4.1, -0.6, 0, 3),
+      ...(this.q.nome === 'alta' ? [ciuffo(1.1, 0.2, 5.6, -0.3, 0, 4)] : []),
+    ])
+    // colore per vertice: tronco scuro, chioma più chiara in alto e fuori, scura sotto
     for (const g of [conifera, latifoglia]) {
       const P = g.attributes.position, C = new Float32Array(P.count * 3)
       for (let i = 0; i < P.count; i++) {
-        const tronco = P.getY(i) < 1.9
-        C.set(tronco ? [0.35, 0.25, 0.18] : [1, 1, 1], i * 3)
+        const y = P.getY(i)
+        if (y < 2.0 && Math.hypot(P.getX(i), P.getZ(i)) < 0.3) { C.set([0.33, 0.24, 0.17], i * 3); continue }
+        const luce = THREE.MathUtils.clamp(0.55 + (y - 3) * 0.12 + Math.hypot(P.getX(i), P.getZ(i)) * 0.12, 0.45, 1.15)
+        C.set([luce, luce, luce * 0.95], i * 3)
       }
       g.setAttribute('color', new THREE.BufferAttribute(C, 3))
       g.computeVertexNormals()
@@ -486,13 +554,13 @@ export class Scena {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3()
     const col = new THREE.Color()
     for (const t of tipi) {
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: t.g === latifoglia, side: t.g === conifera ? THREE.DoubleSide : THREE.FrontSide })
       const im = new THREE.InstancedMesh(t.g, mat, t.n.length)
       t.n.forEach(([x, y, z, k], i) => {
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28)
         m4.compose(v.set(x, y - 0.2, z), q, s.set(k, k * (0.85 + r() * 0.4), k))
         im.setMatrixAt(i, m4)
-        im.setColorAt(i, col.set(t.g === conifera ? '#2f4a2c' : '#4f6e2e').offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12))
+        im.setColorAt(i, col.set(t.g === conifera ? '#2c4a30' : '#4d6b2c').offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12))
       })
       im.castShadow = true; im.receiveShadow = true
       this.scena.add(im)

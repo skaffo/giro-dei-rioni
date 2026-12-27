@@ -26,6 +26,8 @@ export interface DatiTappa {
   acqua?: number | null
   edifici: { p: [number, number][]; b: number; h: number; f: string }[]
   strade: { w: number; p: [number, number][] }[]
+  /** tratti di pietra (porfido, cubetti) secondo OpenStreetMap: [s0, s1, 'pietra'] (scripts/fondo-strade.py) */
+  fondo?: [number, number, string][]
   crediti: string[]
 }
 

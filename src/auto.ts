@@ -532,7 +532,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
     cerchio: new THREE.MeshStandardMaterial(d.epoca === 'vecchia'
       ? { color: '#d9d4c4', roughness: 0.35, metalness: 0.3 }
       : { color: forma === 'fuoristrada' ? '#3a3c3e' : '#b8bcc0', roughness: 0.3, metalness: 0.85 }),
-    faro: new THREE.MeshPhysicalMaterial({ color: '#fffaf0', emissive: '#fff0d0', emissiveIntensity: 1.3, roughness: 0.05, clearcoat: 1 }),
+    faro: new THREE.MeshPhysicalMaterial({ color: '#fffaf0', emissive: '#fff0d0', emissiveIntensity: 0.3, roughness: 0.05, clearcoat: 1 }),
     stop, retro, frecciaS: frecce[0], frecciaD: frecce[1],
     targa: new THREE.MeshStandardMaterial({ color: '#f4f4ef', roughness: 0.5 }),
     interno: new THREE.MeshStandardMaterial({ color: '#e8e0cc', roughness: 0.4, metalness: 0.2 }),
