@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
+import { segnaCurve, type Curva } from './curve'
 import type { Pista } from './pista'
 import { conDettaglio, type Territorio } from './territorio'
 import * as T from './trame'
@@ -31,6 +32,8 @@ export class Scena {
   readonly sole: THREE.DirectionalLight
   readonly dirSole = new THREE.Vector3()
   readonly porte: { gruppo: THREE.Group; s: number }[] = []
+  /** curve strette segnate con frecce e cartelli (curve.ts) */
+  readonly curve: Curva[]
   private segni: Segni
   readonly particelle: Particelle
   private cielo: Sky
@@ -90,6 +93,7 @@ export class Scena {
     this.montagne()
     this.terreno()
     this.strada(colore)
+    this.curve = segnaCurve(sc, pista)
     this.altreStrade()
     this.case(facciate)
     this.alberi()
