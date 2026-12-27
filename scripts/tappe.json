@@ -742,5 +742,78 @@
     "lon": 9.41317
    }
   ]
+ },
+ {
+  "id": "maggianico",
+  "numero": 9,
+  "nome": "Maggianico",
+  "colore": "#7a6a3a",
+  "citazione": null,
+  "sottotitolo": "Giù per la via vecchia del paese, via Ponchielli, via Paisiello davanti a Sant'Andrea, via Zelioli e via San Rocco, poi su per il corso Emanuele Filiberto",
+  "passaggi": [
+   [
+    45.83829,
+    9.41202,
+    "Via Amilcare Ponchielli"
+   ],
+   [
+    45.83608,
+    9.41338,
+    "Via Amilcare Ponchielli"
+   ],
+   [
+    45.83467,
+    9.41424,
+    "Via Paisiello"
+   ],
+   [
+    45.83266,
+    9.41545,
+    "Via Giuseppe Zelioli"
+   ],
+   [
+    45.83096,
+    9.4163,
+    "Via San Rocco"
+   ],
+   [
+    45.83055,
+    9.41588,
+    "Via Mario Martelli"
+   ],
+   [
+    45.83196,
+    9.4146,
+    "Corso Emanuele Filiberto"
+   ],
+   [
+    45.83859,
+    9.4109,
+    "Corso Emanuele Filiberto"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di Sant'Andrea",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.83387,
+    "lon": 9.41545
+   },
+   {
+    "nome": "Via San Rocco",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.83093,
+    "lon": 9.41632
+   },
+   {
+    "nome": "Corso Emanuele Filiberto",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.834,
+    "lon": 9.412
+   }
+  ]
  }
 ]
