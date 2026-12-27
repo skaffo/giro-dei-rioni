@@ -2,11 +2,11 @@
 
 import * as THREE from 'three'
 import { Audio } from './audio'
-import { COLORI_AUTO, creaAuto, NOMI_FORME, type Forma, type ModelloAuto } from './auto'
+import { COLORI_AUTO, creaAuto, DESCRIZIONI_FORME, FORME, formaValida, NOMI_FORME, pulisci, vivi, type Forma, type ModelloAuto } from './auto'
 import { Ingressi } from './comandi'
 import { Effetti } from './effetti'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
-import { Auto, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
+import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
 import { autoriFacciate, caricaFacciate, caricaPanorama } from './facciate'
 import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './diario'
@@ -34,6 +34,9 @@ interface Concorrente {
   /** forma dell'auto: per il suono del motore */
   forma: string
 }
+
+/** ogni avversario ha la sua livrea: un tetto crema, uno scuro, uno tinta unita */
+const TETTI_RIVALI: (string | undefined)[] = ['#efe6cf', '#2b2622', undefined]
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const tempoTesto = (t: number) => {
@@ -72,7 +75,7 @@ class Gioco {
   private vista: Vista = (memoria.leggi('giro.vista') as Vista) || 'alto'
   private modo: Modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
   private colore = memoria.leggi('giro.colore') || 'rosso'
-  private forma: Forma = (memoria.leggi('giro.forma') as Forma) || 'tonda'
+  private forma: Forma = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'tonda'
   private passi = 0
   private bonus = 0
   private attesa = 0
@@ -152,9 +155,9 @@ class Gioco {
     this.fantasma = null
   }
 
-  private nuovoConcorrente(nome: string, colore: string, pilota: Pilota | null, numero: number, forma: Forma): Concorrente {
-    const auto = pilota ? pilota.auto : new Auto()
-    const modello = creaAuto(colore, numero, false, forma)
+  private nuovoConcorrente(nome: string, colore: string, pilota: Pilota | null, numero: number, forma: Forma, tetto?: string): Concorrente {
+    const auto = pilota ? pilota.auto : new Auto(caratteristicheDi(forma))
+    const modello = creaAuto(colore, numero, false, forma, tetto)
     this.scena.scena.add(modello.gruppo)
     return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, cmd: fermo, forma }
   }
@@ -173,9 +176,12 @@ class Gioco {
     this.rivali = []
     if (this.modo === 'gara') {
       const scelti = PILOTI.filter((p) => p.colore !== this.io.colore).slice(0, 3)
+      // ognuno con la sua auto; chi ha la stessa del giocatore ne prende una che non corre
+      const libere = FORME.filter((f) => f !== this.forma && !scelti.some((p) => p.forma === f))
       scelti.forEach((c, i) => {
-        const auto = new Auto()
-        this.rivali.push(this.nuovoConcorrente(c.nome, c.colore, new Pilota(c, auto, i + 1), i + 2, c.forma))
+        const forma = c.forma === this.forma ? libere.shift() ?? c.forma : c.forma
+        const auto = new Auto(caratteristicheDi(forma))
+        this.rivali.push(this.nuovoConcorrente(c.nome, c.colore, new Pilota({ ...c, forma }, auto, i + 1), i + 2, forma, TETTI_RIVALI[i]))
       })
     }
     // griglia: il giocatore parte ultimo, a destra
@@ -184,6 +190,7 @@ class Gioco {
       const s = 11 + (griglia.length - 1 - i) * 5
       const w = this.pista.a(s).w
       c.auto.metti(this.pista, s, (i % 2 === 0 ? -1 : 1) * w * 0.22)
+      pulisci(c.modello)
       c.arrivo = null
       c.cmd = fermo
       this.copiaPrec(c)
@@ -301,6 +308,7 @@ class Gioco {
       if (c.pilota) c.cmd = cmd
       const sPrima = c.auto.pos.s
       c.auto.passo(cmd, this.pista)
+      vivi(c.modello, c.auto, PASSO) // polvere, bozzi e molleggio
       if (c.auto.urto) this.colpo(c.auto.urto, c === this.io)
       if (c === this.io) this.controllaPorte(sPrima)
       if (!arrivata && c.auto.pos.s >= this.pista.lunghezza - 12) {
@@ -484,7 +492,7 @@ class Gioco {
             <button class="modo ${this.modo === 'gara' ? 'scelto' : ''}" data-m="gara"><b>Gara</b>contro 3 piloti del rione</button>
             <button class="modo ${this.modo === 'crono' ? 'scelto' : ''}" data-m="crono"><b>Cronometro</b>da solo, contro il tuo record</button>
           </div>
-          <div class="forme">${(Object.keys(NOMI_FORME) as Forma[]).map((f) => `<button class="forma ${f === this.forma ? 'scelta' : ''}" data-f="${f}">${NOMI_FORME[f]}</button>`).join('')}</div>
+          <div class="forme" style="grid-template-columns:repeat(3,minmax(0,1fr))">${FORME.map((f) => `<button class="forma ${f === this.forma ? 'scelta' : ''}" data-f="${f}" title="${DESCRIZIONI_FORME[f]}">${NOMI_FORME[f]}</button>`).join('')}</div>
           <div class="colori">${Object.entries(COLORI_AUTO).map(([k, c]) => `<button class="colore ${k === this.colore ? 'scelto' : ''}" data-c="${k}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div>
           <button class="parti">Parti!</button>
           <div class="aiuto">${telefono
@@ -505,6 +513,7 @@ class Gioco {
     this.ui.querySelectorAll<HTMLButtonElement>('.forma').forEach((b) => b.addEventListener('click', () => {
       this.forma = b.dataset.f as Forma
       memoria.scrivi('giro.forma', this.forma)
+      this.io.auto = new Auto(caratteristicheDi(this.forma))
       this.scena.scena.remove(this.io.modello.gruppo)
       this.io.modello = creaAuto(this.io.colore, 7, false, this.forma)
       this.scena.scena.add(this.io.modello.gruppo)

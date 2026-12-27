@@ -57,8 +57,10 @@ Le immagini Sentinel si leggono a finestre dai COG pubblici su AWS (`sentinel-co
 la scena è scelta a mano nello script (`SCENA`) guardando le nuvole sopra Lecco. Va citato
 «Contiene dati Copernicus Sentinel modificati 2025» (è già nei crediti del gioco).
 
-Le quattro auto in fila, per guardarle da vicino mentre si disegnano: `npm run dev` e poi
-`http://localhost:5173/prove/vetrina.html?v=0` (v = 0 davanti, 1 dietro, 2 di fianco, 3 dall'alto).
+Le sei auto in fila, per guardarle da vicino mentre si disegnano: `npm run dev` e poi
+`http://localhost:5173/prove/vetrina.html?v=0` (v = 0 davanti, 1 dietro, 2 dall'alto). Una sola da vicino:
+`?f=spiderina&v=a` (a e b di tre quarti davanti e dietro, c di fianco, d davanti, e dietro); con `&vissuta=1`
+si vede come esce da una gara (polvere e un bozzo). Nella console scrive i triangoli di ogni forma.
 
 Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
 Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
@@ -171,8 +173,9 @@ src/fisica.ts              auto a passo fisso 60 Hz: modello a bicicletta, gomme
 src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, terreno, strada (righe disegnate
                            dallo shader secondo la larghezza, porfido dove c'è), case, alberi, lampioni, porte,
                            segni delle gomme, fumo, polvere, scintille e scarico
-src/auto.ts                le quattro auto (Tonda, Scatoletta, Furgoncino, Fuoristrada): carrozzeria «a sezioni»
-                           descritta da poche curve, vernice con clearcoat, vetri, cromature, luci vere, nessun marchio
+src/auto.ts                le sei auto d'epoca (Pulcina, Berlinetta, Giardinetta, Spiderina, Furgoncino, Montanara):
+                           carrozzeria «a sezioni» descritta da poche curve, vernice con clearcoat, vetri, cromature,
+                           legno, tela, luci vere, nessun marchio; in gara si impolverano, si ammaccano e molleggiano
 src/territorio.ts          trame Sentinel-2 del territorio, onde del lago, dettaglio dell'erba sopra le foto
 src/trame.ts               trame disegnate al volo (asfalto e porfido con normal map, marciapiede, facciate, coppi…)
 src/effetti.ts             N8AO (media e alta, caricato a parte), bloom, SMAA, tonemapping AgX, colore, vignettatura
@@ -229,8 +232,21 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
 
 ### Auto
 
-- Due o tre utilitarie d'epoca **ispirate** alle piccole italiane (la tonda anni '60, la
-  scatoletta anni '80) e magari un furgoncino a tre ruote: **mai nomi commerciali o loghi**.
+- Fatte: sei auto d'epoca (anni '50-'70) **ispirate a categorie**, non a modelli: la Pulcina (utilitaria
+  piccolissima a motore dietro, tetto in tela, porte controvento), la Berlinetta (tre volumi squadrata,
+  bicolore, quattro fari, pinne accennate, gomme a fascia bianca), la Giardinetta (familiare col legno sui
+  fianchi e la valigia sul portapacchi), la Spiderina (scoperta, ruote a raggi, pilota col casco di cuoio),
+  il Furgoncino (muso corto) e la Montanara (fuoristrada con la capote). Ognuna guida a modo suo
+  (`CARATTERISTICHE` in `src/fisica.ts`), tutte con l'aiuto pieno. Gli identificativi nel codice restano
+  quelli vecchi (`tonda` = Pulcina, `scatoletta` = Berlinetta, `fuoristrada` = Montanara).
+- Regole per disegnarne altre: **mai nomi commerciali, loghi, stemmi o scritte**; nessuna copia della
+  silhouette o del frontale di un modello riconoscibile (niente «baffi» o mascherine tipiche di un'auto
+  precisa, niente griglia a feritoie verticali da fuoristrada famoso); solo tratti comuni a tutta una
+  categoria, mescolati, con proporzioni da macchinina. Al massimo ~8-9 mila triangoli per auto.
+- In gara si consumano: la polvere si posa (soprattutto in basso) con la strada fatta e le sgommate, ogni
+  urto contro le transenne lascia un bozzo graffiato (fino a quattro), la scocca molleggia sulle gobbe.
+  Tutto nello shader della vernice e in una molla: niente geometria in più. Gli avversari hanno livree
+  diverse (tetto crema, tetto scuro, tinta unita).
 - Modelli glTF con licenza libera (per esempio i pacchetti CC0 di Kenney o Quaternius) oppure
   fatti su misura ❓. Compressione meshopt/Draco e texture KTX2 per tenerli sotto 1–2 MB l'uno.
 - Personalizzazione: colore, numero di gara, adesivo del proprio rione.

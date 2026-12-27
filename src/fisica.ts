@@ -44,6 +44,46 @@ export const UTILITARIA: Caratteristiche = {
   sterzoMax: 0.6, mezzaLarghezza: 0.8, aiuto: 1,
 }
 
+/** Come va ogni forma d'auto (le chiavi sono le forme di auto.ts). Tutte con l'aiuto pieno: cambiano
+ *  il carattere, non la difficoltà. Le rigidezze delle gomme crescono con la massa, così l'equilibrio
+ *  tra davanti e dietro resta quello voluto. */
+const variante = (c: Partial<Caratteristiche>): Caratteristiche => ({ ...UTILITARIA, ...c })
+export const CARATTERISTICHE: Record<string, Caratteristiche> = {
+  // leggera, motore dietro (baricentro verso la coda), poca potenza ma svelta a cambiare direzione
+  tonda: variante({
+    massa: 600, a: 1.12, b: 0.78, hBaricentro: 0.48, inerzia: 560, rigidezzaAnt: 41000, rigidezzaPost: 55000, aderenza: 1.26,
+    spintaMax: 3700, potenza: 42000, freno: 7700, resistenzaAria: 0.36, sterzoMax: 0.64, mezzaLarghezza: 0.73,
+  }),
+  // la più equilibrata: è l'utilitaria di sempre con un po' più di motore
+  scatoletta: variante({
+    massa: 820, a: 1.1, b: 1.0, inerzia: 950, rigidezzaAnt: 56000, rigidezzaPost: 72000,
+    spintaMax: 4500, potenza: 58000, freno: 10200, mezzaLarghezza: 0.8,
+  }),
+  // pesante e sottosterzante: tranquilla, frena lunga
+  giardinetta: variante({
+    massa: 900, a: 1.05, b: 1.1, hBaricentro: 0.55, inerzia: 1100, rigidezzaAnt: 60000, rigidezzaPost: 84000, aderenza: 1.22,
+    spintaMax: 4700, potenza: 60000, freno: 10800, resistenzaAria: 0.44, sterzoMax: 0.58, mezzaLarghezza: 0.8,
+  }),
+  // bassa e potente, più aderenza ma il retro scappa prima
+  spiderina: variante({
+    massa: 780, a: 1.05, b: 0.95, hBaricentro: 0.42, inerzia: 800, rigidezzaAnt: 56000, rigidezzaPost: 62000, aderenza: 1.3,
+    spintaMax: 4700, potenza: 64000, freno: 10200, resistenzaAria: 0.34, sterzoMax: 0.62, mezzaLarghezza: 0.78,
+  }),
+  // alto e morbido: trasferisce tanto carico, meno aderenza, frena presto
+  furgoncino: variante({
+    massa: 920, a: 0.95, b: 1.25, hBaricentro: 0.68, inerzia: 1150, rigidezzaAnt: 58000, rigidezzaPost: 80000, aderenza: 1.18,
+    spintaMax: 4600, potenza: 58000, freno: 10500, resistenzaAria: 0.52, sterzoMax: 0.62, mezzaLarghezza: 0.78,
+  }),
+  // la più pesante e la più spinta in salita, larga, lenta in cima
+  fuoristrada: variante({
+    massa: 1050, a: 1.05, b: 1.05, hBaricentro: 0.65, inerzia: 1250, rigidezzaAnt: 70000, rigidezzaPost: 90000, aderenza: 1.22,
+    spintaMax: 5700, potenza: 68000, freno: 12500, resistenzaAria: 0.55, sterzoMax: 0.58, mezzaLarghezza: 0.84,
+  }),
+}
+
+/** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */
+export const caratteristicheDi = (forma: string) => CARATTERISTICHE[forma] ?? UTILITARIA
+
 export interface Urto { forza: number; x: number; z: number; lato: number }
 
 export class Auto {

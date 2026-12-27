@@ -17,7 +17,7 @@ export interface Carattere {
 
 export const PILOTI: Carattere[] = [
   { nome: 'Tino', colore: '#6fa6c9', coraggio: 0.98, precisione: 0.9, corsia: -0.25, forma: 'scatoletta' },
-  { nome: 'la Pina', colore: '#e3b23c', coraggio: 0.93, precisione: 0.95, corsia: 0.2, forma: 'tonda' },
+  { nome: 'la Pina', colore: '#e3b23c', coraggio: 0.93, precisione: 0.95, corsia: 0.2, forma: 'giardinetta' },
   { nome: 'Bepi', colore: '#3f6b4f', coraggio: 1.03, precisione: 0.75, corsia: 0, forma: 'fuoristrada' },
 ]
 
