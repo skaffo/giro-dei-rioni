@@ -2,7 +2,8 @@
 
 | Cosa | Fonte | Licenza |
 |---|---|---|
-| Strade ed edifici | © OpenStreetMap contributors, tramite Overture Maps (rilascio 2026-12-16.0) | ODbL 1.0 |
+| Strade ed edifici | © OpenStreetMap contributors, ODbL (letti tramite Overture Maps, rilascio 2026-12-16.0, perché Overpass non era raggiungibile) | ODbL 1.0 |
+| Quote delle strade | DEM Terrarium (Mapzen/AWS, da SRTM e altri) fuso con le quote GPS delle foto di [Mapillary](https://www.mapillary.com) | vedi fonti Terrarium / CC BY-SA 4.0 |
 | Rilievo (terreno e montagne) | Tessere Terrarium, Mapzen / AWS Open Data (elevation-tiles-prod) | uso libero con attribuzione |
 | Motore 3D | three.js | MIT |
 | Colori del territorio (`public/piste/territorio-*.jpg`) | Copernicus Sentinel-2 L2A, scena S2B_32TNR_20250609 (9 giugno 2025), dai COG pubblici di Element 84 / AWS Open Data (`sentinel-cogs`), elaborati con `scripts/territorio-sentinel.py`. **Contiene dati Copernicus Sentinel modificati 2025** | dati Copernicus: uso libero, con questa attribuzione |

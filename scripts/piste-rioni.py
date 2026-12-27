@@ -117,11 +117,39 @@ class Proiezione:
         return self.lon0 + x / self.kx, self.lat0 - z / self.ky
 
 
-CLASSI_GUIDABILI = {'primary': 8, 'secondary': 7.5, 'tertiary': 7, 'unclassified': 6,
-                    'residential': 6, 'living_street': 5, 'service': 4.5}
+# larghezze vere della carreggiata per tipo di strada (m), quando OSM non ha il tag width
+LARGHEZZE_VERE = {'primary': 8.0, 'secondary': 7.0, 'tertiary': 6.5, 'unclassified': 5.5,
+                  'residential': 5.5, 'living_street': 4.5, 'service': 3.5, 'pedestrian': 5.0,
+                  'footway': 2.0, 'steps': 2.0}
+CLASSI_GUIDABILI = {'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street'}
+# classi percorribili in gara solo se la tappa lo chiede (zone pedonali, chiuse al traffico per la gara)
+CLASSI_PEDONALI = {'pedestrian'}
+# per il gioco: carreggiata minima (due auto affiancate nei vicoli) e massima
+LARGHEZZA_MIN, LARGHEZZA_MAX = 6.0, 9.0
+SCARTO_MAX = 1.5      # di quanto la linea della pista può allontanarsi dall'asse OSM per smussare le curve
+SCARTO_LIMITE = 3.0   # solo negli spigoli secchi degli incroci, se serve al raggio minimo
+
+
+def senso_unico(s):
+    """+1 se il segmento si percorre solo nel suo verso, -1 solo al contrario, 0 a doppio senso."""
+    for r in s.get('access_restrictions') or []:
+        w = r.get('when') or {}
+        if r.get('access_type') == 'denied' and w.get('heading') and not w.get('mode') and not w.get('vehicle'):
+            return 1 if w['heading'] == 'backward' else -1
+    return 0
+
+
+def larghezza_tag(s):
+    """Larghezza dal tag width di OSM (Overture width_rules), se plausibile per una carreggiata."""
+    for r in s.get('width_rules') or []:
+        v = r.get('value')
+        if v and 3.0 <= v <= 25 and not r.get('between'):
+            return float(v)
+    return None
 
 
 def grafo_strade(segmenti, classi):
+    """Grafo dei nodi OSM. Ogni arco porta: classe, ponte, nome, larghezza vera, contromano sì/no."""
     nodi, archi = {}, {}
 
     def nodo(c):
@@ -136,19 +164,26 @@ def grafo_strade(segmenti, classi):
             continue
         cc = s['geometry']['coordinates']
         ponte = any('is_bridge' in (f.get('values') or []) for f in (s.get('road_flags') or []))
+        nome = (s.get('names') or {}).get('primary') or ''
+        larg = larghezza_tag(s) or LARGHEZZE_VERE.get(s['class'], 5.5)
+        ow = senso_unico(s)
         for a, b in zip(cc, cc[1:]):
             ia, ib = nodo(a), nodo(b)
+            if ia == ib:
+                continue
             lat = math.radians(a[1])
             d = math.hypot((a[0] - b[0]) * 111320 * math.cos(lat), (a[1] - b[1]) * 110574)
-            archi[ia].append((ib, d, (s['class'], ponte)))
-            archi[ib].append((ia, d, (s['class'], ponte)))
+            info = dict(classe=s['class'], ponte=ponte, nome=nome, larg=larg, id=s['id'])
+            archi[ia].append((ib, d, info | {'contro': ow == -1}))
+            archi[ib].append((ia, d, info | {'contro': ow == 1}))
     coord = [None] * len(nodi)
     for k, i in nodi.items():
         coord[i] = k
     return coord, archi
 
 
-def percorso_minimo(coord, archi, da, a):
+def percorso_minimo(coord, archi, da, a, vietati=frozenset()):
+    """Dijkstra: il contromano costa quattro volte (si usa solo se non c'è altro), ripassare su un arco già fatto venti."""
     dist, prec = {da: 0}, {}
     q = [(0, da)]
     while q:
@@ -157,18 +192,18 @@ def percorso_minimo(coord, archi, da, a):
             break
         if d > dist.get(u, 1e18):
             continue
-        for v, w, _ in archi[u]:
-            nd = d + w
+        for v, w, info in archi[u]:
+            nd = d + w * (4 if info['contro'] else 1) * (20 if (min(u, v), max(u, v)) in vietati else 1)
             if nd < dist.get(v, 1e18):
-                dist[v], prec[v] = nd, (u, _)
+                dist[v], prec[v] = nd, (u, info)
                 heapq.heappush(q, (nd, v))
     if a not in prec and a != da:
         raise SystemExit('nessun percorso tra due punti di passaggio')
-    strada, classi, u = [a], [], a
+    strada, infos, u = [a], [], a
     while u != da:
         u, c = prec[u]
-        strada.append(u); classi.append(c)
-    return strada[::-1], classi[::-1]
+        strada.append(u); infos.append(c)
+    return strada[::-1], infos[::-1]
 
 
 def nodo_vicino(coord, lon, lat):
@@ -185,27 +220,176 @@ def ricampiona(punti, passo):
     return np.stack([np.interp(nuovi, s, p[:, i]) for i in range(p.shape[1])], axis=1)
 
 
-def addolcisci(p, larg, margine=2.5, giri=1500):
-    """Arrotonda le curve troppo strette per la larghezza della strada: dove il raggio è minore di
-    mezza carreggiata più un margine, il bordo interno si ripiegherebbe su se stesso. Si liscia
-    solo lì (e un po' intorno), finché tutte le curve hanno il raggio giusto."""
-    p = p.copy()
-    for _ in range(giri):
-        d1, d2 = p[1:-1] - p[:-2], p[2:] - p[1:-1]
-        a = np.arctan2(d2[:, 1], d2[:, 0]) - np.arctan2(d1[:, 1], d1[:, 0])
-        a = (a + np.pi) % (2 * np.pi) - np.pi
-        ds = (np.linalg.norm(d1, axis=1) + np.linalg.norm(d2, axis=1)) / 2
-        raggio = ds / np.maximum(np.abs(a), 1e-9)
-        stretta = np.zeros(len(p), bool)
-        stretta[1:-1] = raggio < larg[1:-1] / 2 + margine
-        if not stretta.any():
+def raggi(p):
+    """Raggio di curvatura in ogni punto (infinito agli estremi), medio su qualche metro."""
+    r = np.full(len(p), np.inf)
+    d1, d2 = p[1:-1] - p[:-2], p[2:] - p[1:-1]
+    a = np.arctan2(d2[:, 1], d2[:, 0]) - np.arctan2(d1[:, 1], d1[:, 0])
+    a = (a + np.pi) % (2 * np.pi) - np.pi
+    ds = (np.linalg.norm(d1, axis=1) + np.linalg.norm(d2, axis=1)) / 2
+    k = np.zeros(len(p)); k[1:-1] = np.abs(a) / np.maximum(ds, 1e-9)
+    k = np.convolve(np.pad(k, 2, mode='edge'), np.ones(5) / 5, 'valid')
+    with np.errstate(divide='ignore'):
+        r = 1 / k
+    r[0] = r[-1] = np.inf
+    return r
+
+
+def smussa_vincolato(asse, larg, margine=1.5, giri=3000):
+    """Arrotonda gli spigoli dell'asse OSM (un punto ogni metro) solo dove serve: dove il raggio è minore
+    di mezza carreggiata più un margine, si liscia lì intorno, restando a non più di SCARTO_MAX m
+    dall'asse vero. Dove anche così non basta (spigoli secchi degli incroci), il limite cresce a passi
+    di 0,5 m fino a SCARTO_LIMITE. Restituisce la linea smussata e lo scarto concesso punto per punto."""
+    lim = np.full(len(asse), SCARTO_MAX)
+    p = asse.copy()
+    for _ in range(2):  # via i piccoli spigoli dei nodi OSM
+        p[1:-1] = 0.5 * p[1:-1] + 0.25 * (p[:-2] + p[2:])
+    for k in range(giri):
+        stretto = raggi(p) < larg / 2 + margine
+        stretto[:2] = stretto[-2:] = False
+        if not stretto.any():
             break
-        m = np.convolve(stretta, np.ones(11), 'same') > 0
+        m = np.convolve(stretto, np.ones(9), 'same') > 0
         m[0] = m[-1] = False
         nuovo = p.copy()
         nuovo[1:-1] = 0.5 * p[1:-1] + 0.25 * (p[:-2] + p[2:])
         p[m] = nuovo[m]
-    return p
+        d = p - asse
+        n = np.linalg.norm(d, axis=1)
+        al_limite = m & (n >= lim - 1e-6)
+        p = asse + d * np.minimum(1, lim / np.maximum(n, 1e-9))[:, None]
+        # dove si è al limite e la curva è ancora stretta, si concede un po' di più
+        if k % 200 == 199:
+            allarga = np.convolve(al_limite & stretto, np.ones(15), 'same') > 0
+            lim[allarga] = np.minimum(SCARTO_LIMITE, lim[allarga] + 0.5)
+    return p, lim
+
+
+def profilo_quote(dem, passo, scala=40.0, serie=(), peso_dem=0.01):
+    """Profilo della strada. Il DEM (30 m circa) sulle strade a mezza costa e nei tornanti vede il pendio
+    e fa gobbe finte; le quote delle foto Mapillary (computed_altitude, o altitude se manca) seguono invece la strada ma hanno
+    un errore costante e una deriva diversi per ogni sequenza. Si risolve tutto insieme ai minimi quadrati:
+      dove ci sono foto la forma viene dalle foto (con offset e deriva liberi per sequenza),
+      altrove e per il livello assoluto dal DEM; più una penalità sulla derivata seconda (niente scalini).
+    `serie` è un elenco di (indici dei punti, quote). Le foto che restano lontane più di 6 m si scartano."""
+    n = len(dem)
+    lam = (scala / passo) ** 4 / 16
+    D = np.zeros((n - 2, n))
+    i = np.arange(n - 2)
+    D[i, i], D[i, i + 1], D[i, i + 2] = 1, -2, 1
+    y0 = np.linalg.solve(np.eye(n) + lam * D.T @ D, dem)
+    # le sequenze devono somigliare al DEM (a meno di offset e deriva): via le foto fuori di più di 8 m
+    # e le sequenze incoerenti (per esempio a piedi su una scala o un sottopasso vicino)
+    buone_serie = []
+    for ii, aa in serie:
+        ii, aa = np.asarray(ii), np.asarray(aa, float)
+        if len(ii) < 6:
+            continue
+        A = np.stack([np.ones(len(ii)), (ii - ii.mean()) * passo / 1000], 1)
+        for _ in range(2):
+            c, *_ = np.linalg.lstsq(A, aa - y0[ii], rcond=None)
+            r = aa - y0[ii] - A @ c
+            ok = np.abs(r) < 8
+            if ok.sum() < 6:
+                break
+            ii, aa, A = ii[ok], aa[ok], A[ok]
+        if len(ii) >= 6 and np.sqrt(np.mean(r[np.abs(r) < 8] ** 2)) < 4.5:
+            buone_serie.append((ii, aa))
+    serie = buone_serie
+    if not serie:
+        return y0
+    buone = [np.ones(len(ii), bool) for ii, _ in serie]
+    m = n + 2 * len(serie)
+    for _ in range(4):
+        A = np.zeros((m, m)); b = np.zeros(m)
+        A[:n, :n] += lam * D.T @ D
+        A[np.arange(n), np.arange(n)] += peso_dem; b[:n] += peso_dem * dem
+        for k, ((ii, aa), ok) in enumerate(zip(serie, buone)):
+            ii, aa = ii[ok], aa[ok]
+            t = (ii - ii.mean()) * passo / 1000  # deriva per km
+            # residuo: y[i] + o + g t - a
+            o, g = n + 2 * k, n + 2 * k + 1
+            for j, tj, aj in zip(ii, t, aa):
+                idx = [j, o, g]; c = np.array([1.0, 1.0, tj])
+                A[np.ix_(idx, idx)] += np.outer(c, c); b[idx] += c * aj
+            A[g, g] += 1.0  # la deriva resta piccola (pochi metri al km)
+        sol = np.linalg.solve(A, b)
+        y = sol[:n]
+        nuove = []
+        for k, (ii, aa) in enumerate(serie):
+            t = (ii - ii.mean()) * passo / 1000
+            nuove.append(np.abs(y[ii] + sol[n + 2 * k] + sol[n + 2 * k + 1] * t - aa) < 6.0)
+        if all((p == q).all() for p, q in zip(nuove, buone)):
+            break
+        buone = nuove
+    return y
+
+
+def quote_mapillary(pts, pr, cache, nome, token=''):
+    """Quote delle foto Mapillary entro 4 m dalla strada, per sequenza: [(indici dei punti, quote)].
+    Si scaricano una volta (serve MAPILLARY_TOKEN, oppure un proxy che lo aggiunge) e si tengono in cache."""
+    import urllib.parse
+    f = os.path.join(cache, f'quote-mapillary-{nome}.json')
+    if not os.path.exists(f):
+        lon = [pr.ll(x, z)[0] for x, z in pts]; lat = [pr.ll(x, z)[1] for x, z in pts]
+        foto, passo = {}, 0.004
+        lo = min(lon) - 0.0005
+        try:
+            while lo < max(lon) + 0.0005:
+                la = min(lat) - 0.0005
+                while la < max(lat) + 0.0005:
+                    q = urllib.parse.urlencode({'bbox': f'{lo:.5f},{la:.5f},{lo + passo:.5f},{la + passo:.5f}',
+                                                'fields': 'id,sequence,computed_geometry,computed_altitude,altitude,captured_at',
+                                                'limit': 2000})
+                    req = urllib.request.Request(f'https://graph.mapillary.com/images?{q}')
+                    if token:
+                        req.add_header('Authorization', f'OAuth {token}')
+                    for im in json.load(urllib.request.urlopen(req, timeout=60)).get('data', []):
+                        g = (im.get('computed_geometry') or {}).get('coordinates')
+                        alt = im.get('computed_altitude', im.get('altitude'))
+                        if g and alt is not None:
+                            foto[im['id']] = [im['sequence'], im['captured_at'], g[0], g[1], alt]
+                    la += passo
+                lo += passo
+        except Exception as e:
+            print(f'  quote Mapillary non disponibili ({type(e).__name__}): solo DEM')
+            return []
+        json.dump(list(foto.values()), open(f, 'w'))
+    seq = {}
+    for sq, t, lo, la, alt in json.load(open(f)):
+        x, z = pr.xy(lo, la)
+        d = np.hypot(pts[:, 0] - x, pts[:, 1] - z); i = int(d.argmin())
+        if d[i] < 4:
+            seq.setdefault(sq, []).append((i, alt))
+    serie = []
+    for v in seq.values():
+        v.sort()
+        ii = np.array([p[0] for p in v]); aa = np.array([p[1] for p in v])
+        if len(ii) >= 6 and ii[-1] - ii[0] > 30:
+            serie.append((ii, aa))
+    return serie
+
+
+def distanze_laterali(pts, tang, case, portata=14.0):
+    """Distanza dal centro della strada al primo muro, a sinistra e a destra (raggi perpendicolari)."""
+    from shapely.geometry import LineString, Point
+    sx, dx = np.full(len(pts), portata), np.full(len(pts), portata)
+    if case is None:
+        return sx, dx
+    for i, ((x, z), (tx, tz)) in enumerate(zip(pts, tang)):
+        nx, nz = -tz, tx
+        for lato, arr in ((1, dx), (-1, sx)):
+            g = LineString([(x, z), (x + nx * portata * lato, z + nz * portata * lato)]).intersection(case)
+            if not g.is_empty:
+                arr[i] = g.distance(Point(x, z))
+    return sx, dx
+
+
+def minimo_mobile(v, r):
+    out = v.copy()
+    for k in range(1, r + 1):
+        out[k:] = np.minimum(out[k:], v[:-k]); out[:-k] = np.minimum(out[:-k], v[k:])
+    return out
 
 
 def liscia(v, finestra):
@@ -263,51 +447,133 @@ def in_acqua(g, X, Z):
 
 # ---------------------------------------------------------------- tappa
 
-def costruisci(tappa, cache):
-    segmenti = json.load(open(os.path.join(cache, 'segmenti.json')))
-    coord, archi = grafo_strade(segmenti, set(CLASSI_GUIDABILI) - {'service'})
+def carica_edifici(cache, pr, riquadro):
+    """Edifici (Overture: OSM e, dove OSM manca, Microsoft ML) in metri locali dentro il riquadro."""
+    x0, z0, x1, z1 = riquadro
+    out = []
+    for e in json.load(open(os.path.join(cache, 'edifici.json'))):
+        g = e['geometry']
+        if g['type'] != 'Polygon' or e.get('is_underground'):
+            continue
+        anello = np.array([pr.xy(*c) for c in g['coordinates'][0][:-1]])
+        if len(anello) < 3:
+            continue
+        c = anello.mean(0)
+        if x0 < c[0] < x1 and z0 < c[1] < z1:
+            out.append((anello, e))
+    return out
 
-    nodi, classi = [], []
+
+def corridoio(pts, larg, margine):
+    """Poligono della carreggiata (più un margine per lato), unione di quadrilateri tra punti successivi."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    t = np.gradient(pts, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]
+    n = np.stack([-t[:, 1], t[:, 0]], 1)
+    h = (larg / 2 + margine)[:, None]
+    L, R = pts - n * h, pts + n * h
+    quad = [Polygon([L[i], R[i], R[i + 1], L[i + 1]]).buffer(0.05) for i in range(len(pts) - 1)]
+    return unary_union(quad)
+
+
+def costruisci(tappa, cache):
+    import shapely
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    segmenti = json.load(open(os.path.join(cache, 'segmenti.json')))
+    classi_gara = CLASSI_GUIDABILI | (CLASSI_PEDONALI if tappa.get('pedonali') else set())
+    coord, archi = grafo_strade(segmenti, classi_gara)
+
+    # percorso: il più breve tra un passaggio e l'altro, senza ripassare sugli archi già fatti
+    nodi, infos, usati = [], [], set()
     wp = tappa['passaggi']
     for (lat1, lon1), (lat2, lon2) in zip(wp, wp[1:]):
         a, b = nodo_vicino(coord, lon1, lat1), nodo_vicino(coord, lon2, lat2)
-        n, c = percorso_minimo(coord, archi, a, b)
+        n, c = percorso_minimo(coord, archi, a, b, frozenset(usati))
+        doppi = sum(1 for u, v in zip(n, n[1:]) if (min(u, v), max(u, v)) in usati)
+        if doppi:
+            print(f'  attenzione: {doppi} archi ripassati tra {lat1},{lon1} e {lat2},{lon2}')
+        usati |= {(min(u, v), max(u, v)) for u, v in zip(n, n[1:])}
         if nodi:
-            n, c = n[1:], c
-        nodi += n; classi += c
+            n = n[1:]
+        nodi += n; infos += c
     ll = np.array([coord[i] for i in nodi])
     lon0, lat0 = ll[0]
     pr = Proiezione(lon0, lat0)
     xy = np.array([pr.xy(*p) for p in ll])
-
-    # larghezza per tipo di strada, allargata per il gioco (strade chiuse, due auto affiancate)
-    ponte_nodo = np.array([float(c[1]) for c in classi] + [float(classi[-1][1])])
-    classi = [c[0] for c in classi]
-    larg_nodo = np.array([CLASSI_GUIDABILI[c] for c in classi] + [CLASSI_GUIDABILI[classi[-1]]])
     s_nodo = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))])
+    # le vie, nell'ordine
+    vie = []
+    for (u, v), c, d in zip(zip(s_nodo, s_nodo[1:]), infos, np.diff(s_nodo)):
+        nome = c['nome'] or (vie[-1][0] if vie else '(senza nome)')  # rotonde e raccordi senza nome
+        if not vie or vie[-1][0] != nome:
+            vie.append([nome, 0.0, c['classe']])
+        vie[-1][1] += d
+    print('  vie: ' + ' → '.join(f'{n} ({l:.0f} m)' for n, l, _ in vie))
+    contro = sum(d for c, d in zip(infos, np.diff(s_nodo)) if c['contro'])
+    pedonali = sum(d for c, d in zip(infos, np.diff(s_nodo)) if c['classe'] in CLASSI_PEDONALI)
+    if contro:
+        print(f'  attenzione: {contro:.0f} m in contromano (in gara le strade sono chiuse)')
+    if pedonali:
+        print(f'  zone pedonali percorse (chiuse per la gara): {pedonali:.0f} m')
 
+    # proprietà per nodo (l'ultimo nodo prende quelle dell'ultimo arco)
+    ponte_nodo = np.array([float(c['ponte']) for c in infos] + [float(infos[-1]['ponte'])])
+    larg_nodo = np.array([c['larg'] for c in infos] + [infos[-1]['larg']])
+
+    # asse OSM vero, un punto ogni metro; larghezza da gioco: quella vera, ma almeno LARGHEZZA_MIN
+    asse = ricampiona(xy, 1.0)
+    sa = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(asse, axis=0), axis=1))])
+    vera_a = np.interp(sa, s_nodo, larg_nodo, right=larg_nodo[-1])
+    # a gradini, con gli incroci: si prende la minore delle due nei 6 m intorno e si sfuma
+    gioco_a = np.clip(vera_a, LARGHEZZA_MIN, LARGHEZZA_MAX)
+    gioco_a = liscia(minimo_mobile(gioco_a, 6), 13)
+    smussata, lim = smussa_vincolato(asse, gioco_a)
     passo = 2.0
-    pts = ricampiona(xy, passo)
-    pts = liscia(liscia(pts, 7), 5)  # toglie gli spigoli dei nodi OSM
+    pts = ricampiona(smussata, passo)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
-    larg = np.interp(s * s_nodo[-1] / s[-1], s_nodo, larg_nodo)
-    larg = liscia(np.maximum(7.0, larg * 1.35), 25)
-    # curve con il raggio giusto per la larghezza, poi di nuovo un punto ogni 2 m
-    for _ in range(3):
-        pts = ricampiona(addolcisci(pts, larg), passo)
-        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
-        larg = np.interp(s * s_nodo[-1] / s[-1], s_nodo, larg_nodo)
-        larg = liscia(np.maximum(7.0, larg * 1.35), 25)
-    ponte = np.interp(s * s_nodo[-1] / s[-1], s_nodo, ponte_nodo) > 0.5
+    f = s_nodo[-1] / s[-1]
+    vera = np.interp(s * f, s_nodo, larg_nodo)
+    larg = np.interp(s * f, sa, gioco_a)
+    ponte = np.interp(s * f, s_nodo, ponte_nodo) > 0.5
+    # scarto dall'asse vero
+    scarto, _ = distanza_da_polilinea(pts, asse)
+    print(f'  scarto dall\'asse OSM: medio {scarto.mean():.2f} m, massimo {scarto.max():.2f} m'
+          f' (oltre {SCARTO_MAX} m su {(scarto > SCARTO_MAX + 0.05).sum() * passo:.0f} m)')
+
+    # case: la carreggiata non entra nei muri. Prima si restringe la strada (mai sotto LARGHEZZA_MIN),
+    # poi si taglia dalle case solo la parte che resta sovrapposta (errori dei dati)
+    marg = 260
+    x0, x1 = pts[:, 0].min() - marg, pts[:, 0].max() + marg
+    z0, z1 = pts[:, 1].min() - marg, pts[:, 1].max() + marg
+    tutte = carica_edifici(cache, pr, (x0, z0, x1, z1))
+    vicine = [i for i, (an, _) in enumerate(tutte) if distanza_da_polilinea(an, pts)[0].min() < 30]
+    case = unary_union([Polygon(tutte[i][0]).buffer(0) for i in vicine]) if vicine else None
+    tang = np.gradient(pts, axis=0); tang /= np.linalg.norm(tang, axis=1)[:, None]
+    sx, dx = distanze_laterali(pts, tang, case)
+    LIBERO = 0.35  # dal bordo della carreggiata al muro: la transenna sta a 25 cm
+    spazio = 2 * (np.minimum(sx, dx) - LIBERO)
+    larg = np.maximum(LARGHEZZA_MIN, np.minimum(larg, spazio))
+    # il raggio delle curve deve bastare alla mezza carreggiata
+    r = raggi(pts)
+    larg = np.maximum(4.8, np.minimum(larg, 2 * (r - 0.8)))
+    larg = liscia(minimo_mobile(larg, 4), 7)
+    print(f'  larghezza: vera {vera.min():.1f}–{vera.max():.1f} m, in gioco {larg.min():.1f}–{larg.max():.1f} m, '
+          f'ristretta per le case su {(larg < np.clip(vera, LARGHEZZA_MIN, LARGHEZZA_MAX) - 0.2).sum() * passo:.0f} m')
 
     vicino = Rilievo(15, cache)
-    quote = np.array([vicino.quota(*pr.ll(x, z)) for x, z in pts])
-    quote = liscia(liscia(liscia(quote, 21), 21), 11)
+    dem_strada = np.array([vicino.quota(*pr.ll(x, z)) for x, z in pts])
+    serie = quote_mapillary(pts, pr, cache, tappa['id'], os.environ.get('MAPILLARY_TOKEN', ''))
+    # vicino al lago il rilievo «vede» il fondo: nessuna strada di Lecco sta sotto il pelo dell'acqua
+    quote = profilo_quote(np.maximum(dem_strada, QUOTA_LAGO + 1.2), passo, serie=serie)
+    print(f'  quote: DEM e {len(serie)} sequenze Mapillary vicine ({sum(len(i) for i, _ in serie)} foto)')
+    pend = np.abs(np.gradient(quote, passo))
+    print(f'  pendenza: media {np.abs(quote[-1] - quote[0]) / s[-1] * 100:.1f} %, massima {pend.max() * 100:.1f} % '
+          f'a {s[pend.argmax()]:.0f} m; scarto dal DEM medio {np.abs(quote - dem_strada).mean():.1f} m')
     # sui ponti la strada resta sopra l'acqua
     mx = 2500
     acqua_g = acque(cache, pr, (pts[:, 0].min() - mx, pts[:, 1].min() - mx, pts[:, 0].max() + mx, pts[:, 1].max() + mx))
     sul_ponte = in_acqua(acqua_g, pts[:, 0], pts[:, 1]) & ponte
-    # vicino al lago il rilievo «vede» il fondo: nessuna strada di Lecco sta sotto il pelo dell'acqua
     quote = np.maximum(quote, QUOTA_LAGO + 1.2)
     if sul_ponte.any():
         quote = np.where(liscia(sul_ponte.astype(float), 15) > 0, np.maximum(quote, QUOTA_LAGO + 2.0), quote)
@@ -361,45 +627,61 @@ def costruisci(tappa, cache):
     # quota del lago (per l'acqua): la più bassa del terreno lontano, se c'è un lago
     acqua = QUOTA_LAGO
 
-    # edifici entro 160 m dalla strada
-    edifici_tutti = json.load(open(os.path.join(cache, 'edifici.json')))
-    edifici = []
-    for e in edifici_tutti:
-        g = e['geometry']
-        if g['type'] != 'Polygon' or e.get('is_underground'):
-            continue
-        anello = np.array([pr.xy(*c) for c in g['coordinates'][0][:-1]])
-        if len(anello) < 3:
-            continue
-        c = anello.mean(0)
-        if not (x0 < c[0] < x1 and z0 < c[1] < z1):
-            continue
-        dd, jj = distanza_da_polilinea(anello, pts)
-        if dd.min() > 160 or (dd < larg[jj] / 2 + 0.8).any():
-            continue
-        area = 0.5 * abs(np.dot(anello[:, 0], np.roll(anello[:, 1], 1)) - np.dot(anello[:, 1], np.roll(anello[:, 0], 1)))
-        if area < 12:
-            continue
-        alt = e.get('height') or (e.get('num_floors') or 0) * 3.1 or None
-        if alt is None or alt < 2.5:
-            alt = 6.5 if area < 120 else 9.5  # stima: case di due o tre piani
-        base = min(vicino.quota(*pr.ll(x, z)) for x, z in anello)
-        # se vicino alla strada, la base segue la strada
-        if dd.min() < 25:
-            base = min(base, quote[jj[dd.argmin()]])
-        edifici.append({'p': [[round(x, 1), round(z, 1)] for x, z in anello],
-                        'b': round(float(base), 1), 'h': round(float(alt), 1),
-                        'f': e.get('roof_shape') or ''})
+    # edifici entro 160 m dalla strada; quelli che la carreggiata (ormai ristretta) tocca ancora
+    # perdono solo la parte sovrapposta, così le case restano dove sono
+    via = corridoio(pts, larg, LIBERO)
+    shapely.prepare(via)
+    edifici, tagliati, tolti, m2_tagliati = [], 0, 0, 0.0
 
-    # altre strade intorno (solo da vedere)
+    def area_di(an):
+        return 0.5 * abs(np.dot(an[:, 0], np.roll(an[:, 1], 1)) - np.dot(an[:, 1], np.roll(an[:, 0], 1)))
+
+    for anello, e in tutte:
+        dd, jj = distanza_da_polilinea(anello, pts)
+        if dd.min() > 160:
+            continue
+        pezzi = [anello]
+        if dd.min() < LARGHEZZA_MAX:
+            g = Polygon(anello).buffer(0)
+            if g.intersects(via):
+                resto = g.difference(via)
+                m2_tagliati += g.area - resto.area
+                parti = [q for q in getattr(resto, 'geoms', [resto]) if q.geom_type == 'Polygon' and q.area >= 8]
+                # via le schegge sottili (meno di 1,5 m)
+                parti = [q for q in parti if q.buffer(-0.75).area > 0]
+                if not parti:
+                    tolti += 1
+                    continue
+                tagliati += 1
+                pezzi = [np.array(q.simplify(0.15).exterior.coords)[:-1] for q in parti]
+        for an in pezzi:
+            area = area_di(an)
+            if area < 12 or len(an) < 3:
+                continue
+            dd, jj = distanza_da_polilinea(an, pts)
+            alt = e.get('height') or (e.get('num_floors') or 0) * 3.1 or None
+            if alt is None or alt < 2.5:
+                alt = 6.5 if area < 120 else 9.5  # stima: case di due o tre piani
+            base = min(vicino.quota(*pr.ll(x, z)) for x, z in an)
+            # se vicino alla strada, la base segue la strada
+            if dd.min() < 25:
+                base = min(base, quote[jj[dd.argmin()]])
+            edifici.append({'p': [[round(float(x), 1), round(float(z), 1)] for x, z in an],
+                            'b': round(float(base), 1), 'h': round(float(alt), 1),
+                            'f': e.get('roof_shape') or ''})
+    print(f'  case: {tagliati} tagliate dove la carreggiata le toccava ({m2_tagliati:.0f} m²), {tolti} tolte (quasi tutte dentro la strada)')
+
+    # altre strade intorno (solo da vedere), con la larghezza vera; i marciapiedi disegnati a parte no
     contorno = []
     for sg in segmenti:
-        if sg['subtype'] != 'road' or sg['class'] not in CLASSI_GUIDABILI:
+        if sg['subtype'] != 'road' or sg['class'] not in LARGHEZZE_VERE or sg.get('subclass') in ('sidewalk', 'crosswalk'):
             continue
         cc = np.array([pr.xy(*c) for c in sg['geometry']['coordinates']])
         if not ((cc[:, 0] > x0) & (cc[:, 0] < x1) & (cc[:, 1] > z0) & (cc[:, 1] < z1)).any():
             continue
-        contorno.append({'w': CLASSI_GUIDABILI[sg['class']],
+        if sg['class'] in ('footway', 'steps', 'pedestrian', 'service') and distanza_da_polilinea(cc, pts)[0].min() > 120:
+            continue
+        contorno.append({'w': larghezza_tag(sg) or LARGHEZZE_VERE[sg['class']],
                          'p': [[round(x, 1), round(z, 1)] for x, z in cc]})
 
     print(f"  percorso {s[-1]:.0f} m, dislivello {quote.max() - quote.min():.0f} m, "
@@ -420,6 +702,7 @@ def costruisci(tappa, cache):
         'acqua': acqua,
         'edifici': edifici,
         'strade': contorno,
+        'vie': [[n, round(l), c] for n, l, c in vie],
         'crediti': ['Strade ed edifici: © OpenStreetMap contributors (ODbL), tramite Overture Maps',
                     'Rilievo: Terrarium, Mapzen / AWS Open Data'],
     }

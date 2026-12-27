@@ -3,41 +3,85 @@
   "id": "laorca",
   "numero": 4,
   "nome": "Laorca",
-  "sottotitolo": "Da Rancio su per il corso, dentro il paese vecchio e poi sulla provinciale fino ai tornanti di Pomedo",
+  "sottotitolo": "Da Rancio su per il corso e il tornante di Sant'Antonio, il giro di Campovai, i tornanti della provinciale fino a Pomedo e giù per la via vecchia fino in piazza",
   "colore": "#b5502f",
   "citazione": null,
   "passaggi": [
    [
-    45.86944,
-    9.40284
+    45.87253,
+    9.40421
    ],
    [
-    45.87347,
-    9.40417
+    45.87397,
+    9.40295
    ],
    [
-    45.87583,
-    9.40448
+    45.87357,
+    9.40198
    ],
    [
-    45.8764,
-    9.4045
+    45.87528,
+    9.40327
    ],
    [
-    45.8803,
-    9.40795
+    45.88,
+    9.40745
    ],
    [
-    45.88055,
-    9.4088
+    45.88047,
+    9.40788
    ],
    [
-    45.8839,
-    9.4095
+    45.8806,
+    9.40863
    ],
    [
-    45.88444,
-    9.40966
+    45.88076,
+    9.40837
+   ],
+   [
+    45.88281,
+    9.40957
+   ],
+   [
+    45.88412,
+    9.4091
+   ],
+   [
+    45.88341,
+    9.40971
+   ],
+   [
+    45.88433,
+    9.41161
+   ],
+   [
+    45.88441,
+    9.40971
+   ],
+   [
+    45.88467,
+    9.40821
+   ],
+   [
+    45.88391,
+    9.40828
+   ],
+   [
+    45.88224,
+    9.40754
+   ],
+   [
+    45.88034,
+    9.40635
+   ],
+   [
+    45.87992,
+    9.40648
+   ],
+   [
+    45.88028,
+    9.40727
    ]
   ],
   "porte": [
@@ -61,6 +105,13 @@
     "fonte": "OpenStreetMap",
     "lat": 45.88444,
     "lon": 9.40966
+   },
+   {
+    "nome": "Piazza Papa Giovanni Paolo II",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87992,
+    "lon": 9.40648
    }
   ]
  },
@@ -93,8 +144,12 @@
     9.39186
    ],
    [
-    45.84745,
-    9.39077
+    45.84887,
+    9.38758
+   ],
+   [
+    45.85037,
+    9.388
    ],
    [
     45.85512,
@@ -122,6 +177,203 @@
     "fonte": "OpenStreetMap",
     "lat": 45.85531,
     "lon": 9.38817
+   }
+  ]
+ },
+ {
+  "id": "centro",
+  "numero": 2,
+  "nome": "Centro",
+  "pedonali": true,
+  "sottotitolo": "Da piazza Garibaldi giù al lago, il lungolago fino alla Malpensata, San Nicolò, via Cavour e via Roma fino alle piazze della Torre",
+  "colore": "#a8742f",
+  "citazione": "«Quel ramo del lago di Como, che volge a mezzogiorno, tra due catene non interrotte di monti…» (I promessi sposi, cap. I)",
+  "passaggi": [
+   [
+    45.85339,
+    9.39005
+   ],
+   [
+    45.8528,
+    9.3898
+   ],
+   [
+    45.85245,
+    9.38884
+   ],
+   [
+    45.85419,
+    9.38904
+   ],
+   [
+    45.85591,
+    9.38803
+   ],
+   [
+    45.85752,
+    9.38448
+   ],
+   [
+    45.8578,
+    9.3865
+   ],
+   [
+    45.85713,
+    9.38795
+   ],
+   [
+    45.85763,
+    9.38964
+   ],
+   [
+    45.85718,
+    9.39125
+   ],
+   [
+    45.85586,
+    9.39243
+   ],
+   [
+    45.85519,
+    9.39236
+   ],
+   [
+    45.85448,
+    9.39134
+   ],
+   [
+    45.85385,
+    9.39014
+   ],
+   [
+    45.85519,
+    9.3896
+   ],
+   [
+    45.85588,
+    9.38887
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Teatro della Società",
+    "riga": "In piazza Garibaldi",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.85289,
+    "lon": 9.38934
+   },
+   {
+    "nome": "Piazza Antonio Stoppani",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85732,
+    "lon": 9.38453
+   },
+   {
+    "nome": "Basilica di San Nicolò",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85685,
+    "lon": 9.38929
+   },
+   {
+    "nome": "Torre Viscontea",
+    "riga": "",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.85422,
+    "lon": 9.3896
+   },
+   {
+    "nome": "Piazza XX Settembre",
+    "riga": "Con il Palazzo delle Paure",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.85519,
+    "lon": 9.3896
+   }
+  ]
+ },
+ {
+  "id": "sangiovanni",
+  "numero": 10,
+  "nome": "San Giovanni",
+  "colore": "#6b7f3a",
+  "citazione": null,
+  "sottotitolo": "Dalla chiesa di San Giovanni su per via Mazzucconi, giù per i tornanti di via Monte Sabotino, via del Seminario e su per via Mentana",
+  "passaggi": [
+   [
+    45.8664,
+    9.4005
+   ],
+   [
+    45.86744,
+    9.40083
+   ],
+   [
+    45.86744,
+    9.39845
+   ],
+   [
+    45.8674,
+    9.397
+   ],
+   [
+    45.86692,
+    9.39676
+   ],
+   [
+    45.8664,
+    9.39567
+   ],
+   [
+    45.86605,
+    9.39676
+   ],
+   [
+    45.8649,
+    9.395
+   ],
+   [
+    45.86452,
+    9.39448
+   ],
+   [
+    45.8626,
+    9.39686
+   ],
+   [
+    45.86403,
+    9.39845
+   ],
+   [
+    45.86459,
+    9.39895
+   ],
+   [
+    45.8656,
+    9.4
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di San Giovanni Evangelista",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86648,
+    "lon": 9.39982
+   },
+   {
+    "nome": "Via Monte Sabotino",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8664,
+    "lon": 9.39567
+   },
+   {
+    "nome": "Via del Seminario",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8633,
+    "lon": 9.3959
    }
   ]
  }

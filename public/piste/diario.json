@@ -1,12 +1,214 @@
 {
+ "centro": {
+  "vie": [
+   {
+    "nome": "Piazza Giuseppe Garibaldi",
+    "s0": 0.0,
+    "s1": 80.0,
+    "foto": {
+     "id": "1374662440460413",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Piazza Giuseppe Mazzini",
+    "s0": 82.0,
+    "s1": 155.9,
+    "foto": null
+   },
+   {
+    "nome": "Viale della Costituzione",
+    "s0": 157.9,
+    "s1": 253.9,
+    "foto": {
+     "id": "824812138162312",
+     "autore": "endszbrxns",
+     "data": "2019-09-02",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Lungolario Isonzo",
+    "s0": 263.9,
+    "s1": 735.7,
+    "foto": {
+     "id": "1082268449806685",
+     "autore": "borovac",
+     "data": "2023-05-01",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Lungolario Cesare Battisti",
+    "s0": 737.7,
+    "s1": 1009.6,
+    "foto": {
+     "id": "1192988399661685",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Piazza Antonio Stoppani",
+    "s0": 1011.6,
+    "s1": 1157.5,
+    "foto": {
+     "id": "836210494716649",
+     "autore": "borovac",
+     "data": "2023-05-01",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Lungolario Luigi Cadorna",
+    "s0": 1159.5,
+    "s1": 1205.5,
+    "foto": {
+     "id": "749234461577159",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Malpensata",
+    "s0": 1207.5,
+    "s1": 1341.4,
+    "foto": {
+     "id": "891343290118887",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Nino Bixio",
+    "s0": 1355.4,
+    "s1": 1463.4,
+    "foto": {
+     "id": "733333557333787",
+     "autore": "maxxer",
+     "data": "2016-08-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giuseppe Parini",
+    "s0": 1465.4,
+    "s1": 1683.3,
+    "foto": {
+     "id": "1025286371336672",
+     "autore": "maxxer",
+     "data": "2017-03-09",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giuseppe Ongania",
+    "s0": 1685.3,
+    "s1": 1785.2,
+    "foto": null
+   },
+   {
+    "nome": "Via Giuseppe Resinelli",
+    "s0": 1787.2,
+    "s1": 1883.2,
+    "foto": {
+     "id": "929995801171136",
+     "autore": "kaitu",
+     "data": "2021-05-02",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Alessandro Volta",
+    "s0": 1893.2,
+    "s1": 2051.1,
+    "foto": {
+     "id": "1998319357608479",
+     "autore": "mapconcierge",
+     "data": "2025-08-30",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Camillo Benso Conte di Cavour",
+    "s0": 2053.1,
+    "s1": 2301.0,
+    "foto": {
+     "id": "773204605575625",
+     "autore": "mapconcierge",
+     "data": "2025-08-30",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 2303.0,
+    "s1": 2381.0,
+    "foto": {
+     "id": "1410951857364793",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Piazza Venti Settembre",
+    "s0": 2383.0,
+    "s1": 2528.9,
+    "foto": {
+     "id": "1191951522615480",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Teatro della Società": {
+    "id": "1524475975450658",
+    "autore": "Hol_Ger",
+    "data": "2025-12-27",
+    "pano": true
+   },
+   "Piazza Antonio Stoppani": {
+    "id": "853774879675304",
+    "autore": "borovac",
+    "data": "2023-05-01",
+    "pano": false
+   },
+   "Basilica di San Nicolò": {
+    "id": "2947264892229721",
+    "autore": "maxxer",
+    "data": "2017-03-09",
+    "pano": false
+   },
+   "Torre Viscontea": {
+    "id": "1901055890499055",
+    "autore": "Hol_Ger",
+    "data": "2025-12-27",
+    "pano": true
+   },
+   "Piazza XX Settembre": {
+    "id": "736081132516355",
+    "autore": "Hol_Ger",
+    "data": "2025-12-27",
+    "pano": true
+   }
+  }
+ },
  "laorca": {
   "vie": [
    {
     "nome": "Corso San Michele del Carso",
     "s0": 0.0,
-    "s1": 559.9,
+    "s1": 199.9,
     "foto": {
-     "id": "2909948849218932",
+     "id": "1168966610197247",
      "autore": "maxxer",
      "data": "2016-08-15",
      "pano": false
@@ -14,32 +216,10 @@
    },
    {
     "nome": "Corso Monte San Gabriele",
-    "s0": 561.9,
-    "s1": 643.9,
+    "s0": 201.9,
+    "s1": 1135.5,
     "foto": {
-     "id": "517899722566406",
-     "autore": "maxxer",
-     "data": "2016-08-15",
-     "pano": false
-    }
-   },
-   {
-    "nome": "Via Tommaso Campanella",
-    "s0": 645.9,
-    "s1": 1001.9,
-    "foto": {
-     "id": "1044976931262593",
-     "autore": "Hol_Ger",
-     "data": "2026-06-12",
-     "pano": true
-    }
-   },
-   {
-    "nome": "Corso Monte San Gabriele",
-    "s0": 1017.9,
-    "s1": 1145.9,
-    "foto": {
-     "id": "3386984921473386",
+     "id": "1723355288793696",
      "autore": "Hol_Ger",
      "data": "2026-06-12",
      "pano": true
@@ -47,8 +227,8 @@
    },
    {
     "nome": "Corso Monte Ortigara",
-    "s0": 1149.9,
-    "s1": 1361.8,
+    "s0": 1137.5,
+    "s1": 1349.4,
     "foto": {
      "id": "2091069148510477",
      "autore": "Hol_Ger",
@@ -58,8 +238,8 @@
    },
    {
     "nome": "Via Ramello",
-    "s0": 1363.8,
-    "s1": 1427.8,
+    "s0": 1351.4,
+    "s1": 1417.4,
     "foto": {
      "id": "189599229668149",
      "autore": "maxxer",
@@ -69,8 +249,8 @@
    },
    {
     "nome": "Via Campovai",
-    "s0": 1429.8,
-    "s1": 1505.8,
+    "s0": 1421.4,
+    "s1": 1501.4,
     "foto": {
      "id": "912203396015214",
      "autore": "kaitu",
@@ -80,8 +260,8 @@
    },
    {
     "nome": "Corso Monte Ortigara",
-    "s0": 1507.8,
-    "s1": 1807.8,
+    "s0": 1503.4,
+    "s1": 1807.3,
     "foto": {
      "id": "1365857797115761",
      "autore": "maxxer",
@@ -91,8 +271,8 @@
    },
    {
     "nome": "Via della Valsassina",
-    "s0": 1809.8,
-    "s1": 2235.7,
+    "s0": 1809.3,
+    "s1": 2241.1,
     "foto": {
      "id": "1816568648523613",
      "autore": "maxxer",
@@ -102,13 +282,57 @@
    },
    {
     "nome": "Località Pomedo",
-    "s0": 2237.7,
-    "s1": 2369.7,
+    "s0": 2243.1,
+    "s1": 2531.0,
     "foto": {
-     "id": "754579451924847",
+     "id": "888556371721183",
      "autore": "maxxer",
      "data": "2016-08-15",
      "pano": false
+    }
+   },
+   {
+    "nome": "Via A. Pacinotti",
+    "s0": 2533.0,
+    "s1": 2702.9,
+    "foto": {
+     "id": "1018534704157077",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Papa Paolo Sesto",
+    "s0": 2704.9,
+    "s1": 3008.8,
+    "foto": {
+     "id": "1915931296030333",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via alla Grigna",
+    "s0": 3010.8,
+    "s1": 3090.7,
+    "foto": {
+     "id": "2034242203889781",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Giacomo Spreafico",
+    "s0": 3100.7,
+    "s1": 3172.7,
+    "foto": {
+     "id": "27732472323107932",
+     "autore": "Hol_Ger",
+     "data": "2026-06-12",
+     "pano": true
     }
    }
   ],
@@ -130,34 +354,45 @@
     "autore": "maxxer",
     "data": "2016-08-15",
     "pano": false
+   },
+   "Piazza Papa Giovanni Paolo II": {
+    "id": "995782669926537",
+    "autore": "Hol_Ger",
+    "data": "2026-06-12",
+    "pano": true
    }
   }
  },
  "pescarenico": {
   "vie": [
    {
-    "nome": "Via dei Pescatori",
-    "s0": 30.0,
-    "s1": 122.0,
+    "nome": "Via Plava",
+    "s0": 2.0,
+    "s1": 147.9,
     "foto": {
-     "id": "2369206829889855",
-     "autore": "stefaniapontgg",
-     "data": "2020-12-03",
+     "id": "512685813314549",
+     "autore": "maxxer",
+     "data": "2016-08-18",
      "pano": false
     }
    },
    {
-    "nome": "Via Maggiore",
-    "s0": 124.0,
-    "s1": 216.0,
-    "foto": null
+    "nome": "Corso Carlo Alberto",
+    "s0": 149.9,
+    "s1": 245.9,
+    "foto": {
+     "id": "493501988660261",
+     "autore": "dieci",
+     "data": "2020-10-17",
+     "pano": false
+    }
    },
    {
     "nome": "Corso Martiri della Liberazione",
-    "s0": 218.0,
-    "s1": 440.0,
+    "s0": 251.9,
+    "s1": 477.8,
     "foto": {
-     "id": "819365608988891",
+     "id": "299429078568652",
      "autore": "dieci",
      "data": "2020-10-17",
      "pano": false
@@ -165,8 +400,8 @@
    },
    {
     "nome": "Via Varese",
-    "s0": 442.0,
-    "s1": 496.0,
+    "s0": 479.8,
+    "s1": 535.8,
     "foto": {
      "id": "1155198091621982",
      "autore": "dieci",
@@ -176,8 +411,8 @@
    },
    {
     "nome": "Via dell'Isola",
-    "s0": 498.0,
-    "s1": 861.9,
+    "s0": 537.8,
+    "s1": 905.6,
     "foto": {
      "id": "951391057668231",
      "autore": "Hol_Ger",
@@ -187,8 +422,8 @@
    },
    {
     "nome": "Via Giovanni Amendola",
-    "s0": 863.9,
-    "s1": 991.9,
+    "s0": 907.6,
+    "s1": 1043.6,
     "foto": {
      "id": "512585449758971",
      "autore": "maxxer",
@@ -198,8 +433,8 @@
    },
    {
     "nome": "Ponte Vecchio",
-    "s0": 993.9,
-    "s1": 1123.9,
+    "s0": 1045.6,
+    "s1": 1175.5,
     "foto": {
      "id": "1497665335152101",
      "autore": "Hol_Ger",
@@ -209,8 +444,8 @@
    },
    {
     "nome": "Via Roma",
-    "s0": 1135.9,
-    "s1": 1547.9,
+    "s0": 1189.5,
+    "s1": 1605.3,
     "foto": {
      "id": "462226572905732",
      "autore": "borovac",
@@ -220,10 +455,10 @@
    },
    {
     "nome": "Ponte John Fitzgerald Kennedy",
-    "s0": 1573.9,
-    "s1": 1733.9,
+    "s0": 1607.3,
+    "s1": 1769.3,
     "foto": {
-     "id": "323802350159100",
+     "id": "858178375968472",
      "autore": "borovac",
      "data": "2023-05-01",
      "pano": false
@@ -231,8 +466,8 @@
    },
    {
     "nome": "Via Leonardo da Vinci",
-    "s0": 1753.9,
-    "s1": 2035.8,
+    "s0": 1789.3,
+    "s1": 2071.2,
     "foto": {
      "id": "161952273393924",
      "autore": "yannakis",
@@ -242,10 +477,10 @@
    },
    {
     "nome": "Lungolario Isonzo",
-    "s0": 2037.8,
-    "s1": 2393.8,
+    "s0": 2073.1,
+    "s1": 2437.0,
     "foto": {
-     "id": "1375095076751507",
+     "id": "848862816794473",
      "autore": "borovac",
      "data": "2023-05-01",
      "pano": false
@@ -266,10 +501,123 @@
     "pano": true
    },
    "Lungolago di Lecco": {
-    "id": "891225266642247",
+    "id": "1878554962763360",
     "autore": "Hol_Ger",
     "data": "2025-12-27",
     "pano": true
+   }
+  }
+ },
+ "sangiovanni": {
+  "vie": [
+   {
+    "nome": "Via dei Partigiani",
+    "s0": 0.0,
+    "s1": 181.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Renato Fucini",
+    "s0": 183.9,
+    "s1": 271.8,
+    "foto": {
+     "id": "137493815024168",
+     "autore": "maxxer",
+     "data": "2017-03-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Padre Domenico Mazzucconi",
+    "s0": 273.8,
+    "s1": 401.8,
+    "foto": {
+     "id": "503950744111747",
+     "autore": "maxxer",
+     "data": "2017-03-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giuseppe Arrigoni",
+    "s0": 403.8,
+    "s1": 611.6,
+    "foto": {
+     "id": "243535650860004",
+     "autore": "maxxer",
+     "data": "2017-03-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Monte Sabotino",
+    "s0": 613.6,
+    "s1": 1115.3,
+    "foto": {
+     "id": "118445163600835",
+     "autore": "maxxer",
+     "data": "2017-03-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Gorizia",
+    "s0": 1117.3,
+    "s1": 1205.3,
+    "foto": {
+     "id": "814822045908214",
+     "autore": "maxxer",
+     "data": "2017-03-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via del Seminario",
+    "s0": 1215.3,
+    "s1": 1579.0,
+    "foto": {
+     "id": "2772633873046867",
+     "autore": "maxxer",
+     "data": "2016-08-17",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Fratelli Bandiera",
+    "s0": 1581.0,
+    "s1": 1711.0,
+    "foto": null
+   },
+   {
+    "nome": "Corso Giacomo Matteotti",
+    "s0": 1713.0,
+    "s1": 1840.9,
+    "foto": {
+     "id": "232120775372162",
+     "autore": "maxxer",
+     "data": "2016-08-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Carlo Mauri",
+    "s0": 1842.9,
+    "s1": 1972.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Mentana",
+    "s0": 1974.8,
+    "s1": 2296.6,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Via del Seminario": {
+    "id": "572671774124990",
+    "autore": "maxxer",
+    "data": "2016-08-19",
+    "pano": false
    }
   }
  }

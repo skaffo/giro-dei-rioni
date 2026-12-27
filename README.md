@@ -25,6 +25,46 @@ python3 scripts/piste-rioni.py --cache ~/.cache/giro laorca      # scrive public
 
 Le tappe (punti di passaggio e porte dei luoghi) si descrivono in `scripts/tappe.json`.
 
+### Come si fa una strada «giusta» (metodo delle piste)
+
+La fonte delle strade e delle case è **OpenStreetMap** (© OpenStreetMap contributors, ODbL). Il server
+Overpass (`overpass-api.de`) dal nostro ambiente non risponde (connessione chiusa dal proxy; gli altri
+specchi e `api.openstreetmap.org` sono bloccati), quindi si leggono gli stessi oggetti OSM dal rilascio
+**Overture Maps** (Parquet pubblici su AWS): ogni segmento porta l'id della way OSM (`sources.record_id`,
+per esempio `w437685865@3`), la stessa geometria, il tag `width`, i sensi unici, il fondo e il nome.
+
+`piste-rioni.py` per ogni tappa:
+
+1. **percorso**: Dijkstra sul grafo delle strade carrozzabili passando per i `passaggi` di `tappe.json`;
+   il contromano costa ×4 e ripassare un tratto già fatto ×20 (e lo segnala). Le zone pedonali
+   (`pedestrian`) si usano solo se la tappa ha `"pedonali": true`; gradini e sentieri mai.
+   Lo script stampa la sequenza delle vie (finisce anche nel JSON, campo `vie`) e avvisa di
+   contromano, tratti ripassati e pezzi pedonali;
+2. **asse**: la linea OSM ricampionata a 1 m e smussata **solo dove la curva è più stretta di quanto
+   l'auto possa fare**, con lo scarto dall'asse vero tenuto sotto 1,5 m (fino a 3 m in pochi punti
+   se serve); poi ricampionata a 2 m;
+3. **larghezza**: quella vera (`width`, altrimenti per classe: primaria 8 m, secondaria 7, terziaria 6,5,
+   residenziale 5,5…) portata fra 6 e 9 m perché ci passino due auto, poi ristretta dove le case sono
+   più vicine (raggi perpendicolari verso gli edifici, 35 cm di margine) e dove la curva è troppo stretta;
+4. **case**: quelle che toccano ancora la carreggiata si **tagliano** solo nella parte che tocca
+   (non si spostano le strade e non si tolgono le case intere);
+5. **pendenze**: quota della strada dal DEM Terrarium (z15, ~30 m) **fusa con le quote delle foto
+   Mapillary** scattate sulla strada (minimi quadrati con un offset e una deriva per ogni sequenza,
+   foto e sequenze incoerenti scartate, curvatura penalizzata su ~40 m): il DEM da solo inventa gobbe
+   sui tornanti e sulle strade a mezza costa.
+
+Le foto Mapillary servono anche a controllare l'asse: su Laorca 365 foto stanno in media a 4,4 m
+dall'asse OSM, con segno che cambia di continuo (rumore GPS, nessun errore sistematico), quindi si
+tiene l'asse OSM. Le quote Mapillary si salvano nella cache (`quote-mapillary-<tappa>.json`).
+
+Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono dalla geometria
+(leggono tutte le tappe di `public/piste/indice.json`, che `piste-rioni.py` aggiorna):
+`diario-strade.py`, `strade-mapillary.py`, `facciate-mapillary.py`, `cielo-mapillary.py`,
+`territorio-sentinel.py`, `fondo-strade.py`.
+
+Tappe fatte così: Centro (2), Laorca (4), Pescarenico (8), San Giovanni (10). Il menu le prende da
+`indice.json`, non serve toccare il codice per aggiungerne.
+
 Diario di viaggio (nomi delle vie percorse e foto di strada vere da Mapillary):
 
 ```bash
