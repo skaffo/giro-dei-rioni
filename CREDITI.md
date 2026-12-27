@@ -16,6 +16,6 @@
 | Visore delle foto | [MapillaryJS](https://github.com/mapillary/mapillary-js) | MIT |
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |
 | Auto (Tonda, Scatoletta, Furgoncino, Fuoristrada) | disegnate nel codice del gioco (`src/auto.ts`): forme inventate, senza marchi né copie di modelli veri | del progetto |
-| Trame, suoni | disegnati nel codice del gioco (`src/trame.ts`, `src/audio.ts`) | del progetto |
+| Trame, suoni | disegnati e sintetizzati nel codice del gioco (`src/trame.ts`, `src/audio.ts`, `src/motore.ts`, `src/motore.worklet.js`): nessun campione audio | del progetto |
 
 Ogni nuova risorsa (texture, modello, suono, carattere) va aggiunta qui con la sua licenza prima di usarla.

@@ -176,7 +176,9 @@ src/auto.ts                le quattro auto (Tonda, Scatoletta, Furgoncino, Fuori
 src/territorio.ts          trame Sentinel-2 del territorio, onde del lago, dettaglio dell'erba sopra le foto
 src/trame.ts               trame disegnate al volo (asfalto e porfido con normal map, marciapiede, facciate, coppi…)
 src/effetti.ts             N8AO (media e alta, caricato a parte), bloom, SMAA, tonemapping AgX, colore, vignettatura
-src/audio.ts               motore, gomme, urti, campanella, semaforo: tutto sintetizzato in WebAudio
+src/audio.ts               mix e suoni: motori (anche degli avversari, spazializzati), gomme, vento, urti, ambienza
+src/motore.ts              un motore per forma d'auto (cilindri, giri, timbro) e il cambio automatico a 4 marce
+src/motore.worklet.js      sintesi del motore campione per campione (AudioWorklet, caricato da un blob)
 src/comandi.ts             tastiera, gamepad, pulsanti touch
 src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
 src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati
@@ -232,6 +234,25 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
 - Modelli glTF con licenza libera (per esempio i pacchetti CC0 di Kenney o Quaternius) oppure
   fatti su misura ❓. Compressione meshopt/Draco e texture KTX2 per tenerli sotto 1–2 MB l'uno.
 - Personalizzazione: colore, numero di gara, adesivo del proprio rione.
+
+### Audio
+
+Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `src/motore.worklet.js`).
+- **Motore:** un albero motore virtuale; ogni cilindro scoppia al suo angolo (bicilindrico a 360° per la
+  Pulcina, quattro in linea a 180° per le altre) con piccole differenze tra cilindri e tra un ciclo e l'altro,
+  da cui le armoniche di ordine metà. Poi tubo di scarico risonante, marmitta, aspirazione, rumore di
+  combustione che cresce col gas, borbottio e scoppiettii in rilascio, formanti della carrozzeria, saturazione
+  morbida. Ogni forma ha cilindri, giri massimi, rapporti e timbro suoi.
+- **Giri e marce:** la fisica dà solo la velocità; `Cambio` ricava giri e marcia (4 marce, frizione che slitta
+  in partenza, taglio del gas in cambiata, colpo di gas in scalata, limitatore). La marcia del cruscotto è questa.
+- **Contorno:** stridio su asfalto, raspare e battito dei cubetti sul porfido (`fondo` della tappa), vento,
+  urti di lamiera secondo la forza, lago e brusio lontano. Le tre auto del computer si sentono con volume,
+  panorama stereo e un leggero Doppler secondo la distanza; oltre 150 m la voce non calcola nulla.
+- **Misura:** acuti ammorbiditi, compressore e limitatore finali; pausa e menu fanno tacere le auto, il tasto
+  🔊 spegne tutto e sospende il contesto (anche quando la pagina è nascosta). Senza AudioWorklet (pagina non
+  sicura, browser vecchi) si ripiega su un oscillatore con le armoniche del motore.
+- **Costo:** misurato con OfflineAudioContext, una voce piena costa ~0,35% di un core di computer, le voci
+  leggere degli avversari meno; tutto l'audio sta sotto il 2–3%.
 
 ### Comandi
 

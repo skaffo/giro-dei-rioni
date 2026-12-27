@@ -1,105 +1,356 @@
-// Suoni sintetizzati con WebAudio: motore, gomme, urti, campanella delle porte, semaforo.
-// Niente file audio da scaricare.
+// Suoni del gioco, tutti sintetizzati con WebAudio (niente file da scaricare):
+// - motore dell'auto del giocatore e di quelle dei piloti del computer (src/motore.ts e src/motore.worklet.js),
+//   queste ultime con volume, panorama e un leggero effetto Doppler secondo dove sono;
+// - gomme che stridono (diverse su asfalto e porfido), rotolamento, vento, urti metallici, cambiate;
+// - un'ambienza leggera di lago e città;
+// - campanella delle porte, semaforo, arrivo.
+// In fondo alla catena un compressore e un limitatore: il mix resta pulito e non satura mai.
+// Il motore dell'auto «pensa» anche senza audio: il cambio automatico serve pure al cruscotto.
 
 import { memoria } from './memoria'
+import { Cambio, caricaMotore, creaVoce, profiloDi, type Voce } from './motore'
+
+export interface AutoAudio {
+  x: number; z: number
+  /** velocità nel mondo */
+  wx: number; wz: number
+  /** velocità in avanti (negativa in retromarcia) */
+  vx: number
+  gas: number; freno: number; slittamento: number
+  /** forma dell'auto (src/auto.ts): sceglie il motore */
+  forma: string
+}
+
+export interface StatoAudio {
+  stato: 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa'
+  io: AutoAudio & { pietra: boolean }
+  /** direzione in cui guarda la telecamera (x, z), per il panorama delle altre auto */
+  avanti: [number, number]
+  rivali: AutoAudio[]
+}
+
+interface VoceAuto {
+  forma: string
+  voce: Voce
+  cambio: Cambio
+  gain: GainNode
+  lp: BiquadFilterNode | null
+  pan: StereoPannerNode | null
+}
+
+const VOLUME = 0.8
+const SUONO = 343 // m/s
+const MAX_RIVALI = 3
 
 export class Audio {
-  private ctx: AudioContext | null = null
+  private ctx: BaseAudioContext | null = null
   private master!: GainNode
-  private motore!: { o1: OscillatorNode; o2: OscillatorNode; filtro: BiquadFilterNode; gain: GainNode }
-  private gomme!: { gain: GainNode; filtro: BiquadFilterNode }
-  private rumore!: AudioBuffer
+  private gioco!: GainNode // motori e contorno: tacciono in pausa e nel menu
+  private motori!: GainNode
+  private ambiente!: GainNode
+  private ui!: GainNode
+  private bianco!: AudioBuffer
+  private marrone!: AudioBuffer
+  private worklet = false
+  private pronto = false
+  private voceIo: VoceAuto | null = null
+  private voceRivali: (VoceAuto | null)[] = []
+  private cambioIo = new Cambio(profiloDi('berlinetta'))
+  private accesoPrima = false
+  private ultimoUrto = -1
+  private c!: {
+    asfalto: GainNode; stridio1: BiquadFilterNode; stridio2: BiquadFilterNode
+    pietra: GainNode; ghiaia: BiquadFilterNode
+    rotola: GainNode; rotolaLp: BiquadFilterNode; cubetti: OscillatorNode; cubettiProf: GainNode
+    vento: GainNode; ventoBp: BiquadFilterNode
+  }
   muto = memoria.leggi('giro.muto') === '1'
 
-  avvia() {
-    if (this.ctx) { this.ctx.resume(); return }
-    const ctx = (this.ctx = new AudioContext())
+  /** Marcia inserita dal cambio automatico dell'auto del giocatore. */
+  get marcia() { return this.cambioIo.marcia }
+  /** Giri del motore dell'auto del giocatore. */
+  get giri() { return this.cambioIo.giri }
+
+  /** Da chiamare dentro un gesto dell'utente. Con un contesto dato (OfflineAudioContext) serve alle prove. */
+  async avvia(dato?: BaseAudioContext) {
+    if (this.ctx) {
+      if (this.ctx instanceof AudioContext && !this.muto) await this.ctx.resume().catch(() => {})
+      return
+    }
+    const ctx = (this.ctx = dato ?? new AudioContext({ latencyHint: 'interactive' }))
+    const sr = ctx.sampleRate
+
+    // rumore bianco e «marrone» (più cupo), riutilizzabili
+    this.bianco = ctx.createBuffer(1, sr * 2, sr)
+    this.marrone = ctx.createBuffer(1, sr * 2, sr)
+    const b = this.bianco.getChannelData(0), m = this.marrone.getChannelData(0)
+    let ultimo = 0
+    for (let i = 0; i < b.length; i++) {
+      b[i] = Math.random() * 2 - 1
+      ultimo = (ultimo + 0.02 * b[i]) / 1.02
+      m[i] = ultimo * 3.5
+    }
+
+    // catena finale: gli acuti un po' ammorbiditi, un compressore che tiene insieme il mix, un limitatore
     this.master = ctx.createGain()
-    this.master.gain.value = this.muto ? 0 : 0.6
+    this.master.gain.value = this.muto ? 0 : VOLUME
+    const morbido = ctx.createBiquadFilter(); morbido.type = 'highshelf'; morbido.frequency.value = 5500; morbido.gain.value = -5
     const comp = ctx.createDynamicsCompressor()
-    this.master.connect(comp).connect(ctx.destination)
+    comp.threshold.value = -18; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.25
+    const lim = ctx.createDynamicsCompressor()
+    lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08
+    this.master.connect(morbido).connect(comp).connect(lim).connect(ctx.destination)
 
-    // rumore bianco riutilizzabile
-    this.rumore = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-    const d = this.rumore.getChannelData(0)
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+    this.gioco = ctx.createGain(); this.gioco.gain.value = 0; this.gioco.connect(this.master)
+    this.motori = ctx.createGain(); this.motori.gain.value = 1; this.motori.connect(this.gioco)
+    this.ambiente = ctx.createGain(); this.ambiente.gain.value = 0.7; this.ambiente.connect(this.master)
+    this.ui = ctx.createGain(); this.ui.gain.value = 1; this.ui.connect(this.master)
 
-    // motore: due onde un po' stonate, filtrate
-    const o1 = ctx.createOscillator(); o1.type = 'sawtooth'
-    const o2 = ctx.createOscillator(); o2.type = 'square'
-    const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.Q.value = 3
-    const gain = ctx.createGain(); gain.gain.value = 0
-    const g2 = ctx.createGain(); g2.gain.value = 0.35
-    o1.connect(filtro); o2.connect(g2).connect(filtro)
-    filtro.connect(gain).connect(this.master)
-    o1.start(); o2.start()
-    this.motore = { o1, o2, filtro, gain }
+    this.contorno(ctx)
+    this.ambienza(ctx)
 
-    // gomme che stridono
-    const src = ctx.createBufferSource(); src.buffer = this.rumore; src.loop = true
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 6
-    const gg = ctx.createGain(); gg.gain.value = 0
-    src.connect(bp).connect(gg).connect(this.master); src.start()
-    this.gomme = { gain: gg, filtro: bp }
+    if (ctx instanceof AudioContext) {
+      // fuori dalla pagina (altra scheda, telefono in tasca) l'audio si ferma: niente CPU sprecata
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) ctx.suspend().catch(() => {})
+        else if (!this.muto) ctx.resume().catch(() => {})
+      })
+      if (this.muto) ctx.suspend().catch(() => {})
+    }
+
+    this.worklet = await caricaMotore(ctx)
+    this.pronto = true
+  }
+
+  private sorgente(buf: AudioBuffer, ritmo = 1) {
+    const ctx = this.ctx!
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = ritmo
+    s.start(0, Math.random() * buf.duration)
+    return s
+  }
+
+  /** Gomme, rotolamento e vento: nodi fissi, se ne cambiano solo i livelli. */
+  private contorno(ctx: BaseAudioContext) {
+    const bianco = this.sorgente(this.bianco), marrone = this.sorgente(this.marrone, 0.93)
+    const filtro = (tipo: BiquadFilterType, f: number, q: number) => {
+      const n = ctx.createBiquadFilter(); n.type = tipo; n.frequency.value = f; n.Q.value = q; return n
+    }
+    const guadagno = (v: number) => { const g = ctx.createGain(); g.gain.value = v; return g }
+    const oscillatore = (f: number, tipo: OscillatorType = 'sine') => {
+      const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f; o.start(); return o
+    }
+
+    // asfalto: stridio in due bande strette, con il tremolio dell'«attacca e stacca» della gomma
+    const stridio1 = filtro('bandpass', 900, 9), stridio2 = filtro('bandpass', 1500, 11)
+    const tremolio = guadagno(0.7)
+    oscillatore(11, 'triangle').connect(guadagno(0.3)).connect(tremolio.gain)
+    bianco.connect(stridio1).connect(tremolio)
+    bianco.connect(stridio2).connect(guadagno(0.45)).connect(tremolio)
+    const asfalto = guadagno(0)
+    tremolio.connect(filtro('lowpass', 3000, 0.7)).connect(asfalto).connect(this.gioco)
+
+    // porfido: le gomme non cantano, raspano
+    const ghiaia = filtro('bandpass', 450, 1.2)
+    const grani = guadagno(0.6)
+    oscillatore(23, 'sawtooth').connect(guadagno(0.4)).connect(grani.gain)
+    const pietra = guadagno(0)
+    bianco.connect(ghiaia).connect(grani).connect(pietra).connect(this.gioco)
+
+    // rotolamento: rumore cupo che sale con la velocità; sul porfido batte a ritmo dei cubetti
+    const rotolaLp = filtro('lowpass', 200, 0.8)
+    const battito = guadagno(1)
+    const cubetti = oscillatore(60, 'triangle'), cubettiProf = guadagno(0)
+    cubetti.connect(cubettiProf).connect(battito.gain)
+    const rotola = guadagno(0)
+    marrone.connect(rotolaLp).connect(battito).connect(rotola).connect(this.gioco)
+
+    // vento: soffio largo che sale con il quadrato della velocità, con qualche raffica
+    const ventoBp = filtro('bandpass', 400, 0.6)
+    const raffica = guadagno(0.8)
+    oscillatore(0.23).connect(guadagno(0.2)).connect(raffica.gain)
+    const vento = guadagno(0)
+    bianco.connect(ventoBp).connect(raffica).connect(filtro('lowpass', 2200, 0.7)).connect(vento).connect(this.gioco)
+
+    this.c = { asfalto, stridio1, stridio2, pietra, ghiaia, rotola, rotolaLp, cubetti, cubettiProf, vento, ventoBp }
+  }
+
+  /** Il lago che sciaborda piano e un brusio lontano di città: si sente solo quando il motore tace. */
+  private ambienza(ctx: BaseAudioContext) {
+    const onde = ctx.createBiquadFilter(); onde.type = 'lowpass'; onde.frequency.value = 380
+    const onda = ctx.createGain(); onda.gain.value = 0.05
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.11; lfo.start()
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.035
+    lfo.connect(lfoG).connect(onda.gain)
+    this.sorgente(this.marrone, 0.8).connect(onde).connect(onda).connect(this.ambiente)
+
+    const città = ctx.createBiquadFilter(); città.type = 'bandpass'; città.frequency.value = 1200; città.Q.value = 0.5
+    const brusio = ctx.createGain(); brusio.gain.value = 0.006
+    this.sorgente(this.bianco, 0.97).connect(città).connect(brusio).connect(this.ambiente)
   }
 
   alterna() {
     this.muto = !this.muto
     memoria.scrivi('giro.muto', this.muto ? '1' : '0')
-    if (this.ctx) this.master.gain.setTargetAtTime(this.muto ? 0 : 0.6, this.ctx.currentTime, 0.05)
-  }
-
-  aggiorna(giri: number, gas: number, slittamento: number, acceso: boolean) {
     const ctx = this.ctx
     if (!ctx) return
-    const t = ctx.currentTime
-    const f = giri / 60 * 2 // quattro cilindri: due scoppi per giro
-    this.motore.o1.frequency.setTargetAtTime(f, t, 0.03)
-    this.motore.o2.frequency.setTargetAtTime(f * 0.5 * 1.01, t, 0.03)
-    this.motore.filtro.frequency.setTargetAtTime(300 + gas * 1400 + giri * 0.15, t, 0.05)
-    this.motore.gain.gain.setTargetAtTime(acceso ? 0.11 + gas * 0.09 : 0, t, 0.08)
-    this.gomme.gain.gain.setTargetAtTime(Math.max(0, slittamento - 0.15) * 0.35, t, 0.05)
-    this.gomme.filtro.frequency.setTargetAtTime(1100 + slittamento * 700, t, 0.1)
+    this.master.gain.setTargetAtTime(this.muto ? 0 : VOLUME, ctx.currentTime, 0.05)
+    if (ctx instanceof AudioContext) {
+      if (this.muto) setTimeout(() => { if (this.muto) ctx.suspend().catch(() => {}) }, 250)
+      else ctx.resume().catch(() => {})
+    }
   }
 
-  private nota(freq: number, durata: number, tipo: OscillatorType, vol: number, ritardo = 0) {
+  private voceAuto(prima: VoceAuto | null, forma: string, leggera: boolean): VoceAuto {
+    if (prima && prima.forma === forma) return prima
+    const ctx = this.ctx!
+    if (prima) { prima.voce.chiudi(); prima.gain.disconnect() }
+    const voce = creaVoce(ctx, profiloDi(forma), this.worklet, leggera)
+    const gain = ctx.createGain(); gain.gain.value = 0
+    let lp: BiquadFilterNode | null = null, pan: StereoPannerNode | null = null
+    if (leggera) {
+      lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000
+      pan = ctx.createStereoPanner()
+      voce.uscita.connect(lp).connect(gain).connect(pan).connect(this.motori)
+    } else {
+      gain.gain.value = 0.62
+      voce.uscita.connect(gain).connect(this.motori)
+    }
+    const cambio = leggera ? new Cambio(profiloDi(forma)) : this.cambioIo
+    return { forma, voce, cambio, gain, lp, pan }
+  }
+
+  /**
+   * Un fotogramma: cambio, motori, gomme, vento, ambienza.
+   * `tempo` serve solo alle prove con OfflineAudioContext (altrimenti è l'ora del contesto).
+   */
+  aggiorna(dt: number, s: StatoAudio, tempo?: number) {
+    const io = s.io
+    if (this.cambioIo.p !== profiloDi(io.forma)) this.cambioIo = new Cambio(profiloDi(io.forma))
+    const acceso = s.stato !== 'menu', pausa = s.stato === 'pausa', folle = s.stato === 'via'
+    const accensione = acceso && !this.accesoPrima
+    this.accesoPrima = acceso
+    if (accensione) this.cambioIo.accendi()
+    if (!pausa) this.cambioIo.aggiorna(dt, io.vx, io.gas, io.freno, io.slittamento, folle)
+
     const ctx = this.ctx
-    if (!ctx) return
-    const t = ctx.currentTime + ritardo
+    if (!ctx || !this.pronto) return
+    const t = tempo ?? ctx.currentTime
+    const suona = acceso && !pausa
+
+    this.gioco.gain.setTargetAtTime(suona ? 1 : 0, t, pausa ? 0.06 : 0.15)
+    this.ambiente.gain.setTargetAtTime(pausa ? 0.3 : s.stato === 'menu' ? 0.6 : 1, t, 0.3)
+
+    // motore del giocatore
+    const v = this.voceIo = this.voceAuto(this.voceIo, io.forma, false)
+    v.cambio = this.cambioIo
+    const c = this.cambioIo
+    v.voce.imposta(t, c.giri, c.carico, c.accensione, 1, suona)
+    if (c.cambiata && suona) this.cambiata(t)
+
+    // motori degli altri: volume e filtro secondo la distanza, panorama, Doppler
+    const [fx, fz] = s.avanti
+    const fl = Math.hypot(fx, fz) || 1
+    for (let i = 0; i < MAX_RIVALI; i++) {
+      const r = s.rivali[i]
+      const prima = this.voceRivali[i] ?? null
+      if (!r) { if (prima) prima.voce.imposta(t, 800, 0, 1, 1, false); continue }
+      const w = this.voceRivali[i] = this.voceAuto(prima, r.forma, true)
+      if (accensione) w.cambio.accendi()
+      if (!pausa) w.cambio.aggiorna(dt, r.vx, r.gas, r.freno, r.slittamento, folle)
+      const dx = r.x - io.x, dz = r.z - io.z
+      const d = Math.max(0.5, Math.hypot(dx, dz)), nx = dx / d, nz = dz / d
+      const vol = 1 / (1 + Math.pow(d / 7, 1.6))
+      const lato = (dx * (-fz / fl) + dz * (fx / fl)) / d
+      const verso = io.wx * nx + io.wz * nz // l'ascoltatore va verso l'auto
+      const via = r.wx * nx + r.wz * nz // l'auto si allontana
+      const tono = Math.min(1.1, Math.max(0.9, (SUONO + 0.7 * verso) / (SUONO + 0.7 * via)))
+      const vicina = d < 150
+      w.voce.imposta(t, w.cambio.giri, w.cambio.carico, w.cambio.accensione, tono, suona && vicina)
+      w.gain.gain.setTargetAtTime(vicina ? vol * 0.55 : 0, t, 0.05)
+      w.lp!.frequency.setTargetAtTime(700 + 9000 / (1 + d / 10), t, 0.05)
+      w.pan!.pan.setTargetAtTime(Math.max(-1, Math.min(1, lato * Math.min(1, d / 4))) * 0.8, t, 0.05)
+    }
+
+    // gomme, rotolamento, vento
+    const vel = Math.abs(io.vx)
+    const k = this.c
+    const sl = Math.max(0, io.slittamento - 0.15) / 0.85
+    const presa = Math.pow(sl, 1.3) * Math.min(1, vel / 4)
+    const T = 0.05
+    k.asfalto.gain.setTargetAtTime(suona ? presa * (io.pietra ? 0.05 : 0.2) : 0, t, T)
+    k.pietra.gain.setTargetAtTime(suona && io.pietra ? presa * 0.32 : 0, t, T)
+    k.stridio1.frequency.setTargetAtTime(760 + sl * 260 + Math.min(vel, 30) * 5, t, 0.1)
+    k.stridio2.frequency.setTargetAtTime(1300 + sl * 400 + Math.min(vel, 30) * 6, t, 0.1)
+    k.ghiaia.frequency.setTargetAtTime(380 + vel * 6, t, 0.1)
+    const rot = Math.min(1, vel / 25)
+    k.rotola.gain.setTargetAtTime(suona ? rot * (io.pietra ? 0.2 : 0.09) : 0, t, 0.1)
+    k.rotolaLp.frequency.setTargetAtTime((io.pietra ? 260 : 130) + vel * (io.pietra ? 20 : 12), t, 0.1)
+    k.cubetti.frequency.setTargetAtTime(Math.max(4, vel / 0.11), t, 0.05) // cubetti da 11 cm
+    k.cubettiProf.gain.setTargetAtTime(io.pietra ? 0.65 : 0.06, t, 0.1)
+    const ve = Math.min(1, Math.max(0, (vel - 10) / 35))
+    k.vento.gain.setTargetAtTime(suona ? ve * ve * 0.16 : 0, t, 0.2)
+    k.ventoBp.frequency.setTargetAtTime(300 + vel * 14, t, 0.2)
+  }
+
+  /** Il «clac» leggero della leva e della frizione. */
+  private cambiata(t: number) {
+    const ctx = this.ctx!
+    const src = ctx.createBufferSource(); src.buffer = this.bianco
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.03)
+    src.connect(bp).connect(g).connect(this.gioco)
+    src.start(t, Math.random()); src.stop(t + 0.05)
+    this.nota(105, 0.05, 'sine', 0.05, 0, this.gioco, t)
+  }
+
+  private nota(freq: number, durata: number, tipo: OscillatorType, vol: number, ritardo = 0, dove?: AudioNode, ora?: number) {
+    const ctx = this.ctx
+    if (!ctx || !this.master) return
+    const t = (ora ?? ctx.currentTime) + ritardo
     const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = freq
     const g = ctx.createGain()
     g.gain.setValueAtTime(0, t)
-    g.gain.linearRampToValueAtTime(vol, t + 0.01)
+    g.gain.linearRampToValueAtTime(vol, t + 0.008)
     g.gain.exponentialRampToValueAtTime(0.0001, t + durata)
-    o.connect(g).connect(this.master)
+    o.connect(g).connect(dove ?? this.ui)
     o.start(t); o.stop(t + durata + 0.05)
   }
 
   campanella() {
-    this.nota(1318, 1.2, 'sine', 0.25)
-    this.nota(1976, 0.9, 'sine', 0.12)
-    this.nota(2637, 0.6, 'sine', 0.06, 0.02)
+    this.nota(1318, 1.2, 'sine', 0.22)
+    this.nota(1976, 0.9, 'sine', 0.09)
+    this.nota(2637, 0.6, 'sine', 0.04, 0.02)
   }
 
   semaforo(verde: boolean) {
-    this.nota(verde ? 880 : 440, verde ? 0.6 : 0.25, 'square', 0.12)
+    this.nota(verde ? 880 : 440, verde ? 0.6 : 0.25, 'triangle', 0.2)
+    this.nota(verde ? 1760 : 880, verde ? 0.4 : 0.15, 'sine', 0.04)
   }
 
   arrivo() {
     ;[523, 659, 784, 1046].forEach((f, i) => this.nota(f, 0.5, 'triangle', 0.18, i * 0.11))
   }
 
-  urto(forza: number) {
+  /** Urto: colpo di lamiera (modi inarmonici), botta sorda se è forte, sfregamento. forza 0 … 1. */
+  urto(forza: number, ora?: number) {
     const ctx = this.ctx
-    if (!ctx) return
-    const t = ctx.currentTime
-    const src = ctx.createBufferSource(); src.buffer = this.rumore
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500 + forza * 1500
+    if (!ctx || !this.pronto) return
+    const t = ora ?? ctx.currentTime
+    // gli urti a raffica (strisciando sulla transenna) non si sommano: uno ogni 90 ms
+    if (t - this.ultimoUrto < 0.09) return
+    this.ultimoUrto = t
+    const f = Math.max(0.05, Math.min(1, forza))
+    const base = 150 + Math.random() * 90
+    ;[[1, 0.5, 0.35], [2.31, 0.3, 0.25], [3.87, 0.18, 0.18], [5.43, 0.1, 0.1]].forEach(([r, g, d]) =>
+      this.nota(base * r * (1 + (Math.random() - 0.5) * 0.04), d + f * 0.25, 'sine', g * f * 0.5, 0, this.gioco, t))
+    if (f > 0.35) this.nota(62, 0.25, 'sine', 0.45 * f, 0, this.gioco, t)
+    const src = ctx.createBufferSource(); src.buffer = this.bianco
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600 + f * 2400
     const g = ctx.createGain()
-    g.gain.setValueAtTime(0.25 + forza * 0.5, t)
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25 + forza * 0.2)
-    src.connect(lp).connect(g).connect(this.master)
-    src.start(t, Math.random()); src.stop(t + 0.6)
-    this.nota(140 + Math.random() * 60, 0.3, 'triangle', 0.2 * forza)
+    g.gain.setValueAtTime(0.15 + f * 0.35, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12 + f * 0.15)
+    src.connect(lp).connect(g).connect(this.gioco)
+    src.start(t, Math.random()); src.stop(t + 0.4)
   }
 }

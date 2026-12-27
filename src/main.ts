@@ -31,6 +31,8 @@ interface Concorrente {
   prec: { x: number; y: number; z: number; θ: number }
   arrivo: number | null // tempo d'arrivo
   cmd: Comandi
+  /** forma dell'auto: per il suono del motore */
+  forma: string
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T
@@ -154,7 +156,7 @@ class Gioco {
     const auto = pilota ? pilota.auto : new Auto()
     const modello = creaAuto(colore, numero, false, forma)
     this.scena.scena.add(modello.gruppo)
-    return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, cmd: fermo }
+    return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, cmd: fermo, forma }
   }
 
   private dimensioni() {
@@ -252,12 +254,28 @@ class Gioco {
     this.posaCamera(dt)
     this.scena.particelle.aggiorna(this.stato === 'pausa' ? 0 : dt)
     this.scena.aggiorna(this.stato === 'pausa' ? 0 : dt)
-    const giri = this.auto.giriMotore()
-    const gasVia = this.stato === 'via' ? this.io.cmd.gas : 0
-    this.audio.aggiorna(this.stato === 'via' ? 900 + gasVia * 4000 : giri.giri, inCorsa ? this.io.cmd.gas : gasVia,
-      inCorsa ? this.auto.slittamento : 0, this.stato !== 'menu' && this.stato !== 'pausa')
-    if (inCorsa || this.stato === 'via') this.aggiornaHud(giri.marcia)
+    this.suoni(dt)
+    if (inCorsa || this.stato === 'via') this.aggiornaHud(this.audio.marcia)
     this.effetti.disegna(dt)
+  }
+
+  /** Motori, gomme e vento: il cambio automatico dell'audio dà anche la marcia del cruscotto. */
+  private suoni(dt: number) {
+    const a = this.auto, [wx, wz] = a.velMondo(), corre = this.stato === 'corsa'
+    const cmd = this.io.cmd
+    const pietra = !!this.pista.dati.fondo?.some(([s0, s1]) => a.pos.s >= s0 && a.pos.s <= s1)
+    const rivale = (c: Concorrente) => {
+      const [rx, rz] = c.auto.velMondo()
+      return { x: c.auto.x, z: c.auto.z, wx: rx, wz: rz, vx: c.auto.vx, gas: c.cmd.gas, freno: c.cmd.freno,
+        slittamento: c.auto.slittamento, forma: c.forma }
+    }
+    this.audio.aggiorna(dt, {
+      stato: this.stato,
+      io: { x: a.x, z: a.z, wx, wz, vx: a.vx, gas: corre || this.stato === 'via' ? cmd.gas : 0, freno: corre ? cmd.freno : 0.5,
+        slittamento: this.stato === 'via' ? 0 : a.slittamento, forma: this.forma, pietra },
+      avanti: [this.camGuarda.x - this.camPos.x, this.camGuarda.z - this.camPos.z],
+      rivali: this.rivali.map(rivale),
+    })
   }
 
   private copiaPrec(c: Concorrente) { const a = c.auto; c.prec = { x: a.x, y: a.y, z: a.z, θ: a.θ } }
