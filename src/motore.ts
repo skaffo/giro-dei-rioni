@@ -142,6 +142,13 @@ export const PROFILI: Record<string, Profilo> = {
   prassede: monta(PULCINA, 'prassede', 5000, { corpo: 0.6 }),
   abbondio: monta(MONTANARA, 'abbondio', 3600, { ruvido: 0.8, corpo: 0.75, scoppi: 0.5 }),
   menico: monta(FAMILIARE, 'menico', 6400),
+  nibbio: monta(CORSA, 'nibbio', 7200, { scoppi: 2.4, corpo: 0.6 }),
+  attilio: monta(BERLINETTA, 'attilio', 7000, { corpo: 0.45 }),
+  ferrante: monta(OTTO, 'ferrante', 6400, { scoppi: 0.7 }),
+  bettina: monta(PULCINA, 'bettina', 5900),
+  azzecca: monta(FAMILIARE, 'azzecca', 6200, { corpo: 0.6 }),
+  ambrogio: monta(FURGONCINO, 'ambrogio', 5200),
+  egidio: monta(OTTO, 'egidio', 7600, { inerzia: 20, marmitta: 2100 }),
 }
 
 /** Il motore di una forma d'auto; se la forma non c'è, quello della berlinetta. */

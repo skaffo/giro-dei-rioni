@@ -7,6 +7,7 @@
 export const FORME = [
   'gerenzone', 'caldone', 'bione', 'griso', 'varrone', 'gertrude', 'tonio', 'adda', 'medale', 'tivano', 'breva', 'menaggino', 'erna', 'coltignone', 'barro', 'resegone',
   'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina', 'innominato', 'rodrigo', 'cristoforo', 'prassede', 'abbondio', 'menico',
+  'nibbio', 'attilio', 'ferrante', 'bettina', 'azzecca', 'ambrogio', 'egidio',
 ] as const
 export type Forma = (typeof FORME)[number]
 
@@ -98,4 +99,18 @@ export const AUTO: Record<Forma, DatiAuto> = {
     luci: { davanti: [[0.17, 1.06, 0.09, 0.07]], dietro: [0.85, 1.54, 0.08, 0.04] }, tetto: [-0.85, 0.42] },
   menico: { nome: 'Menico', tipo: 'Utilitaria anni Novanta', tinta: '#f1f1ee', descrizione: 'il ragazzo svelto che corre a portare le notizie: piccolo, leggero, sempre di fretta',
     luci: { davanti: [[0.5, 0.64, 0.15, 0.07]], dietro: [0.63, 0.74, 0.06, 0.17] }, tetto: [-0.35, 0.28], porta: [0.05, 0.62, 0.18] },
+  nibbio: { nome: 'Nibbio', tipo: 'Rally anni Ottanta', tinta: '#f2f2ee', descrizione: 'il capo dei bravi: spigoli, passaruota enormi e il turbo che arriva tutto insieme',
+    luci: { davanti: [[0.59, 0.66, 0.18, 0.09]], dietro: [0.6, 0.76, 0.16, 0.1] }, tetto: [-0.3, 0.3], porta: [0.05, 0.68, 0.2] },
+  attilio: { nome: 'Conte Attilio', tipo: 'Spider anni Sessanta', tinta: '#c4161c', descrizione: 'tettuccio nero e cofano lungo: scommette su ogni curva, e spesso vince',
+    luci: { davanti: [[0.6, 0.6, 0.13, 0.13]], dietro: [0.575, 0.6, 0.06, 0.06] }, tetto: [-0.4, 0.26], porta: [-0.1, 0.58, 0.17] },
+  ferrante: { nome: 'Don Ferrante', tipo: 'Granturismo anni Sessanta', tinta: '#2b4a6b', descrizione: 'una biblioteca nel baule e otto cilindri davanti: colta, comoda e velocissima',
+    luci: { davanti: [[0.55, 0.56, 0.22, 0.09]], dietro: [0.53, 0.55, 0.18, 0.07] }, tetto: [-0.4, 0.28], porta: [0, 0.6, 0.18] },
+  bettina: { nome: 'Bettina', tipo: 'Spiaggina', tinta: '#38b6c9', descrizione: 'sedili di vimini e tendalino a righe: va al lago cantando',
+    luci: { davanti: [[0.52, 0.58, 0.1, 0.1]], dietro: [0.6, 0.55, 0.045, 0.09] }, tetto: [-0.3, 0.3] },
+  azzecca: { nome: 'L’Azzecca', tipo: 'Fuoristradina anni Ottanta', tinta: '#d9b48f', descrizione: 'piccola, quadrata e furba: trova sempre un cavillo per passare',
+    luci: { davanti: [[0.56, 0.82, 0.14, 0.1]], dietro: [0.7, 0.84, 0.06, 0.13] }, tetto: [-0.35, 0.3], porta: [0.1, 0.82, 0.18] },
+  ambrogio: { nome: 'Ambrogio', tipo: 'Furgoncino dei gelati', tinta: '#7fcfc0', descrizione: 'il sacrestano suona le campane, lui la campanella: tutti in piazza!',
+    luci: { davanti: [[0.71, 0.78, 0.13, 0.13]], dietro: [0.86, 0.67, 0.05, 0.08] }, tetto: [-0.4, 0.42], porta: [0.5, 0.78, 0.17] },
+  egidio: { nome: 'Egidio', tipo: 'Coupé anni Novanta', tinta: '#e3b505', descrizione: 'tagliente e senza rimorsi: motore dietro, fari sottili e quattro luci tonde da vedere allontanarsi',
+    luci: { davanti: [[0.62, 0.575, 0.17, 0.05]], dietro: [0.61, 0.78, 0.15, 0.065] }, tetto: [-0.35, 0.28], porta: [-0.05, 0.58, 0.19] },
 }

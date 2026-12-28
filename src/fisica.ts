@@ -91,6 +91,13 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
   prassede: auto(  1060, 48.5, 5.6,   1.22,  0.62,  0.62,  1.02, 0.84),
   abbondio: auto(  1180, 46.5, 6.6,   1.24,  0.66,  0.66,  0.97, 0.98),
   menico: auto(     640, 50.5, 6.0,   1.28,  0.47,  0.66,  1.01, 0.75),
+  nibbio: auto(     820, 55,   6.3,   1.31,  0.46,  0.64,  1.06, 0.84),
+  attilio: auto(    690, 53,   5.8,   1.28,  0.41,  0.63,  1.07, 0.77),
+  ferrante: auto(   980, 57,   5.8,   1.25,  0.45,  0.6,   1.06, 0.82),
+  bettina: auto(    580, 47.5, 6.0,   1.26,  0.46,  0.66,  1.02, 0.73),
+  azzecca: auto(    760, 48.5, 6.2,   1.24,  0.55,  0.65,  0.98, 0.76),
+  ambrogio: auto(   960, 48,   5.7,   1.21,  0.64,  0.63,  0.99, 0.8),
+  egidio: auto(     900, 58,   6.1,   1.3,   0.4,   0.61,  1.08, 0.84),
 }
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */
