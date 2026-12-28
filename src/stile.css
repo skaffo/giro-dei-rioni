@@ -177,7 +177,6 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .bottoni button:first-child { flex-grow: 2; background: var(--rione); color: var(--su); --taglio: 12px; clip-path: var(--tabella); font: italic 900 25px var(--titoli) !important; }
 .bottoni button:hover { background: var(--nero); color: #fff; }
 .imposta-b { min-height: 44px; margin-top: 10px; padding: 8px 0 0; border: 0; background: transparent; color: var(--nero); font: 600 18px var(--testo) !important; text-decoration: underline; }
-.coriandoli { position: absolute; inset: 0; pointer-events: none; }
 #interfaccia:has(.pannello, .impostazioni, .diario) .touch { visibility: hidden; }
 
 .diario, .impostazioni { pointer-events: auto; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(12, 13, 16, 0.72); animation: entra 0.25s ease-out; }
@@ -686,3 +685,57 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .sfida-avviso { position: fixed; z-index: 60; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 10px 18px 12px; background: var(--nero); color: #fff; border-left: 8px solid #ffc800; font: 600 18px/1.25 var(--testo); box-shadow: var(--ombra); transition: opacity 0.5s, transform 0.5s; }
 .sfida-avviso.via { opacity: 0; transform: translate(-50%, -12px); }
 @media (max-height: 540px) and (orientation: landscape) { .sfida-frase { font-size: 19px; margin-top: 4px; } .sfida-auto { font-size: 16px; } .sfida-spiega { font-size: 16px; margin-bottom: 6px; } .sfida-nome input { min-height: 42px; } }
+
+/* ---- «La sfida del giorno» (src/giorno.ts): riquadro nella presentazione, scheda nel menu, settori all'arrivo */
+.l-giorno { display: grid; grid-template-columns: auto 64px minmax(0, 1fr) auto; align-items: center; gap: 0 14px; width: min(100%, 620px); padding: 8px 8px 8px 0; background: var(--lastra); border-left: 8px solid var(--c); color: #fff; }
+.l-giorno-testa { display: grid; justify-items: center; padding: 0 4px 0 12px; line-height: 1; }
+.l-giorno-testa small { font: 700 13px var(--testo); text-transform: uppercase; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.8); }
+.l-giorno-testa b { font: italic 900 40px/1 var(--titoli); color: #fff; }
+.l-giorno svg { width: 64px; height: 48px; fill: none; stroke: #fff; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+.l-giorno-corpo { display: grid; gap: 1px; min-width: 0; }
+.l-giorno-corpo strong { font: italic 900 28px/1 var(--titoli); }
+.l-giorno-corpo > span { font: 600 17px/1.2 var(--testo); }
+.l-giorno-stato { color: rgba(255, 255, 255, 0.85); }
+.l-giorno-stato b { color: #fff; font-weight: 800; }
+#landing .l-giorno-b { align-self: stretch; min-width: 108px; padding: 0 18px 2px; border: 0; background: var(--c); color: var(--sc); font: italic 900 28px var(--titoli); text-transform: uppercase; --taglio: 10px; clip-path: var(--tabella); }
+#landing .l-giorno-b:hover, #landing .l-giorno-b:focus-visible { background: #fff; color: var(--nero); }
+.l-giorno .giorno-settori { margin-top: 3px; }
+.l-giorno .giorno-settori li { width: 22px; min-height: 22px; } .l-giorno .giorno-settori b { font-size: 14px; }
+@media (max-height: 540px) and (orientation: landscape) {
+  .l-invito:has(.l-giorno) { gap: 8px; } .l-invito:has(.l-giorno) p { font-size: 18px; } #landing .l-invito:has(.l-giorno) .l-gioca { padding: 2px 30px 8px 26px; font-size: 38px; }
+  .l-giorno { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; padding: 4px 4px 4px 0; } .l-giorno svg, .l-giorno .giorno-settori { display: none; }
+  .l-giorno-testa small { font-size: 11px; } .l-giorno-testa b { font-size: 26px; } .l-giorno-corpo strong { font-size: 21px; } .l-giorno-corpo > span { font-size: 14px; }
+  .l-giorno-corpo .l-giorno-stato { display: none; } #landing .l-giorno-b { font-size: 22px; min-width: 84px; padding: 0 12px 2px; }
+}
+@media (max-width: 600px) { .l-giorno { grid-template-columns: auto minmax(0, 1fr) auto; } .l-giorno svg { display: none; } }
+
+/* nel menu: l'auto è quella di oggi, al posto di modi e meteo la scheda della sfida */
+.menu.in-giorno :is(.freccia, .apri-parco) { display: none; }
+.giorno-scheda { padding: 0 0 8px; background: var(--lastra); color: #fff; }
+.giorno-capo { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 12px 3px; background: var(--rione); color: var(--su); }
+.giorno-capo b { font: italic 900 25px/1.1 var(--titoli); text-transform: uppercase; }
+.giorno-capo span { font: italic 900 30px/1 var(--titoli); }
+.giorno-scheda p { margin: 6px 12px 4px; font: 600 16px/1.25 var(--testo); }
+.giorno-scheda ul { display: flex; gap: 0 16px; margin: 0; padding: 0 12px; list-style: none; }
+.giorno-scheda li { display: grid; } .giorno-scheda li small { font: 600 13px var(--testo); color: rgba(255, 255, 255, 0.75); text-transform: uppercase; } .giorno-scheda li b { font: 800 20px/1.1 var(--titoli); }
+.giorno-esci { min-height: 36px; margin: 6px 12px 0; padding: 0; border: 0; background: none; color: #fff; font: 600 16px var(--testo) !important; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-height: 540px) and (orientation: landscape) { .giorno-capo b { font-size: 19px; } .giorno-capo span { font-size: 22px; } .giorno-scheda p { margin: 3px 10px 2px; font-size: 14px; } .giorno-scheda li b { font-size: 17px; } .giorno-scheda li small { font-size: 12px; } .giorno-esci { min-height: 30px; margin-top: 2px; font-size: 14px !important; } }
+
+/* in corsa: un promemoria per qualche secondo */
+.avviso-giorno { padding: 4px 14px 5px; border-left: 6px solid var(--rione); animation: avviso-giorno 6s ease-in both; }
+@keyframes avviso-giorno { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* i settori: colore e simbolo insieme (✓ sotto, ≈ vicino, ✕ lontano), leggibili anche senza distinguere i colori */
+.giorno-settori { display: flex; gap: 4px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.giorno-settori li { flex: 1 1 0; display: grid; justify-items: center; align-content: center; min-height: 58px; max-width: 96px; --taglio: 8px; clip-path: var(--tabella); }
+.giorno-settori b { font: 900 26px/1 var(--testo); }
+.giorno-settori small { font: 800 16px/1.1 var(--titoli); font-variant-numeric: tabular-nums; }
+.q-verde { background: #00c853; color: var(--nero); }
+.q-giallo { background: #ffc800; color: var(--nero); }
+.q-nero { background: var(--nero); color: #fff; }
+.giorno-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0; font: 600 15px var(--testo); color: var(--grigio); }
+.giorno-legenda span { background: none; color: inherit; } .giorno-legenda b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 4px; font-size: 13px; vertical-align: -3px; }
+.giorno-legenda .q-verde b { background: #00c853; color: var(--nero); } .giorno-legenda .q-giallo b { background: #ffc800; color: var(--nero); } .giorno-legenda .q-nero b { background: var(--nero); color: #fff; }
+.giorno-conti { margin: 6px 0 2px; font: 600 18px var(--testo); } .giorno-conti b { font-weight: 800; }
+.giorno-prossima { margin: 0; font: 800 18px var(--titoli); }
+@media (max-height: 540px) and (orientation: landscape) { .giorno-settori { margin: 6px 0 2px; } .giorno-settori li { min-height: 44px; } .giorno-settori b { font-size: 20px; } .giorno-settori small { font-size: 14px; } .giorno-legenda { font-size: 13px; } .giorno-conti, .giorno-prossima { font-size: 16px; } }

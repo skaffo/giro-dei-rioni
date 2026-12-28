@@ -23,6 +23,10 @@ Dalla presentazione si entra da due porte separate; ogni menu mostra solo le sue
 - **40 auto** inventate, ognuna con guida e motore suoi, otto colori: dalle auto da rally alle italiane di ogni epoca, fino al trattore, alla spiaggina e al furgoncino dei gelati
   (Innominato, Don Rodrigo, Fra Cristoforo).
 - **Meteo e ora:** di serie il **tempo vero di adesso** nella frazione della tappa (Open-Meteo), che può cambiare durante la corsa; oppure sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
+- **Sfida del giorno** (`src/giorno.ts`, link `#giorno`): ogni giorno, uguale per tutti, una tappa o un tratto di 30–60 s con auto e meteo
+  scelti dalla data di Lecco (meteo plausibile per il mese, mai il meteo vero). Cronometro a livello Normale, tentativi illimitati, conta il migliore;
+  cinque settori colorati (✓ verde, ≈ giallo, ✕ nero) contro il miglior pilota del computer simulato, risultato da condividere, serie di giorni.
+  In sviluppo `?oggi=AAAA-MM-GG` finge un altro giorno.
 - **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
 - **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
@@ -779,7 +783,7 @@ Il gioco deve dare soddisfazione nei primi 10 secondi. Ogni azione ha una rispos
 - curva stretta: sgommata sonora, segni di gomma sull'asfalto, polvere o foglie sul pavé;
 - urto contro un bordo: scossa breve della telecamera, scintille, nessuna penalità crudele;
 - porta del luogo passata pulita: suono di campanella, cartiglio che scivola dentro, «+0,5 s» che vola via;
-- arrivo: coriandoli, l'auto va da sola al parco chiuso e la telecamera passa davanti, il tempo scritto in grande.
+- arrivo: la folla applaude dietro le transenne, l'auto va da sola al parco chiuso e la telecamera passa davanti, il tempo scritto in grande.
 
 Regole: niente schermate che bloccano la corsa, ripartenza in un tasto, comandi che rispondono subito.
 

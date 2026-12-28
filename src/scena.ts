@@ -13,6 +13,7 @@ import { segnaCurve, type Curva } from './curve'
 import { siglaDi, type Pista } from './pista'
 import type { Territorio } from './territorio'
 import { dettiDi, PER_TAPPA } from './detti'
+import { fineTratto } from './giorno'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
 import * as T from './trame'
 import { allestisciArrivo, type Arrivo } from './arrivo'
@@ -43,6 +44,8 @@ export class Scena {
   readonly sole: THREE.DirectionalLight
   readonly dirSole = new THREE.Vector3()
   qualifica: THREE.Group | null = null
+  /** fine del tratto nella sfida del giorno (giorno.ts, fineTratto): si vede solo lì */
+  tratto: THREE.Group | null = null
   readonly porte: { gruppo: THREE.Group; s: number }[] = []
   /** curve strette segnate con frecce e cartelli (curve.ts) */
   curve!: Curva[]
@@ -623,6 +626,7 @@ export class Scena {
     }
     // la fine della qualifica: il portale si vede solo quando si corre la qualifica
     if (!p.dati.sigla) { this.qualifica = crea(p.fineQualifica, 'QUALIFICA', 'Fine del tratto cronometrato'); this.qualifica.visible = false }
+    if (!p.dati.sigla) { this.tratto = crea(fineTratto(p), 'FINE TRATTO', 'Sfida del giorno'); this.tratto.visible = false }
     if (p.primo) crea(6, 'PARTENZA', `${siglaDi(p.dati)} · ${p.dati.nome}`, true)
     for (const porta of p.dati.porte) {
       const s = p.sPorta(porta)

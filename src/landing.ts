@@ -3,6 +3,7 @@
 
 import { AUTO, FORME, type Forma } from './auto'
 import { condividi, mostraEsito } from './condividi'
+import { riquadroLanding } from './giorno'
 import { apriInfo, type Scheda } from './info'
 import { logo } from './marchio'
 import { suColore } from './menu'
@@ -31,7 +32,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
       <nav><button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
       ${suggerisciIOS() ? '<p class="l-ios"><span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button></p>' : ''}
       <h1>${logo()}</h1>
-      <div class="l-invito"><p>Dodici gare sulle strade vere di Lecco e un rally da Somasca a Maggiana, lungo il lago.</p><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div></div>
+      <div class="l-invito"><p>Dodici gare sulle strade vere di Lecco e un rally da Somasca a Maggiana, lungo il lago.</p><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div>${riquadroLanding(suColore)}</div>
     </section>
     <section class="l-tappe"><h2>Il programma</h2>
       <ol>${programma.map((t) => `<li><button data-t="${t.id}" style="--c:${t.colore};--sc:${suColore(t.colore)}" aria-label="Corri la tappa ${t.numero}, ${esc(t.nome)}">

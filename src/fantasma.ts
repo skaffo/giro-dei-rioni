@@ -2,6 +2,7 @@
 // salvata nel telefono o nel computer di chi gioca. Lo stesso formato serve al fantasma di un amico
 // arrivato con un link di sfida (sfida.ts), campionato più rado: lì `ogni` è 6.
 
+import * as THREE from 'three'
 import { memoria } from './memoria'
 
 export interface Registrazione {
@@ -49,4 +50,37 @@ export function posaFantasma(r: Registrazione, passo: number) {
   while (dθ < -Math.PI) dθ += 2 * Math.PI
   const k = (j: number) => curva(d[z0 + j], d[a + j], d[b + j], d[z3 + j], t)
   return { x: k(0), y: k(1), z: k(2), θ: d[a + 3] + dθ * t }
+}
+
+// ---------------------------------------------------------------- di notte
+// Il fantasma è una sagoma al 35%: col buio sparisce. Gli si dà un orlo di luce, come un velo che prende i fari:
+// forte sui bordi (dove la superficie si gira di taglio rispetto a chi guarda), quasi niente in mezzo, così resta
+// trasparente. Di giorno appena un filo; di notte e nella nebbia si vede da lontano. Un materiale solo, perché in
+// pista c'è un fantasma alla volta.
+const orlo = new THREE.ShaderMaterial({
+  uniforms: { colore: { value: new THREE.Color('#dfe8f0') }, forza: { value: 0 } },
+  vertexShader: `varying vec3 vN; varying vec3 vV;
+    void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -p.xyz; gl_Position = projectionMatrix * p; }`,
+  fragmentShader: `uniform vec3 colore; uniform float forza; varying vec3 vN; varying vec3 vV;
+    void main() { float r = 1.0 - abs(dot(normalize(vN), normalize(vV))); float a = forza * (pow(r, 2.6) * 0.9 + 0.06); gl_FragColor = vec4(colore * a, 1.0); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+})
+
+/** Quanto si accende l'orlo con quel meteo (0 … 1): `notte` è la quantità di buio della condizione. */
+export function forzaOrlo(notte: number, nebbia = false) { return Math.min(1, 0.18 + 0.82 * notte + (nebbia ? 0.25 : 0)) }
+
+/** Mette l'orlo di luce ai pezzi del fantasma (anche a quelli arrivati dopo, quando il modello finisce di scaricarsi)
+ *  e ne regola colore e forza. Da chiamare a ogni fotogramma in cui il fantasma si vede: costa una visita al gruppo. */
+export function illuminaFantasma(gruppo: THREE.Object3D, colore: string, forza: number) {
+  orlo.uniforms.colore.value.set(colore).lerp(new THREE.Color('#ffffff'), 0.45)
+  orlo.uniforms.forza.value = forza
+  gruppo.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.isMesh || m.userData.orlo || m.material === orlo || !m.geometry?.attributes.normal) return
+    m.userData.orlo = true
+    const copia = new THREE.Mesh(m.geometry, orlo)
+    copia.userData.orlo = true
+    copia.renderOrder = 2
+    m.add(copia)
+  })
 }

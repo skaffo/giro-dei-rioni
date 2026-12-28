@@ -8,7 +8,7 @@ import { FORME } from './auto-dati'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
 import { apriImpostazioni, condividi, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento } from './impostazioni'
-import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
+import { forzaOrlo, illuminaFantasma, leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
 import { caricaFacciate, caricaPanorama } from './facciate'
@@ -31,6 +31,7 @@ import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type Met
 import { SuonoPioggia } from './pioggia-audio'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
+import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENTO, PASSO_RIFERIMENTO, PILOTI_RIFERIMENTO, provaDiOggi, registraTentativo, riferimentoDi, salvaRiferimento, SCELTA_GIORNO, schedaMenu, type ProvaGiorno } from './giorno'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore'
 type Vista = 'dietro' | 'alto'
@@ -99,6 +100,10 @@ class Gioco {
   /** la sfida di un amico arrivata con un link (sfida.ts): tappa, meteo e fantasma sono i suoi */
   private sfida: Sfida | null = null
   private cartellinoVisto = false
+  /** la sfida del giorno (giorno.ts): tappa, auto e meteo di oggi, uguali per tutti; i confini dei settori e i miei passaggi */
+  private giorno: ProvaGiorno | null = null
+  private confini: number[] = []
+  private passaggiGiorno: number[] = []
   private etichetta: THREE.Sprite | null = null
   private stato: Stato = 'menu'
   private vista: Vista = (memoria.leggi('giro.vista') as Vista) || 'alto'
@@ -144,6 +149,9 @@ class Gioco {
   private inQualifica = false
   /** ordine di partenza deciso dalla qualifica: colori dei piloti, «io» per il giocatore */
   private griglia: string[] | null = null
+  /** dove si ferma il cronometro: al portale nella qualifica e nel tratto della sfida del giorno, altrimenti al traguardo */
+  private get aPortale() { return this.gioco === 'qualifica' || !!this.giorno?.tratto }
+  private get fineCorsa() { return this.gioco === 'qualifica' ? this.pista.fineQualifica : this.giorno?.tratto && this.confini.length ? this.confini[this.confini.length - 1] : this.pista.traguardo }
   private get gioco(): Modo | 'rally' | 'qualifica' { return this.rally ? 'rally' : this.modo === 'gara' && this.inQualifica ? 'qualifica' : this.modo }
   private prova: Prova | null = null
   private get nProva() { return this.rally && this.prova ? this.rally.prove.indexOf(this.prova) : -1 }
@@ -214,6 +222,8 @@ class Gioco {
     if (this.sfida && (r || id !== this.sfida.tappa)) this.lasciaSfida(false)
     this.veroSubito(this.prova ? this.prova.settori[0].id : id) // ogni frazione il suo tempo vero (non nel rally già partito)
     if (this.sfida) { this.condizione = this.sfida.meteo; this.modo = 'crono' }
+    if (this.giorno && (r || id !== this.giorno.tappa)) this.lasciaGiorno(false)
+    if (this.giorno) { this.condizione = this.giorno.meteo; this.modo = 'crono'; this.forma = this.giorno.auto }
     this.renderer.setAnimationLoop(null)
     this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: this.nProva + 1, colore: r.colore } : this.indice.find((t) => t.id === id))
     try {
@@ -223,7 +233,7 @@ class Gioco {
     if (!r) memoria.scrivi('giro.tappa', id) // il rally ha la sua porta: qui resta l'ultima tappa del Giro
     await this.montaPista(this.prova ? this.prova.settori[0].id : id)
     if (this.sfida && id !== this.sfida.tappa) this.lasciaSfida(false)
-    this.recFantasma = r ? null : this.sfida?.traccia ?? leggiFantasma(id)
+    this.recFantasma = r ? null : this.sfida?.traccia ?? (this.giorno ? fantasmaDi(this.giorno.n) : leggiFantasma(id))
     this.preparaCorsa()
     this.menu()
     if (!this.landing) trattieniAuto(false)
@@ -430,14 +440,14 @@ class Gioco {
 
   /** Rilegge livello e aiuti dalle impostazioni (all'avvio di ogni corsa). */
   private applicaLivello() {
-    const nuovo = livelloScelto()
+    const nuovo = this.giorno ? 'normale' : livelloScelto() // la sfida del giorno si corre tutti a «Normale»
     if (nuovo !== this.livello) {
       this.livello = nuovo
       if (this.io) this.io.auto = this.autoGiocatore(this.forma)
     }
     const A = AIUTI[this.livello]
     this.assistenza.aiuti = A
-    this.assistenza.frenataAccesa = frenataAutomatica()
+    this.assistenza.frenataAccesa = this.giorno ? true : frenataAutomatica()
     this.ritorno.dopo = A.ritorno
   }
 
@@ -477,6 +487,9 @@ class Gioco {
     const posto = (c: Concorrente) => this.griglia?.indexOf(c === this.io ? 'io' : c.pilota!.c.nome) ?? (c === this.io ? 99 : 0)
     const griglia = [...this.rivali, this.io].sort((a, b) => posto(a) - posto(b))
     if (this.scena.qualifica) this.scena.qualifica.visible = this.gioco === 'qualifica'
+    if (this.scena.tratto) this.scena.tratto.visible = !!this.giorno?.tratto
+    this.confini = this.giorno ? confiniDi(this.pista, this.giorno) : []
+    this.passaggiGiorno = []
     griglia.forEach((c, i) => {
       const s = 11 + (griglia.length - 1 - i) * 4.6
       const w = this.pista.a(s).w
@@ -578,7 +591,7 @@ class Gioco {
       const prova = this.prova!
       if (!this.sim) void Promise.all(prova.settori.map((s) => caricaTappa(s.id))).then((d) => { if (this.prova === prova && !this.sim) this.sim = new Simulazione(d.map((x) => trattoDi(new Pista(x))), this.livello, 11, equipaggi(this.corso?.forma ?? this.forma)) }).catch(() => {})
       this.prenota()
-    } else this.sim = this.gioco === 'qualifica' ? new Simulazione([{ pista: this.pista, punti: [this.pista.fineQualifica] }], this.livello, 11, this.iscritti()) : null
+    } else this.sim = this.gioco === 'qualifica' ? new Simulazione([{ pista: this.pista, punti: [this.pista.fineQualifica] }], this.livello, 11, this.iscritti()) : this.simGiorno()
     this.tolti = 0; this.conteggio = { t: 0, n: 0 }
     await this.aspettaAuto()
     this.partendo = false
@@ -721,7 +734,7 @@ class Gioco {
     for (const c of this.tutti) {
       const arrivata = c.arrivo !== null
       let cmd: Comandi
-      if (arrivata) cmd = this.gioco === 'qualifica' ? { sterzo: this.guidaDritto(c.auto), gas: 0, freno: c.auto.vx > 0.7 ? 0.6 : 0, frenoAMano: false } : this.parcheggia(c)
+      if (arrivata) cmd = this.aPortale ? { sterzo: this.guidaDritto(c.auto), gas: 0, freno: c.auto.vx > 0.7 ? 0.6 : 0, frenoAMano: false } : this.parcheggia(c)
       else if (c.pilota) cmd = c.pilota.guida(this.pista, tutte, PASSO)
       else cmd = this.assistenza.guida(c.cmd, c.auto, this.pista, PASSO, tutte)
       if (c.pilota) c.cmd = cmd
@@ -732,7 +745,7 @@ class Gioco {
       if (c === this.io) this.controllaPorte(sPrima)
       if (!arrivata && this.gioco === 'qualifica' && c.auto.pos.s >= this.pista.fineQualifica) { c.arrivo = t; c.posto = 0; void this.fineQualifica(t); continue }
       if (!arrivata && !this.pista.ultimo && c.auto.pos.s >= this.pista.traguardo) { void this.cambiaSettore(); return }
-      if (!arrivata && c.auto.pos.s >= this.pista.traguardo) {
+      if (!arrivata && c.auto.pos.s >= this.fineCorsa) {
         c.arrivo = t; c.posto = this.tutti.filter((x) => x.arrivo !== null).length - 1
         if (c === this.io) this.arrivo()
       }
@@ -759,6 +772,8 @@ class Gioco {
     if (!giàArrivato) {
       this.passi++
       if (this.gioco === 'crono') this.registratore.registra(this.auto.x, this.auto.y, this.auto.z, this.auto.θ)
+      // sfida del giorno: il passaggio a ogni confine di settore (l'ultimo è l'arrivo)
+      while (this.passaggiGiorno.length < this.confini.length - 1 && this.auto.pos.s >= this.confini[this.passaggiGiorno.length]) this.passaggiGiorno.push(this.passi * PASSO)
     }
 
     // segni delle gomme posteriori, fumo delle gomme e dello scarico, per tutte le auto
@@ -863,7 +878,12 @@ class Gioco {
     if (!this.fantasma || !this.recFantasma) return
     const f = this.stato === 'corsa' ? posaFantasma(this.recFantasma, this.passi + α) : null
     this.fantasma.gruppo.visible = !!f
-    if (f) { this.fantasma.gruppo.position.set(f.x, f.y, f.z); this.fantasma.gruppo.rotation.y = f.θ }
+    if (f) {
+      this.fantasma.gruppo.position.set(f.x, f.y, f.z); this.fantasma.gruppo.rotation.y = f.θ
+      // di notte (e nella nebbia) un orlo di luce, perché la sagoma trasparente si legga anche al buio
+      const c = this.condizione as string, notte = /^notte/.test(c) ? 1 : c === 'tramonto' ? 0.5 : c === 'nebbia' || c === 'pioggia' ? 0.25 : 0
+      illuminaFantasma(this.fantasma.gruppo, `#${this.fantasma.carrozzeria.color.getHexString()}`, forzaOrlo(notte, c === 'nebbia'))
+    }
   }
 
   /** Menu: camera un po' alta e stretta intorno all'auto ferma sulla partenza, come in una vetrina.
@@ -873,14 +893,14 @@ class Gioco {
     this.ui.inert = true
     this.volo = 0
     this.landing = apriLanding((scelta) => {
-      const id = scelta ?? memoria.leggi('giro.tappa') ?? 'laorca'
+      const giorno = scelta === SCELTA_GIORNO, id = scelta && !giorno ? scelta : memoria.leggi('giro.tappa') ?? 'laorca'
       this.landing?.chiudi()
       this.landing = null
       if (!this.caricando) trattieniAuto(false)
       this.ui.inert = false
       this.audio.sospendi(false)
       // scelta un'altra tappa mentre la prima si sta ancora caricando: si aspetta e poi si cambia
-      const cambia = () => { if (this.pista && id !== this.pista.dati.id && !(this.rally && rallyDi(id)?.rally === this.rally)) void this.avvia(id) }
+      const cambia = () => { if (giorno) void this.entraGiorno(); else if (this.pista && id !== this.pista.dati.id && !(this.rally && rallyDi(id)?.rally === this.rally)) void this.avvia(id) }
       if (this.caricando) { void this.pronto.then(cambia); return }
       this.applicaMeteo()
       this.camDist = 0; this.orbita = 0
@@ -988,7 +1008,7 @@ class Gioco {
     if (this.stato === 'menu') { this.cameraVetrina(dt); return }
     if (this.camera.view?.enabled) this.camera.clearViewOffset()
     // dopo il traguardo: ripresa bassa da davanti, con l'auto che arriva e la struttura alle spalle
-    if (this.stato === 'arrivo' && this.gioco !== 'qualifica') { this.cameraArrivo(dt); return }
+    if (this.stato === 'arrivo' && !this.aPortale) { this.cameraArrivo(dt); return }
     // segue la direzione dell'auto con calma (e quella del movimento quando derapa)
     const v = this.auto.velocità
     let dirMoto = θa
@@ -1052,26 +1072,13 @@ class Gioco {
       indice: this.indice, inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
       vittorie: Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0),
+      giorno: this.giorno ? { html: schedaMenu(this.giorno, this.fineCorsa - 11), esci: () => { this.lasciaGiorno(true); this.preparaCorsa(); this.menu() } } : undefined,
       meteo: { html: menuMeteo(this.sceltaMeteo, this.francobollo()), collega: (r) => collegaMenuMeteo(r, (s) => this.sceltoMeteo(s)) },
     }, {
       tappa: (id) => void this.avvia(id),
       azzeraRally: () => { if (this.rally) { chiudiInCorso(this.rally.id); void this.avvia(this.rally.prove[0].id) } },
       modo: (m) => { this.modo = m; memoria.scrivi('giro.modo', m); this.preparaCorsa() },
-      forma: (f) => {
-        this.forma = f
-        memoria.scrivi('giro.forma', f)
-        this.io.auto = this.autoGiocatore(f)
-        this.io.forma = f
-        // l'auto di prima resta in vetrina finché la nuova non è arrivata (e solo se è ancora quella scelta)
-        const cambia = () => {
-          if (this.forma !== f || this.stato !== 'menu' || this.io.modello.forma === f) return
-          congeda(this.io.modello)
-          this.io.modello = creaAuto(this.io.colore, 7, false, f)
-          this.scena.scena.add(this.io.modello.gruppo)
-          this.preparaCorsa()
-        }
-        void caricaAuto(f).then(cambia, cambia)
-      },
+      forma: (f) => { memoria.scrivi('giro.forma', f); this.cambiaForma(f) },
       colore: (c) => {
         this.colore = c
         memoria.scrivi('giro.colore', c)
@@ -1092,12 +1099,13 @@ class Gioco {
     const d = this.pista.dati
     const telefono = matchMedia('(pointer: coarse)').matches
     let m = 0
-    const totale = this.lungoProva()[1], tacche = this.prova ? this.prova.settori.slice(0, -1).map((s) => (m += s.metri) / totale) : this.gioco === 'qualifica' ? [] : d.porte.map((p) => this.pista.sPorta(p) / this.pista.traguardo)
+    const totale = this.lungoProva()[1], tacche = this.prova ? this.prova.settori.slice(0, -1).map((s) => (m += s.metri) / totale) : this.gioco === 'qualifica' ? [] : this.giorno ? this.confini.slice(0, -1).map((s) => s / this.fineCorsa) : d.porte.map((p) => this.pista.sPorta(p) / this.pista.traguardo)
     this.ui.innerHTML = `
       <div class="hud ${this.rally ? 'rally' : ''}" style="--rione:${d.colore};--su:${suColore(d.colore)}">
         <div class="cronometro"><div class="tempo">0:00,00</div><div class="confronto"></div></div>
         ${this.rally ? '<div class="note" aria-hidden="true"></div>' : ''}
         ${this.gioco === 'qualifica' ? '<div class="avviso-q">Qualifica: conta il tempo fino al portale<button>Salta</button></div>' : ''}
+        ${this.giorno ? `<div class="avviso-q avviso-giorno">Sfida del giorno #${this.giorno.n}${this.giorno.tratto ? ': conta il tempo fino al portale' : ''}</div>` : ''}
         <div class="sinistra-alto">
           <div class="percorso"><div class="linea"></div>${tacche.map((x) => `<i class="tacca" style="left:${x * 100}%"></i>`).join('')}
             ${this.rivali.map((r, i) => `<b class="rivale" data-i="${i}" style="background:${r.colore}"></b>`).join('')}<b class="io"></b><b class="ombra"></b></div>
@@ -1172,10 +1180,10 @@ class Gioco {
     this.hudAttesa = 1 / 15
     const tempo = this.hudEl.tempo
     if (!tempo?.isConnected) return
-    const L = this.gioco === 'qualifica' ? this.pista.fineQualifica : this.pista.traguardo
+    const L = this.fineCorsa
     const t = (this.io.arrivo ?? this.passi * PASSO) - this.bonus
     this.scriviHud('tempo', tempo, tempoTesto(Math.max(0, t)))
-    if (this.gioco !== 'qualifica' && this.auto.pos.s > L - 220) this.scena.arrivo?.cronometro(tempoTesto(Math.max(0, t)))
+    if (!this.aPortale && this.auto.pos.s > L - 220) this.scena.arrivo?.cronometro(tempoTesto(Math.max(0, t)))
     this.scriviHud('kmh', this.hudEl.kmh, String(Math.round(Math.abs(this.auto.vx) * 3.6)))
     this.scriviHud('marcia', this.hudEl.marcia, this.auto.vx < -0.5 ? 'R' : String(marcia))
     this.hudEl.spia?.classList.toggle('accesa', this.assistenza.frena)
@@ -1204,7 +1212,7 @@ class Gioco {
         const pf = this.pista.trova(f.x, f.z)
         this.scriviHud('om', om, perc(pf.s), 'left'); om.style.display = 'block'
         const sec = (pf.s - this.auto.pos.s) / Math.max(8, this.auto.velocità)
-        this.scriviHud('conf', conf, `${sec > 0 ? '+' : '−'}${virgola(Math.abs(sec))} ${this.sfida ? `su ${this.sfida.nome || 'chi ti sfida'}` : 'sul record'}`)
+        this.scriviHud('conf', conf, `${sec > 0 ? '+' : '−'}${virgola(Math.abs(sec))} ${this.sfida ? `su ${this.sfida.nome || 'chi ti sfida'}` : this.giorno ? 'sul tuo migliore' : 'sul record'}`)
         conf.className = `confronto ${sec > 0 ? 'dietro' : 'avanti'}`
       }
     } else if (om && conf) { om.style.display = 'none'; if (this.gioco === 'gara') this.scriviHud('conf', conf, '') }
@@ -1277,7 +1285,6 @@ class Gioco {
         prove: r.prove.map((p, i) => ({ id: p.id, passaggi: corso.miei[i].map((t) => Math.round(t * 1000)) })), totale: Math.round(totale * 1000) }).catch(() => {})
     } else salvaInCorso(corso)
     if (this.stato !== 'arrivo' || this.corso !== corso) return
-    if (finito && mio <= 3) this.coriandoli(r.colore)
     const tabella = (titolo: string, righe: Riga[]) => `<div><h3>${titolo}</h3><ol class="ordine">${righe.map((x, i) => `<li class="${x.io ? 'tu' : ''}"><i style="background:${x.io ? COLORI_AUTO[x.colore] : x.colore}"></i>${esc(x.nome)}<span>${i ? `+${virgola(x.tempo - righe[0].tempo)}` : tempoTesto(x.tempo)}</span></li>`).join('')}</ol></div>`
     const el = document.createElement('div')
     el.className = 'pannello arrivo rally'
@@ -1298,6 +1305,7 @@ class Gioco {
   private arrivo() {
     if (this.conteggio.t > 15) impara(this.tolti, this.conteggio.n / this.conteggio.t)
     if (this.rally) { void this.arrivoRally(); return }
+    if (this.giorno) { void this.arrivoGiorno(); return }
     this.stato = 'arrivo'
     this.orbita = 0; this.camTaglio = false
     this.audio.arrivo()
@@ -1325,7 +1333,6 @@ class Gioco {
     const album: string[] = JSON.parse(memoria.leggi('giro.album') || '[]')
     for (const p of this.porteFatte) if (!album.includes(`${d.id}:${p.nome}`)) album.push(`${d.id}:${p.nome}`)
     memoria.scrivi('giro.album', JSON.stringify(album))
-    this.coriandoli(d.colore)
 
     const foto = this.diario.porte
     const vieConFoto = this.diario.vie.filter((v) => v.foto)
@@ -1382,6 +1389,7 @@ class Gioco {
 
   /** Una sfida arrivata con un link: va impostata prima di caricare la tappa. */
   apriSfida(s: Sfida) {
+    if (this.giorno) this.lasciaGiorno(false)
     this.sfida = s
     this.cartellinoVisto = false
     this.condizione = s.meteo
@@ -1414,6 +1422,90 @@ class Gioco {
     if (subito && this.pista) { this.recFantasma = leggiFantasma(this.pista.dati.id); this.applicaMeteo() }
   }
 
+  /** Cambia l'auto del giocatore. L'auto di prima resta in vetrina finché la nuova non è arrivata (e solo se è ancora quella scelta). */
+  private cambiaForma(f: Forma) {
+    this.forma = f
+    this.io.auto = this.autoGiocatore(f)
+    this.io.forma = f
+    const cambia = () => {
+      if (this.forma !== f || this.stato !== 'menu' || this.io.modello.forma === f) return
+      congeda(this.io.modello)
+      this.io.modello = creaAuto(this.io.colore, 7, false, f)
+      this.scena.scena.add(this.io.modello.gruppo)
+      this.preparaCorsa()
+    }
+    void caricaAuto(f).then(cambia, cambia)
+  }
+
+  // ---------------------------------------------------------------- la sfida del giorno (giorno.ts)
+  /** All'avvio con #giorno o ?giorno: la prova di oggi va impostata prima di caricare la sua tappa. */
+  apriGiorno() {
+    this.giorno = provaDiOggi()
+    return this.giorno.tappa
+  }
+
+  /** Dalla presentazione o da un link a gioco aperto: si va alla tappa di oggi (se è già quella, senza ricaricarla). */
+  entraGiorno() {
+    if (this.landing) { this.landing.chiudi(); this.landing = null; this.ui.inert = false; this.audio.sospendi(false) }
+    const vai = () => {
+      if (this.sfida) this.lasciaSfida(false)
+      const g = (this.giorno = provaDiOggi())
+      if (!this.pista || this.rally || this.pista.dati.id !== g.tappa || this.stato !== 'menu') return this.avvia(g.tappa)
+      this.modo = 'crono'
+      this.condizione = g.meteo
+      this.applicaMeteo()
+      if (this.forma !== g.auto) this.cambiaForma(g.auto)
+      this.recFantasma = fantasmaDi(g.n)
+      this.preparaCorsa()
+      this.menu()
+    }
+    return this.caricando ? this.pronto.then(vai) : vai()
+  }
+
+  /** Fuori dalla sfida del giorno: tornano l'auto, il modo e il meteo scelti. */
+  private lasciaGiorno(subito: boolean) {
+    this.giorno = null
+    this.modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
+    this.condizione = risolviMeteo(this.sceltaMeteo)
+    const f = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'gerenzone'
+    if (!subito || !this.pista) { this.forma = f; return }
+    if (f !== this.forma) this.cambiaForma(f)
+    this.recFantasma = leggiFantasma(this.pista.dati.id)
+    this.applicaMeteo()
+  }
+
+  /** Il tempo di riferimento dei settori: i migliori piloti del computer con l'auto di oggi, al loro passo pieno, sulla
+   *  stessa strada e con lo stesso meteo (l'aderenza la mette il meteo in corso). Si calcola mentre si corre, una volta. */
+  private simGiorno() {
+    const g = this.giorno
+    if (!g || riferimentoDi(g.n)) return null
+    const iscritti = PILOTI.filter((c) => PILOTI_RIFERIMENTO.includes(c.nome)).map((c) => ({ c, forma: g.auto }))
+    return new Simulazione([{ pista: new Pista(this.pista.dati), punti: this.confini }], PASSO_RIFERIMENTO, 11, iscritti)
+  }
+
+  /** Arrivo nella sfida del giorno: si conta il tentativo, si tiene il migliore e si mostrano i settori colorati. */
+  private async arrivoGiorno() {
+    const g = this.giorno!, d = this.pista.dati, grezzo = this.io.arrivo!, tempo = grezzo - this.bonus, bonus = this.bonus
+    this.stato = 'arrivo'
+    this.orbita = 0; this.camTaglio = false
+    this.audio.arrivo()
+    const settori = durate([...this.passaggiGiorno, grezzo])
+    const esito = registraTentativo(g.n, tempo, settori, this.registratore.chiudi(tempo))
+    if (esito.migliore) this.recFantasma = fantasmaDi(g.n)
+    await new Promise((ok) => setTimeout(ok, 1300))
+    let rif = riferimentoDi(g.n)
+    if (!rif) {
+      const sim = (this.sim ??= this.simGiorno())!
+      while (!sim.finita) { sim.avanza(12); await new Promise((ok) => setTimeout(ok, 4)) }
+      rif = salvaRiferimento(g.n, sim.tempi)
+    }
+    if (this.stato !== 'arrivo' || this.giorno !== g) return
+    apriArrivoGiorno(this.ui, { rione: d.colore, su: suColore(d.colore) }, { prova: g, tempo, settori, rif, esito, bonus }, {
+      riprova: () => void this.via(),
+      menu: () => { this.preparaCorsa(); this.menu() },
+    })
+  }
+
   private pausa() {
     const el = document.createElement('div')
     el.className = 'pannello'
@@ -1428,29 +1520,6 @@ class Gioco {
     $('.riparti', el).addEventListener('click', () => void this.via())
     $('.menu-b', el).addEventListener('click', () => { if (this.pista.primo) { this.preparaCorsa(); this.menu() } else void this.avvia(this.prova!.id) })
   }
-
-  private coriandoli(colore: string) {
-    const c = document.createElement('canvas')
-    c.className = 'coriandoli'
-    c.width = innerWidth; c.height = innerHeight
-    this.ui.appendChild(c)
-    const g = c.getContext('2d')!
-    const colori = [colore, '#ffffff', '#0c0d10', colore]
-    const pezzi = Array.from({ length: 160 }, () => ({
-      x: Math.random() * c.width, y: -Math.random() * c.height * 0.5, v: 2 + Math.random() * 3,
-      r: Math.random() * 6, dr: (Math.random() - 0.5) * 0.3, w: 6 + Math.random() * 6, col: colori[Math.floor(Math.random() * 4)],
-    }))
-    let f = 0
-    const anima = () => {
-      g.clearRect(0, 0, c.width, c.height)
-      for (const p of pezzi) {
-        p.y += p.v; p.x += Math.sin(f * 0.05 + p.r) * 1.2; p.r += p.dr
-        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.col; g.fillRect(-p.w / 2, -3, p.w, 6); g.restore()
-      }
-      if (f++ < 240) requestAnimationFrame(anima); else c.remove()
-    }
-    anima()
-  }
 }
 
 function angolo(a: number) {
@@ -1462,23 +1531,26 @@ function angolo(a: number) {
 // un link di sfida (#sfida=…) si legge prima di tutto: si va dritti alla sua tappa, senza presentazione.
 // Il frammento si toglie dall'indirizzo, così ricaricando la pagina non si riapre la sfida.
 const frammento = frammentoSfida()
-if (frammento) history.replaceState(null, '', location.pathname + location.search)
-const richiesta = new URLSearchParams(location.search).get('tappa') || (frammento ? '' : location.hash.slice(1))
+// la sfida del giorno: #giorno (il link condiviso) o ?giorno porta dritti alla prova di oggi
+const delGiorno = !frammento && (location.hash === FRAMMENTO || new URLSearchParams(location.search).has('giorno'))
+if (frammento || location.hash === FRAMMENTO) history.replaceState(null, '', location.pathname + location.search)
+const richiesta = new URLSearchParams(location.search).get('tappa') || (frammento || delGiorno ? '' : location.hash.slice(1))
 const gioco = new Gioco()
 const sfida = frammento ? decodificaSfida(frammento) : Promise.resolve(null)
-if (richiesta || frammento) $('#landing').hidden = true
+if (richiesta || frammento || delGiorno) $('#landing').hidden = true
 void sfida.then((l) => {
   if (l?.ok) gioco.apriSfida(l.sfida)
   else if (l) { avvisoLink(document.body, l.motivo); if (!richiesta) gioco.presenta() }
-  else if (!richiesta) gioco.presenta()
+  else if (!richiesta && !delGiorno) gioco.presenta()
   // un collegamento a una tappa precisa va dritto al gioco; tutti gli altri passano dalla presentazione
-  const tappa = (l?.ok && l.sfida.tappa) || richiesta || memoria.leggi('giro.tappa') || 'laorca'
+  const tappa = (l?.ok && l.sfida.tappa) || (delGiorno && !richiesta && gioco.apriGiorno()) || richiesta || memoria.leggi('giro.tappa') || 'laorca'
   return gioco.avvia(tappa)
 }).catch((e) => {
   $('#interfaccia').innerHTML = `<div class="caricamento"><p>Non riesco a caricare la tappa: ${esc(String(e.message))}</p></div>`
   console.error(e)
 })
 addEventListener('hashchange', () => {
+  if (location.hash === FRAMMENTO) { history.replaceState(null, '', location.pathname + location.search); void gioco.entraGiorno(); return }
   const f = frammentoSfida()
   if (!f) return
   history.replaceState(null, '', location.pathname + location.search)

@@ -30,6 +30,8 @@ export interface DatiMenu {
   record: string
   vittorie: number
   meteo?: { html: string; collega: (radice: ParentNode) => void }
+  /** la sfida del giorno (giorno.ts): al posto di modi e meteo la sua scheda, e l'auto non si cambia */
+  giorno?: { html: string; esci(): void }
 }
 export interface AzioniMenu {
   tappa(id: string): void
@@ -134,7 +136,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   let forma = d.forma, modo = d.modo
   const R = d.inRally, P = R?.rally.prove[R.prova], bloccata = !!R?.generale.length
   ui.innerHTML = `
-    <div class="menu ${R ? 'in-rally' : ''} ${bloccata ? 'in-corso' : ''}" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
+    <div class="menu ${R ? 'in-rally' : ''} ${bloccata ? 'in-corso' : ''} ${d.giorno ? 'in-giorno' : ''}" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
       <div class="strumenti"><button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button><button class="aiuto" aria-label="Come si gioca e crediti" title="Come si gioca e crediti">?</button></div>
       <header class="testata"><h1><button class="al-logo" aria-label="Il Giro dei Rioni di Lecco: torna alla presentazione">${logo()}</button></h1></header>
       <section class="scheda-tappa" aria-label="La tappa">
@@ -160,12 +162,12 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <button class="apri-parco">Tutte le ${FORME.length} auto</button>
       </section>
       <section class="opzioni">
-        ${R ? foglioRally(R) : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
+        ${R ? foglioRally(R) : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
           <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 7 piloti</small></button>
           <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>contro il tuo record</small></button>
         </div>
         <button class="con-qualifica" role="switch" aria-checked="${d.qualifica}"><i></i>Qualifica prima della gara</button>`}
-        ${bloccata ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
+        ${bloccata || d.giorno ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
       </section>
       <nav class="tappe" aria-label="${R ? 'Le prove' : 'Le tappe'}">${R ? R.rally.prove.map((p, i) => `<div class="tappa-b prova-b ${i === R.prova ? 'scelto' : ''}" style="--c:${esc(R.rally.colore)};--sc:${suColore(R.rally.colore)}"><b>PS ${i + 1}</b><span>${esc(p.nome)}</span></div>`).join('') : tappe.map((v) => bottoneTappa(v, v.id === t.id)).join('')}</nav>
       <button class="parti"><span>Parti</span></button>
@@ -187,7 +189,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     nome.classList.remove('cambia'); void nome.offsetWidth; nome.classList.add('cambia')
   }
   const scegliAuto = (f: Forma) => {
-    if (f === forma || bloccata) return
+    if (f === forma || bloccata || d.giorno) return
     forma = f
     mostraAuto()
     az.forma(forma)
@@ -217,6 +219,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
       b.classList.toggle('scelto', b.dataset.m === modo); b.setAttribute('aria-checked', String(b.dataset.m === modo))
     })
     if (R) return
+    if (d.giorno) { q('.primato').innerHTML = `<b>${esc(d.record)}</b> oggi`; return }
     q<HTMLButtonElement>('.con-qualifica').disabled = modo !== 'gara'
     q('.primato').innerHTML = modo === 'gara' ? `<b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}` : `<b>${esc(d.record)}</b> record`
   }
@@ -238,6 +241,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     if (b.dataset.t !== t.id && !b.classList.contains('scelto')) az.tappa(b.dataset.t!)
   }))
   d.meteo?.collega(radice)
+  radice.querySelector('.giorno-esci')?.addEventListener('click', () => d.giorno?.esci())
   radice.querySelector('.con-qualifica')?.addEventListener('click', (e) => {
     const b = e.currentTarget as HTMLElement, si = b.getAttribute('aria-checked') !== 'true'
     b.setAttribute('aria-checked', String(si)); az.qualifica(si)
