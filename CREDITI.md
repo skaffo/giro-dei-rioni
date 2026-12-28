@@ -19,6 +19,8 @@
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |
 | Auto (`public/auto/*.glb`), pubblico, commissari, ambulanza, carro attrezzi, cipressi, pezzi di case e oggetti di strada (`public/ambiente/scena.glb`) | generati con [Meshy](https://www.meshy.ai) dall'autore del gioco, con abbonamento a pagamento, e lavorati con `scripts/auto-leggera.mjs`, `scripts/auto-meshy.mjs` e `scripts/ambiente-meshy.mjs`. Persone inventate. Pattuglia, Renzo, Lucia, Agnese, Griso, Varrone, Gertrude e Tonio partono da modelli forniti dall'autore; marchi, targhe e scritte tolti. ❓ Il modello di Gertrude portava la scritta «HUM3D» (un negozio di modelli 3D) sulle targhe: verificare da che immagine è nato prima di pubblicare | secondo le condizioni d'uso di Meshy per gli abbonati |
 | Carattere: Barlow Condensed (© 2017 The Barlow Project Authors), file `public/fonts/*.woff2` | [Fontsource](https://fontsource.org) / Google Fonts, testo della licenza in `public/fonts/OFL-barlow-condensed.txt` | SIL Open Font License 1.1 |
+| Logo e icone (`public/logo.svg`, `public/icona*`, `src/logo.ts`) | disegnati per il gioco con `scripts/logo.mjs`; le lettere partono da Barlow Condensed (OFL) | del progetto |
+| Immagini della presentazione (`public/landing/*.webp`) | schermate del gioco: valgono le fonti di questa tabella (mappa © OpenStreetMap contributors, facciate e cielo Mapillary CC BY-SA 4.0) | come le fonti |
 | Trame, suoni | disegnati e sintetizzati nel codice del gioco (`src/trame.ts`, `src/audio.ts`, `src/motore.ts`, `src/motore.worklet.js`): nessun campione audio | del progetto |
 
 Ogni nuova risorsa (texture, modello, suono, carattere) va aggiunta qui con la sua licenza prima di usarla.

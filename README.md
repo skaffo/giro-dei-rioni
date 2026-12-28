@@ -1,3 +1,5 @@
+<img src="public/logo.svg" alt="Il Giro dei Rioni di Lecco" width="260">
+
 # Il Giro dei Rioni di Lecco: progetto del gioco
 
 Documento di lavoro per un gioco di corsa **a tappe** in 3D, nel browser, sulle **strade vere dei rioni di Lecco**,
@@ -250,6 +252,10 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
+src/landing.ts             pagina di presentazione: volo sulla città, programma delle tappe, auto (con ?tappa=<id> si salta)
+src/info.ts                finestra «Come si gioca» e crediti, dal menu (?) e dalla presentazione
+src/logo.ts, marchio.ts    il logo: tracciati generati da scripts/logo.mjs e SVG che prende il colore del rione
+src/tracciati.json         tracciati, chilometri e luoghi del programma (scripts/tracciati.mjs, da rilanciare se cambia una pista)
 src/menu.ts                schermata d'ingresso: caricamento e menu (tappa, auto, parco chiuso, meteo)
 src/pista.ts               dati della tappa e domande sulla strada (dove sono, quanto è larga, a che quota)
 src/fisica.ts              auto a passo fisso 60 Hz: modello a bicicletta, gomme, carichi, freno a mano, transenne

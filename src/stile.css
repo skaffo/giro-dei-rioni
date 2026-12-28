@@ -24,6 +24,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
 #scena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #interfaccia { position: fixed; inset: 0; pointer-events: none; }
+#interfaccia[inert] { visibility: hidden; }
 #interfaccia button { pointer-events: auto; font: inherit; cursor: pointer; }
 #interfaccia button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #interfaccia svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; }
@@ -185,8 +186,8 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .diario-testa { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .diario-testa b { font: italic 900 32px/1 var(--titoli); }
 .diario-testa span { flex: 1; font-size: 17px; color: var(--grigio); }
-#interfaccia .chiudi { width: 46px; height: 46px; margin-left: auto; padding: 0; border: 0; background: var(--nero); color: #fff; font: 800 20px/1 var(--testo); }
-#interfaccia .chiudi:hover { background: var(--rione); color: var(--su); }
+:is(#interfaccia, #landing) .chiudi { width: 46px; height: 46px; margin-left: auto; padding: 0; border: 0; background: var(--nero); color: #fff; font: 800 20px/1 var(--testo); }
+:is(#interfaccia, #landing) .chiudi:hover { background: var(--rione); color: var(--su); }
 .diario-vista { position: relative; height: min(60vh, 540px); overflow: hidden; display: grid; place-items: center; background: #24262c; }
 .diario-link { padding: 12px 20px; background: #fff; color: var(--nero); font: 800 20px var(--titoli); text-decoration: none; }
 .diario-crediti { font-size: 14px; color: var(--grigio); } .diario-crediti a { color: inherit; }
@@ -208,8 +209,8 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* ======================================================================= caricamento */
 .caricamento { position: absolute; inset: 0; display: grid; align-content: end; padding: 0 max(6vw, env(safe-area-inset-left)) max(9vh, 40px); background: var(--rione); color: var(--su); overflow: hidden; }
 .caricamento .carico { display: grid; gap: 0; width: min(900px, 100%); animation: da-sinistra 0.4s cubic-bezier(.2,.8,.2,1); }
-.caricamento .titolo { font-size: clamp(64px, 13vw, 170px); color: inherit; }
-.caricamento .titolo em { background: var(--nero); color: #fff; }
+.caricamento .titolo { width: min(70vw, 62vh, 560px); }
+.caricamento .logo .targhetta { fill: var(--nero); } .caricamento .logo .lecco { fill: #fff; }
 .caricamento p { margin: 10px 0 0; font: 600 20px var(--testo); }
 .si-va b { display: block; font: italic 900 clamp(150px, 34vw, 420px)/0.72 var(--titoli); letter-spacing: -0.04em; margin-left: -0.04em; }
 .si-va span { display: block; margin-top: 0.22em; font: italic 900 clamp(48px, 9vw, 120px)/0.9 var(--titoli); }
@@ -217,21 +218,23 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .caricamento .conto i { display: block; width: 0; height: 100%; background: var(--su); transition: width 0.35s ease-out; }
 
 /* ======================================================================= menu */
-.titolo { margin: 0; display: grid; justify-items: start; font: italic 900 1em/0.8 var(--titoli); letter-spacing: -0.015em; text-transform: uppercase; color: #fff; }
-.titolo em { margin: 0.2em 0 0 -0.06em; padding: 0.03em 0.34em 0.08em 0.22em; background: var(--rione); color: var(--su); font-size: 0.5em; line-height: 1; --taglio: 0.24em; clip-path: var(--tabella); letter-spacing: 0; }
+.logo { display: block; width: 100%; height: auto; }
+.logo .targhetta { fill: var(--rione); } .logo .lecco { fill: var(--su); }
 .menu { pointer-events: auto; position: absolute; inset: 0; display: grid; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; color: #fff;
   grid-template-columns: minmax(300px, 350px) minmax(0, 1fr) minmax(290px, 330px);
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: 'testata vetrina garage' '. vetrina garage' 'scheda vetrina opzioni' 'tappe tappe parti' 'piede piede piede';
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'testata vetrina garage' '. vetrina garage' 'scheda vetrina opzioni' 'tappe tappe parti';
   column-gap: 20px; row-gap: 14px;
-  padding: max(24px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left)); }
+  padding: max(24px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left)); }
 .menu::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(0deg, rgba(12, 13, 16, 0.8), rgba(12, 13, 16, 0) 34%), linear-gradient(90deg, rgba(12, 13, 16, 0.5), rgba(12, 13, 16, 0) 36%); }
 .menu > * { min-width: 0; }
-.menu .imposta { position: fixed; z-index: 5; top: max(20px, env(safe-area-inset-top)); left: 50%; margin-left: -23px; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0; background: var(--lastra); color: #fff; }
-.menu .imposta svg { width: 24px; height: 24px; }
-.menu .imposta:hover { background: var(--rione); color: var(--su); }
+.strumenti { position: fixed; z-index: 5; top: max(20px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 3px; }
+.strumenti button { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0; background: var(--lastra); color: #fff; }
+.strumenti .aiuto { font: 800 25px/1 var(--titoli) !important; }
+.strumenti svg { width: 24px; height: 24px; }
+.strumenti button:hover { background: var(--rione); color: var(--su); }
 .testata { grid-area: testata; animation: da-sinistra 0.4s cubic-bezier(.2,.8,.2,1) both; }
-.testata .titolo { font-size: clamp(64px, 6.6vw, 104px); white-space: nowrap; }
+.testata h1 { margin: 0; } .al-logo { display: block; width: clamp(190px, 17vw, 270px); padding: 0; border: 0; background: none; color: #fff; }
 
 /* la tappa: numero, nome e il tracciato vero visto dall'alto */
 .scheda-tappa { grid-area: scheda; background: var(--lastra); animation: da-sinistra 0.4s cubic-bezier(.2,.8,.2,1) both 0.06s; }
@@ -301,10 +304,6 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .menu .parti span { font: italic 900 66px/1 var(--titoli); text-transform: uppercase; }
 .menu .parti:hover { background: #fff; color: var(--nero); }
 .menu .parti:active { transform: translateY(2px); }
-.piede { grid-area: piede; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 18px; }
-.piede p { margin: 0; }
-.piede .avviso { font: 600 16px var(--testo); }
-.piede .crediti { flex: 1 1 420px; font: 600 12px/1.25 var(--testo); text-align: right; color: rgba(255, 255, 255, 0.78); }
 
 /* parco chiuso: tutte le auto */
 .parco { pointer-events: auto; position: absolute; inset: 0; z-index: 12; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #e9ebee; color: var(--nero); animation: entra 0.25s ease-out; }
@@ -321,7 +320,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 
 /* ---- computer basso (portatili): titolo più piccolo, tracciato più basso */
 @media (max-height: 800px) and (min-height: 541px) and (min-width: 1061px) {
-  .testata .titolo { font-size: clamp(56px, 5.6vw, 82px); }
+  .al-logo { width: clamp(170px, 26vh, 210px); }
   .tracciato { height: 100px; }
   .menu { row-gap: 10px; }
   .garage { padding: 10px 14px 14px; } .desc-auto { margin: 4px 0 8px; } .apri-parco { margin-top: 14px; min-height: 42px; }
@@ -329,19 +328,19 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* ---- computer stretto o tablet: due colonne */
 @media (max-width: 1060px) and (min-width: 601px) and (min-height: 541px) {
   .menu { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); grid-template-rows: auto minmax(180px, 1fr) auto auto auto auto;
-    grid-template-areas: 'testata vetrina' '. vetrina' 'scheda garage' 'opzioni garage' 'tappe tappe' 'parti parti' 'piede piede'; }
+    grid-template-areas: 'testata vetrina' '. vetrina' 'scheda garage' 'opzioni garage' 'tappe tappe' 'parti parti'; }
   .garage { align-self: end; } .opzioni { align-self: end; }
 }
 
 /* ---- telefono in verticale: titolo e tappa in alto, auto al centro, scelte in basso */
 @media (orientation: portrait) and (max-width: 600px) {
   .menu { grid-template-columns: minmax(0, 1fr); row-gap: 8px;
-    grid-template-rows: auto auto minmax(130px, 1fr) auto auto auto auto auto;
-    grid-template-areas: 'testata' 'scheda' 'vetrina' 'garage' 'opzioni' 'tappe' 'parti' 'piede';
-    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    grid-template-rows: auto auto minmax(130px, 1fr) auto auto auto auto;
+    grid-template-areas: 'testata' 'scheda' 'vetrina' 'garage' 'opzioni' 'tappe' 'parti';
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .menu::before { background: linear-gradient(0deg, rgba(12, 13, 16, 0.92) 34%, rgba(12, 13, 16, 0) 62%), linear-gradient(180deg, rgba(12, 13, 16, 0.55), rgba(12, 13, 16, 0) 26%); }
-  .menu .imposta { left: auto; margin: 0; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
-  .testata .titolo { font-size: 50px; }
+  .strumenti { left: auto; transform: none; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+  .al-logo { width: 116px; }
   .scheda-tappa { background: none; }
   .scheda-tappa .capo { display: inline-flex; gap: 8px; padding: 0 12px 2px 8px; }
   .scheda-tappa .capo b { font-size: 28px; } .scheda-tappa h2 { font-size: 23px; }
@@ -364,7 +363,6 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .menu .modo.scelto, .menu .meteo-b.scelta { background: #fff; } .tappa-b.scelto { background: var(--c); }
   .tappa-b { flex-basis: 84px; height: 62px; padding: 4px 8px 6px; } .tappa-b b { font-size: 24px; }
   .menu .parti { height: 64px; } .menu .parti span { font-size: 52px; }
-  .piede { flex-direction: column; gap: 2px; } .piede .avviso { font-size: 14px; } .piede .crediti { flex: none; text-align: left; font-size: 11px; }
   .parco-griglia { grid-template-columns: repeat(2, 1fr); } .posto { padding: 6px 8px 8px; } .posto b { font-size: 23px; } .parco-testa h2 { font-size: 36px; }
 
   .cronometro { top: calc(env(safe-area-inset-top) + 60px); }
@@ -400,10 +398,10 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* ---- telefono in orizzontale: a sinistra tappa e tappe, al centro l'auto, a destra auto e partenza */
 @media (max-height: 540px) and (orientation: landscape) {
   .menu { grid-template-columns: minmax(200px, 236px) minmax(0, 1fr) minmax(204px, 236px); column-gap: 10px; row-gap: 6px;
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas: 'testata vetrina garage' '. vetrina garage' 'scheda vetrina opzioni' 'tappe tappe parti' 'piede piede piede';
-    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-  .testata .titolo { font-size: 40px; }
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'testata vetrina garage' '. vetrina garage' 'scheda vetrina opzioni' 'tappe tappe parti';
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  .al-logo { width: 92px; }
   .scheda-tappa .capo { padding: 0 10px 2px 8px; } .scheda-tappa .capo b { font-size: 26px; } .scheda-tappa h2 { font-size: 21px; }
   .tracciato { height: 58px; padding: 4px 8px 0; } .scheda-tappa .sotto { display: none; }
   .scheda-tappa .dati { padding: 0 10px 4px; gap: 0 10px; font-size: 14px; } .scheda-tappa .dati b { font-size: 17px; }
@@ -419,11 +417,10 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .menu .meteo-b { flex: 0 0 auto; padding: 4px 10px; font-size: 15px !important; }
   .tappa-b { height: 50px; flex-basis: 74px; padding: 2px 6px 4px; border-top-width: 4px; } .tappa-b b { font-size: 19px; } .tappa-b span { font-size: 14px; }
   .menu .parti { height: 50px; --taglio: 13px; padding-bottom: 3px; } .menu .parti span { font-size: 42px; }
-  .piede .avviso { font-size: 13px; } .piede .crediti { font-size: 10px; line-height: 1.15; }
-  .menu .imposta { top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; margin-left: -22px; }
+  .strumenti { top: max(8px, env(safe-area-inset-top)); } .strumenti button { width: 44px; height: 44px; }
   .parco-griglia { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .posto { padding: 4px 8px 6px; } .posto b { font-size: 21px; }
   .parco-testa { padding-top: 6px; padding-bottom: 6px; } .parco-testa h2 { font-size: 30px; }
-  .si-va b { font-size: 46vh; } .si-va span { font-size: 17vh; } .caricamento .titolo { font-size: 24vh; } .caricamento .conto { margin-top: 12px; }
+  .si-va b { font-size: 46vh; } .si-va span { font-size: 17vh; } .caricamento .conto { margin-top: 12px; }
 
   .cronometro { top: max(8px, env(safe-area-inset-top)); }
   .tempo { font-size: 32px; } .confronto { font-size: 15px; }
@@ -448,6 +445,80 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .impostazioni .riga { grid-template-columns: 170px 1fr; align-items: center; padding: 6px 0; }
 }
 
+/* ======================================================================= come si gioca e crediti */
+.info .testa { gap: 12px; margin-bottom: 12px; }
+.info .schede { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.info .schede button { padding: 2px 0 4px; border: 0; border-bottom: 5px solid transparent; background: none; color: var(--grigio); font: italic 900 32px/1 var(--titoli) !important; }
+.info .schede [aria-selected=true] { color: var(--nero); border-color: var(--rione); }
+.info p { margin: 10px 0; font: 600 18px/1.35 var(--testo); }
+.info h3 { margin: 16px 0 4px; font: 800 21px/1 var(--titoli); }
+.info dl { margin: 0; }
+.info dl div { display: grid; grid-template-columns: 190px 1fr; gap: 2px 14px; padding: 7px 0; border-top: 1px solid #dfe2e7; font: 600 17px/1.3 var(--testo); }
+.info dt { color: var(--grigio); } .info dd { margin: 0; user-select: text; -webkit-user-select: text; }
+.info a { color: inherit; }
+#interfaccia .info button:focus-visible, #landing .info button:focus-visible { outline-color: var(--nero); }
+
+/* ======================================================================= presentazione */
+#landing { position: fixed; inset: 0; z-index: 40; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; color: #fff; --lato: max(clamp(18px, 4vw, 64px), env(safe-area-inset-left)); }
+#landing[hidden] { display: none; }
+#landing button { font: inherit; cursor: pointer; }
+#landing :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#landing > .impostazioni { position: fixed; z-index: 5; color: var(--nero); }
+.l-eroe { position: relative; height: 100vh; height: 100svh; display: grid; grid-template: auto 1fr / auto minmax(0, 1fr); align-items: end; gap: 0 clamp(28px, 6vw, 110px); padding: max(20px, env(safe-area-inset-top)) var(--lato) max(clamp(24px, 6vh, 60px), env(safe-area-inset-bottom)); }
+.l-foto { position: absolute; inset: 0; z-index: -1; background: var(--nero) url('/landing/copertina.webp') center / cover; }
+/* ombra sotto il logo e i testi: stacca il bianco dalle case chiare */
+.l-eroe::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(12, 13, 16, 0.82), rgba(12, 13, 16, 0) 72%); }
+.l-eroe nav { grid-column: 1 / -1; justify-self: end; display: flex; gap: 3px; }
+.l-eroe nav button { min-height: 46px; padding: 0 16px; border: 0; background: var(--lastra); color: #fff; font: 600 18px var(--testo); }
+.l-eroe nav button:hover { background: #fff; color: var(--nero); }
+.l-eroe h1 { margin: 0; width: min(44vw, 66vh, 620px); }
+.l-invito { display: grid; justify-items: start; gap: 22px; }
+.l-invito p { margin: 0; max-width: 21em; font: 600 clamp(21px, 2vw, 28px)/1.25 var(--testo); }
+#landing .l-gioca { padding: 4px 52px 12px 46px; border: 0; background: var(--rione); color: var(--su); font: italic 900 clamp(56px, 5.6vw, 84px)/1 var(--titoli); text-transform: uppercase; --taglio: 20px; clip-path: var(--tabella); }
+#landing .l-gioca:hover, #landing .l-gioca:focus-visible { background: #fff; color: var(--nero); }
+#landing h2 { margin: 0; padding: clamp(28px, 5vh, 52px) var(--lato) 16px; font: italic 900 clamp(38px, 4.4vw, 64px)/0.95 var(--titoli); }
+.l-tempo { background: var(--nero); }
+/* il programma: nero su bianco, col tracciato vero; il colore del rione solo sulla tappa indicata */
+.l-tappe { background: #fff; color: var(--nero); }
+.l-tappe ol { margin: 0; padding: 0 0 clamp(28px, 5vh, 52px); list-style: none; }
+.l-tappe button { width: 100%; display: grid; grid-template-columns: 1.5em minmax(230px, 1fr) minmax(0, 1.5fr) 220px 128px; align-items: center; gap: 0 26px; min-height: 84px; padding: 6px var(--lato); border: 0; background: none; color: inherit; text-align: left; }
+.l-tappe li { border-top: 1px solid #d5d8dd; }
+.l-tappe b { font: italic 900 60px/0.9 var(--titoli); color: var(--rione); }
+.l-tappe i { display: none; }
+.l-tappe strong { font: italic 900 clamp(34px, 3.2vw, 46px)/0.95 var(--titoli); }
+.l-luoghi, .l-misure { font: 600 17px/1.25 var(--testo); }
+.l-tappe svg { justify-self: center; max-width: 100%; height: 66px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.l-tappe button:hover, .l-tappe button:focus-visible { background: var(--c); color: var(--sc); } .l-tappe :is(button:hover, button:focus-visible) b { color: inherit; }
+#landing .l-tappe button:focus-visible { outline: 4px solid currentColor; outline-offset: -6px; }
+/* la stessa strada in quattro condizioni, a fette oblique come le lettere */
+.l-tempo { overflow: hidden; }
+.l-tempo > div { display: flex; height: clamp(260px, 56vh, 560px); margin: 0 -3vw; }
+.l-tempo figure { position: relative; flex: 1; min-width: 0; margin: 0 -1.4vw; clip-path: polygon(calc(2.8vw + 2px) 0, 100% 0, calc(100% - 2.8vw - 2px) 100%, 0 100%); }
+.l-tempo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.l-tempo figcaption { position: absolute; left: 4.4vw; bottom: 14px; font: italic 900 clamp(24px, 2.6vw, 38px)/1 var(--titoli); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7); }
+.l-tempo figure:first-child figcaption { left: 4vw; margin-left: max(0px, calc(var(--lato) - 1vw)); }
+.l-auto { background: #e9ebee; color: var(--nero); }
+.l-auto ul { margin: 0; padding: 0 var(--lato) 48px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 40vw), 1fr)); gap: 14px 18px; }
+.l-auto li { font: 600 16px/1.2 var(--testo); color: var(--grigio); }
+.l-auto img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+.l-auto li b { display: block; font: italic 900 26px/1 var(--titoli); color: var(--nero); }
+#landing footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; padding: 40px var(--lato) max(40px, env(safe-area-inset-bottom)); background: var(--nero); }
+#landing footer p { margin: 0; font: 600 17px/1.3 var(--testo); } #landing footer a { color: inherit; }
+#landing footer p button { padding: 6px 0; border: 0; background: none; color: inherit; text-decoration: underline; }
+@media (max-width: 900px) {
+  .l-tappe button { grid-template-columns: 1.3em minmax(0, 1fr) 110px; gap: 0 14px; padding-top: 10px; padding-bottom: 12px; }
+  .l-tappe b { font-size: 46px; align-self: start; } .l-tappe strong { font-size: 32px; }
+  .l-tappe svg { grid-column: 3; grid-row: 1; height: 48px; justify-self: end; }
+  .l-luoghi { grid-column: 2 / -1; grid-row: 2; } .l-misure { grid-column: 2 / -1; grid-row: 3; } .l-misure br { display: none; } .l-misure i { display: inline; font-style: normal; }
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .l-eroe { grid-template: auto 1fr auto / minmax(0, 1fr); gap: 20px; }
+  .l-eroe h1 { width: min(74vw, 44vh); }
+  .l-tempo > div { height: auto; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } .l-tempo figure { margin: 0; clip-path: none; aspect-ratio: 1; } .l-tempo figure figcaption { left: 14px !important; margin: 0 !important; }
+}
+@media (max-width: 600px) { .info dl div { grid-template-columns: 1fr; } .info .schede button { font-size: 26px !important; } #landing .l-invito .l-gioca { width: 100%; } }
+@media (max-height: 540px) and (orientation: landscape) { .l-eroe h1 { width: min(40vw, 72vh); } .l-invito { gap: 12px; } #landing .l-gioca { font-size: 48px; } .l-auto ul { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+
 /* testo grande */
 .testo-grande .nota, .testo-grande .scheda-tappa .sotto, .testo-grande .desc-auto { font-size: 20px; }
 .testo-grande .classifica li, .testo-grande .confronto, .testo-grande .targa-via { font-size: 21px; }
@@ -455,7 +526,6 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .testo-grande .tempo { font-size: 54px; }
 .testo-grande .impostazioni .voce { font-size: 20px !important; }
 .testo-grande .touch button small { font-size: 16px; }
-.testo-grande .piede .crediti { font-size: 14px; }
 
 /* meno movimento: niente animazioni che entrano o volano */
 .meno-movimento *, .meno-movimento *::before, .meno-movimento *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }

@@ -37,9 +37,11 @@ export async function caricaFacciate(tappa: string, max = Infinity): Promise<Fac
   return { trama, muri: voce.muri, colori: voce.colori ?? [] }
 }
 
-/** Gli autori delle foto di una tappa, per i crediti. */
-export async function autoriFacciate(tappa: string): Promise<string[]> {
-  return ((await leggi())[tappa]?.autori ?? []).map((a) => a.autore).filter(Boolean)
+/** Gli autori delle foto di tutte le tappe (facciate e panoramiche), in ordine alfabetico. */
+export async function tuttiGliAutori(): Promise<string[]> {
+  const cielo: Record<string, { autore: string }> = await fetch('./piste/cielo.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  const nomi = [...Object.values(await leggi()).flatMap((v) => v.autori.map((a) => a.autore)), ...Object.values(cielo).map((v) => v.autore)]
+  return [...new Set(nomi.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'))
 }
 
 /** La foto a 360° dell'arrivo (scripts/cielo-mapillary.py), per riflessi e sfondo del menu. */

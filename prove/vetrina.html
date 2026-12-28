@@ -10,14 +10,14 @@ const Q = new URLSearchParams(location.search), sole = Q.get('f'), v = Q.get('v'
 const F = sole ? sole.split(',') : FORME, col = Math.min(F.length, Number(Q.get('col')) || (F.length > 1 ? 6 : 1)), righe = Math.ceil(F.length / col)
 const W = innerWidth, H = innerHeight, w = W / col, h = H / righe
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true })
-r.setPixelRatio(devicePixelRatio); r.setSize(W, H); r.setScissorTest(true); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = Number(Q.get('exp')) || 1
+r.setPixelRatio(devicePixelRatio); r.setSize(W, H); r.setScissorTest(true); r.toneMapping = THREE.NeutralToneMapping /* come nel gioco: ACES sbianca le vernici */; r.toneMappingExposure = Number(Q.get('exp')) || 1
 r.shadowMap.enabled = true
 const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture
 await document.fonts.load("italic 900 100px 'Barlow Condensed'").catch(() => {})
 for (const [i, f] of F.entries()) {
-  const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = notte ? 0.08 : 0.85
+  const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = notte ? 0.08 : Number(Q.get('amb')) || 0.5
   if (!sfondo) s.background = new THREE.Color(notte ? '#0a0d14' : '#aab2be')
-  const l = new THREE.DirectionalLight('#fff', notte ? 0.15 : 2.6); l.position.set(3, 6, 4); s.add(l)
+  const l = new THREE.DirectionalLight('#fff', notte ? 0.15 : Number(Q.get('sole')) || 1.8); l.position.set(3, 6, 4); s.add(l)
   await caricaAuto(f)
   const m = creaAuto(Q.get('colore') ? '#' + Q.get('colore') : AUTO[f].tinta, 7, false, f)
   if (luci) { m.fari[0].material.emissiveIntensity = 5; m.stop.emissiveIntensity = 3.2; m.frecce[0].emissiveIntensity = 2.6 }

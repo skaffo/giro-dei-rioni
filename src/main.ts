@@ -10,8 +10,10 @@ import { apriImpostazioni, condividi, frenataAutomatica, gasAutomatico, livelloS
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
-import { autoriFacciate, caricaFacciate, caricaPanorama } from './facciate'
+import { caricaFacciate, caricaPanorama } from './facciate'
 import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './diario'
+import { apriInfo } from './info'
+import { apriLanding, type Landing } from './landing'
 import { memoria } from './memoria'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
 import { elastico, Pilota, PILOTI } from './pilota'
@@ -20,7 +22,7 @@ import { caricaAmbiente } from './gente'
 import { Scena, type Qualità } from './scena'
 import { collegaMenuMeteo, menuMeteo, Meteo, risolviMeteo, sceltaMeteo, type SceltaMeteo } from './meteo'
 import { SuonoPioggia } from './pioggia-audio'
-import { caricaTerritorio, CREDITO_SENTINEL } from './territorio'
+import { caricaTerritorio } from './territorio'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa'
 type Vista = 'dietro' | 'alto'
@@ -100,7 +102,6 @@ class Gioco {
   private porteFatte: { nome: string; pulita: boolean }[] = []
   private diario: DiarioTappa = { vie: [], porte: {} }
   private viaMostrata: string | null = null
-  private autoriFoto: string[] = []
   private prossimaPorta = 0
   private accumulo = 0
   private scossa = 0
@@ -119,6 +120,9 @@ class Gioco {
   private misureAuto = { gruppo: null as THREE.Object3D | null, largo: 4.5, alto: 1.6 }
   private statoPrimaPausa: Stato = 'corsa'
   private caricando = false
+  /** la pagina di presentazione, quando è aperta, e il volo sulla tappa che le fa da sfondo */
+  private landing: Landing | null = null
+  private volo = 0
   /** fra «Via!» e la griglia, mentre arrivano le ultime auto */
   private partendo = false
   private fluidità = new Fluidità()
@@ -156,8 +160,11 @@ class Gioco {
   get auto() { return this.io.auto }
   private get tutti() { return [this.io, ...this.rivali] }
 
-  async avvia(id: string) {
-    if (this.caricando) return
+  /** Il caricamento in corso (o l'ultimo finito). */
+  private pronto: Promise<void> = Promise.resolve()
+  avvia(id: string) { return this.caricando ? this.pronto : (this.pronto = this.carica(id)) }
+
+  private async carica(id: string) {
     this.caricando = true
     this.renderer.setAnimationLoop(null)
     this.ui.innerHTML = htmlCaricamento(this.scena ? this.indice.find((t) => t.id === id) : undefined)
@@ -172,7 +179,6 @@ class Gioco {
     // le scritte su transenne, archi e auto usano il carattere del menu: deve esserci prima di disegnarle
     await Promise.race([document.fonts?.load("italic 900 60px 'Barlow Condensed'").catch(() => null), new Promise((r) => setTimeout(r, 1500))])
     this.diario = diario
-    this.autoriFoto = [...new Set([...await autoriFacciate(id), ...(panorama ? [panorama.autore] : [])])]
     memoria.scrivi('giro.tappa', id)
     if (this.scena) this.libera()
     this.pista = new Pista(dati)
@@ -199,8 +205,8 @@ class Gioco {
   /** Libera la memoria della scheda grafica prima di cambiare tappa. */
   /** Pioggia, notte, neve…: la scena, l'aderenza e i suoni (meteo.ts, pioggia-audio.ts). */
   private applicaMeteo() {
-    this.meteo.imposta(this.condizione)
-    const a = this.condizione
+    const a = this.landing ? 'sole' : this.condizione // la presentazione è sempre di giorno
+    this.meteo.imposta(a)
     const piove = a === 'pioggia' || a === 'nottePioggia', neve = a === 'neve' || a === 'notteNeve'
     this.audio.bagnato(piove ? 1 : neve ? 0.6 : a === 'nebbia' ? 0.3 : 0)
     this.audio.ovatta(neve ? 0.55 : a === 'nebbia' ? 0.2 : 0)
@@ -372,6 +378,7 @@ class Gioco {
     this.ultimoT = ora
     // in pausa la scena è ferma: basta averla disegnata una volta
     if (this.stato === 'pausa' && this.pausaDisegnata) return
+    if (this.landing && !this.landing.inVista()) return
 
     if (this.stato === 'via') {
       const prima = Math.ceil(this.attesa)
@@ -401,7 +408,7 @@ class Gioco {
     this.scena.particelle.aggiorna(this.stato === 'pausa' ? 0 : dt)
     this.scena.aggiorna(this.stato === 'pausa' ? 0 : dt)
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z)
-    this.suoni(dt)
+    if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via') this.aggiornaHud(this.audio.marcia, dt)
     this.meteo.aggiorna(this.stato === 'pausa' ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
     if (this.q.nome === 'media' && this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
@@ -594,6 +601,44 @@ class Gioco {
 
   /** Menu: camera un po' alta e stretta intorno all'auto ferma sulla partenza, come in una vetrina.
    *  L'auto finisce al centro di `.vetrina` (spostando il centro dell'immagine) e grande quanto il riquadro. */
+  /** Apre la pagina di presentazione sopra il gioco (che intanto si carica o resta fermo nel menu). */
+  presenta() {
+    this.ui.inert = true
+    this.volo = 0
+    this.landing = apriLanding((id) => {
+      this.landing?.chiudi()
+      this.landing = null
+      this.ui.inert = false
+      this.audio.sospendi(false)
+      // scelta un'altra tappa mentre la prima si sta ancora caricando: si aspetta e poi si cambia
+      const cambia = () => { if (id && this.pista && id !== this.pista.dati.id) void this.avvia(id) }
+      if (this.caricando) { void this.pronto.then(cambia); return }
+      this.applicaMeteo()
+      this.camDist = 0; this.orbita = 0
+      cambia()
+    })
+    if (this.pista) { this.audio.sospendi(true); this.applicaMeteo() }
+  }
+
+  /** Sfondo della presentazione: riprese in volo lungo la tappa, una dopo l'altra, con uno stacco sulla foto. */
+  private cameraVolo(dt: number) {
+    if (this.camera.view?.enabled) this.camera.clearViewOffset()
+    const RIPRESE = [[0.3, 13, 9, 34], [0.02, 3.4, 13, 24], [0.62, 26, 11, 60]], DURATA = 11 // punto della tappa, altezza, metri al secondo, quanto guarda avanti
+    const fermo = menoMovimento(), t0 = this.volo
+    if (!fermo) this.volo += dt
+    const n = Math.floor(this.volo / DURATA), t = this.volo - n * DURATA, [f, alto, vel, avanti] = RIPRESE[n % RIPRESE.length]
+    const s = f * this.pista.traguardo + t * vel, a = this.pista.a(s), b = this.pista.a(s + avanti * 0.5), c = this.pista.a(s + avanti)
+    // il punto di vista taglia le curve: media fra qui e poco più avanti, ammorbidita nel tempo
+    const pos = new THREE.Vector3(a.x * 0.8 + b.x * 0.2, a.y + alto, a.z * 0.8 + b.z * 0.2), guarda = new THREE.Vector3((b.x + c.x) / 2, (b.y + c.y) / 2 + alto * 0.35 + 1, (b.z + c.z) / 2)
+    const k = t0 === 0 || Math.floor(t0 / DURATA) !== n ? 1 : 1 - Math.exp(-dt * 1.6)
+    this.camPos.lerp(pos, k); this.camGuarda.lerp(guarda, k)
+    this.camera.position.copy(this.camPos); this.camera.lookAt(this.camGuarda)
+    const fov = this.camera.aspect < 1 ? 70 : 52
+    if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix() }
+    for (const r of this.rivali) r.modello.gruppo.visible = true
+    this.landing?.copri(Math.max(0, 1 - t / 0.7, fermo ? 0 : 1 - (DURATA - t) / 0.7))
+  }
+
   private cameraVetrina(dt: number) {
     const g = this.io.modello.gruppo, a = g.position, θa = g.rotation.y
     for (const r of this.rivali) r.modello.gruppo.visible = false
@@ -668,6 +713,7 @@ class Gioco {
     const a = this.io.modello.gruppo.position
     const θa = this.io.modello.gruppo.rotation.y
     // nel menu: l'auto in vetrina, inquadrata nel riquadro vuoto del menu, con la camera che le gira intorno piano
+    if (this.landing) { this.cameraVolo(dt); return }
     if (this.stato === 'menu') { this.cameraVetrina(dt); return }
     if (this.camera.view?.enabled) this.camera.clearViewOffset()
     // dopo il traguardo: ripresa bassa da davanti, con l'auto che arriva e la struttura alle spalle
@@ -734,8 +780,6 @@ class Gioco {
       indice: this.indice, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: this.recFantasma ? tempoTesto(this.recFantasma.tempo) : '—',
       vittorie: Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0),
-      crediti: `${[...d.crediti, CREDITO_SENTINEL].map(esc).join(' · ')} · Facciate, arredo e foto delle strade: Mapillary, CC BY-SA 4.0${this.autoriFoto.length ? ` (foto di ${this.autoriFoto.map(esc).join(', ')})` : ''}`,
-      telefono: matchMedia('(pointer: coarse)').matches,
       meteo: { html: menuMeteo(this.sceltaMeteo), collega: (r) => collegaMenuMeteo(r, (s) => { this.sceltaMeteo = s; this.condizione = risolviMeteo(s); this.applicaMeteo() }) },
     }, {
       tappa: (id) => void this.avvia(id),
@@ -764,6 +808,8 @@ class Gioco {
       },
       parti: () => void this.via(),
       impostazioni: () => apriImpostazioni(this.ui, this.ingressi),
+      info: () => apriInfo(this.ui),
+      presentazione: () => this.presenta(),
       gira: (dθ) => { this.orbita -= dθ },
     })
   }
@@ -1012,6 +1058,9 @@ function angolo(a: number) {
 const richiesta = new URLSearchParams(location.search).get('tappa') || location.hash.slice(1)
 const tappa = richiesta || memoria.leggi('giro.tappa') || 'laorca'
 const gioco = new Gioco()
+// un collegamento a una tappa precisa va dritto al gioco; tutti gli altri passano dalla presentazione
+if (richiesta) $('#landing').hidden = true
+else gioco.presenta()
 gioco.avvia(tappa).catch((e) => {
   $('#interfaccia').innerHTML = `<div class="caricamento"><p>Non riesco a caricare la tappa: ${esc(String(e.message))}</p></div>`
   console.error(e)

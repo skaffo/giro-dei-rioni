@@ -11,6 +11,7 @@
 
 import { AUTO, COLORI_AUTO, FORME, type Forma } from './auto'
 import { caratteristicheDi } from './fisica'
+import { logo } from './marchio'
 import type { DatiTappa } from './pista'
 
 export type Modo = 'gara' | 'crono'
@@ -24,9 +25,6 @@ export interface DatiMenu {
   colore: string
   record: string
   vittorie: number
-  /** crediti obbligatori (licenze), già pronti come testo */
-  crediti: string
-  telefono: boolean
   meteo?: { html: string; collega: (radice: ParentNode) => void }
 }
 export interface AzioniMenu {
@@ -36,6 +34,10 @@ export interface AzioniMenu {
   colore(nome: string): void
   parti(): void
   impostazioni(): void
+  /** come si gioca e crediti */
+  info(): void
+  /** torna alla pagina di presentazione */
+  presentazione(): void
   /** trascinamento sulla vetrina: gira la camera intorno all'auto (radianti) */
   gira(dθ: number): void
 }
@@ -90,14 +92,12 @@ function bottoneTappa(t: VoceIndice, scelta: boolean) {
     <b>${String(t.numero ?? '·').padStart(2, '0')}</b><span>${esc(t.nome)}</span></button>`
 }
 
-const TITOLO = '<span>Il Giro</span><span>dei Rioni</span><em>di Lecco</em>'
-
 // ---------------------------------------------------------------- caricamento
 /** La schermata di caricamento. Con `voce` dice anche dove si va (cambio di tappa dal menu). */
 export function htmlCaricamento(voce?: VoceIndice) {
   return `<div class="caricamento" style="${voce ? `--rione:${esc(voce.colore)};--su:${suColore(voce.colore)}` : ''}">
     <div class="carico">
-      ${voce ? `<div class="si-va"><b>${String(voce.numero ?? '').padStart(2, '0')}</b><span>${esc(voce.nome)}</span></div>` : `<div class="titolo">${TITOLO}</div><div class="si-va vuoto"></div>`}
+      ${voce ? `<div class="si-va"><b>${String(voce.numero ?? '').padStart(2, '0')}</b><span>${esc(voce.nome)}</span></div>` : `<div class="titolo">${logo()}</div><div class="si-va vuoto"></div>`}
       <div class="conto"><i></i></div>
       <p>Preparo le strade…</p>
     </div></div>`
@@ -112,8 +112,8 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   let forma = d.forma, modo = d.modo
   ui.innerHTML = `
     <div class="menu" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
-      <button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button>
-      <header class="testata"><h1 class="titolo">${TITOLO}</h1></header>
+      <div class="strumenti"><button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button><button class="aiuto" aria-label="Come si gioca e crediti" title="Come si gioca e crediti">?</button></div>
+      <header class="testata"><h1><button class="al-logo" aria-label="Il Giro dei Rioni di Lecco: torna alla presentazione">${logo()}</button></h1></header>
       <section class="scheda-tappa" aria-label="La tappa">
         <div class="capo"><b>${String(t.numero ?? '').padStart(2, '0')}</b><h2>${esc(t.nome)}</h2></div>
         ${tracciato(t)}
@@ -145,10 +145,6 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
       </section>
       <nav class="tappe" aria-label="Le tappe">${tappe.map((v) => bottoneTappa(v, v.id === t.id)).join('')}</nav>
       <button class="parti"><span>Parti</span></button>
-      <footer class="piede">
-        <p class="avviso">Gioco a strade chiuse. In città si va piano.${d.telefono ? '' : ' <kbd>←</kbd><kbd>→</kbd> auto <kbd>Invio</kbd> parti'}</p>
-        <p class="crediti">${d.crediti}</p>
-      </footer>
     </div>`
   const radice = ui.querySelector<HTMLElement>('.menu')!
   const q = <T extends HTMLElement = HTMLElement>(s: string) => radice.querySelector<T>(s)!
@@ -181,7 +177,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     el.style.cssText = `--rione:${t.colore};--su:${suColore(t.colore)}`
     el.innerHTML = `<div class="parco-testa"><h2>Parco chiuso</h2><button class="chiudi" aria-label="Chiudi">✕</button></div>
       <div class="parco-griglia">${FORME.map((f) => `<button class="posto ${f === forma ? 'scelto' : ''}" data-f="${f}" aria-pressed="${f === forma}">
-        <img src="./auto/${f}.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b><small>${AUTO[f].tipo}</small></button>`).join('')}</div>`
+        <img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b><small>${AUTO[f].tipo}</small></button>`).join('')}</div>`
     const chiudi = () => { el.remove(); removeEventListener('keydown', esci); q('.apri-parco').focus() }
     const esci = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi() }
     addEventListener('keydown', esci)
@@ -218,6 +214,8 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   d.meteo?.collega(radice)
   q('.parti').addEventListener('click', () => az.parti())
   q('.imposta').addEventListener('click', () => az.impostazioni())
+  q('.aiuto').addEventListener('click', () => az.info())
+  q('.al-logo').addEventListener('click', () => az.presentazione())
 
   // la tappa scelta in vista nella fila (senza scorrere la pagina)
   requestAnimationFrame(() => {
@@ -246,7 +244,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   // tastiera: ← → cambiano auto, Invio parte (non mentre è aperto un altro pannello)
   const tasti = (e: KeyboardEvent) => {
     if (!radice.isConnected) { removeEventListener('keydown', tasti); return }
-    if (ui.querySelector('.impostazioni, .parco')) return
+    if (ui.inert || ui.querySelector('.impostazioni, .parco')) return
     if (e.key === 'Enter' && !(document.activeElement instanceof HTMLButtonElement && radice.contains(document.activeElement) && !document.activeElement.classList.contains('parti'))) { e.preventDefault(); az.parti() }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') cambiaAuto(e.key === 'ArrowLeft' ? -1 : 1)
   }

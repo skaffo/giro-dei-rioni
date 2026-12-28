@@ -16,7 +16,6 @@ export interface Territorio {
   monti: Monti | null
 }
 
-export const CREDITO_SENTINEL = 'Territorio: contiene dati Copernicus Sentinel modificati 2025'
 
 const carica = (url: string, srgb: boolean) => new THREE.TextureLoader().loadAsync(url).then((t) => {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
