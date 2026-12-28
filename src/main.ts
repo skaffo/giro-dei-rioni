@@ -20,6 +20,7 @@ import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } fr
 import { elastico, Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista, siglaDi } from './pista'
 import { caricaAmbiente } from './gente'
+import { caricaLuoghi, mettiLuoghi } from './luoghi'
 import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
 import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
@@ -246,12 +247,14 @@ class Gioco {
     if (this.scena) this.libera()
     this.q = sceltaQualità()
     this.renderer.setPixelRatio(this.q.pixel)
+    const luoghi = caricaLuoghi(dati) // i luoghi simbolo della tappa (luoghi.ts): toglie le case che sostituiscono
     this.pista = new Pista(dati)
     this.note = this.rally ? noteDi(this.pista) : []
     this.progresso(0.5, 'Costruisco la città…')
     await new Promise((r) => setTimeout(r, 30))
     this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio, ambiente)
     await this.scena.monta((f, cosa) => this.progresso(0.5 + f * 0.42, `Monto ${cosa}…`))
+    await mettiLuoghi(this.scena, luoghi, () => (this.stato === 'corsa' ? this.auto.pos.s : null))
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q) && this.q.ao !== false)
     this.effetti.minimoPixel = èTelefono() ? 0.8 : 1
     this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti.composer ? { composer: this.effetti.composer } : null)

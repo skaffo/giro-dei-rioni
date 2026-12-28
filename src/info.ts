@@ -2,6 +2,7 @@
 
 import { tocco } from './comandi'
 import { tuttiGliAutori } from './facciate'
+import { creditiLuoghi } from './luoghi'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const link = (u: string, t: string) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`
@@ -31,6 +32,7 @@ function crediti() {
     ['Colori del territorio', 'contiene dati Copernicus Sentinel modificati 2025'],
     ['Facciate, arredo e foto delle strade', `${link('https://www.mapillary.com', 'Mapillary')}, ${link('https://creativecommons.org/licenses/by-sa/4.0/deed.it', 'CC BY-SA 4.0')}<span class="autori"></span>`],
     ['Auto, pubblico e oggetti', 'modelli generati con Meshy'],
+    ['Luoghi simbolo', `modelli generati con Meshy da foto di ${link('https://commons.wikimedia.org', 'Wikimedia Commons')}: ${creditiLuoghi()}`],
     ['Motore 3D ed effetti', 'three.js (MIT), postprocessing (Zlib), N8AO (CC0)'],
     ['Detti sui cartelloni', 'tradizione popolare, dalle raccolte di Lecco Channel e LeccoToday'],
     ['Carattere', 'Barlow Condensed, SIL Open Font License 1.1']])}`
