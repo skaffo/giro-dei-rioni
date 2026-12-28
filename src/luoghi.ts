@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { DatiTappa, Pista } from './pista'
 import type { Scena } from './scena'
+import { mettiCartelloni } from './cartelloni'
 
 export interface Luogo {
   id: string
@@ -88,7 +89,7 @@ export const BARCHE: Ormeggio[] = [
 ]
 
 /** Le righe dei crediti (info.ts): da quali foto libere nascono i modelli dei luoghi. */
-export const creditiLuoghi = () => LUOGHI.map((l) => `${l.nome}: ${l.foto}`).join('; ') + '; le «lucie»: ' + BARCHE[0].foto
+export const creditiLuoghi = () => LUOGHI.map((l) => `${l.nome}: ${l.foto}`).join('; ') + '; le «lucie»: ' + BARCHE[0].foto + `; ${STADIO.nome}: ${STADIO.foto}`
 
 const visibili = (id: string) => LUOGHI.filter((l) => l.tappe.includes(id))
 
@@ -125,8 +126,8 @@ export function caricaLuoghi(dati: DatiTappa): Promise<Caricati> {
     }))
 }
 
-/** Nasconde gli alberi generici (le istanze 'alberi' di scena e suolo) dentro il cerchio del luogo. */
-function radura(scena: Scena, x: number, z: number, r: number) {
+/** Nasconde gli alberi generici (le istanze 'alberi' di scena e suolo) dentro il cerchio del luogo (o dove dice `dentro`). */
+function radura(scena: Scena, x: number, z: number, r: number, dentro?: (x: number, z: number) => boolean) {
   const m = new THREE.Matrix4(), v = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0)
   scena.scena.traverse((o) => {
     const im = o as THREE.InstancedMesh
@@ -134,7 +135,7 @@ function radura(scena: Scena, x: number, z: number, r: number) {
     let tolti = 0
     for (let i = 0; i < im.count; i++) {
       v.setFromMatrixPosition(im.getMatrixAt(i, m))
-      if (Math.hypot(v.x - x, v.z - z) < r) { im.setMatrixAt(i, zero); tolti++ }
+      if (dentro ? dentro(v.x, v.z) : Math.hypot(v.x - x, v.z - z) < r) { im.setMatrixAt(i, zero); tolti++ }
     }
     if (tolti) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere() }
   })
@@ -144,10 +145,12 @@ function radura(scena: Scena, x: number, z: number, r: number) {
 export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove: () => number | null) {
   const pista = scena.pista, leggera = scena.q.nome === 'bassa'
   ponti(scena)
+  const stadio = STADIO.tappe.includes(pista.dati.id) ? mettiStadio(scena) : null
+  mettiCartelloni(scena, STADIO)
   let caricati: Caricati
   try { caricati = await attesa } catch { return }
   const [lat0, lon0] = pista.dati.origine, kx = 111320 * Math.cos((lat0 * Math.PI) / 180)
-  const nomi: { nome: string; x: number; z: number; r: number; visto: boolean }[] = []
+  const nomi: { nome: string; x: number; z: number; r: number; prima?: number; visto: boolean }[] = stadio ? [stadio] : []
   for (const { luogo: l, scena: g } of caricati.luoghi) {
     const x = (l.lon - lon0) * kx, z = -(l.lat - lat0) * 110574
     const lod = new THREE.LOD(), vicino = g.getObjectByName('vicino'), lontano = g.getObjectByName('lontano')
@@ -288,7 +291,7 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
 
 // ---------------------------------------------------------------- il cartellino col nome
 /** Quando si passa vicino a un luogo, per due secondi il suo nome sotto la targa della via. */
-function cartellino(scena: Scena, nomi: { nome: string; x: number; z: number; r: number; visto: boolean }[], dove: () => number | null): (t: number) => void {
+function cartellino(scena: Scena, nomi: { nome: string; x: number; z: number; r: number; prima?: number; visto: boolean }[], dove: () => number | null): (t: number) => void {
   const pista = scena.pista
   if (!document.getElementById('stile-luoghi')) {
     const st = document.createElement('style'); st.id = 'stile-luoghi'
@@ -306,7 +309,7 @@ function cartellino(scena: Scena, nomi: { nome: string; x: number; z: number; r:
     if (s === null) return
     for (let i = 0; i < nomi.length; i++) {
       const n = nomi[i], q = sLuogo[i]
-      if (n.visto || Math.abs(q.d) > n.r || s < q.s - n.r || s > q.s + 10) continue
+      if (n.visto || Math.abs(q.d) > n.r || s < q.s - (n.prima ?? n.r) || s > q.s + 10) continue
       n.visto = true
       const hud = document.querySelector('#interfaccia .hud')
       if (!hud) return
@@ -315,6 +318,242 @@ function cartellino(scena: Scena, nomi: { nome: string; x: number; z: number; r:
       el.classList.remove('vista'); void el.offsetWidth; el.classList.add('vista')
     }
   }
+}
+
+// ---------------------------------------------------------------- lo stadio
+/** Lo stadio Mario Rigamonti – Mario Ceppi (1922), in via Don Giuseppe Pozzi, fra il centro e Castello. Si disegna qui,
+ *  come i ponti: campo, tribune, copertura e torri faro sono forme semplici, e in codice restano fedeli alla pianta vera. */
+export const STADIO = {
+  nome: 'Stadio Rigamonti-Ceppi',
+  // il centro del campo e la direzione del suo asse lungo (gradi da nord): dal perimetro del campo in OpenStreetMap
+  lat: 45.857766, lon: 9.398851, asse: 153.1,
+  tappe: ['castello'],
+  fonte: 'OpenStreetMap via Overture (leisure=stadium «Stadio Rigamonti Ceppi», campo 105 × 64 m, quattro grandstand e la copertura della tribuna); altezze delle gradinate e delle torri faro stimate ❓',
+  foto: 'disegnato nel codice dalla pianta di OpenStreetMap (ODbL)',
+}
+
+/** Le gradinate vere, in metri dal centro del campo: u lungo l'asse (verso la curva sud), v di traverso (verso i distinti).
+ *  `fronte` è il lato che guarda il campo; i colori dei seggiolini sono quelli della città, blu e celeste ❓. */
+const GRADINATE: { nome: string; u: [number, number]; v: [number, number]; fronte: 'u-' | 'u+' | 'v-' | 'v+'; posti: string; coperta?: boolean }[] = [
+  { nome: 'tribuna', u: [-34.4, 35.6], v: [-48.1, -36.7], fronte: 'v+', posti: '#1d4f9c', coperta: true },
+  { nome: 'distinti', u: [-55.0, 57.5], v: [37.3, 49.6], fronte: 'v-', posti: '#5fb2e3' },
+  { nome: 'curva nord', u: [-71.4, -60.8], v: [-35.0, 36.8], fronte: 'u+', posti: '#3f86cc' },
+  { nome: 'curva sud', u: [58.0, 69.1], v: [-35.3, 32.3], fronte: 'u-', posti: '#8a97a6' },
+]
+/** Le quattro torri faro, agli angoli fra curve e gradinate laterali; alte ❓ 32 m. */
+const TORRI: [number, number][] = [[-66, -43], [-66, 43.5], [64.5, -42], [64, 43]]
+const ALTA_TORRE = 32
+
+/** Un mucchio di triangoli con colore e «quanta luce dei fari prende di notte» per vertice. */
+class Forme {
+  P: number[] = []; C: number[] = []; L: number[] = []
+  private c = new THREE.Color()
+  /** quadrilatero a-b-c-d (in senso antiorario visto da fuori); punti [u, y, v] */
+  quad(a: number[], b: number[], c: number[], d: number[], col: string, luce = 0) {
+    this.c.set(col)
+    for (const p of [a, b, c, a, c, d]) { this.P.push(p[0], p[1], -p[2]); this.C.push(this.c.r, this.c.g, this.c.b); this.L.push(luce) }
+  }
+  /** scatola allineata agli assi del campo */
+  scatola(u0: number, u1: number, y0: number, y1: number, v0: number, v1: number, col: string, luce = 0, sotto = false) {
+    const q = (a: number[], b: number[], c: number[], d: number[]) => this.quad(a, b, c, d, col, luce)
+    q([u0, y1, v0], [u0, y1, v1], [u1, y1, v1], [u1, y1, v0])
+    if (sotto) q([u0, y0, v0], [u1, y0, v0], [u1, y0, v1], [u0, y0, v1])
+    q([u0, y0, v0], [u0, y1, v0], [u1, y1, v0], [u1, y0, v0]); q([u1, y0, v1], [u1, y1, v1], [u0, y1, v1], [u0, y0, v1])
+    q([u0, y0, v1], [u0, y1, v1], [u0, y1, v0], [u0, y0, v0]); q([u1, y0, v0], [u1, y1, v0], [u1, y1, v1], [u1, y0, v1])
+  }
+  /** una striscia piatta sul campo (le righe di gesso) da (u0, v0) a (u1, v1), larga `l` */
+  riga(u0: number, v0: number, u1: number, v1: number, y: number, col: string, l = 0.12, luce = 1) {
+    const du = u1 - u0, dv = v1 - v0, n = Math.hypot(du, dv) || 1, ou = (-dv / n) * l / 2, ov = (du / n) * l / 2
+    this.quad([u0 - ou, y, v0 - ov], [u0 + ou, y, v0 + ov], [u1 + ou, y, v1 + ov], [u1 - ou, y, v1 - ov], col, luce)
+  }
+  /** una forma qualsiasi già fatta (palo, cerchio…) da [x, y, z] locali */
+  geometria(g: THREE.BufferGeometry, col: string, luce = 0) {
+    const n = g.index ? g.toNonIndexed() : g, P = n.attributes.position
+    this.c.set(col)
+    for (let i = 0; i < P.count; i++) { this.P.push(P.getX(i), P.getY(i), P.getZ(i)); this.C.push(this.c.r, this.c.g, this.c.b); this.L.push(luce) }
+  }
+  mesh(mat: THREE.Material) {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3))
+    g.setAttribute('aLuce', new THREE.Float32BufferAttribute(this.L, 1))
+    g.computeVertexNormals()
+    return new THREE.Mesh(g, mat)
+  }
+}
+
+const CEMENTO = '#bdb8ae', CEMENTO_SCURO = '#a39e94', PRATO = ['#3f8b3a', '#4b9a44'], BORDO = '#4f8d47', GESSO = '#f2f2ee'
+
+/** Una gradinata a gradoni: `fronte` dice da che parte sta il campo. Nel dettaglio i gradini coi seggiolini e le scale. */
+function gradinata(f: Forme, g: typeof GRADINATE[number], dettaglio: boolean) {
+  const lungoU = g.fronte[0] === 'v', [a0, a1] = lungoU ? g.u : g.v, [b0, b1] = lungoU ? g.v : g.u
+  const avanti = g.fronte[1] === '+' // il campo sta verso i valori più grandi della traversa
+  const D = b1 - b0, file = Math.max(6, Math.floor((D - 1.6) / 0.85)), alzata = 0.4, muretto = 1.3
+  // da (lungo l, profondità t dal fronte, quota y) al campo
+  const P = (l: number, y: number, t: number) => { const b = avanti ? b1 - t : b0 + t; return lungoU ? [l, y, b] : [b, y, l] }
+  // le facce devono guardare fuori: il verso dipende da come cadono gli assi
+  const giro = (lungoU ? 1 : -1) * (avanti ? 1 : -1) > 0
+  const q = (a: number[], b: number[], c: number[], d: number[], col: string, luce = 0) => giro ? f.quad(a, b, c, d, col, luce) : f.quad(d, c, b, a, col, luce)
+  const passo = (D - 1.6) / file, cima = muretto + file * alzata
+  // le scale: ogni 11 m un corridoio di cemento in salita
+  const scale: [number, number][] = []
+  if (dettaglio) { const n = Math.max(1, Math.round((a1 - a0) / 11)); for (let k = 1; k < n; k++) { const m = a0 + ((a1 - a0) * k) / n; scale.push([m - 0.6, m + 0.6]) } }
+  const pezzi: [number, number][] = []
+  let da = a0
+  for (const [s0, s1] of scale) { pezzi.push([da, s0]); da = s1 }
+  pezzi.push([da, a1])
+  // il muretto verso il campo e il camminamento in basso
+  q(P(a0, 0, 0), P(a0, muretto, 0), P(a1, muretto, 0), P(a1, 0, 0), CEMENTO, 0.45)
+  q(P(a0, muretto, 0), P(a0, muretto, 1.6), P(a1, muretto, 1.6), P(a1, muretto, 0), CEMENTO_SCURO, 0.45)
+  for (let k = 0; k < file; k++) {
+    const t0 = 1.6 + k * passo, t1 = t0 + passo, y0 = muretto + k * alzata, y1 = y0 + alzata
+    q(P(a0, y0, t0), P(a0, y1, t0), P(a1, y1, t0), P(a1, y0, t0), CEMENTO_SCURO, 0.4) // l'alzata
+    if (!dettaglio) { q(P(a0, y1, t0), P(a0, y1, t1), P(a1, y1, t1), P(a1, y1, t0), g.posti, 0.4); continue }
+    for (const [l0, l1] of pezzi) {
+      // davanti il passaggio, dietro la fila di seggiolini con lo schienale
+      const ts = t0 + passo * 0.42
+      q(P(l0, y1, t0), P(l0, y1, ts), P(l1, y1, ts), P(l1, y1, t0), CEMENTO, 0.35)
+      q(P(l0, y1, ts), P(l0, y1 + 0.18, ts), P(l1, y1 + 0.18, ts), P(l1, y1, ts), g.posti, 0.4)
+      q(P(l0, y1 + 0.18, ts), P(l0, y1 + 0.18, t1 - 0.1), P(l1, y1 + 0.18, t1 - 0.1), P(l1, y1 + 0.18, ts), g.posti, 0.4)
+      q(P(l0, y1 + 0.18, t1 - 0.1), P(l0, y1 + 0.55, t1 - 0.06), P(l1, y1 + 0.55, t1 - 0.06), P(l1, y1 + 0.18, t1 - 0.1), g.posti, 0.4)
+    }
+    for (const [l0, l1] of scale) q(P(l0, y1, t0), P(l0, y1, t1), P(l1, y1, t1), P(l1, y1, t0), CEMENTO, 0.35)
+  }
+  // il muro dietro (con il parapetto) e i fianchi a gradoni
+  const dietro = g.coperta ? cima + 5.2 : cima + 1.1
+  q(P(a1, -3, D), P(a1, dietro, D), P(a0, dietro, D), P(a0, -3, D), CEMENTO_SCURO, 0)
+  q(P(a0, cima, D - 0.25), P(a0, cima + 1.1, D - 0.25), P(a1, cima + 1.1, D - 0.25), P(a1, cima, D - 0.25), CEMENTO, 0.3)
+  for (const [l, verso] of [[a0, -1], [a1, 1]] as const) {
+    const fianco = (t0: number, t1: number, y: number) => {
+      const A = P(l, -3, t0), B = P(l, y, t0), C = P(l, y, t1), E = P(l, -3, t1)
+      if (verso < 0) q(E, C, B, A, CEMENTO_SCURO); else q(A, B, C, E, CEMENTO_SCURO)
+    }
+    fianco(0, 1.6, muretto)
+    for (let k = 0; k < file; k++) fianco(1.6 + k * passo, 1.6 + (k + 1) * passo, muretto + (k + 1) * alzata)
+    if (g.coperta) fianco(D - 0.3, D, dietro)
+  }
+  if (!g.coperta) return
+  // la copertura: una tettoia di lamiera a sbalzo, appena inclinata verso il campo, coi pilastri dietro e la fascia blu davanti ❓
+  const yD = cima + 5.4, yF = cima + 4.3, sbalzo = -1.8
+  q(P(a0, yD + 0.35, D + 0.3), P(a0, yF + 0.35, sbalzo), P(a1, yF + 0.35, sbalzo), P(a1, yD + 0.35, D + 0.3), '#d5d8dc', 0)
+  q(P(a1, yD, D + 0.3), P(a1, yF, sbalzo), P(a0, yF, sbalzo), P(a0, yD, D + 0.3), '#9aa0a6', 0.25)
+  q(P(a0, yF - 0.5, sbalzo), P(a0, yF + 0.45, sbalzo), P(a1, yF + 0.45, sbalzo), P(a1, yF - 0.5, sbalzo), '#1d4f9c', 0.15)
+  for (const l of [a0, a1]) q(P(l, yD + 0.35, D + 0.3), P(l, yF + 0.35, sbalzo), P(l, yF, sbalzo), P(l, yD, D + 0.3), '#c8ccd0')
+  if (dettaglio) {
+    // le travi a sbalzo sotto la lamiera, ogni 7 m
+    for (let l = a0 + 0.3; l <= a1; l += (a1 - a0 - 0.6) / Math.round((a1 - a0) / 7)) {
+      q(P(l - 0.12, yD, D), P(l - 0.12, yF - 0.05, sbalzo + 0.2), P(l + 0.12, yF - 0.05, sbalzo + 0.2), P(l + 0.12, yD, D), '#7f868d', 0.2)
+      q(P(l - 0.12, yD - 1.2, D), P(l - 0.12, yF - 0.05, sbalzo + 0.2), P(l - 0.12, yF, sbalzo + 0.2), P(l - 0.12, yD, D), '#7f868d', 0.2)
+    }
+  }
+}
+
+/** Le righe del campo regolamentare, il prato rasato a strisce, le porte e i cartelloni a bordo campo. */
+function campo(f: Forme, dettaglio: boolean) {
+  const L = 52.5, W = 31.8, y = 0.02
+  // il prato oltre le linee, poi i camminamenti di cemento fino alle gradinate
+  f.quad([-60.8, 0, -36.7], [-60.8, 0, 37.3], [58, 0, 37.3], [58, 0, -36.7], CEMENTO_SCURO, 0.5)
+  f.quad([-57, y / 2, -34.5], [-57, y / 2, 35], [55.5, y / 2, 35], [55.5, y / 2, -34.5], BORDO, 0.9)
+  const strisce = dettaglio ? 14 : 1
+  for (let k = 0; k < strisce; k++) {
+    const u0 = -L + (2 * L * k) / strisce, u1 = -L + (2 * L * (k + 1)) / strisce
+    f.quad([u0, y, -W], [u0, y, W], [u1, y, W], [u1, y, -W], PRATO[k % 2], 1)
+  }
+  if (!dettaglio) return
+  const h = y + 0.06, r = (a: number, b: number, c: number, d: number) => f.riga(a, b, c, d, h, GESSO)
+  r(-L, -W, L, -W); r(-L, W, L, W); r(-L, -W, -L, W); r(L, -W, L, W); r(0, -W, 0, W)
+  for (const s of [-1, 1]) {
+    const g = s * L
+    r(g, -20.15, g - s * 16.5, -20.15); r(g - s * 16.5, -20.15, g - s * 16.5, 20.15); r(g - s * 16.5, 20.15, g, 20.15)
+    r(g, -9.16, g - s * 5.5, -9.16); r(g - s * 5.5, -9.16, g - s * 5.5, 9.16); r(g - s * 5.5, 9.16, g, 9.16)
+    f.riga(g - s * 11, -0.15, g - s * 11, 0.15, h, GESSO, 0.3)
+    // la porta: pali e traversa bianchi, la rete grigia dietro
+    for (const v of [-3.66, 3.66]) f.scatola(g - 0.06, g + 0.06, 0, 2.44, v - 0.06, v + 0.06, '#ffffff', 0.9)
+    f.scatola(g - 0.06, g + 0.06, 2.38, 2.5, -3.72, 3.72, '#ffffff', 0.9)
+    f.quad([g + s * 2, 0, -3.66], [g + s * 2, 1.2, -3.66], [g + s * 2, 1.2, 3.66], [g + s * 2, 0, 3.66], '#c9cdd0', 0.5)
+  }
+  for (let k = 0; k <= 32; k++) { const a = (k / 32) * Math.PI * 2, b = ((k + 1) / 32) * Math.PI * 2; r(Math.cos(a) * 9.15, Math.sin(a) * 9.15, Math.cos(b) * 9.15, Math.sin(b) * 9.15) }
+  // i cartelloni a bordo campo: pannelli bassi blu, bianchi e celesti, senza marchi
+  const colori = ['#1d4f9c', '#f2f2ee', '#5fb2e3']
+  let i = 0
+  const fila = (u0: number, v0: number, u1: number, v1: number) => {
+    const n = Math.round(Math.hypot(u1 - u0, v1 - v0) / 6)
+    for (let k = 0; k < n; k++) {
+      const a = k / n, b = (k + 0.96) / n, ua = u0 + (u1 - u0) * a, va = v0 + (v1 - v0) * a, ub = u0 + (u1 - u0) * b, vb = v0 + (v1 - v0) * b
+      const c = colori[i++ % 3]
+      f.quad([ua, 0, va], [ua, 0.95, va], [ub, 0.95, vb], [ub, 0, vb], c, 0.7); f.quad([ub, 0, vb], [ub, 0.95, vb], [ua, 0.95, va], [ua, 0, va], '#5b6168', 0.3)
+    }
+  }
+  fila(-48, -35.4, 48, -35.4); fila(48, 35.6, -48, 35.6); fila(-56.5, 28, -56.5, -28); fila(55, -28, 55, 28)
+  // le panchine coperte davanti alla tribuna
+  for (const u of [-9, 6]) { f.scatola(u - 3, u + 3, 0, 0.5, -36.2, -35.6, '#5b6168', 0.4); f.scatola(u - 3, u + 3, 2.1, 2.2, -36.6, -34.9, '#1d4f9c', 0.4); f.scatola(u - 3, u + 3, 0, 2.1, -36.6, -36.45, '#cfd6dc', 0.3) }
+}
+
+/** Le torri faro: palo d'acciaio rastremato e la batteria di proiettori girata verso il centro del campo. */
+function torri(f: Forme, fari: Forme, dettaglio: boolean) {
+  for (const [u, v] of TORRI) {
+    f.geometria(new THREE.CylinderGeometry(0.42, 0.85, ALTA_TORRE, dettaglio ? 10 : 6, 1, true).translate(u, ALTA_TORRE / 2 - 1, -v), '#a9afb5')
+    // la batteria: un telaio di 7 × 4 m con 4 × 3 proiettori, la faccia (+z) puntata sul centro del campo
+    const o = new THREE.Object3D()
+    o.position.set(u, ALTA_TORRE + 0.6, -v); o.lookAt(0, 0, 0); o.updateMatrix()
+    f.geometria(new THREE.BoxGeometry(7.2, 4.2, 0.45).applyMatrix4(o.matrix), '#868c93')
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) fari.geometria(new THREE.PlaneGeometry(1.45, 1.05).translate(-2.6 + i * 1.73, -1.3 + j * 1.3, 0.24).applyMatrix4(o.matrix), '#ffffff')
+  }
+}
+
+/** Il corpo basso dietro la tribuna (spogliatoi e uffici, come nella pianta) ❓ altezza. */
+function corpi(f: Forme) {
+  f.scatola(-12.2, 57.8, -3, 5.5, -63.4, -48.6, '#d8cbb3', 0)
+}
+
+/** Costruisce lo stadio, lo mette nel punto vero e ritorna il suo cartellino. */
+function mettiStadio(scena: Scena) {
+  const pista = scena.pista, leggera = scena.q.nome === 'bassa'
+  const [lat0, lon0] = pista.dati.origine, kx = 111320 * Math.cos((lat0 * Math.PI) / 180)
+  const x = (STADIO.lon - lon0) * kx, z = -(STADIO.lat - lat0) * 110574, θ = THREE.MathUtils.degToRad(90 - STADIO.asse)
+  const c = Math.cos(θ), s = Math.sin(θ)
+  // dal campo (u, v) al mondo: l'asse u va verso la curva sud
+  const mondo = (u: number, v: number) => [x + u * c - v * s, z - u * s - v * c] as const
+  // il campo è piano: alla quota più alta del terreno sotto il rettangolo, così il prato non ci affonda
+  let base = -Infinity
+  for (let u = -60; u <= 60; u += 15) for (let v = -36; v <= 36; v += 12) { const [wx, wz] = mondo(u, v); base = Math.max(base, pista.quotaTerreno(wx, wz)) }
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide })
+  // di notte i fari accesi: il prato e le gradinate prendono la luce bianca (meteo.ts alza emissiveIntensity con gli altri luminosi)
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLuce;\nvarying float vLuce;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLuce = aLuce;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuce;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb * vLuce;')
+  }
+  mat.customProgramCacheKey = () => 'stadio'
+  const matFari = new THREE.MeshStandardMaterial({ color: '#4a4f56', roughness: 0.35, emissive: '#f3f7ff', emissiveIntensity: 0, side: THREE.DoubleSide })
+  scena.luminosi.push({ mat, giorno: 0, notte: leggera ? 0.55 : 0.7 }, { mat: matFari, giorno: 0, notte: leggera ? 2.2 : 5 })
+  mat.emissiveIntensity = THREE.MathUtils.lerp(0, leggera ? 0.55 : 0.7, scena.festa.uNotte.value)
+  matFari.emissiveIntensity = THREE.MathUtils.lerp(0, leggera ? 2.2 : 5, scena.festa.uNotte.value)
+  const lod = new THREE.LOD()
+  for (const dettaglio of [true, false]) {
+    const f = new Forme(), fari = new Forme()
+    campo(f, dettaglio)
+    for (const g of GRADINATE) gradinata(f, g, dettaglio)
+    torri(f, fari, dettaglio)
+    corpi(f)
+    const livello = new THREE.Group(), m = f.mesh(mat), l = fari.mesh(matFari)
+    m.castShadow = m.receiveShadow = !leggera && dettaglio
+    m.name = 'stadio'; l.name = 'stadio-fari'
+    livello.add(m, l)
+    lod.addLevel(livello, dettaglio ? 0 : leggera ? 160 : 320)
+  }
+  lod.position.set(x, base, z)
+  lod.rotation.y = θ
+  lod.name = 'luogo-stadio'
+  lod.updateMatrixWorld(true)
+  scena.scena.add(lod)
+  // via gli alberi generici dentro il recinto
+  radura(scena, x, z, 0, (wx, wz) => {
+    const dx = wx - x, dz = wz - z, u = dx * c - dz * s, v = -dx * s - dz * c
+    return Math.abs(u + 1) < 74 && v > -64 && v < 51
+  })
+  // lo stadio sta oltre le case, a 240 m dalla strada: il nome compare negli ultimi 60 m prima del punto più vicino
+  return { nome: STADIO.nome, x, z, r: 300, prima: 60, visto: false }
 }
 
 // ---------------------------------------------------------------- i ponti
