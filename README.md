@@ -161,7 +161,7 @@ Le montagne sono un rilievo solo per tutte le tappe, dalle tessere Terrarium (qu
 
 ```bash
 npm i --no-save sharp
-node scripts/monti.mjs ~/.cache/giro     # public/piste/monti-quote.png e monti-normali.webp
+node scripts/monti.mjs ~/.cache/giro     # public/piste/monti-quote.webp e monti-normali.webp
 ```
 
 Un'auto da vicino: `npm run dev` e poi `http://localhost:5173/prove/vetrina.html?f=gerenzone&v=0`
@@ -177,6 +177,10 @@ node scripts/ambiente-meshy.mjs <cartella dei modelli>             # public/ambi
 ```
 
 `auto-meshy.mjs` chiude anche i finestrini rimasti aperti nel modello: senza vetro si vedrebbe la strada attraverso l'auto.
+Alla fine passa ogni auto da `scripts/auto-compatta.mjs`, che scrive anche `public/auto/telefono/<nome>.glb` (trame a 1024 px,
+quelle che il telefono usa davvero: circa 0,3 MB invece di 1) e toglie le normali dei pezzi a facce piatte, che il gioco
+rifà uguali (`distesa` in `src/auto.ts`): un terzo dei vertici e circa il 40% di byte in meno anche sul computer.
+Per le auto già fatte basta `node scripts/auto-compatta.mjs [nome,nome…]`; le auto lisce non cambiano.
 
 Un GLB pesantissimo (milioni di triangoli, una trama sola) passa prima da `auto-leggera.mjs`: ne tiene circa 26 000,
 rifà la trama guardando l'originale e, con le misure scritte in `scripts/auto-ritocchi.json`, copre targhe e stemmi e
@@ -556,6 +560,9 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   il DOM al più 15 volte al secondo e solo quando un valore cambia. Con `?q=` o la grafica scelta nelle
   impostazioni la qualità resta fissa. Con la pagina nascosta il gioco va in pausa, e in pausa l'AudioContext si sospende e la scena
   non si ridisegna.
+- **Quanto si scarica:** sul telefono le auto vengono da `public/auto/telefono` (≈0,3 MB l'una). Gli avversari, nascosti
+  nel menu, si scaricano solo dopo il menu e dopo la presentazione (`trattieniAuto` in `src/auto.ts`): nella presentazione
+  arriva solo l'auto del giocatore. In 4G simulato (9 Mbps, 150 ms) fino al semaforo di Centro si scaricano ~8,7 MB (prima 19,5).
 - **Avvio:** barra di caricamento con il progresso reale. Il primo tocco sblocca l'audio. La guida delle prime
   due partenze si chiude con «Ho capito», da sola, o con `?tutorial=0` (per le prove automatiche).
   Il semaforo del via segue l'orologio vero anche con pochi fotogrammi.

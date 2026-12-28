@@ -14,7 +14,7 @@ let pronti: Promise<Monti | null> | null = null
 export function caricaMonti() {
   return (pronti ??= (async () => {
     const [blob, normali] = await Promise.all([
-      fetch('./piste/monti-quote.png').then((r) => { if (!r.ok) throw new Error('monti'); return r.blob() }),
+      fetch('./piste/monti-quote.webp').then((r) => { if (!r.ok) throw new Error('monti'); return r.blob() }),
       new THREE.TextureLoader().loadAsync('./piste/monti-normali.webp'),
     ])
     const im = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })

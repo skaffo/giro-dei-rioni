@@ -80,12 +80,15 @@ const inUso = new Map<Forma, number>()
 const RISERVA = 3
 let latoTrame = 2048
 
-/** Trame più piccole (telefoni): va detto prima di caricare le auto. */
+/** Trame più piccole (telefoni): va detto prima di caricare le auto. Si scarica allora public/auto/telefono, con le trame
+ *  già a 1024 px: un terzo dei byte (scripts/auto-compatta.mjs). */
 export function trameLeggere(sì: boolean) { latoTrame = sì ? 1024 : 2048 }
 
-/** I modelli arrivano compressi: qui tornano numeri normali, in metri, con le ruote centrate sul perno. */
+/** I modelli arrivano compressi: qui tornano numeri normali, in metri, con le ruote centrate sul perno.
+ *  Un pezzo senza normali ha le facce piatte (scripts/auto-compatta.mjs le toglie per pesare meno): si rifanno qui,
+ *  una per triangolo, uguali a quelle di prima. */
 export function distesa(m: THREE.Mesh, via?: number[]) {
-  const g = new THREE.BufferGeometry()
+  let g = new THREE.BufferGeometry()
   for (const [nome, n] of [['position', 3], ['normal', 3], ['uv', 2]] as const) {
     const a = m.geometry.getAttribute(nome)
     if (!a) continue // i vetri non hanno trama
@@ -97,6 +100,7 @@ export function distesa(m: THREE.Mesh, via?: number[]) {
   m.updateWorldMatrix(true, false)
   g.applyMatrix4(m.matrixWorld)
   if (via) g.translate(-via[0], -via[1], -via[2])
+  if (!g.getAttribute('normal')) { if (g.index) g = g.toNonIndexed(); g.computeVertexNormals() }
   g.computeBoundingSphere(); g.computeBoundingBox()
   return g
 }
@@ -111,7 +115,7 @@ async function rimpicciolisci(t: THREE.Texture | null, lato: number) {
 }
 
 async function scarica(forma: Forma): Promise<Modello> {
-  const s = (await caricatore.loadAsync(`./auto/${forma}.glb`)).scene
+  const s = (await caricatore.loadAsync(`./auto/${latoTrame < 2048 ? 'telefono/' : ''}${forma}.glb`)).scene
   s.updateMatrixWorld(true)
   const cerca = (nome: string) => {
     let m: THREE.Mesh | null = null
@@ -133,7 +137,7 @@ export function caricaAuto(forma: Forma): Promise<Modello> {
   if (c) { pronti.delete(forma); pronti.set(forma, c); return Promise.resolve(c) } // la più recente in fondo
   let p = inArrivo.get(forma)
   if (!p) {
-    p = scarica(forma).catch(() => scarica(forma)).then((m) => { pronti.set(forma, m); sfoltisci(); return m }).finally(() => inArrivo.delete(forma))
+    p = scarica(forma).catch(() => scarica(forma)).then((m) => { pronti.set(forma, m); sfoltisci(); sciogli(forma); return m }).finally(() => inArrivo.delete(forma))
     inArrivo.set(forma, p)
   }
   return p
@@ -151,14 +155,33 @@ function sfoltisci() {
   }
 }
 
-/** L'auto esce di scena: il suo modello può essere buttato. */
+/** L'auto esce di scena: il suo modello può essere buttato. Si guarda dopo, non subito: chi congeda un'auto e ne
+ *  crea un'altra uguale (una nuova griglia con le stesse auto) non deve scaricarla di nuovo. */
 export function congeda(m: ModelloAuto) {
   m.gruppo.removeFromParent()
   if (m.gruppo.userData.via) return
   m.gruppo.userData.via = true
   inUso.set(m.forma, Math.max(0, (inUso.get(m.forma) ?? 1) - 1))
   m.carrozzeria.dispose()
-  sfoltisci()
+  setTimeout(sfoltisci, 0)
+}
+
+/** Le auto create mentre è `sì` non si scaricano finché non torna `no`: così la presentazione e il primo menu
+ *  arrivano prima, perché gli avversari (nascosti) non rubano la rete a strade e case. Chi ne ha bisogno subito
+ *  usa `caricaAuto`, che non aspetta (la tua auto, la griglia al semaforo). */
+let trattenute: { forma: Forma; vai: () => void }[] | null = null
+export function trattieniAuto(sì: boolean) {
+  if (sì) { trattenute ??= []; return }
+  const v = trattenute ?? []
+  trattenute = null
+  for (const t of v) t.vai()
+}
+/** Un modello arrivato comunque (qualcuno l'ha chiesto con caricaAuto): chi lo aspettava si veste subito. */
+function sciogli(forma: Forma) {
+  if (!trattenute) return
+  const mie = trattenute.filter((t) => t.forma === forma)
+  trattenute = trattenute.filter((t) => t.forma !== forma)
+  for (const t of mie) t.vai()
 }
 
 // ---------------------------------------------------------------- trame comuni
@@ -268,12 +291,17 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
     for (const [nome, r] of posti) pezzo(m.ruote[nome], gomme, r)
   }
   const già = pronti.get(forma)
+  const scaricala = () => {
+    if (gruppo.userData.via) return // uscita di scena mentre aspettava
+    void caricaAuto(forma).then(vesti).catch(() => {
+      // senza rete: una sagoma liscia, così si corre lo stesso
+      const g = new THREE.BoxGeometry(M.W * 0.85, M.H * 0.6, M.L * 0.95).translate(0, M.H * 0.5, 0)
+      scocca.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colore, roughness: 0.5 })))
+    })
+  }
   if (già) vesti(già)
-  else void caricaAuto(forma).then(vesti).catch(() => {
-    // senza rete: una sagoma liscia, così si corre lo stesso
-    const g = new THREE.BoxGeometry(M.W * 0.85, M.H * 0.6, M.L * 0.95).translate(0, M.H * 0.5, 0)
-    scocca.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colore, roughness: 0.5 })))
-  })
+  else if (trattenute && !inArrivo.has(forma)) trattenute.push({ forma, vai: scaricala })
+  else scaricala()
 
   return {
     forma, misure: M, gruppo, scocca, ruote, anteriori, fari, stop, retro, frecce, carrozzeria,

@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { AIUTI, Assistenza, Ritorno } from './assistenza'
 import { Audio } from './audio'
-import { caricaAuto, COLORI_AUTO, congeda, creaAuto, formaValida, pulisci, trameLeggere, vivi, type Forma, type ModelloAuto } from './auto'
+import { caricaAuto, COLORI_AUTO, congeda, creaAuto, formaValida, pulisci, trameLeggere, trattieniAuto, vivi, type Forma, type ModelloAuto } from './auto'
 import { FORME } from './auto-dati'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
@@ -190,6 +190,7 @@ class Gioco {
 
   private async carica(id: string) {
     this.caricando = true
+    trattieniAuto(true) // gli avversari aspettano il menu (e la fine della presentazione): prima strade e case
     // un rally si corre in ordine: si apre sempre la prima prova che manca, con l'auto e il tempo della partenza
     const trovato = rallyDi(id), r = trovato?.rally ?? null, prima = this.rally
     this.rally = r
@@ -217,6 +218,7 @@ class Gioco {
     this.recFantasma = r ? null : this.sfida?.traccia ?? leggiFantasma(id)
     this.preparaCorsa()
     this.menu()
+    if (!this.landing) trattieniAuto(false)
     if (this.sfida && !this.cartellinoVisto) this.mostraCartellino()
     this.caricando = false
     this.ultimoT = performance.now()
@@ -817,6 +819,7 @@ class Gioco {
       const id = scelta ?? memoria.leggi('giro.tappa') ?? 'laorca'
       this.landing?.chiudi()
       this.landing = null
+      if (!this.caricando) trattieniAuto(false)
       this.ui.inert = false
       this.audio.sospendi(false)
       // scelta un'altra tappa mentre la prima si sta ancora caricando: si aspetta e poi si cambia

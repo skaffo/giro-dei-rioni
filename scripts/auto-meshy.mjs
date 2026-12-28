@@ -2,7 +2,8 @@
 //
 //   node scripts/auto-meshy.mjs <cartella dei modelli> [nome,nome…]
 //
-// Legge <cartella>/<nome>/model.glb, scrive public/auto/<nome>.glb e aggiorna src/auto-misure.json.
+// Legge <cartella>/<nome>/model.glb, scrive public/auto/<nome>.glb (e public/auto/telefono/<nome>.glb, con
+// scripts/auto-compatta.mjs) e aggiorna src/auto-misure.json.
 // Cosa fa: gira l'auto col muso verso +z, la porta alla lunghezza vera, stacca le quattro ruote (pezzi
 // separati, col perno al centro) e comprime trame e triangoli.
 // La vernice da ricolorare è magenta (#E0109A): il gioco la sostituisce col colore scelto. Per le auto nate
@@ -14,7 +15,8 @@
 import fs from 'node:fs'
 import { Logger, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { dedup, meshopt, prune, textureCompress, weld } from '@gltf-transform/functions'
+import { dedup, prune, textureCompress, weld } from '@gltf-transform/functions'
+import { scriviAuto } from './auto-compatta.mjs'
 import { MeshoptEncoder } from 'meshoptimizer'
 import sharp from 'sharp'
 
@@ -274,9 +276,9 @@ for (const nome of nomi) {
   base.setName('base'); mat.getNormalTexture()?.setName('normali'); mat.getMetallicRoughnessTexture()?.setName('ruvido')
   await doc.transform(dedup(), prune(),
     textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^baseColor/, resize: [2048, 2048], quality: 82 }),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^(normal|metallic)/, resize: [1024, 1024], quality: 78 }),
-    meshopt({ encoder: MeshoptEncoder, level: 'high' }))
-  await io.write(`${radice}public/auto/${nome}.glb`, doc)
+    textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^(normal|metallic)/, resize: [1024, 1024], quality: 78 }))
+  // triangoli compressi, normali piatte tolte e la copia leggera per i telefoni (public/auto/telefono)
+  await scriviAuto(doc, nome, true)
   misure[nome] = { L: A.L, W: tondo((max[0] - min[0]) * k), H: A.H ?? tondo((max[1] - terra) * k), r: tondo(Math.max(...ruote.map((w) => w.r)) * k), perni }
   console.log(nome.padEnd(11), (fs.statSync(`${radice}public/auto/${nome}.glb`).size / 1024).toFixed(0).padStart(5), 'kB  ruote', ruote.map((w) => w.tri.length).join('/'), ' scocca', scocca.length, JSON.stringify(misure[nome]).slice(0, 60))
 }

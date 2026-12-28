@@ -2,7 +2,8 @@
 //
 //   node scripts/monti.mjs <cartella cache>
 //
-// Scrive public/piste/monti-quote.png (1024², 33 m: rosso·256 + verde, in quarti di metro) e
+// Scrive public/piste/monti-quote.webp (1024², 33 m: rosso·256 + verde, in quarti di metro; WebP senza perdita,
+// meno della metà del PNG) e
 // public/piste/monti-normali.webp (2048², 17 m: da che parte guarda ogni pezzo di versante; est, alto, sud).
 // Il quadrato è centrato su CENTRO, in metri come in piste-rioni.py; gli stessi numeri stanno in src/monti.ts.
 // Serve, solo qui: npm i --no-save sharp
@@ -32,7 +33,7 @@ for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
   const x = Math.min(N - 2, Math.floor(i * k)), y = Math.min(N - 2, Math.floor(j * k)), a = i * k - x, b = j * k - y, o = y * N + x
   const v = Math.round(((H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + N] * (1 - a) + H[o + N + 1] * a) * b) * 4); q[(j * M + i) * 3] = v >> 8; q[(j * M + i) * 3 + 1] = v & 255
 }
-await sharp(q, { raw: { width: M, height: M, channels: 3 } }).png({ compressionLevel: 9 }).toFile(new URL('../public/piste/monti-quote.png', import.meta.url).pathname)
+await sharp(q, { raw: { width: M, height: M, channels: 3 } }).webp({ lossless: true, effort: 6 }).toFile(new URL('../public/piste/monti-quote.webp', import.meta.url).pathname)
 const nn = Buffer.alloc(N * N * 3); let ripido = 0
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const g = (x, y) => H[Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x))], dx = (g(i + 1, j) - g(i - 1, j)) / (2 * passo), dz = (g(i, j + 1) - g(i, j - 1)) / (2 * passo), l = Math.hypot(dx, dz, 1)
