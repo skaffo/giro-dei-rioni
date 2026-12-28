@@ -262,6 +262,9 @@ src/evento.ts              l'allestimento della gara: portali, LED, cordoli, tor
 src/arrivo.ts              il traguardo: traliccio col cronometro, podio, gazebo, ambulanza e carro attrezzi
 src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo BatchedMesh
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta
+src/case.ts                le case: tipo scelto da area e altezza (persiane, tapparelle, condominio, capannone, pietra,
+                           rimessa), finestre sempre intere, tetti col colmo o piani; sui pendii almeno un piano a monte
+src/suolo.ts               giardini, cortili e sottobosco ricavati da case e vie vere; boschi, filari, siepi e muretti
 src/monti.ts               le montagne vere: maglia a raggiera, bosco e calcare secondo la pendenza
 src/arredo.ts              lampioni, cartelli (codice della strada), semafori, strisce e insegne visti da Mapillary
 src/territorio.ts          trame Sentinel-2 del territorio, onde del lago, dettaglio dell'erba sopra le foto
@@ -311,7 +314,8 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
   Numeri misurati con SwiftShader (chiamate di disegno / triangoli, ombre comprese, iPhone 13 emulato):
   media ~85 / ~0,35 M, leggera ~65–75 / ~0,23–0,25 M (prima del lavoro sui telefoni: ~125 / ~0,49 M).
   Dopo montagne, dettagli delle case e vita di strada, misurato con Chrome su un Mac (chiamate / triangoli):
-  alta ~110 / 0,9–1,35 M, media ~70–110 / 0,45–0,67 M, leggera ~45 / ~0,28 M. Su un telefono vero è ancora da provare ❓.
+  alta ~110 / 0,9–1,35 M, media ~70–110 / 0,45–0,67 M, leggera ~45 / ~0,28 M. Con boschi, siepi e case nuove
+  (tappa di Chiuso): alta ~120 / 1,5–1,8 M, media ~70–120 / 0,5–1,1 M, leggera ~45 / ~0,33 M, sempre a 60 al secondo. Su un telefono vero è ancora da provare ❓.
 
 ### Difficoltà e guida assistita (`src/assistenza.ts`)
 

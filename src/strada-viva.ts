@@ -1,18 +1,19 @@
 // Lecco abitata: balconi, portoni, gerani, tende e insegne sulle case disegnate, comignoli e antenne sui tetti,
 // auto parcheggiate nelle vie laterali, scooter, tavolini, cassonetti e fontane. Le case restano quelle vere:
-// qui si attaccano solo i pezzi, in fila con le finestre della trama (T.facciata: una ogni 3,3 × 3,1 m).
+// qui si attaccano solo i pezzi, in fila con le finestre della trama (case.ts dice ogni quanti metri).
 // Sulle facciate fotografate non si mette niente: hanno già le loro.
 
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { STILI } from './case'
 import type { Gente } from './gente'
 import type { Pista } from './pista'
 
-/** un muro disegnato: da a verso b, `per` = metri di perimetro già fatti (da lì partono le finestre) */
-export interface Parete { ax: number; az: number; bx: number; bz: number; l: number; per: number; b: number; h: number }
-export interface Tetto { pts: number[][]; cx: number; cz: number; top: number; colmo: number }
+/** un muro disegnato: da a verso b, una finestra ogni `larga` metri, i piani alti `piano`; stile = STILI di case.ts */
+export interface Parete { ax: number; az: number; bx: number; bz: number; l: number; larga: number; piano: number; b: number; h: number; stile: number }
+/** `cime`: per ogni angolo, il punto del colmo dove sale lo spigolo della falda */
+export interface Tetto { pts: number[][]; cime: number[][]; top: number; colmo: number }
 
-const LARGA = 3.3, ALTA = 3.1
 const TENDE = ['#a3262b', '#2c5b45', '#d8c9a4', '#2b4a78', '#c9702c']
 const VERNICI = ['#dfe1e2', '#8d949b', '#23272d', '#a8242a', '#2d4f80', '#c7cbcc', '#5b6b5e', '#d9d3c2']
 const INSEGNE = ['BAR', 'PANIFICIO', 'ALIMENTARI', 'FERRAMENTA', 'FIORI', 'TABACCHI', 'EDICOLA', 'GELATERIA']
@@ -36,11 +37,11 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
     let nx = tz, nz = -tx
     if (g.dentroCasa(mx + nx * 0.4, mz + nz * 0.4)) { nx = -nx; nz = -nz }
     if (g.dentroCasa(mx + nx * 0.4, mz + nz * 0.4)) continue
-    const θ = Math.atan2(nx, nz), piani = Math.floor(w.h / ALTA + 0.15)
-    const stile = r(), conBalconi = piani >= 2 && stile < 0.5, conGerani = stile > 0.35
+    const θ = Math.atan2(nx, nz), piani = Math.round(w.h / w.piano), ALTA = w.piano
+    const stile = r(), abitata = w.stile !== STILI.capannone && w.stile !== STILI.rimessa, conBalconi = abitata && piani >= 2 && stile < (w.stile === STILI.pietra ? 0.2 : w.stile === STILI.condominio ? 0.12 : 0.5), conGerani = w.stile < 3 && stile > 0.35 || w.stile === STILI.pietra
     let portone = false, negozio = 0
-    for (let k = Math.ceil(w.per / LARGA - 0.5); ; k++) {
-      const t = (k + 0.5) * LARGA - w.per // centro della finestra lungo il muro
+    for (let k = 0; ; k++) {
+      const t = (k + 0.5) * w.larga // centro della finestra lungo il muro
       if (t > w.l - 1.25) break
       if (t < 1.25) continue
       const x = w.ax + tx * t, z = w.az + tz * t, caso = r(), caso2 = r()
@@ -54,11 +55,11 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
       // al piano terra, solo se il terreno è alla quota giusta e c'è marciapiede davanti
       const px = x + nx * 1.4, pz = z + nz * 1.4, y = p.quotaTerreno(x + nx * 0.6, z + nz * 0.6)
       if (Math.abs(y - w.b) > 0.7 || q.bordo < 0.9) continue
-      if (!portone && caso < 0.4) {
+      if (abitata && !portone && caso < 0.4) {
         g.metti('portone', x - nx * 0.05, y - 0.05, z - nz * 0.05, θ, undefined, 1); g.occupa(x + nx * 0.8, z + nz * 0.8, 0.9); portone = true
         continue
       }
-      if (negozio < 2 && caso2 < 0.22 && q.lontano < 30 && strada(px, pz).bordo > 0.5) {
+      if (abitata && w.stile !== STILI.pietra && negozio < 2 && caso2 < 0.22 && q.lontano < 30 && strada(px, pz).bordo > 0.5) {
         negozio++
         g.metti('tenda', x, y + 2.28, z, θ, uno(TENDE))
         const i = Math.floor(r() * INSEGNE.length), s = new THREE.PlaneGeometry(2.3, 0.46), uv = s.attributes.uv
@@ -79,13 +80,13 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
   // ---- tetti: un comignolo per casa, un'antenna ogni tanto
   const antenne: THREE.BufferGeometry[] = []
   for (const t of tetti) {
-    const m = strada(t.cx, t.cz)
+    const i = Math.floor(r() * t.pts.length), v = t.pts[i], [cx, cz] = t.cime[i], m = strada(cx, cz)
     if (m.lontano > 75) continue
-    const v = t.pts[Math.floor(r() * t.pts.length)], k = 0.3 + r() * 0.25 // fra il centro e un angolo
-    const x = t.cx + (v[0] - t.cx) * k, z = t.cz + (v[1] - t.cz) * k, y = t.top + t.colmo * (1 - k / 1.06)
+    const k = 0.3 + r() * 0.25 // sullo spigolo, fra il colmo e l'angolo
+    const x = cx + (v[0] - cx) * k, z = cz + (v[1] - cz) * k, y = t.top + t.colmo * (1 - k / 1.06)
     if (r() < 0.8 * quanta) g.metti('comignolo', x, y - 0.45, z, r() * 6.28, undefined, 0.85 + r() * 0.25)
     if (r() < 0.45 * quanta) {
-      const a = r() * 3.14, X = t.cx + (v[0] - t.cx) * 0.1, Z = t.cz + (v[1] - t.cz) * 0.1, Y = t.top + t.colmo * 0.85
+      const a = r() * 3.14, X = cx + (v[0] - cx) * 0.1, Z = cz + (v[1] - cz) * 0.1, Y = t.top + t.colmo * 0.85
       const pezzi = [new THREE.BoxGeometry(0.05, 2.6, 0.05).translate(0, 1.3, 0), new THREE.BoxGeometry(1.5, 0.035, 0.035).translate(0, 2.4, 0),
         ...[-0.65, -0.4, -0.15, 0.1, 0.35, 0.6].map((q, i) => new THREE.BoxGeometry(0.025, 0.025, 0.85 - i * 0.08).translate(q, 2.42, 0))]
       antenne.push(mergeGeometries(pezzi)!.rotateY(a).translate(X, Y, Z))

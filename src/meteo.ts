@@ -236,12 +236,12 @@ ${neve}
       f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         #ifdef USE_MAP
         if (uNotte > 0.0) {
-          vec2 mU = fract(vMapUv), mCel = floor(vMapUv);
-          float mFin = step(0.367, mU.x) * step(mU.x, 0.633) * step(0.289, mU.y) * step(mU.y, 0.758);
-          float mLum = dot(texture2D(map, vMapUv).rgb, vec3(0.3, 0.59, 0.11));
-          float mAcc = step(1.0 - 0.42 * uNotte, mHash(mCel + floor(vMeteoP.xz * 0.07) * 7.0));
+          // solo i vetri sono blu (trame.ts); cella e facciata le prepara case.ts
+          vec2 mCel = cella;
+          float mFin = smoothstep(1.7, 2.3, facciata.b / (facciata.r + 0.004));
+          float mAcc = step(1.0 - 0.42 * uNotte, mHash(mCel * 0.37));
           vec3 mCalda = mix(vec3(1.0, 0.55, 0.22), vec3(1.0, 0.8, 0.5), mHash(mCel + 3.1));
-          totalEmissiveRadiance += mCalda * mFin * mAcc * (1.0 - smoothstep(0.25, 0.55, mLum)) * uNotte * 2.2;
+          totalEmissiveRadiance += mCalda * mFin * mAcc * uNotte * 2.2;
         }
         #endif`)
     }
@@ -469,7 +469,7 @@ export class Meteo {
 
     // i materiali della scena: pioggia, neve, finestre, vento
     const tipi: [string, Tipo][] = [['asfalto', 'asfalto'], ['pietra', 'pietra'], ['marciapiede', 'marciapiede'], ['terreno', 'terreno'],
-      ['montagne', 'montagne'], ['tetti', 'tetti'], ['altreStrade', 'altre'], ['muri', 'muri'], ['facciate', 'facciate'], ['cordoli', 'marciapiede'], ['bandierine', 'bandierine']]
+      ['montagne', 'montagne'], ['tetti', 'tetti'], ['coperture', 'tetti'], ['altreStrade', 'altre'], ['muri', 'muri'], ['facciate', 'facciate'], ['cordoli', 'marciapiede'], ['bandierine', 'bandierine']]
     for (const [nome, tipo] of tipi) {
       const m = per(nome)?.material
       if (m instanceof THREE.MeshStandardMaterial) innesta(m, tipo, this.U)

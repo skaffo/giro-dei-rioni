@@ -61,9 +61,9 @@ function sceltaQualità(): Qualità {
   const nome = (QUALITÀ_DATA as Qualità['nome']) || (telefono ? 'bassa' : tocco ? 'media' : 'alta')
   // leggera: niente ombre in tempo reale (restano quelle morbide sotto le auto), niente composer;
   // sui telefoni un filo sopra la risoluzione 1 perché gli schermi sono fitti
-  if (nome === 'bassa') return { nome, ombre: 0, alberi: telefono ? 450 : 600, pixel: telefono ? Math.min(devicePixelRatio, 1.25) : 1 }
-  if (nome === 'media') return { nome, ombre: 1024, alberi: 1400, pixel: Math.min(devicePixelRatio, 1.5) }
-  return { nome: 'alta', ombre: 2048, alberi: 2800, pixel: Math.min(devicePixelRatio, 2) }
+  if (nome === 'bassa') return { nome, ombre: 0, alberi: telefono ? 1200 : 1800, pixel: telefono ? Math.min(devicePixelRatio, 1.25) : 1 }
+  if (nome === 'media') return { nome, ombre: 1024, alberi: 4500, pixel: Math.min(devicePixelRatio, 1.5) }
+  return { nome: 'alta', ombre: 2048, alberi: 9000, pixel: Math.min(devicePixelRatio, 2) }
 }
 /** N8AO: in alta sempre, in media solo fuori dai telefoni (lì costa troppo per quel che si vede). */
 const conOmbreggiatura = (q: Qualità) => q.nome === 'alta' || (q.nome === 'media' && !èTelefono())

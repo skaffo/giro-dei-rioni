@@ -5,7 +5,9 @@
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { creaCase } from './case'
 import { creaMonti } from './monti'
+import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
 import { segnaCurve, type Curva } from './curve'
 import type { Pista } from './pista'
@@ -14,7 +16,7 @@ import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tin
 import * as T from './trame'
 import { allestisciArrivo, type Arrivo } from './arrivo'
 import { Gente, type Ambiente } from './gente'
-import { vitaDiStrada, type Parete, type Tetto } from './strada-viva'
+import { vitaDiStrada } from './strada-viva'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
 export interface Facciate {
@@ -30,8 +32,6 @@ export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 
 function casuale(seme: number) {
   return () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
 }
-
-const INTONACI = ['#e6c07c', '#efd9b4', '#e2a67c', '#f1e8d6', '#d98f6a', '#ead79a', '#e6c0b2', '#cdd3c4', '#f0e2c6']
 
 export class Scena {
   readonly scena = new THREE.Scene()
@@ -55,6 +55,7 @@ export class Scena {
   readonly gente: Gente | null
   readonly arrivo: Arrivo
   private macchie = T.macchie()
+  private suolo!: Suolo
 
   constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = [], facciate: Facciate | null = null, panorama: THREE.Texture | null = null, readonly territorio: Territorio | null = null, ambiente: Ambiente | null = null) {
     const sc = this.scena
@@ -237,19 +238,29 @@ export class Scena {
     // la foto del satellite distingue il verde dal costruito (uv 0…1 come la PlaneGeometry): da lì prati
     // curati, piazzali chiari e rocce, con bordi netti e una grana fine che da lontano sparisce
     const foto = this.territorio?.vicino ?? null, t = this.tavolozza
+    this.suolo = new Suolo(this.pista.dati, foto, this.q.nome === 'bassa')
     const mat = new THREE.MeshStandardMaterial({ map: foto, color: foto ? '#ffffff' : '#4f7038', roughness: 1, envMapIntensity: 0.6 })
     tinteggia(mat, 'terreno', `
       vec3 F = diffuseColor.rgb;
       vec3 m1 = texture2D(tMacchie, vManP.xz / 47.0).rgb, m2 = texture2D(tMacchie, vManP.zx / 9.0).rgb;
       float m3 = texture2D(tMacchie, vManP.xz / 3.1).r;
-      float verde = smoothstep(0.0, 0.06, (F.g - F.r) / (F.g + F.r + 0.001) + (m1.r - 0.5) * 0.3);
+      vec3 S = texture2D(tSuolo, vec2((vManP.x - uSuolo.x) / uLati.x, (vManP.z - uSuolo.z) / uLati.z)).rgb;
+      float verde = max(smoothstep(0.0, 0.06, (F.g - F.r) / (F.g + F.r + 0.001) + (m1.r - 0.5) * 0.3), smoothstep(0.35, 0.6, S.g));
       vec3 erba = mix(uPrato, uBosco, 0.15 + 0.5 * smoothstep(0.35, 0.65, m1.r)) * (0.86 + 0.28 * m3);
       erba = mix(erba, uBosco * 0.8, m2.g * 0.45);
-      vec3 terra = uTerra * (0.88 + 0.16 * m1.r) * (0.94 + 0.12 * m3);
-      terra = mix(terra, terra * 0.78, m2.b * 0.5);
+      // fuori dai giardini, dove la foto dice «costruito»: erba rada e ghiaia
+      vec3 terra = mix(uTerra, uPrato * 0.95, 0.35 + 0.45 * smoothstep(0.35, 0.65, m1.r)) * (0.88 + 0.2 * m3);
+      terra = mix(terra, terra * 0.8, m2.b * 0.5);
       diffuseColor.rgb = mix(terra, erba, verde);
-      diffuseColor.rgb = mix(uRoccia * (0.8 + 0.4 * m3), diffuseColor.rgb, smoothstep(0.58, 0.68, vManN.y + (m1.r - 0.5) * 0.2));`,
-      { tMacchie: { value: this.macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uTerra: { value: t.terra }, uRoccia: { value: t.roccia } })
+      // sottobosco: foglie secche e ombra
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(uBosco * 0.5, uTerra * 0.42, smoothstep(0.4, 0.62, m2.r) * 0.5) * (0.8 + 0.4 * m3), min(S.b * 1.25, 0.88));
+      diffuseColor.rgb = mix(uRoccia * (0.8 + 0.4 * m3), diffuseColor.rgb, smoothstep(0.58, 0.68, vManN.y + (m1.r - 0.5) * 0.2));
+      // cortili e piazzali: asfalto chiaro con le giunte ogni 4 metri, qualche rattoppo
+      vec2 giunta = abs(fract(vManP.xz / 4.0 + 0.5) - 0.5) * 4.0; float largaG = 0.03 + fwidth(vManP.x) + fwidth(vManP.z);
+      vec3 cortile = vec3(0.36, 0.345, 0.325) * (0.88 + 0.24 * m1.r) * (0.95 + 0.1 * m3) * (1.0 - 0.12 * (1.0 - smoothstep(0.0, largaG, min(giunta.x, giunta.y))) * (1.0 - smoothstep(0.15, 0.6, largaG)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, cortile, smoothstep(0.42, 0.58, S.r + (m3 - 0.5) * 0.1));`,
+      { tSuolo: { value: this.suolo.trama }, uSuolo: { value: new THREE.Vector3(this.suolo.x0, 0, this.suolo.z0) }, uLati: { value: new THREE.Vector3(this.suolo.W, 1, this.suolo.H) },
+        tMacchie: { value: this.macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uTerra: { value: t.terra }, uRoccia: { value: t.roccia } })
     const m = new THREE.Mesh(geo, mat)
     m.receiveShadow = true
     m.name = 'terreno'
@@ -410,113 +421,9 @@ export class Scena {
 
   // ---------------------------------------------------------------- case
   private case(facciate: Facciate | null) {
-    const r = casuale(11)
-    const muri: THREE.BufferGeometry[] = [], tetti: THREE.BufferGeometry[] = []
-    const c = new THREE.Color()
-    const vere = new Map((facciate?.trama ? facciate.muri : []).map((m) => [m.k, m]))
-    // il colore dell'intonaco: quello visto nelle foto più vicine, se ce ne sono entro 45 m
-    const colori = facciate?.colori ?? []
-    const coloreVero = (x: number, z: number) => {
-      let best = 45 * 45, col: string | null = null
-      for (const [cx, cz, h] of colori) { const d = (cx - x) ** 2 + (cz - z) ** 2; if (d < best) { best = d; col = h } }
-      return col
-    }
-    const FP: number[] = [], FU: number[] = [] // i muri con la facciata vera
-    const pareti: Parete[] = [], comignoli: Tetto[] = []
-    for (const e of this.pista.dati.edifici) {
-      let pts = e.p
-      // senso antiorario visto dall'alto (in x, z): serve per le normali verso l'esterno
-      let area = 0
-      for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1] }
-      if (area > 0) pts = [...pts].reverse()
-      const top = e.b + e.h
-      c.set(INTONACI[Math.floor(r() * INTONACI.length)]).multiplyScalar(0.9 + r() * 0.15)
-      {
-        let qx = 0, qz = 0
-        for (const q of pts) { qx += q[0]; qz += q[1] }
-        const vero = coloreVero(qx / pts.length, qz / pts.length)
-        if (vero) {
-          // la tinta vera della casa, senza il velo grigio delle foto
-          const h = c.set(vero).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace)
-          c.setHSL(h.h, Math.min(0.6, h.s * 1.3), THREE.MathUtils.clamp(h.l * 1.08, 0.55, 0.86), THREE.SRGBColorSpace)
-        }
-      }
-      const P: number[] = [], U: number[] = [], C: number[] = []
-      let per = 0
-      const fondo = e.b - 3 // le case affondano un po' nel pendio
-      let mx = 0, mz = 0
-      for (const q of pts) { mx += q[0]; mz += q[1] }
-      mx /= pts.length; mz /= pts.length
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i], b = pts[(i + 1) % pts.length]
-        const l = Math.hypot(b[0] - a[0], b[1] - a[1])
-        const vera = vere.get([`${a[0].toFixed(1)},${a[1].toFixed(1)}`, `${b[0].toFixed(1)},${b[1].toFixed(1)}`].sort().join('|'))
-        if (vera && l > 0) {
-          // come nello script: normale verso fuori, pezzi numerati da sinistra guardando il muro
-          const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l
-          let nx = tz, nz = -tx
-          if (nx * ((a[0] + b[0]) / 2 - mx) + nz * ((a[1] + b[1]) / 2 - mz) < 0) { nx = -nx; nz = -nz }
-          const aSinistra = nz * a[0] - nx * a[1] < nz * b[0] - nx * b[1]
-          for (let j = 0; j < vera.n; j++) {
-            const t0 = j / vera.n, t1 = (j + 1) / vera.n
-            const A = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0]
-            const B = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]
-            const rr = vera.r[aSinistra ? j : vera.n - 1 - j]
-            const quad = (arr: number[]) => arr.push(A[0], fondo, A[1], B[0], fondo, B[1], B[0], top, B[1], A[0], fondo, A[1], B[0], top, B[1], A[0], top, A[1])
-            if (rr) {
-              quad(FP)
-              const uA = aSinistra ? rr[0] : rr[2], uB = aSinistra ? rr[2] : rr[0]
-              const vb = 1 - rr[3], vt = 1 - rr[1]
-              FU.push(uA, vb, uB, vb, uB, vt, uA, vb, uB, vt, uA, vt)
-            } else {
-              quad(P)
-              const lp = l / vera.n
-              U.push(per / 3.3, (fondo - e.b) / 3.1, (per + lp) / 3.3, (fondo - e.b) / 3.1, (per + lp) / 3.3, e.h / 3.1,
-                per / 3.3, (fondo - e.b) / 3.1, (per + lp) / 3.3, e.h / 3.1, per / 3.3, e.h / 3.1)
-              for (let k = 0; k < 6; k++) C.push(c.r, c.g, c.b)
-              per += lp
-            }
-          }
-          continue
-        }
-        pareti.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], l, per, b: e.b, h: e.h })
-        const u0 = per / 3.3, u1 = (per + l) / 3.3
-        const v0 = (fondo - e.b) / 3.1, v1 = e.h / 3.1
-        P.push(a[0], fondo, a[1], b[0], fondo, b[1], b[0], top, b[1], a[0], fondo, a[1], b[0], top, b[1], a[0], top, a[1])
-        U.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1)
-        for (let k = 0; k < 6; k++) C.push(c.r, c.g, c.b)
-        per += l
-      }
-      const g = new THREE.BufferGeometry()
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3))
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2))
-      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3))
-      g.computeVertexNormals()
-      muri.push(g)
-
-      // tetto a padiglione verso il centro, con un po' di sporgenza
-      let cx = 0, cz = 0
-      for (const q of pts) { cx += q[0]; cz += q[1] }
-      cx /= pts.length; cz /= pts.length
-      const raggio = Math.sqrt(Math.abs(area) / 2)
-      const piatto = e.f === 'flat' || raggio > 22
-      const colmo = piatto ? 0.3 : Math.min(3.2, raggio * 0.45)
-      if (!piatto) comignoli.push({ pts, cx, cz, top, colmo })
-      const TP: number[] = [], TU: number[] = []
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i], b = pts[(i + 1) % pts.length]
-        const sp = (q: number[]) => [q[0] + (q[0] - cx) * 0.06, q[1] + (q[1] - cz) * 0.06]
-        const A = sp(a), B = sp(b)
-        TP.push(A[0], top, A[1], B[0], top, B[1], cx, top + colmo, cz)
-        TU.push(A[0] / 2.6, A[1] / 2.6, B[0] / 2.6, B[1] / 2.6, cx / 2.6, cz / 2.6)
-      }
-      const t = new THREE.BufferGeometry()
-      t.setAttribute('position', new THREE.Float32BufferAttribute(TP, 3))
-      t.setAttribute('uv', new THREE.Float32BufferAttribute(TU, 2))
-      t.computeVertexNormals()
-      tetti.push(t)
-    }
-    if (this.gente) vitaDiStrada(this.scena, this.pista, this.gente, pareti, comignoli, this.q.nome === 'bassa' ? 0.45 : this.q.nome === 'media' ? 0.8 : 1)
+    const { mesh, pareti, tetti, FP, FU } = creaCase(this.pista, facciate)
+    if (mesh.length) this.scena.add(...mesh)
+    if (this.gente) vitaDiStrada(this.scena, this.pista, this.gente, pareti, tetti, this.q.nome === 'bassa' ? 0.45 : this.q.nome === 'media' ? 0.8 : 1)
     if (FP.length && facciate?.trama) {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(FP, 3))
@@ -534,13 +441,6 @@ export class Scena {
       vm.name = 'facciate'
       this.scena.add(vm)
     }
-    if (!muri.length) return
-    const mm = new THREE.Mesh(mergeGeometries(muri), new THREE.MeshStandardMaterial({ map: T.facciata(), vertexColors: true, roughness: 0.92 }))
-    const mt = new THREE.Mesh(mergeGeometries(tetti), new THREE.MeshStandardMaterial({ map: T.coppi(), roughness: 0.85, side: THREE.DoubleSide }))
-    mm.castShadow = mm.receiveShadow = true
-    mt.castShadow = mt.receiveShadow = true
-    mm.name = 'muri'; mt.name = 'tetti'
-    this.scena.add(mm, mt)
   }
 
   // ---------------------------------------------------------------- alberi
@@ -582,120 +482,40 @@ export class Scena {
   }
 
   private alberi() {
-    const p = this.pista, T0 = p.dati.terreno, r = casuale(5)
-    // dove ci sono case non si piantano alberi: griglia a 4 m
-    const occ = new Set<number>()
-    const key = (x: number, z: number) => Math.floor(x / 4) * 100003 + Math.floor(z / 4)
-    for (const e of p.dati.edifici) {
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
-      for (const q of e.p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]) }
-      for (let x = x0 - 2; x <= x1 + 2; x += 4) for (let z = z0 - 2; z <= z1 + 2; z += 4) occ.add(key(x, z))
+    const p = this.pista, suolo = this.suolo, leggera = this.q.nome === 'bassa', r = casuale(8)
+    const alberi = piantaAlberi(p, suolo, this.q.alberi)
+    suolo.ombraBosco(alberi)
+    // vicino alla strada gli alberi curati (con l'ombra), lontano le sagome
+    const raggio = leggera ? 20 : this.q.nome === 'alta' ? 42 : 30
+    const vicino = (a: Albero) => { const q = p.a(p.trova(a.x, a.z).s); return Math.hypot(a.x - q.x, a.z - q.z) < raggio }
+    const curati: Albero[] = [], lontani: Albero[] = [], col = new THREE.Color()
+    for (const a of alberi) {
+      if (a.tipo === 'abete' || !vicino(a)) { lontani.push(a); continue }
+      if (a.tipo === 'chioma') { curati.push(a); continue }
+      if (!this.gente) { lontani.push(a); continue }
+      const l = 0.85 + r() * 0.3, e = a.k * 0.95
+      this.gente.metti('cipresso', a.x, a.y - 0.1, a.z, r() * 6.28, col.setRGB(l * (0.95 + r() * 0.15), l, l * 0.9), e, e * (0.9 + r() * 0.25))
     }
-    const posti: [number, number, number, number][] = []
-    const W = (T0.nx - 1) * T0.cella, H = (T0.nz - 1) * T0.cella
-    let tentativi = 0
-    while (posti.length < this.q.alberi && tentativi++ < this.q.alberi * 8) {
-      const x = T0.x0 + r() * W, z = T0.z0 + r() * H
-      if (occ.has(key(x, z))) continue
-      const pos = p.trova(x, z)
-      if (Math.abs(pos.d) < pos.larghezza / 2 + 6 && pos.s > 0 && pos.s < p.lunghezza) continue
-      // anche lontano dalle altre strade, in modo approssimato: meno alberi vicino al centro abitato
-      const y = p.quotaTerreno(x, z)
-      if (y < (p.dati.acqua ?? -1e9) + 0.3) continue // niente alberi nel lago
-      posti.push([x, y, z, 0.7 + r() * 0.7])
-    }
-    // tre alberi: latifoglia a masse tonde, abete a palchi, pioppo affusolato. Le normali delle chiome partono
-    // in parte dal centro dell'albero: la luce modella tutta la massa, senza facce a vista
-    const massa = (r: number, x: number, y: number, z: number, dett: number, sy = 1) => {
-      const g = new THREE.IcosahedronGeometry(r, dett), P = g.attributes.position
-      // bozzi morbidi, uguali per i vertici coincidenti (dipendono solo dalla posizione)
-      for (let i = 0; i < P.count; i++) {
-        const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), f = 1 + 0.09 * Math.sin(X * 3.1 + x) * Math.sin(Y * 2.7 + y) + 0.07 * Math.sin(Z * 3.7 + z * 2)
-        P.setXYZ(i, X * f, Y * f, Z * f)
-      }
-      return g.scale(1, sy, 1).translate(x, y, z)
-    }
-    const tronco = (r0: number, r1: number, h: number) => new THREE.CylinderGeometry(r0, r1, h, 5, 1, true).translate(0, h / 2, 0).toNonIndexed()
-    const profilo = (pt: [number, number][], lati: number) => new THREE.LatheGeometry(pt.map(([x, y]) => new THREE.Vector2(x, y)), lati).toNonIndexed()
-    const palchi = (lati: number, n: number) => {
-      const pt: [number, number][] = []
-      for (let i = 0; i < n; i++) { const k = i / n, y = 1.1 + k * 6.2; pt.push([1.75 * (1 - k) + 0.3, y], [0.95 * (1 - k) + 0.1, y + (6.2 / n) * 0.92]) }
-      pt.push([0.001, 8.2])
-      return profilo(pt, lati)
-    }
-    const fuso = (lati: number, n: number) => {
-      const pt: [number, number][] = []
-      for (let i = 0; i <= n; i++) { const k = i / n; pt.push([Math.max(0.001, 1.0 * Math.pow(Math.sin(Math.PI * Math.pow(k, 0.62)), 0.8)), 0.7 + k * 7.6]) }
-      return profilo(pt, lati)
-    }
-    // colore per vertice: la base della chioma è più scura, la cima prende luce
-    const albero = (tr: THREE.BufferGeometry | null, chioma: THREE.BufferGeometry[], centro: number, tondo: number, base: number, cima: number) => {
-      const g = mergeGeometries([...(tr ? [tr] : []), ...chioma])
-      const P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3), nt = tr ? tr.attributes.position.count : 0
-      const v = new THREE.Vector3(), w = new THREE.Vector3()
-      for (let i = 0; i < P.count; i++) {
-        if (i < nt) { C.set([0.75, 0.55, 0.5], i * 3); continue }
-        v.set(P.getX(i), P.getY(i) - centro, P.getZ(i)).normalize()
-        w.set(N.getX(i), N.getY(i), N.getZ(i)).lerp(v, tondo).normalize()
-        N.setXYZ(i, w.x, w.y, w.z)
-        const l = 0.55 + 0.55 * THREE.MathUtils.clamp((P.getY(i) - base) / (cima - base), 0, 1)
-        C.set([l, l, l * 0.95], i * 3)
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(C, 3))
-      return g
-    }
-    const fine = this.q.nome === 'alta' ? 2 : 1, leggera = this.q.nome === 'bassa'
-    const forme = {
-      chioma: {
-        vicina: () => albero(tronco(0.15, 0.28, 3), [massa(1.95, 0, 4.7, 0, fine, 0.9), massa(1.4, 1.35, 3.85, 0.5, 1, 0.85), massa(1.35, -1.25, 4.0, -0.6, 1, 0.85), massa(1.2, 0.1, 3.7, -1.3, 1, 0.85)], 3.7, 0.55, 2.6, 6.4),
-        lontana: () => albero(null, [massa(2.3, 0, 4.0, 0, 1)], 3.6, 0.4, 1.8, 6.4),
-      },
-      abete: {
-        vicina: () => albero(tronco(0.14, 0.2, 1.4), [palchi(leggera ? 7 : 11, 5)], 2.5, 0.15, 1, 8.2),
-        lontana: () => albero(null, [palchi(6, 2)], 2.5, 0.15, 1, 8.2),
-      },
-      pioppo: {
-        vicina: () => albero(tronco(0.12, 0.16, 0.9), [fuso(leggera ? 7 : 11, leggera ? 5 : 8)], 3, 0.1, 0.5, 8),
-        lontana: () => albero(null, [fuso(5, 3)], 3, 0.1, 0.5, 8),
-      },
-    }
-    // vicino alla strada gli alberi curati (con l'ombra), lontano una sagoma da poche facce
-    const vicino = (x: number, z: number) => { const a = p.a(p.trova(x, z).s); return Math.hypot(x - a.x, z - a.z) < (leggera ? 20 : fine === 2 ? 45 : 32) }
-    const gruppi = new Map<string, [number, number, number, number][]>()
-    posti.forEach((a, i) => {
-      const k = `${i % 6 < 4 ? 'chioma' : i % 6 === 4 ? 'abete' : 'pioppo'}|${vicino(a[0], a[2]) ? 'vicina' : 'lontana'}`
-      if (!gruppi.has(k)) gruppi.set(k, [])
-      gruppi.get(k)!.push(a)
-    })
-    const verdi = { chioma: ['#5f8436', '#4d7434', '#7c9440'], abete: ['#2f5a40', '#3a6446'], pioppo: ['#4f7d3a', '#5f8a42'] }
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.6, side: THREE.DoubleSide })
-    // fogliame: macchie chiare e scure dentro la chioma
-    tinteggia(mat, 'foglie', `
-      float m = texture2D(tMacchie, (vManP.xy + vManP.z * 0.7) / 2.6).r + texture2D(tMacchie, (vManP.zy + vManP.x * 0.6) / 1.1).r;
-      diffuseColor.rgb *= 0.55 + 0.9 * smoothstep(0.55, 1.45, m);`, { tMacchie: { value: this.macchie } })
-    const matFronde = new THREE.MeshStandardMaterial({ map: T.fronda(), vertexColors: true, alphaTest: 0.42, roughness: 0.9, envMapIntensity: 0.5, side: THREE.DoubleSide })
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), su = new THREE.Vector3(0, 1, 0), col = new THREE.Color()
-    for (const [k, lista] of gruppi) {
-      // vicino alla strada cipressi modellati; lontano bastano le sagome
-      if (this.gente && k.endsWith('vicina') && k.startsWith('pioppo')) {
-        for (const [x, y, z, a] of lista) {
-          const l = 0.85 + r() * 0.3, e = a * 0.95
-          this.gente.metti('cipresso', x, y - 0.1, z, r() * 6.28, col.setRGB(l * (0.95 + r() * 0.15), l, l * 0.9), e, e * (0.9 + r() * 0.25))
-        }
-        continue
-      }
-      const [tipo, dove] = k.split('|') as [keyof typeof forme, 'vicina' | 'lontana']
-      const fronde = k === 'chioma|vicina'
-      const im = new THREE.InstancedMesh(fronde ? this.fronde(leggera ? 34 : 64) : forme[tipo][dove](), fronde ? matFronde : mat, lista.length)
-      lista.forEach(([x, y, z, a], i) => {
-        q.setFromAxisAngle(su, r() * 6.28)
-        m4.compose(v.set(x, y - 0.2, z), q, s.set(a, a * (0.9 + r() * 0.4), a))
-        im.setMatrixAt(i, m4)
-        im.setColorAt(i, col.set(verdi[tipo][Math.floor(r() * verdi[tipo].length)]).offsetHSL(0, 0, (r() - 0.5) * 0.05))
+    this.scena.add(...creaBoschi(lontani))
+    if (curati.length) {
+      const mat = new THREE.MeshStandardMaterial({ map: T.fronda(), vertexColors: true, alphaTest: 0.42, roughness: 0.9, envMapIntensity: 0.5, side: THREE.DoubleSide })
+      const im = new THREE.InstancedMesh(this.fronde(leggera ? 34 : 64), mat, curati.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), su = new THREE.Vector3(0, 1, 0)
+      const verdi = ['#5f8436', '#4d7434', '#7c9440']
+      curati.forEach((a, i) => {
+        im.setMatrixAt(i, m4.compose(v.set(a.x, a.y - (a.bosco ? 1.3 * a.k : 0.2), a.z), q.setFromAxisAngle(su, r() * 6.28), s.set(a.k, a.k * (0.9 + r() * 0.4), a.k)))
+        im.setColorAt(i, col.set(verdi[Math.floor(r() * verdi.length)]).offsetHSL(0, 0, (r() - 0.5) * 0.05))
       })
-      im.castShadow = im.receiveShadow = dove === 'vicina'
+      im.castShadow = im.receiveShadow = true
       im.name = 'alberi'
       this.scena.add(im)
+    }
+    if (this.gente) {
+      // le siepi: fogliame a macchie chiare e scure
+      const foglie = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.6 })
+      tinteggia(foglie, 'foglie', `
+        float m = texture2D(tMacchie, (vManP.xy + vManP.z * 0.7) / 2.6).r + texture2D(tMacchie, (vManP.zy + vManP.x * 0.6) / 0.9).r;
+        diffuseColor.rgb *= 0.5 + 1.0 * smoothstep(0.55, 1.45, m);`, { tMacchie: { value: this.macchie } })
+      this.scena.add(...creaRecinti(p, suolo, this.gente, foglie, leggera ? 0.5 : 1))
     }
   }
 

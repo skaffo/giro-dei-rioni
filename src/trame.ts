@@ -16,32 +16,74 @@ function trama(c: HTMLCanvasElement, ripeti = true, srgb = true) {
 }
 
 /**
- * Una campata di facciata: intonaco piatto (tinto dal colore del vertice), finestra con persiane e davanzale,
- * pulita e senza grana. Le misure del vetro servono a meteo.ts per accendere le finestre.
+ * Le facciate: 8 tipi di casa in colonna (gli STILI di case.ts), 4 righe dall'alto: piano alto, piano alto con le
+ * imposte chiuse, piano terra con finestra, piano terra con porta, serranda o vetrina. Ogni cella è una campata
+ * (circa 3,3 × 3,1 m); l'intonaco è chiaro e lo tinge il colore del vertice. Solo i vetri sono blu: di notte
+ * meteo.ts accende quelli.
  */
-export function facciata() {
-  const [c, g] = canvas(256, 256)
-  g.scale(2, 2)
-  g.fillStyle = '#f7f1e6'; g.fillRect(0, 0, 128, 128)
-  // marcapiano: una fascia chiara e la sua ombra
-  g.fillStyle = '#ffffff'; g.fillRect(0, 118, 128, 6)
-  g.fillStyle = 'rgba(45,45,60,0.28)'; g.fillRect(0, 124, 128, 4)
-  // cornice della finestra, con l'ombra portata a destra
-  g.fillStyle = 'rgba(45,45,60,0.2)'; g.fillRect(43, 27, 46, 74)
-  g.fillStyle = '#ffffff'; g.fillRect(43, 26, 42, 69)
-  // persiane a stecche larghe
-  g.fillStyle = '#4a6a58'
-  g.fillRect(27, 29, 16, 65); g.fillRect(85, 29, 16, 65)
-  g.fillStyle = '#33493f'
-  for (let y = 33; y < 92; y += 8) { g.fillRect(29, y, 12, 3.4); g.fillRect(87, y, 12, 3.4) }
-  // vetro in due toni, tagliato in diagonale
-  g.fillStyle = '#2c3350'; g.fillRect(47, 31, 34, 60)
-  g.fillStyle = '#46567c'; g.beginPath(); g.moveTo(47, 31); g.lineTo(74, 31); g.lineTo(47, 66); g.fill()
-  g.fillStyle = '#ffffff'; g.fillRect(62.5, 31, 3, 60); g.fillRect(47, 56, 34, 3)
-  // davanzale
-  g.fillStyle = '#fffaf0'; g.fillRect(39, 95, 50, 5)
-  g.fillStyle = 'rgba(45,45,60,0.4)'; g.fillRect(41, 100, 50, 3)
-  return trama(c)
+export function facciate() {
+  const [c, g] = canvas(2048, 1024), OMBRA = 'rgba(45,42,50,0.24)'
+  const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h) }
+  const vetro = (x: number, y: number, w: number, h: number) => { R('#2c3350', x, y, w, h); g.fillStyle = '#46567c'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.75, y); g.lineTo(x, y + Math.min(h, w * 0.95)); g.fill() }
+  const infisso = (x: number, y: number, w: number, h: number, col = '#f4f1ea', croce = true) => {
+    vetro(x, y, w, h); g.strokeStyle = col; g.lineWidth = 3; g.strokeRect(x, y, w, h); R(col, x + w / 2 - 1.5, y, 3, h); if (croce) R(col, x, y + h * 0.4, w, 2.4)
+  }
+  const stecche = (x: number, y: number, w: number, h: number, col: string, scuro: string, passo = 5) => { R(col, x, y, w, h); for (let k = y + 3; k < y + h - 2; k += passo) R(scuro, x + 2, k, w - 4, 2) }
+  const cella = (col: number, riga: number, f: () => void) => { g.save(); g.setTransform(2, 0, 0, 2, col * 256, riga * 256); g.beginPath(); g.rect(0, 0, 128, 128); g.clip(); R('#f7f1e6', 0, 0, 128, 128); f(); g.restore() }
+  const marcapiano = () => { R('#ffffff', 0, 119, 128, 5); R(OMBRA, 0, 124, 128, 4) }
+  const zoccolo = (col = '#a59d92', h = 20) => { R(col, 0, 128 - h, 128, h); R('rgba(255,255,255,0.35)', 0, 128 - h, 128, 2) }
+  const davanzale = (x: number, y: number, w: number) => { R('#fffaf0', x, y, w, 4); R(OMBRA, x + 2, y + 4, w, 3) }
+
+  // ---- tre case con le persiane: verdi, brune, grigie
+  const IMPOSTE = [['#4a6a58', '#33493f'], ['#7a5136', '#573823'], ['#8b908c', '#6a6f6c']]
+  IMPOSTE.forEach(([p, s], k) => {
+    const y0 = [29, 24, 31][k], h = [65, 72, 60][k], ante = () => { R(OMBRA, 43, y0, 47, h + 7); R('#ffffff', 43, y0 - 4, 42, h + 4) }
+    cella(k, 0, () => { if (k !== 2) marcapiano(); ante(); infisso(47, y0, 34, h - 2); stecche(26, y0 - 1, 17, h, p, s); stecche(85, y0 - 1, 17, h, p, s); davanzale(39, y0 + h, 50); if (k === 1) { R('#ffffff', 40, y0 - 9, 48, 5); R(OMBRA, 40, y0 - 4, 48, 2) } })
+    cella(k, 1, () => { if (k !== 2) marcapiano(); ante(); stecche(45, y0, 18, h - 2, p, s); stecche(65, y0, 18, h - 2, p, s); davanzale(39, y0 + h, 50) })
+    cella(k, 2, () => { zoccolo(['#a59d92', '#b3a48f', '#9b9a96'][k]); ante(); infisso(47, y0 + 2, 34, h - 6); g.fillStyle = '#2b2b2b'; for (let x = 51; x < 80; x += 6) g.fillRect(x, y0 + 2, 1.6, h - 6); for (const y of [y0 + 14, y0 + 40]) g.fillRect(47, y, 34, 1.6); davanzale(39, y0 + h - 2, 50) })
+    cella(k, 3, () => {
+      zoccolo(['#a59d92', '#b3a48f', '#9b9a96'][k])
+      if (k === 1) { // arco in pietra con la vetrina
+        g.fillStyle = '#cfc4b1'; g.beginPath(); g.moveTo(20, 128); g.lineTo(20, 58); g.arc(64, 58, 44, Math.PI, 0); g.lineTo(108, 128); g.fill()
+        g.save(); g.beginPath(); g.moveTo(28, 128); g.lineTo(28, 60); g.arc(64, 60, 36, Math.PI, 0); g.lineTo(100, 128); g.clip(); R('#3b342e', 0, 0, 128, 128); vetro(32, 62, 30, 52); vetro(66, 62, 30, 52); R('#5a3d28', 28, 56, 72, 5); g.restore()
+      } else if (k === 0) { R('#d8cfbf', 22, 26, 84, 102); stecche(28, 32, 72, 96, '#8d9492', '#747b79', 6) } // serranda
+      else { R('#d2cbbf', 40, 26, 48, 102); R('#5d4030', 45, 31, 38, 97); for (const y of [38, 66, 94]) for (const x of [49, 66]) { R('#4a3225', x, y, 13, 22); R('#74523d', x + 1.5, y + 1.5, 10, 2) } vetro(45, 31, 38, 0.1) }
+    })
+  })
+
+  // ---- palazzina con le tapparelle
+  const tap = (giu: number) => { R(OMBRA, 0, 122, 128, 6); R('#e8e2d6', 24, 20, 80, 6); infisso(26, 26, 76, 68, '#ece9e2', false); if (giu) stecche(26, 26, 76, giu, '#d9d2c2', '#bdb5a3', 4); davanzale(22, 95, 84) }
+  cella(3, 0, () => tap(14)); cella(3, 1, () => tap(56))
+  cella(3, 2, () => { zoccolo('#8e8a84', 26); infisso(26, 30, 76, 54, '#ece9e2', false); stecche(26, 30, 76, 18, '#d9d2c2', '#bdb5a3', 4); davanzale(22, 85, 84) })
+  cella(3, 3, () => { zoccolo('#8e8a84', 26); R('#6d6a66', 14, 30, 100, 98); stecche(18, 34, 92, 94, '#a9a49a', '#8b867c', 12) }) // box auto
+
+  // ---- condominio: fasce di mattoncini, finestra larga e loggia
+  const mattoni = () => { R('#e9ddd0', 0, 0, 128, 128); g.fillStyle = 'rgba(120,84,60,0.2)'; for (let y = 0; y < 128; y += 6) g.fillRect(0, y, 128, 1.2); for (let y = 0; y < 128; y += 12) for (let x = 0; x < 128; x += 14) { g.fillRect(x, y, 1.2, 6); g.fillRect(x + 7, y + 6, 1.2, 6) } R('#f5f2ec', 0, 116, 128, 12); R(OMBRA, 0, 126, 128, 2) }
+  cella(4, 0, () => { mattoni(); infisso(14, 26, 100, 58, '#5b5e62', false); R('#5b5e62', 38, 26, 2.6, 58); R('#5b5e62', 88, 26, 2.6, 58); davanzale(10, 85, 108) })
+  cella(4, 1, () => { mattoni(); R('#6f675f', 10, 14, 108, 102); vetro(20, 26, 40, 90); vetro(66, 26, 40, 90); R('#e4e0d8', 60, 20, 6, 96); R('#dcd6ca', 10, 78, 108, 38); g.fillStyle = 'rgba(60,55,50,0.35)'; for (let x = 14; x < 118; x += 7) g.fillRect(x, 82, 2, 34) })
+  cella(4, 2, () => { mattoni(); zoccolo('#77736d', 34); infisso(14, 32, 100, 46, '#5b5e62', false) })
+  cella(4, 3, () => { R('#5e5953', 0, 0, 128, 128); R('#cfc8bc', 0, 0, 128, 18); R('#d8d2c6', 0, 0, 16, 128); R('#d8d2c6', 112, 0, 16, 128); vetro(30, 38, 68, 90); R('#c9c5bd', 62, 38, 4, 90) }) // portico
+
+  // ---- capannone, scuola, supermercato: fasce di lamiera e finestre a nastro
+  const lamiera = () => { R('#e6e6e2', 0, 0, 128, 128); g.fillStyle = 'rgba(40,45,50,0.13)'; for (let x = 0; x < 128; x += 8) g.fillRect(x, 0, 2.4, 128) }
+  const nastro = () => { lamiera(); R('#50555b', 0, 28, 128, 46); vetro(2, 31, 60, 40); vetro(66, 31, 60, 40) }
+  cella(5, 0, nastro); cella(5, 1, () => { lamiera(); R(OMBRA, 0, 62, 128, 3) })
+  cella(5, 2, () => { nastro(); zoccolo('#9a9a96', 30) })
+  cella(5, 3, () => { lamiera(); zoccolo('#9a9a96', 14); R('#50555b', 16, 20, 96, 108); stecche(20, 24, 88, 104, '#b9bfc4', '#989fa5', 13) })
+
+  // ---- casa di pietra dei nuclei vecchi: sassi, finestre piccole, architravi di legno
+  let seme = 19; const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
+  const sassi = () => { R('#8d8375', 0, 0, 128, 128); for (let y = 0; y < 128; y += 9) for (let x = -caso() * 10; x < 128;) { const l = 9 + caso() * 15, v = 158 + caso() * 66; g.fillStyle = `rgb(${v | 0},${v * 0.95 | 0},${v * 0.86 | 0})`; g.beginPath(); g.roundRect(x + 0.7, y + 0.7, l - 1.4, 7.6, 2.4); g.fill(); x += l } }
+  const finestrina = (x: number, y: number, chiusa: boolean) => { R('#5b3f2a', x - 7, y - 7, 44, 7); R(OMBRA, x, y, 34, 48); if (chiusa) stecche(x, y, 30, 44, '#6b4a32', '#4c3422', 7); else infisso(x, y, 30, 44, '#6b4a32'); R('#c9c0b0', x - 4, y + 44, 38, 5) }
+  cella(6, 0, () => { sassi(); finestrina(49, 38, false) }); cella(6, 1, () => { sassi(); finestrina(49, 38, true) }); cella(6, 2, () => { sassi(); finestrina(49, 46, false) })
+  cella(6, 3, () => { sassi(); g.fillStyle = '#c3b9a6'; g.beginPath(); g.moveTo(28, 128); g.lineTo(28, 62); g.arc(64, 62, 36, Math.PI, 0); g.lineTo(100, 128); g.fill(); g.fillStyle = '#5b3f2a'; g.beginPath(); g.moveTo(35, 128); g.lineTo(35, 63); g.arc(64, 63, 29, Math.PI, 0); g.lineTo(93, 128); g.fill(); g.fillStyle = '#412c1d'; for (const x of [44, 54, 63, 73, 83]) g.fillRect(x, 34, 1.6, 94) })
+
+  // ---- rimessa: intonaco liscio, qualche porta di lamiera
+  for (const k of [0, 1]) cella(7, k, () => R(OMBRA, 0, 122, 128, 3))
+  cella(7, 2, () => { zoccolo('#a59d92', 12); infisso(48, 36, 32, 22, '#8d8a84', false) })
+  cella(7, 3, () => { zoccolo('#a59d92', 12); R('#7d7a75', 14, 28, 100, 100); stecche(18, 32, 92, 96, '#8fa08f', '#75877a', 14) })
+  const t = trama(c, false); t.minFilter = THREE.LinearMipmapLinearFilter
+  return t
 }
 
 /** Coppi del tetto: file di tegole in due toni, senza grana (da lontano non fanno moiré). */
