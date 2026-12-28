@@ -599,6 +599,25 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 #interfaccia:has(.pannello) .gira { display: none; }
 @media (orientation: portrait) and (max-width: 600px) { .note { top: calc(env(safe-area-inset-top) + 132px); } .hud.rally .targa-via { top: calc(env(safe-area-inset-top) + 192px); } }
 @media (max-height: 540px) and (orientation: landscape) { #interfaccia:has(.avviso-q) .targa-via { top: 104px; } #interfaccia:has(.avviso-q):has(.cartiglio) .targa-via { visibility: hidden; } }
+/* ---- sul telefono in orizzontale le scritte non coprono la strada: nome della via, del luogo, avviso della prova e
+   cartigli dei luoghi stanno piccoli in una colonna in alto a sinistra, sopra le case e lontano dall'auto */
+@media (max-height: 540px) and (orientation: landscape) {
+  .hud .targa-via, .hud .targa-luogo { left: max(12px, env(safe-area-inset-left)); transform: none; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; font-size: 12px; padding: 1px 8px 2px; }
+  .hud .targa-via { top: calc(max(8px, env(safe-area-inset-top)) + 96px); }
+  .hud .targa-luogo { top: calc(max(8px, env(safe-area-inset-top)) + 118px); }
+  #interfaccia:has(.avviso-q) .hud .targa-via, .hud.rally .targa-via { top: calc(max(8px, env(safe-area-inset-top)) + 96px); }
+  #interfaccia:has(.avviso-q):has(.cartiglio) .targa-via { visibility: visible; }
+  .hud .targa-via.vista { animation: targa-tel 3s ease-out forwards; }
+  /* l'avviso della qualifica si legge mentre il semaforo si accende, poi resta solo «Salta» */
+  .hud .avviso-q { left: auto; right: max(12px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); transform: none; gap: 6px; padding: 2px 2px 2px 8px; font-size: 12px; animation: avviso-tel 8s ease-in forwards; }
+  /* #interfaccia button eredita il carattere: qui il pulsante tiene il suo anche quando il testo accanto sparisce */
+  #interfaccia .hud .avviso-q button { min-height: 28px; padding: 0 10px; font: 800 13px var(--testo); }
+  .hud .avviso-giorno { padding-right: 8px; }
+  .cartigli { top: calc(max(8px, env(safe-area-inset-top)) + 140px); left: max(12px, env(safe-area-inset-left)); transform: none; }
+  .cartiglio { width: min(220px, 30vw); padding: 3px 8px 5px; border-top-width: 4px; } .cartiglio small { font-size: 11px; } .cartiglio b { font-size: 16px; } .cartiglio p { font-size: 12px; } .cartiglio .bonus { font-size: 12px; }
+}
+@keyframes targa-tel { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes avviso-tel { 0%, 94% { font-size: 12px; } 100% { font-size: 0; } }
 /* ---- l'auto in grande, dalla presentazione */
 .auto-grande .foglio { position: relative; width: min(1100px, 94vw); max-width: none; max-height: 94vh; padding: 0; background: #e9ebee; color: var(--nero); overflow: auto; }
 .auto-grande .chiudi { position: absolute; z-index: 2; top: 0; right: 0; }
