@@ -16,7 +16,7 @@ Dalla presentazione si entra da due porte separate; ogni menu mostra solo le sue
 | | Giro dei Rioni | Rally |
 |---|---|---|
 | Dove | dodici tappe, una per rione | una prova speciale, Somasca – Maggiana: 16,7 km in cinque settori |
-| Come si corre | **gara** con 10 piloti del computer (11 auto in griglia) o **cronometro** contro il proprio fantasma | da soli contro il tempo, con la classifica degli stessi 10 piloti |
+| Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | da soli contro il tempo, con la classifica degli stessi 10 piloti |
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, prova che si riprende dal settore raggiunto |
 

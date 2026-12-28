@@ -161,7 +161,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
       </section>
       <section class="opzioni">
         ${R ? foglioRally(R) : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
-          <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 10 piloti</small></button>
+          <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 7 piloti</small></button>
           <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>contro il tuo record</small></button>
         </div>
         <button class="con-qualifica" role="switch" aria-checked="${d.qualifica}"><i></i>Qualifica prima della gara</button>`}

@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { AIUTI, Assistenza, Ritorno } from './assistenza'
 import { Audio } from './audio'
 import { caricaAuto, COLORI_AUTO, congeda, creaAuto, formaValida, pulisci, trameLeggere, vivi, type Forma, type ModelloAuto } from './auto'
+import { FORME } from './auto-dati'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
 import { apriImpostazioni, condividi, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento } from './impostazioni'
@@ -57,6 +58,8 @@ const ICONA_AUDIO = ['M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 
   .map((d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`)
 /** numeri di gara degli avversari (il giocatore ha il 7) */
 const NUMERI = [21, 46, 88, 3, 12, 34, 55, 61, 73, 99]
+/** avversari in gara: col giocatore si è in otto */
+const RIVALI = 7
 
 // qualità: da ?q=, dalle impostazioni o automatica (telefono leggera, tablet media, computer alta;
 // poi si abbassa da sola se serve)
@@ -464,15 +467,18 @@ class Gioco {
     for (const t of trame) { r.initTexture(t); await new Promise((f) => requestAnimationFrame(f)) }
   }
 
-  /** I dieci avversari della gara, ognuno con una delle sue auto: diversa a ogni tappa e, se si può, mai due uguali in griglia. */
+  /** I sette avversari della gara, ognuno con una delle sue auto: diversa a ogni tappa e mai due uguali in griglia. */
   private iscritti(): Iscritto[] {
     const prese = new Set<Forma>([this.forma]), giro = this.pista.dati.numero ?? 0
-    return PILOTI.map((c) => {
+    // in gara si è in otto: il giocatore e sette piloti, che cambiano da una tappa all'altra
+    const piloti = PILOTI.map((_, k) => PILOTI[(giro * 3 + k) % PILOTI.length]).slice(0, RIVALI)
+    return piloti.map((c, i) => {
       // chi ha il colore scelto dal giocatore corre con una vernice di riserva
       if (c.colore === this.io.colore) c = { ...c, colore: '#4a5560' }
-      const mie = c.garage.map((_, k) => c.garage[(giro + k) % c.garage.length]), viste = [...prese].slice(1)
-      // sui telefoni pochi modelli diversi, ognuno coi colori del suo pilota
-      const forma = viste.length >= this.q.modelli ? viste[c.nome.length % viste.length] : mie.find((f) => !prese.has(f)) ?? mie[0]
+      // ogni auto in gara è un modello diverso: prima il garage del pilota, poi una delle 40 a rotazione
+      const mie = c.garage.map((_, k) => c.garage[(giro + k) % c.garage.length])
+      const altre = FORME.map((_, k) => FORME[(giro * 7 + i * 5 + k) % FORME.length])
+      const forma = mie.find((f) => !prese.has(f)) ?? altre.find((f) => !prese.has(f))!
       prese.add(forma)
       return { c, forma }
     })

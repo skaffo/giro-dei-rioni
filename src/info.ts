@@ -17,7 +17,7 @@ function gioco() {
     <h3>Gamepad</h3>${tabella([['Sterzo', 'levetta sinistra o croce'], ['Gas e freno', 'grilletti'], ['Freno a mano', 'X o dorsale destro'], ['Cambia vista', 'Select'], ['Pausa', 'Start']])}`
   const dita = `<h3>Sul telefono</h3>${tabella([['Sterzo', 'frecce a sinistra'], ['Gas, freno e freno a mano', 'pulsanti a destra'], ['Cambia vista, pausa, torna in strada', 'in alto a destra']])}
     <p>Nelle impostazioni si può sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico.</p>`
-  return `<p>In <b>Gara</b> si corre contro dieci piloti: la qualifica, sui primi settecento metri circa, decide chi parte davanti. In <b>Cronometro</b> si corre contro il tuo record. Ogni arco di un luogo dà una cartolina; a cronometro, se ci passi senza aver appena urtato qualcosa, toglie anche mezzo secondo.</p>
+  return `<p>In <b>Gara</b> si corre in otto, contro sette piloti (ognuno con un'auto diversa): la qualifica, sui primi settecento metri circa, decide chi parte davanti. In <b>Cronometro</b> si corre contro il tuo record. Ogni arco di un luogo dà una cartolina; a cronometro, se ci passi senza aver appena urtato qualcosa, toglie anche mezzo secondo.</p>
     <p>Nel <b>Rally</b> si parte da soli e vince chi ha il tempo più basso. La prova è lunga: fra un settore e l’altro il gioco carica la strada seguente e il cronometro si ferma. In alto ci sono le note del navigatore: il numero dice quanto è stretta la curva, da 1 (strettissima) a 6 (quasi dritta), la T è un tornante.</p>
     ${tocco() ? dita : tasti}
     <p class="avviso">Nel gioco le strade sono chiuse. In città si va piano.</p>`
