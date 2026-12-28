@@ -51,8 +51,28 @@ export const LUOGHI: Luogo[] = [
   },
 ]
 
+/** Barche ormeggiate: in ogni posto se ne mettono `n` lungo la riva vera (dove il terreno scende sotto il lago). */
+export interface Ormeggio {
+  id: string
+  file: string
+  /** lunghezza vera dello scafo, in metri */
+  lungo: number
+  tappe: string[]
+  posti: { lat: number; lon: number; n: number }[]
+  foto: string
+}
+
+export const BARCHE: Ormeggio[] = [
+  {
+    // la «lucia», la barca a remi del lago coi tre archi per il telone: al porticciolo di Pescarenico e sul lungolago
+    id: 'lucie', file: 'lucia.glb', lungo: 7, tappe: ['pescarenico', 'centro', 'lario-2', 'lario-3'],
+    posti: [{ lat: 45.84550, lon: 9.39660, n: 6 }, { lat: 45.85497, lon: 9.38909, n: 4 }],
+    foto: 'disegnata con Meshy dalla descrizione della barca tradizionale',
+  },
+]
+
 /** Le righe dei crediti (info.ts): da quali foto libere nascono i modelli dei luoghi. */
-export const creditiLuoghi = () => LUOGHI.map((l) => `${l.nome}: ${l.foto}`).join('; ')
+export const creditiLuoghi = () => LUOGHI.map((l) => `${l.nome}: ${l.foto}`).join('; ') + '; le «lucie»: ' + BARCHE[0].foto
 
 const visibili = (id: string) => LUOGHI.filter((l) => l.tappe.includes(id))
 
@@ -71,7 +91,7 @@ export function togliEdifici(dati: DatiTappa) {
   dati.edifici = dati.edifici.filter((e) => !punti.some(([x, z]) => dentro(e.p, x, z)))
 }
 
-export interface Caricati { luoghi: { luogo: Luogo; scena: THREE.Group }[] }
+export interface Caricati { luoghi: { luogo: Luogo; scena: THREE.Group }[]; barche: { barca: Ormeggio; scena: THREE.Group }[] }
 
 let caricatore: GLTFLoader | null = null
 /** Scarica i modelli della tappa (insieme al resto) e toglie dal rilievo le case che sostituiscono. */
@@ -82,7 +102,11 @@ export function caricaLuoghi(dati: DatiTappa): Promise<Caricati> {
   return Promise.all(visibili(dati.id).map((luogo) => c.loadAsync(`./luoghi/${luogo.file}`)
     .then((g) => ({ luogo, scena: g.scene }))
     .catch((e) => { console.warn('[luoghi] manca', luogo.file, e); return null })))
-    .then((l) => ({ luoghi: l.filter((x): x is { luogo: Luogo; scena: THREE.Group } => !!x) }))
+    .then(async (l) => ({
+      luoghi: l.filter((x): x is { luogo: Luogo; scena: THREE.Group } => !!x),
+      barche: (await Promise.all(BARCHE.filter((b) => b.tappe.includes(dati.id)).map((barca) => c.loadAsync(`./luoghi/${barca.file}`)
+        .then((g) => ({ barca, scena: g.scene })).catch(() => null)))).filter((x): x is { barca: Ormeggio; scena: THREE.Group } => !!x),
+    }))
 }
 
 /** Mette i luoghi nella scena: modelli, ponti e il cartellino col nome. `dove()` = metri percorsi, o null fuori gara. */
@@ -110,6 +134,7 @@ export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove:
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
       mesh.castShadow = mesh.receiveShadow = !leggera || m === vicino
+      if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals() // la copia lontana non le porta
       const mat = mesh.material as THREE.MeshStandardMaterial
       mat.metalness = 0; mat.envMapIntensity = 0.7
       if (l.chiaro) mat.color.multiplyScalar(l.chiaro)
@@ -119,7 +144,7 @@ export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove:
         mat.onBeforeCompile = (sh) => {
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAltoL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAltoL = position.y;')
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAltoL;\nuniform float uCimaL;`)
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(1.0, 0.35, smoothstep(0.0, uCimaL, vAltoL));')
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#if defined(USE_COLOR) && !defined(USE_EMISSIVEMAP)\ntotalEmissiveRadiance *= vColor.rgb * 2.0;\n#endif\ntotalEmissiveRadiance *= mix(1.0, 0.35, smoothstep(0.0, uCimaL, vAltoL));')
           sh.uniforms.uCimaL = { value: dim.y }
         }
         mat.customProgramCacheKey = () => 'luogo-illuminato'
@@ -138,12 +163,94 @@ export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove:
     scena.scena.add(lod)
     if (l.cartellino !== 0) nomi.push({ nome: l.nome, x, z, r: l.cartellino ?? Math.max(45, l.alto * 1.2), visto: false })
   }
-  if (nomi.length) cartellino(scena, nomi, dove)
+  const ognuno: ((t: number) => void)[] = []
+  for (const b of caricati.barche) ognuno.push(ormeggia(scena, b.barca, b.scena))
+  if (nomi.length) ognuno.push(cartellino(scena, nomi, dove))
+  // una volta per fotogramma (la scena chiama onBeforeRender a ogni disegno, anche col composer: basta il primo)
+  const prima = scena.scena.onBeforeRender
+  let ultimo = -1
+  scena.scena.onBeforeRender = (r, sc, cam, g, m, gr) => {
+    prima.call(scena.scena, r, sc, cam, g, m, gr)
+    const t = performance.now()
+    if (t - ultimo < 8) return
+    ultimo = t
+    for (const f of ognuno) f(t / 1000)
+  }
+}
+
+// ---------------------------------------------------------------- le barche
+/** Le barche lungo la riva vera vicino a ogni posto, con la prua verso terra, che dondolano piano. */
+function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
+  const p = scena.pista, acqua = p.dati.acqua ?? 198.5, [lat0, lon0] = p.dati.origine, kx = 111320 * Math.cos((lat0 * Math.PI) / 180)
+  const vicino = g.getObjectByName('vicino') as THREE.Mesh | undefined, lontano = g.getObjectByName('lontano') as THREE.Mesh | undefined
+  g.updateMatrixWorld(true)
+  const sorgente = (vicino ?? lontano)
+  if (!sorgente) return () => {}
+  const box = new THREE.Box3().setFromObject(sorgente), dim = box.getSize(new THREE.Vector3()), k = b.lungo / Math.max(dim.x, dim.z)
+  const terra = (x: number, z: number) => p.quotaTerreno(x, z) > acqua + 0.15
+  const posti: { x: number; z: number; θ: number; f: number }[] = []
+  for (const q of b.posti) {
+    const cx = (q.lon - lon0) * kx, cz = -(q.lat - lat0) * 110574, cand: { x: number; z: number; gx: number; gz: number; d: number }[] = []
+    for (let dx = -70; dx <= 70; dx += 1.5) for (let dz = -70; dz <= 70; dz += 1.5) {
+      const x = cx + dx, z = cz + dz
+      if (p.quotaTerreno(x, z) > acqua - 0.8 || terra(x + 1.2, z) || terra(x - 1.2, z) || terra(x, z + 1.2) || terra(x, z - 1.2)) continue
+      // la terra più vicina, entro 5 m, dice dov'è la riva
+      let gx = 0, gz = 0
+      for (let a = 0; a < 16; a++) { const c = Math.cos((a / 16) * 2 * Math.PI), s = Math.sin((a / 16) * 2 * Math.PI); if (terra(x + c * 4.6, z + s * 4.6)) { gx += c; gz += s } }
+      const l = Math.hypot(gx, gz); if (l < 0.5) continue
+      gx /= l; gz /= l
+      // tutto lo scafo in acqua, la poppa lontana da riva; lontano dalla strada (non sotto i ponti)
+      if (terra(x + gx * 2.6, z + gz * 2.6) || terra(x - gx * 3.6, z - gz * 3.6)) continue
+      const qs = p.trova(x, z); if (Math.abs(qs.d) < qs.larghezza / 2 + 6) continue
+      cand.push({ x, z, gx, gz, d: dx * dx + dz * dz })
+    }
+    cand.sort((a, c) => a.d - c.d)
+    let messi = 0
+    for (const c of cand) {
+      if (messi >= q.n) break
+      // affiancate come all'ormeggio: mai una dietro l'altra, almeno 2,6 m fra due fianchi
+      if (posti.some((o) => { const rx = o.x - c.x, rz = o.z - c.z; return Math.abs(rx * c.gz - rz * c.gx) < 2.6 && Math.abs(rx * c.gx + rz * c.gz) < b.lungo + 0.5 })) continue
+      posti.push({ x: c.x, z: c.z, θ: Math.atan2(-c.gz, c.gx) + (Math.random() - 0.5) * 0.12, f: Math.random() * 6 }); messi++
+    }
+  }
+  if (!posti.length) return () => {}
+  const leggera = scena.q.nome === 'bassa', centro = box.getCenter(new THREE.Vector3())
+  const mesh = (sorg: THREE.Mesh) => {
+    // le posizioni nel file sono quantizzate (meshopt): la scala vera sta nel nodo
+    const geo = sorg.geometry.clone().applyMatrix4(sorg.matrixWorld)
+    if (!geo.attributes.normal) geo.computeVertexNormals()
+    geo.translate(-centro.x, -box.min.y, -centro.z)
+    const mat = sorg.material as THREE.MeshStandardMaterial; mat.metalness = 0
+    const im = new THREE.InstancedMesh(geo, mat, posti.length)
+    im.castShadow = !leggera; im.receiveShadow = true; im.frustumCulled = false
+    return im
+  }
+  const lod = new THREE.LOD()
+  const livelli: THREE.InstancedMesh[] = []
+  if (vicino) livelli.push(mesh(vicino))
+  if (lontano) livelli.push(mesh(lontano))
+  livelli.forEach((m, i) => lod.addLevel(m, i ? (leggera ? 60 : 120) : 0))
+  // il LOD guarda la distanza dal primo posto: per le barche di un posto solo basta
+  const primo = posti[0]; lod.position.set(primo.x, 0, primo.z); lod.name = `barche-${b.id}`
+  scena.scena.add(lod)
+  const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(k, k, k)
+  const posa = (t: number) => {
+    posti.forEach((o, i) => {
+      // dondolio: rollio e beccheggio di qualche grado, su e giù di pochi centimetri
+      e.set(Math.sin(t * 0.9 + o.f) * 0.035, o.θ, Math.sin(t * 0.7 + o.f * 1.7) * 0.02, 'YXZ'); qt.setFromEuler(e)
+      v.set(o.x - primo.x, acqua - 0.25 + Math.sin(t * 1.1 + o.f) * 0.03, o.z - primo.z)
+      m4.compose(v, qt, sc)
+      for (const m of livelli) m.setMatrixAt(i, m4)
+    })
+    for (const m of livelli) m.instanceMatrix.needsUpdate = true
+  }
+  posa(0)
+  return leggera ? () => {} : posa
 }
 
 // ---------------------------------------------------------------- il cartellino col nome
 /** Quando si passa vicino a un luogo, per due secondi il suo nome sotto la targa della via. */
-function cartellino(scena: Scena, nomi: { nome: string; x: number; z: number; r: number; visto: boolean }[], dove: () => number | null) {
+function cartellino(scena: Scena, nomi: { nome: string; x: number; z: number; r: number; visto: boolean }[], dove: () => number | null): (t: number) => void {
   const pista = scena.pista
   if (!document.getElementById('stile-luoghi')) {
     const st = document.createElement('style'); st.id = 'stile-luoghi'
@@ -156,9 +263,7 @@ function cartellino(scena: Scena, nomi: { nome: string; x: number; z: number; r:
   }
   const sLuogo = nomi.map((n) => pista.trova(n.x, n.z))
   let el: HTMLElement | null = null
-  const prima = scena.scena.onBeforeRender
-  scena.scena.onBeforeRender = (r, sc, cam, g, m, gr) => {
-    prima.call(scena.scena, r, sc, cam, g, m, gr)
+  return () => {
     const s = dove()
     if (s === null) return
     for (let i = 0; i < nomi.length; i++) {
@@ -262,7 +367,7 @@ function ponteDiPietra(p: Pista, s0: number, s1: number, acqua: number) {
       const P = g.attributes.position, out: number[] = []
       for (let k = 0; k < P.count; k++) curvo(p, s0)(m + P.getX(k), fondo + P.getY(k), lato * (w - P.getZ(k)), out)
       // in punta, un cappello di pietra
-      g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); pezzi.push(g.toNonIndexed())
+      g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); pezzi.push(g)
       const cap = new THREE.ConeGeometry(pila * 0.62, 1.5, 3, 1).toNonIndexed(), C = cap.attributes.position, o2: number[] = []
       for (let k = 0; k < C.count; k++) curvo(p, s0)(m + C.getX(k), alto + 0.75 + C.getY(k), lato * (w + 0.35 + C.getZ(k)), o2)
       cap.setAttribute('position', new THREE.Float32BufferAttribute(o2, 3)); pezzi.push(cap)

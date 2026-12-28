@@ -63,25 +63,59 @@ async function prepara(file, C, tri, errore) {
   return { doc, nodo, misure: max.map((q, j) => q - min[j]) }
 }
 
+/** La copia da lontano: la stessa forma saldata senza cuciture di trama e semplificata a C.lontano triangoli; a ogni
+ *  vertice il colore della trama nel punto originale più vicino (da sRGB a lineare, come vuole glTF). */
+async function lontano(file, C) {
+  const { doc, nodo } = await prepara(file, C, Infinity, 0)
+  const pr = nodo.getMesh().listPrimitives()[0], P = pr.getAttribute('POSITION'), U = pr.getAttribute('TEXCOORD_0')
+  const tex = doc.getRoot().listMaterials()[0]?.getBaseColorTexture()
+  const { data, info } = await sharp(Buffer.from(tex.getImage())).resize(512, 512).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+  // colori dei vertici originali, in una griglia per trovare il più vicino
+  const n = P.getCount(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), v = [], griglia = new Map(), passo = 0.01
+  for (let i = 0; i < n; i++) {
+    P.getElement(i, v); pos.set(v, i * 3)
+    U.getElement(i, v)
+    const x = Math.min(info.width - 1, Math.max(0, Math.floor(v[0] * info.width))), y = Math.min(info.height - 1, Math.max(0, Math.floor(v[1] * info.height))), k = (y * info.width + x) * 3
+    col[i * 3] = lin(data[k]); col[i * 3 + 1] = lin(data[k + 1]); col[i * 3 + 2] = lin(data[k + 2])
+    const c = `${Math.floor(pos[i * 3] / passo)},${Math.floor(pos[i * 3 + 1] / passo)},${Math.floor(pos[i * 3 + 2] / passo)}`
+    if (!griglia.has(c)) griglia.set(c, i)
+  }
+  // solo la forma: si salda e si semplifica davvero
+  for (const s of pr.listSemantics()) if (s !== 'POSITION') pr.setAttribute(s, null)
+  await doc.transform(weld())
+  let ora = (pr.getIndices()?.getCount() ?? 0) / 3
+  await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, C.lontano / ora), error: 0.5, lockBorder: false }))
+  const Q = pr.getAttribute('POSITION'), m = Q.getCount(), posizioni = new Float32Array(m * 3), colori = new Float32Array(m * 3)
+  for (let i = 0; i < m; i++) {
+    Q.getElement(i, v); posizioni.set(v, i * 3)
+    let best = -1
+    for (let r = 0; r < 6 && best < 0; r++) {
+      const cx = Math.floor(v[0] / passo), cy = Math.floor(v[1] / passo), cz = Math.floor(v[2] / passo); let bd = Infinity
+      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) {
+        const j = griglia.get(`${cx + a},${cy + b},${cz + c}`); if (j === undefined) continue
+        const d = (pos[j * 3] - v[0]) ** 2 + (pos[j * 3 + 1] - v[1]) ** 2 + (pos[j * 3 + 2] - v[2]) ** 2; if (d < bd) { bd = d; best = j }
+      }
+    }
+    if (best >= 0) colori.set(col.subarray(best * 3, best * 3 + 3), i * 3); else colori.fill(0.5, i * 3, i * 3 + 3)
+  }
+  return { posizioni, colori, indici: new Uint32Array(pr.getIndices().getArray()) }
+}
+
 for (const [nome, C] of Object.entries(COSE)) {
   if (solo && !solo.includes(nome)) continue
   const file = `${cartella}/${nome}/model.glb`
   if (!fs.existsSync(file)) { console.log(`${nome}: manca ${file}`); continue }
-  const A = await prepara(file, C, C.vicino, 0.01), B = await prepara(file, C, C.lontano, 0.2)
+  const A = await prepara(file, C, C.vicino, 0.01), B = await lontano(file, C)
   A.nodo.setName('vicino')
-  // la copia lontana usa lo stesso materiale (e quindi le stesse trame) della vicina
-  const mat = A.doc.getRoot().listMaterials()[0], scena = A.doc.getRoot().listScenes()[0]
-  const mesh = A.doc.createMesh('lontano'), buf = A.doc.getRoot().listBuffers()[0]
-  for (const q of B.nodo.getMesh().listPrimitives()) {
-    const pr = A.doc.createPrimitive().setMaterial(mat)
-    for (const sem of ['POSITION', 'NORMAL', 'TEXCOORD_0']) {
-      const a = q.getAttribute(sem); if (!a) continue
-      pr.setAttribute(sem, A.doc.createAccessor().setType(a.getType()).setArray(a.getArray().slice()).setBuffer(buf))
-    }
-    const ix = q.getIndices(); if (ix) pr.setIndices(A.doc.createAccessor().setType('SCALAR').setArray(ix.getArray().slice()).setBuffer(buf))
-    mesh.addPrimitive(pr)
-  }
-  scena.addChild(A.doc.createNode('lontano').setMesh(mesh))
+  // la copia lontana: pochi triangoli col colore nei vertici (preso dalla trama), senza trame né normali (le fa il gioco)
+  const scena = A.doc.getRoot().listScenes()[0], buf = A.doc.getRoot().listBuffers()[0]
+  const tinta = A.doc.createMaterial('lontano').setMetallicFactor(0).setRoughnessFactor(0.9)
+  const pr = A.doc.createPrimitive().setMaterial(tinta)
+    .setAttribute('POSITION', A.doc.createAccessor().setType('VEC3').setArray(B.posizioni).setBuffer(buf))
+    .setAttribute('COLOR_0', A.doc.createAccessor().setType('VEC3').setArray(B.colori).setBuffer(buf))
+    .setIndices(A.doc.createAccessor().setType('SCALAR').setArray(B.indici).setBuffer(buf))
+  scena.addChild(A.doc.createNode('lontano').setMesh(A.doc.createMesh('lontano').addPrimitive(pr)))
   await A.doc.transform(
     textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^baseColor/, resize: [C.trama, C.trama], quality: 68 }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^normal/, resize: [C.trama / 2, C.trama / 2], quality: 75 }),
