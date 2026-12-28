@@ -220,8 +220,8 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
   if (!sorgente) return () => {}
   const box = new THREE.Box3().setFromObject(sorgente), dim = box.getSize(new THREE.Vector3()), k = b.lungo / Math.max(dim.x, dim.z)
   const terra = (x: number, z: number) => p.quotaTerreno(x, z) > acqua + 0.15
-  const posti: { x: number; z: number; θ: number; f: number }[] = []
-  for (const q of b.posti) {
+  const posti: { x: number; z: number; θ: number; f: number; gr: number }[] = []
+  b.posti.forEach((q, gr) => {
     const cx = (q.lon - lon0) * kx, cz = -(q.lat - lat0) * 110574, cand: { x: number; z: number; gx: number; gz: number; d: number }[] = []
     for (let dx = -70; dx <= 70; dx += 1.5) for (let dz = -70; dz <= 70; dz += 1.5) {
       const x = cx + dx, z = cz + dz
@@ -242,39 +242,45 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
       if (messi >= q.n) break
       // affiancate come all'ormeggio: mai una dietro l'altra, almeno 2,6 m fra due fianchi
       if (posti.some((o) => { const rx = o.x - c.x, rz = o.z - c.z; return Math.abs(rx * c.gz - rz * c.gx) < 2.6 && Math.abs(rx * c.gx + rz * c.gz) < b.lungo + 0.5 })) continue
-      posti.push({ x: c.x, z: c.z, θ: Math.atan2(-c.gz, c.gx) + (Math.random() - 0.5) * 0.12, f: Math.random() * 6 }); messi++
+      posti.push({ x: c.x, z: c.z, θ: Math.atan2(-c.gz, c.gx) + (Math.random() - 0.5) * 0.12, f: Math.random() * 6, gr }); messi++
     }
-  }
+  })
   if (!posti.length) return () => {}
   const leggera = scena.q.nome === 'bassa', centro = box.getCenter(new THREE.Vector3())
-  const mesh = (sorg: THREE.Mesh) => {
+  const geometria = (sorg: THREE.Mesh) => {
     // le posizioni nel file sono quantizzate (meshopt): la scala vera sta nel nodo
     const geo = sorg.geometry.clone().applyMatrix4(sorg.matrixWorld)
     if (!geo.attributes.normal) geo.computeVertexNormals()
     geo.translate(-centro.x, -box.min.y, -centro.z)
     const mat = sorg.material as THREE.MeshStandardMaterial; mat.metalness = 0
-    const im = new THREE.InstancedMesh(geo, mat, posti.length)
-    im.castShadow = !leggera; im.receiveShadow = true; im.frustumCulled = false
-    return im
+    return [geo, mat] as const
   }
-  const lod = new THREE.LOD()
-  const livelli: THREE.InstancedMesh[] = []
-  if (vicino) livelli.push(mesh(vicino))
-  if (lontano) livelli.push(mesh(lontano))
-  livelli.forEach((m, i) => lod.addLevel(m, i ? (leggera ? 60 : 120) : 0))
-  // il LOD guarda la distanza dal primo posto: per le barche di un posto solo basta
-  const primo = posti[0]; lod.position.set(primo.x, 0, primo.z); lod.name = `barche-${b.id}`
-  scena.scena.add(lod)
+  const sorgenti = [vicino, lontano].filter((m): m is THREE.Mesh => !!m).map(geometria)
+  // un LOD per ogni posto d'ormeggio, centrato fra le sue barche: ognuno cambia livello per conto suo
+  const gruppi = b.posti.map((_, gr) => posti.filter((o) => o.gr === gr)).filter((l) => l.length).map((barche) => {
+    const cx = barche.reduce((a, o) => a + o.x, 0) / barche.length, cz = barche.reduce((a, o) => a + o.z, 0) / barche.length
+    const lod = new THREE.LOD(), livelli = sorgenti.map(([geo, mat]) => {
+      const im = new THREE.InstancedMesh(geo, mat, barche.length)
+      im.castShadow = !leggera; im.receiveShadow = true; im.frustumCulled = false
+      return im
+    })
+    livelli.forEach((m, i) => lod.addLevel(m, i ? (leggera ? 45 : 110) : 0))
+    lod.position.set(cx, 0, cz); lod.name = `barche-${b.id}`
+    scena.scena.add(lod)
+    return { barche, livelli, cx, cz }
+  })
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(k, k, k)
   const posa = (t: number) => {
-    posti.forEach((o, i) => {
-      // dondolio: rollio e beccheggio di qualche grado, su e giù di pochi centimetri
-      e.set(Math.sin(t * 0.9 + o.f) * 0.035, o.θ, Math.sin(t * 0.7 + o.f * 1.7) * 0.02, 'YXZ'); qt.setFromEuler(e)
-      v.set(o.x - primo.x, acqua - 0.25 + Math.sin(t * 1.1 + o.f) * 0.03, o.z - primo.z)
-      m4.compose(v, qt, sc)
-      for (const m of livelli) m.setMatrixAt(i, m4)
-    })
-    for (const m of livelli) m.instanceMatrix.needsUpdate = true
+    for (const { barche, livelli, cx, cz } of gruppi) {
+      barche.forEach((o, i) => {
+        // dondolio: rollio e beccheggio di qualche grado, su e giù di pochi centimetri
+        e.set(Math.sin(t * 0.9 + o.f) * 0.035, o.θ, Math.sin(t * 0.7 + o.f * 1.7) * 0.02, 'YXZ'); qt.setFromEuler(e)
+        v.set(o.x - cx, acqua - 0.25 + Math.sin(t * 1.1 + o.f) * 0.03, o.z - cz)
+        m4.compose(v, qt, sc)
+        for (const m of livelli) m.setMatrixAt(i, m4)
+      })
+      for (const m of livelli) m.instanceMatrix.needsUpdate = true
+    }
   }
   posa(0)
   return leggera ? () => {} : posa
