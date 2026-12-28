@@ -35,6 +35,8 @@ export interface Luogo {
   chiaro?: number
   /** il cartellino col nome compare quando si passa entro tanti metri (0: mai) */
   cartellino?: number
+  /** toglie gli alberi generici entro tanti metri dal centro (rovine e monumenti in mezzo al bosco o al giardino) */
+  radura?: number
   fonte: string
   foto: string
 }
@@ -52,9 +54,16 @@ export const LUOGHI: Luogo[] = [
   {
     // Francesco Confalonieri, 1891: Manzoni seduto, in bronzo, sul piedistallo di granito coi bassorilievi
     id: 'manzoni', nome: 'Monumento ad Alessandro Manzoni', lat: 45.85191, lon: 9.39224, verso: 200, alto: 7.5, affonda: 0.3,
-    file: 'manzoni.glb', tappe: ['centro', 'lario-2', 'lario-3'], illuminato: true, chiaro: 1.1,
+    file: 'manzoni.glb', tappe: ['centro', 'lario-2', 'lario-3'], illuminato: true, chiaro: 1.1, radura: 5,
     fonte: 'Commons, «Monument to Alessandro Manzoni (Lecco)»; altezza stimata dalla foto ❓',
     foto: 'foto Mapillary di maxxer (2016), CC BY-SA 4.0',
+  },
+  {
+    // la rocca sopra Somasca: si vede da lontano, dalla provinciale e da Chiuso; forma delle rovine approssimata ❓
+    id: 'innominato', nome: "Castello dell'Innominato", lat: 45.81519, lon: 9.42680, verso: 250, alto: 20, affonda: 2.5,
+    file: 'innominato.glb', tappe: ['chiuso', 'lario-1'], cartellino: 320, radura: 26,
+    fonte: "Commons, «Castello dell'Innominato» e «- Tower»",
+    foto: 'disegnato con Meshy dalla descrizione delle rovine (nessuna foto libera raggiungibile)',
   },
 ]
 
@@ -116,6 +125,21 @@ export function caricaLuoghi(dati: DatiTappa): Promise<Caricati> {
     }))
 }
 
+/** Nasconde gli alberi generici (le istanze 'alberi' di scena e suolo) dentro il cerchio del luogo. */
+function radura(scena: Scena, x: number, z: number, r: number) {
+  const m = new THREE.Matrix4(), v = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0)
+  scena.scena.traverse((o) => {
+    const im = o as THREE.InstancedMesh
+    if (!im.isInstancedMesh || im.name !== 'alberi') return
+    let tolti = 0
+    for (let i = 0; i < im.count; i++) {
+      v.setFromMatrixPosition(im.getMatrixAt(i, m))
+      if (Math.hypot(v.x - x, v.z - z) < r) { im.setMatrixAt(i, zero); tolti++ }
+    }
+    if (tolti) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere() }
+  })
+}
+
 /** Mette i luoghi nella scena: modelli, ponti e il cartellino col nome. `dove()` = metri percorsi, o null fuori gara. */
 export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove: () => number | null) {
   const pista = scena.pista, leggera = scena.q.nome === 'bassa'
@@ -166,6 +190,7 @@ export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove:
     lod.rotation.y = θ
     lod.scale.set(sx, k, sz)
     lod.name = `luogo-${l.id}`
+    if (l.radura) radura(scena, x, z, l.radura)
     lod.updateMatrixWorld(true)
     scena.scena.add(lod)
     if (l.cartellino !== 0) nomi.push({ nome: l.nome, x, z, r: l.cartellino ?? Math.max(45, l.alto * 1.2), visto: false })

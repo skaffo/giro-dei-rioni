@@ -19,7 +19,7 @@ const COSE = {
   'torre-viscontea': { giro: 0, vicino: 16000, lontano: 1500, trama: 1024 },
   'manzoni': { giro: 0, vicino: 14000, lontano: 1500, trama: 1024 },
   'pescarenico': { giro: 0, vicino: 20000, lontano: 2000, trama: 1024 },
-  'innominato': { giro: 0, vicino: 16000, lontano: 3000, trama: 1024 },
+  'innominato': { giro: 0, vicino: 11000, lontano: 2500, trama: 1024 },
   'vittoria': { giro: 0, vicino: 20000, lontano: 2000, trama: 1024 },
   'lucia': { giro: 0, vicino: 6000, lontano: 800, trama: 512 },
 }
