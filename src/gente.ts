@@ -1,6 +1,12 @@
 // Pubblico, fotografi, commissari, mezzi di servizio e cipressi vicini alla strada (public/ambiente/scena.glb,
 // preparato da scripts/ambiente-meshy.mjs). Tutto sta in un solo BatchedMesh: una chiamata di disegno.
 // I vestiti nella trama sono magenta: lo shader ci mette il colore di ognuno.
+//
+// Il pubblico è vivo, tutto nel vertex shader: chi aspetta sposta il peso e si guarda intorno, quando arriva
+// un'auto gira la testa e la segue; da vicino c'è chi alza le braccia, chi applaude, chi in prima fila si sporge.
+// Le «ossa» sono un attributo per vertice (aRig: perno, peso, parte), calcolato qui dalla forma di ogni
+// persona; il carattere di ognuno sta in una piccola trama per istanza. Con la pioggia una parte della gente
+// apre l'ombrello, con la neve mette il giaccone: si cambia la forma dell'istanza, non si aggiunge niente.
 
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -8,38 +14,188 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { distesa } from './auto'
 import type { UniformiEvento } from './evento'
 import type { Pista } from './pista'
+import { suonoFolla } from './folla-audio'
 
 export const COSE = ['ambulanza', 'carroattrezzi', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'cipresso',
-  'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo'] as const
-const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario'])
+  'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo',
+  'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio'] as const
+const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi'])
 /** da vestire o verniciare: la parte magenta prende il colore del pezzo */
 const DIPINTI = new Set<string>(['utilitaria', 'scooter', 'tenda'])
 export type Cosa = (typeof COSE)[number]
 export interface Ambiente { forme: Record<Cosa, THREE.BufferGeometry>; trama: THREE.Texture }
 
 let inArrivo: Promise<Ambiente> | null = null
+let leggero = false
+/** Sul telefono (e in qualità bassa) la trama a metà: public/ambiente/telefono. Va detto prima di caricare. */
+export function ambienteLeggero(sì: boolean) { leggero = sì }
 /** Scarica una volta sola il file del pubblico. */
 export function caricaAmbiente(): Promise<Ambiente> {
-  return (inArrivo ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./ambiente/scena.glb').then(({ scene }) => {
+  return (inArrivo ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`./ambiente/${leggero ? 'telefono/' : ''}scena.glb`).then(({ scene }) => {
     scene.updateMatrixWorld(true)
     const forme = {} as Ambiente['forme']
     let trama: THREE.Texture | null = null
     for (const k of COSE) scene.getObjectByName(k)!.traverse((o) => {
       const m = o as THREE.Mesh
-      if (m.isMesh) { forme[k] = distesa(m); trama ??= (m.material as THREE.MeshStandardMaterial).map }
+      if (m.isMesh) {
+        // i pezzi a facce piatte arrivano senza normali: distesa li rifà non indicizzati, ma il BatchedMesh li vuole tutti con l'indice
+        const g = distesa(m)
+        if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
+        forme[k] = g; arma(k, g, m); trama ??= (m.material as THREE.MeshStandardMaterial).map }
     })
     trama!.anisotropy = 4
     return { forme, trama: trama! }
   }).catch((e) => { inArrivo = null; throw e }))
 }
 
+/** Le ossa di chi non è armato da Meshy, in frazioni della forma: `collo` = da dove gira la testa (solo dentro
+ *  `testa` × mezza larghezza), `asta` = la mano che tiene la bandiera [x, y] in metri, `drappo` = da che altezza
+ *  in su è asta e stoffa (solo a x < `drappoX`). Uomo, donna e giaccone hanno le ossa vere, nel file (_rig, _perno). */
+interface Ossa { collo?: number; testa?: number; asta?: [number, number]; drappo?: number; drappoX?: number }
+const OSSA: Partial<Record<Cosa, Ossa>> = {
+  signore: { collo: 0.86, testa: 0.42 }, ragazza: { collo: 0.84, testa: 0.3 }, tifoso: { collo: 0.8, testa: 0.2 },
+  ombrello: { collo: 0.8, testa: 0.16 }, impermeabile: { collo: 0.8, testa: 0.16 },
+  commissario: { collo: 0.86, testa: 0.24, asta: [-0.33, 1.5], drappo: 0.76, drappoX: -0.15 },
+  bandiera: { asta: [-0.6, 1.95], drappo: 0.66 },
+}
+/** chi ha braccia che si alzano davvero (le ossa di Meshy) */
+const ARMATI = new Set<Cosa>(['uomo', 'donna', 'giaccone'])
+
+/** aRig = (peso del braccio, dell'avambraccio, della testa, lato: ±1 braccio sinistro o destro, 3 bandiera, 0 niente)
+ *  e aPerno = (spalla x, spalla y, gomito x, gomito y), oppure (0, collo, …) per la testa, (mano x, mano y, …) per la bandiera. */
+function arma(cosa: Cosa, g: THREE.BufferGeometry, m: THREE.Mesh) {
+  const P = g.attributes.position, n = P.count, R = new Float32Array(n * 4), Q = new Float32Array(n * 4), o = OSSA[cosa]
+  const rig = m.geometry.getAttribute('_rig'), perno = m.geometry.getAttribute('_perno')
+  if (rig && perno) for (let i = 0; i < n; i++) {
+    // nel file è tutto diviso per 4 (vedi scripts/ambiente-meshy.mjs)
+    R.set([rig.getX(i) * 4, rig.getY(i) * 4, rig.getZ(i) * 4, rig.getW(i) * 4 - 1], i * 4)
+    Q.set([perno.getX(i) * 4, perno.getY(i) * 4, perno.getZ(i) * 4, perno.getW(i) * 4], i * 4)
+  } else if (o) {
+    g.computeBoundingBox()
+    const b = g.boundingBox!, H = b.max.y, L = Math.max(-b.min.x, b.max.x), liscio = THREE.MathUtils.smoothstep
+    for (let i = 0; i < n; i++) {
+      const x = P.getX(i), y = P.getY(i)
+      if (o.asta && y > o.drappo! * H && x < (o.drappoX ?? 9)) { R.set([1, 0, 0, 3], i * 4); Q.set([o.asta[0], o.asta[1], 0, 0], i * 4) }
+      else if (o.collo && y > (o.collo - 0.03) * H && Math.abs(x) < o.testa! * L) { R.set([0, 0, liscio(y, (o.collo - 0.03) * H, (o.collo + 0.02) * H), 0], i * 4); Q.set([0, o.collo * H, 0, 0], i * 4) }
+    }
+  }
+  g.setAttribute('aRig', new THREE.BufferAttribute(R, 4))
+  g.setAttribute('aPerno', new THREE.BufferAttribute(Q, 4))
+}
+
+/** Il materiale del pubblico (anche per la pagina di prova): vestiti colorati, neve, e tutti i movimenti. */
+export function materialeGente(trama: THREE.Texture, u: UniformiEvento, v: VitaFolla) {
+  const mat = new THREE.MeshStandardMaterial({ map: trama, roughness: 0.82, envMapIntensity: 0.7 })
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTempoG = u.uTempo; sh.uniforms.uNeveG = u.uNeve
+    Object.assign(sh.uniforms, v)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      uniform float uTempoG, uFestaG; uniform vec3 uAutoG, uArrivoG; uniform sampler2D uDatiG; uniform int uLatoG;
+      attribute vec4 aRig, aPerno; varying float vSu;
+      vec2 giraG(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        vec3 pG = position;
+        #ifdef USE_BATCHING
+        if (vColor.a > 0.9) {
+          // carattere di ognuno: x = come reagisce (0 guarda, 1 braccia in alto, 2 applaude, 3 salta, 4 sventola forte), y = a caso, z = fila
+          int idG = int(getIndirectIndex(gl_DrawID));
+          vec4 dG = texelFetch(uDatiG, ivec2(idG % uLatoG, idG / uLatoG), 0);
+          vec3 baseG = batchingMatrix[3].xyz;
+          mat3 rG = mat3(batchingMatrix); float scG = dot(rG[0], rG[0]);
+          vec3 versoG = transpose(rG) * (uAutoG - baseG) / scG; // dov'è l'auto, nel verso della persona
+          float distG = length((uAutoG - baseG).xz), fase = dG.y * 6.2832, t = uTempoG;
+          // eccitazione: l'auto vicina (con un attimo di ritardo chi è più lento) o la festa dell'arrivo
+          float e = smoothstep(34.0 + dG.y * 8.0, 8.0, distG);
+          e = max(e, uFestaG * smoothstep(75.0, 30.0, length(uArrivoG.xz - baseG.xz)) * (0.75 + 0.25 * sin(t * 0.7 + fase)));
+          float lato = aRig.w;
+          if (abs(lato) > 0.5 && abs(lato) < 1.5 && e > 0.001) { // braccia: la spalla e poi il gomito, coi pesi delle ossa
+            vec2 S = vec2(lato * aPerno.x, aPerno.y), E = vec2(lato * aPerno.z, aPerno.w);
+            vec3 q = pG - vec3(S, 0.0), nq = objectNormal, eq = vec3(E - S, 0.0);
+            float wb = aRig.x, wa = aRig.y;
+            if (dG.x > 1.5 && dG.x < 2.5) { // applaude: braccia avanti, gli avambracci verso il centro e le mani che si battono
+              float a = e * 1.05;
+              q.zy = giraG(q.zy, a * wb); nq.zy = giraG(nq.zy, a * wb); eq.zy = giraG(eq.zy, a);
+              vec3 r = q - eq; float b = -lato * e * (1.05 + 0.2 * sin(t * 14.0 + fase)) * wa;
+              r.zx = giraG(r.zx, b); nq.zx = giraG(nq.zx, b); q = r + eq;
+            } else if (dG.x > 0.5 && dG.x < 1.5) { // braccia alzate in avanti, un po' aperte, e le mani che si agitano
+              float a = e * (1.3 + 0.1 * sin(t * 6.5 + fase)), f = lato * e * 0.22;
+              q.zy = giraG(q.zy, a * wb); nq.zy = giraG(nq.zy, a * wb); eq.zy = giraG(eq.zy, a);
+              q.xy = giraG(q.xy, f * wb); nq.xy = giraG(nq.xy, f * wb); eq.xy = giraG(eq.xy, f);
+              vec3 r = q - eq; float b = e * (1.0 + 0.35 * sin(t * 7.5 + fase + lato)) * wa;
+              r.zy = giraG(r.zy, b); nq.zy = giraG(nq.zy, b); q = r + eq;
+            } else { float a = e * 0.18 * wb; q.zy = giraG(q.zy, a); nq.zy = giraG(nq.zy, a); } // guarda e basta
+            pG = q + vec3(S, 0.0); objectNormal = nq;
+          }
+          if (aRig.z > 0.001) { // la testa: segue l'auto, oppure si guarda intorno piano
+            float guarda = smoothstep(110.0, 45.0, distG), w = aRig.z;
+            float a = mix(0.42 * sin(t * 0.23 + fase * 3.0) * sin(t * 0.11 + fase), clamp(atan(versoG.x, max(versoG.z, -0.3)), -1.15, 1.15), guarda) * w;
+            vec3 q = pG - vec3(0.0, aPerno.y, 0.0);
+            q.zx = giraG(q.zx, a); objectNormal.zx = giraG(objectNormal.zx, a);
+            q.zy = giraG(q.zy, -0.1 * guarda * w);
+            pG = q + vec3(0.0, aPerno.y, 0.0);
+          }
+          if (lato > 2.5) { // bandiera: l'asta oscilla dalla mano, la stoffa fa le onde
+            float forza = dG.x > 3.5 ? max(e, 0.15) : 0.35 + 0.65 * e;
+            float a = (sin(t * (2.2 + 3.6 * forza) + fase) * 0.45 + 0.1) * forza;
+            vec3 q = pG - vec3(aPerno.xy, 0.0);
+            float r = length(q.xy);
+            q.z += sin(t * 7.0 - r * 3.5 + fase) * 0.09 * smoothstep(0.25, 1.2, r) * (0.4 + forza);
+            q.xy = giraG(q.xy, a); objectNormal.xy = giraG(objectNormal.xy, a);
+            pG = q + vec3(aPerno.xy, 0.0);
+          }
+          // tutto il corpo: il peso che passa da un piede all'altro; in prima fila ci si sporge quando arriva
+          float sp = dG.z < 0.5 ? e * 0.2 : e * 0.05;
+          float piega = smoothstep(0.85, 1.15, pG.y);
+          vec2 qy = giraG(vec2(pG.z, pG.y - 0.95), sp * piega); pG.z = qy.x; pG.y = qy.y + 0.95;
+          pG.x += sin(t * 0.55 + fase) * 0.012 * pG.y;
+          if (dG.x > 2.5 && dG.x < 3.5) pG.y += abs(sin(t * 5.2 + fase)) * 0.1 * e; // salta
+        }
+        vSu = normalize(mat3(batchingMatrix) * objectNormal).y;
+        #endif`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n        transformed = pG;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeveG; varying float vSu;')
+      .replace('#include <color_fragment>', `
+          #ifdef USE_COLOR_ALPHA // nel frammento three chiama così i colori del BatchedMesh
+          {
+            vec3 c = diffuseColor.rgb;
+            float mag = smoothstep(0.04, 0.16, (min(c.r, c.b) - c.g) / (max(c.r, c.b) + 0.02)) * smoothstep(0.03, 0.12, c.r);
+            if (vColor.a > 0.5) diffuseColor.rgb = mix(c, vColor.rgb * clamp(c.r / 0.74, 0.25, 1.15), mag);
+            else diffuseColor.rgb *= vColor.rgb;
+            if (vColor.a < 0.9) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), uNeveG * smoothstep(0.1, 0.7, vSu) * 0.85); }
+          }
+          #endif`)
+  }
+  mat.customProgramCacheKey = () => 'gente-viva'
+  return mat
+}
+
+/** Uniformi del pubblico: dov'è l'auto del giocatore, la festa dell'arrivo, il carattere di ognuno. */
+export function vitaFolla(lato = 1) {
+  const dati = new THREE.DataTexture(new Float32Array(lato * lato * 4), lato, lato, THREE.RGBAFormat, THREE.FloatType)
+  dati.needsUpdate = true
+  return { uAutoG: { value: new THREE.Vector3(1e4, 0, 1e4) }, uArrivoG: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFestaG: { value: 0 }, uDatiG: { value: dati }, uLatoG: { value: lato } }
+}
+export type VitaFolla = ReturnType<typeof vitaFolla>
+
 const VESTITI = ['#c8232c', '#1f4fa8', '#e9e6df', '#22262e', '#e0a21b', '#2f7d4f', '#6b7480', '#7d2f4a', '#3f8fb5', '#d9662b']
-const TIFOSI: Cosa[] = ['tifoso', 'tifosa', 'signore', 'ragazza', 'tifosa', 'signore']
+/** giacconi e cappotti d'inverno, di sera: colori più spenti */
+const INVERNO = ['#22262e', '#2b3a55', '#4a4f57', '#5a2a2e', '#3b4a3a', '#6b5a48', '#1f4fa8', '#7d2f4a', '#8a8f96', '#c8232c']
+/** chi c'è dietro le transenne, con quanta probabilità: per lo più gente tranquilla che si anima quando passi */
+const TIFOSI: [Cosa, number][] = [['uomo', 5], ['donna', 5], ['giaccone', 3], ['tifoso', 1.4], ['tifosa', 1.6], ['signore', 1.6], ['ragazza', 0.9], ['spalle', 0.7], ['bandiera', 0.45]]
+const PESO = TIFOSI.reduce((q, [, p]) => q + p, 0)
+/** chi apre l'ombrello e chi mette il giaccone; la ragazza in pantaloncini sotto la pioggia non ci sta */
+const PIOGGIA: Partial<Record<Cosa, [Cosa, number]>> = { uomo: ['ombrello', 0.55], giaccone: ['ombrello', 0.5], signore: ['ombrello', 0.5], tifoso: ['ombrello', 0.35], donna: ['impermeabile', 0.6], tifosa: ['impermeabile', 0.5], ragazza: ['impermeabile', 1] }
+const NEVE: Partial<Record<Cosa, [Cosa, number]>> = { uomo: ['giaccone', 0.65], tifoso: ['giaccone', 0.6], signore: ['giaccone', 0.35], ragazza: ['donna', 1] }
 const SU = new THREE.Vector3(0, 1, 0)
 
-interface Pezzo { cosa: Cosa; m: THREE.Matrix4; colore: THREE.Vector4; x: number; z: number; vista: number }
+interface Pezzo {
+  cosa: Cosa; m: THREE.Matrix4; colore: THREE.Vector4; x: number; z: number; vista: number
+  /** carattere: [reazione, a caso, fila, —] (vedi lo shader) */
+  vita?: [number, number, number, number]
+  pioggia?: Cosa; neve?: Cosa
+}
 /** fin dove si disegna (m): i pezzi piccoli spariscono prima */
-const VISTA: Partial<Record<Cosa, number>> = { cipresso: 1e9, comignolo: 240, balcone: 150, portone: 170, tenda: 190, fioriera: 90, scooter: 110, tavolino: 120, utilitaria: 200, furgone: 200, ambulanza: 250, carroattrezzi: 250 }
+const VISTA: Partial<Record<Cosa, number>> = { cipresso: 1e9, comignolo: 240, balcone: 150, portone: 170, tenda: 190, fioriera: 90, scooter: 110, tavolino: 120, utilitaria: 200, furgone: 200, ambulanza: 250, carroattrezzi: 250, tribuna: 260, podio: 220 }
 
 export class Gente {
   private pezzi: Pezzo[] = []
@@ -48,7 +204,16 @@ export class Gente {
   private seme = 91
   /** cose appoggiate per terra: qui la folla non ci sta */
   private ingombri: { x: number; z: number; r: number }[] = []
-  constructor(private pista: Pista, private ambiente: Ambiente, private evento: THREE.Color) {}
+  /** quanta gente chiede la qualità scelta (la più alta vista in `folla`) */
+  private densità = 0
+  readonly vita = vitaFolla()
+  private u: UniformiEvento | null = null
+  private forme = new Map<Cosa, number>()
+  private tempo: 'asciutto' | 'pioggia' | 'neve' = 'asciutto'
+  private festa = 0
+  constructor(private pista: Pista, private ambiente: Ambiente, private evento: THREE.Color) {
+    const a = pista.a(pista.traguardo); this.vita.uArrivoG.value.set(a.x, a.y, a.z)
+  }
 
   private caso() { this.seme = (this.seme * 1664525 + 1013904223) >>> 0; return this.seme / 4294967296 }
 
@@ -80,31 +245,73 @@ export class Gente {
     // alfa = come trattare il pezzo nello shader: 1 persona, 0,7 da verniciare, 0 com'è
     const q = new THREE.Quaternion().setFromAxisAngle(SU, θ)
     if (inclina) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -inclina))
-    this.pezzi.push({ cosa, x, z, vista: VISTA[cosa] ?? 170, colore: new THREE.Vector4(c.r, c.g, c.b, PERSONE.has(cosa) ? 1 : DIPINTI.has(cosa) ? 0.7 : 0),
-      m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scala, alto, scala)) })
+    const p: Pezzo = { cosa, x, z, vista: VISTA[cosa] ?? 170, colore: new THREE.Vector4(c.r, c.g, c.b, PERSONE.has(cosa) ? 1 : DIPINTI.has(cosa) ? 0.7 : 0),
+      m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scala, alto, scala)) }
+    if (PERSONE.has(cosa)) {
+      const r = this.caso()
+      // come reagisce quando passa l'auto: chi alza le braccia, chi applaude, chi salta, chi guarda e basta
+      // le braccia alzate solo a chi ha la giacca corta: con il cappotto lungo l'orlo seguirebbe le mani
+      const reazione = ARMATI.has(cosa) ? (r < 0.3 && cosa === 'uomo' ? 1 : r < 0.8 ? 2 : 0) : cosa === 'tifoso' || cosa === 'ragazza' ? 3 : 0
+      p.vita = [reazione, this.caso(), 1, 0]
+      const pi = PIOGGIA[cosa], ne = NEVE[cosa]
+      if (pi && this.caso() < pi[1]) p.pioggia = pi[0]
+      if (ne && this.caso() < ne[1]) p.neve = ne[0]
+    }
+    this.pezzi.push(p)
+    return p
   }
 
-  /** Una persona dietro la transenna, rivolta verso la strada. */
-  persona(cosa: Cosa, s: number, lato: number, oltre: number, storto = 0, colore?: THREE.Color) {
+  /** Una persona dietro la transenna, rivolta verso la strada. `sventola`: la bandiera si muove sempre (arrivo). */
+  persona(cosa: Cosa, s: number, lato: number, oltre: number, storto = 0, colore?: THREE.Color, sventola = false) {
     const a = this.pista.a(s), d = (a.w / 2 + oltre) * lato
     const x = a.x - a.tz * d, z = a.z + a.tx * d
-    // un po' di spazio attorno: niente gomiti nei muri
-    if (!this.libero(x, z, 0.45) || this.dentroCasa(x - a.tz * 0.4 * lato, z + a.tx * 0.4 * lato) || this.dentroCasa(x + a.tx * 0.3, z + a.tz * 0.3) || this.dentroCasa(x - a.tx * 0.3, z - a.tz * 0.3)) return false
+    // un po' di spazio attorno: niente gomiti nei muri (l'ombrello e la bandiera ne vogliono di più)
+    const largo = cosa === 'bandiera' ? 0.8 : 0.45
+    if (!this.libero(x, z, largo) || this.dentroCasa(x - a.tz * 0.4 * lato, z + a.tx * 0.4 * lato) || this.dentroCasa(x + a.tx * 0.3, z + a.tz * 0.3) || this.dentroCasa(x - a.tx * 0.3, z - a.tz * 0.3)) return false
     const terra = this.pista.quotaTerreno(x, z), y = oltre < 1.4 ? a.y + 0.15 : terra
     if (Math.abs(y - a.y) > 1.6) return false
-    this.metti(cosa, x, y, z, Math.atan2(a.tz * lato, -a.tx * lato) + storto, colore, 0.95 + this.caso() * 0.1)
+    const p = this.metti(cosa, x, y, z, Math.atan2(a.tz * lato, -a.tx * lato) + storto, colore, 0.95 + this.caso() * 0.1)
+    if (p.vita) { p.vita[2] = oltre < 1.2 ? 0 : 1; if (sventola) p.vita[0] = 4 }
     return true
+  }
+
+  private scegli(): Cosa {
+    let r = this.caso() * PESO
+    for (const [k, p] of TIFOSI) if ((r -= p) <= 0) return k
+    return 'uomo'
   }
 
   /** Folla lungo un tratto: più file, mai allineate, con dei vuoti. */
   folla(s0: number, s1: number, lati: number[], file: number, quanta: number) {
+    this.densità = Math.max(this.densità, quanta)
     const col = new THREE.Color()
     for (const l of lati) for (let f = 0; f < file; f++) for (let s = s0; s < s1; s += 0.62 + this.caso() * 0.5) {
       if (this.caso() > quanta * (1 - f * 0.18)) continue
-      const cosa = TIFOSI[Math.floor(this.caso() * TIFOSI.length)]
-      if (this.caso() < 0.2) col.copy(this.evento); else col.set(VESTITI[Math.floor(this.caso() * VESTITI.length)])
+      const cosa = this.scegli()
+      // le bandiere sono quelle del rione
+      if (cosa === 'bandiera' || this.caso() < 0.2) col.copy(this.evento); else col.set((ARMATI.has(cosa) ? INVERNO : VESTITI)[Math.floor(this.caso() * 10)])
       this.persona(cosa, s, l, 0.7 + f * 0.75 + this.caso() * 0.25, (this.caso() - 0.5) * 0.7, col.clone())
     }
+  }
+
+  /** Una tribunetta di tubi e assi con la gente in piedi sui gradini, girata verso la strada; false se non c'è posto. */
+  tribuna(s0: number, s1: number, presi: { x: number; z: number }[], quanta = 0.8) {
+    const q = this.posto(s0, s1, 4.9, 2.4, presi)
+    if (!q) return false
+    // la tribuna guarda la strada: dal lato della strada il davanti (+z del modello) punta verso il centro
+    const θ = q.θ + (q.lato > 0 ? Math.PI / 2 : -Math.PI / 2)
+    this.metti('tribuna', q.x, q.y, q.z, θ)
+    this.occupa(q.x, q.z, 2.8)
+    const fx = Math.cos(θ), fz = -Math.sin(θ), ax = Math.sin(θ), az = Math.cos(θ), col = new THREE.Color()
+    // quattro gradini: dal davanti (basso) al fondo (alto)
+    for (let g = 0; g < 4; g++) for (let k = -1.9; k <= 1.9; k += 0.62 + this.caso() * 0.25) {
+      if (this.caso() > quanta) continue
+      const avanti = 0.72 - g * 0.5, su = 0.28 + g * 0.42, cosa = this.scegli()
+      if (this.caso() < 0.2) col.copy(this.evento); else col.set(INVERNO[Math.floor(this.caso() * 10)])
+      const p = this.metti(cosa === 'bandiera' ? 'uomo' : cosa, q.x + fx * k + ax * avanti, q.y + su, q.z + fz * k + az * avanti, θ + (this.caso() - 0.5) * 0.4, col.clone(), 0.95 + this.caso() * 0.1)
+      if (p.vita) p.vita[2] = 1
+    }
+    return true
   }
 
   /** Un posto in piano fuori strada per un mezzo o un gazebo lungo `L` e largo `W`; il primo buono fra s0 e s1. */
@@ -126,44 +333,35 @@ export class Gente {
     return null
   }
 
+  /** Più gente dove conta: una tribunetta alla partenza, pochi curiosi sparsi lungo i tratti anonimi. */
+  private rinforza() {
+    const q = this.densità || 0.5, presi: { x: number; z: number }[] = []
+    if (this.pista.primo) { this.tribuna(8, 60, presi, Math.min(0.85, q * 1.1)); this.folla(34, 52, [-1, 1], 1, q * 0.8) }
+    // ogni tanto, dove non c'è nessuno, due o tre persone sul marciapiede
+    for (let s = 60; s < this.pista.traguardo - 60; s += 28 + this.caso() * 30) {
+      if (this.caso() > q * 0.7) continue
+      if (this.pezzi.some((p) => p.vita && Math.hypot(p.x - this.pista.a(s).x, p.z - this.pista.a(s).z) < 25)) continue
+      this.folla(s, s + 1.5 + this.caso() * 2.5, [this.caso() < 0.5 ? -1 : 1], 1, 0.75)
+    }
+  }
+
   /** Da chiamare quando tutti sono al loro posto. */
   monta(scena: THREE.Scene, u: UniformiEvento, ombre: boolean) {
+    this.rinforza()
     if (!this.pezzi.length) return
-    const usate = [...new Set(this.pezzi.map((p) => p.cosa))], F = this.ambiente.forme
+    this.u = u
+    const usate = [...new Set(this.pezzi.flatMap((p) => [p.cosa, ...(p.pioggia ? [p.pioggia] : []), ...(p.neve ? [p.neve] : [])]))], F = this.ambiente.forme
     let nv = 0, ni = 0
     for (const k of usate) { nv += F[k].attributes.position.count; ni += F[k].index!.count }
-    const mat = new THREE.MeshStandardMaterial({ map: this.ambiente.trama, roughness: 0.82, envMapIntensity: 0.7 })
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTempoG = u.uTempo; sh.uniforms.uNeveG = u.uNeve
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTempoG; varying float vSu;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-          #ifdef USE_BATCHING
-          {
-            float fase = batchingMatrix[3].x * 1.7 + batchingMatrix[3].z * 2.3;
-            if (vColor.a > 0.9) { // persone: si dondolano, qualcuno saltella
-              float salta = step(0.62, fract(fase * 0.37));
-              transformed.y += abs(sin(uTempoG * 5.2 + fase)) * 0.09 * salta;
-              transformed.x += sin(uTempoG * 1.9 + fase) * 0.02 * position.y;
-            }
-            vSu = normalize(mat3(batchingMatrix) * objectNormal).y;
-          }
-          #endif`)
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeveG; varying float vSu;')
-        .replace('#include <color_fragment>', `
-          #ifdef USE_COLOR_ALPHA // nel frammento three chiama così i colori del BatchedMesh
-          {
-            vec3 c = diffuseColor.rgb;
-            float mag = smoothstep(0.04, 0.16, (min(c.r, c.b) - c.g) / (max(c.r, c.b) + 0.02)) * smoothstep(0.03, 0.12, c.r);
-            if (vColor.a > 0.5) diffuseColor.rgb = mix(c, vColor.rgb * clamp(c.r / 0.74, 0.25, 1.15), mag);
-            else diffuseColor.rgb *= vColor.rgb;
-            if (vColor.a < 0.9) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), uNeveG * smoothstep(0.1, 0.7, vSu) * 0.85); }
-          }
-          #endif`)
-    }
-    mat.customProgramCacheKey = () => 'gente'
+    // il carattere di ognuno, letto dallo shader con l'indice dell'istanza
+    const lato = Math.ceil(Math.sqrt(this.pezzi.length)), dati = new Float32Array(lato * lato * 4)
+    this.pezzi.forEach((p, i) => { if (p.vita) dati.set(p.vita, i * 4) })
+    const t = this.vita.uDatiG.value
+    t.image = { data: dati, width: lato, height: lato }; t.needsUpdate = true; this.vita.uLatoG.value = lato
+    const mat = materialeGente(this.ambiente.trama, u, this.vita)
     const b = new THREE.BatchedMesh(this.pezzi.length, nv, ni, mat)
-    const id = new Map(usate.map((k) => [k, b.addGeometry(F[k])]))
-    for (const p of this.pezzi) { const i = b.addInstance(id.get(p.cosa)!); b.setMatrixAt(i, p.m); b.setColorAt(i, p.colore as unknown as THREE.Color) }
+    for (const k of usate) this.forme.set(k, b.addGeometry(F[k]))
+    for (const p of this.pezzi) { const i = b.addInstance(this.forme.get(p.cosa)!); b.setMatrixAt(i, p.m); b.setColorAt(i, p.colore as unknown as THREE.Color) }
     b.sortObjects = false
     b.castShadow = ombre; b.receiveShadow = true
     b.name = 'gente'
@@ -171,10 +369,36 @@ export class Gente {
     this.mesh = b
   }
 
-  /** Le cose lontane non si disegnano: a 170 m una persona sono due pixel. */
-  aggiorna(dt: number, x: number, z: number) {
-    if (!this.mesh || (this.attesa -= dt) > 0) return
+  /** Pioggia: ombrelli aperti; neve: giacconi. Si cambia la forma delle istanze. */
+  private vesti(tempo: 'asciutto' | 'pioggia' | 'neve') {
+    this.tempo = tempo
+    this.pezzi.forEach((p, i) => {
+      if (!p.pioggia && !p.neve) return
+      const k = (tempo === 'pioggia' && p.pioggia) || (tempo === 'neve' && p.neve) || p.cosa
+      this.mesh!.setGeometryIdAt(i, this.forme.get(k)!)
+    })
+  }
+
+  /** Ogni fotogramma. (x, z) = la telecamera; `auto` = l'auto del giocatore, `arrivato` = ha passato il traguardo.
+   *  Le cose lontane non si disegnano: a 170 m una persona sono due pixel. */
+  aggiorna(dt: number, x: number, z: number, auto?: THREE.Vector3, arrivato = false) {
+    if (!this.mesh) return
+    const v = this.vita
+    if (auto) v.uAutoG.value.copy(auto); else v.uAutoG.value.set(x, 0, z)
+    this.festa = arrivato ? Math.min(1, this.festa + dt * 0.8) : Math.max(0, this.festa - dt * 0.5)
+    v.uFestaG.value = this.festa
+    if ((this.attesa -= dt) > 0) return
     this.attesa = 0.3
-    this.pezzi.forEach((p, i) => { if (p.vista < 1e8) this.mesh!.setVisibleAt(i, Math.hypot(p.x - x, p.z - z) < p.vista) })
+    const u = this.u!, tempo = u.uNeve.value > 0.5 ? 'neve' : u.uBagnato.value > 0.9 ? 'pioggia' : 'asciutto'
+    if (tempo !== this.tempo) this.vesti(tempo)
+    // quanta gente c'è vicino (per il brusio), e chi è troppo lontano per disegnarlo
+    let vicini = 0
+    this.pezzi.forEach((p, i) => {
+      const d = Math.hypot(p.x - x, p.z - z)
+      if (p.vista < 1e8) this.mesh!.setVisibleAt(i, d < p.vista)
+      if (p.vita) vicini += 1 / (1 + (d / 14) ** 2)
+    })
+    const a = this.pista.a(this.pista.traguardo)
+    suonoFolla.aggiorna(1 - Math.exp(-vicini / 14), this.festa * Math.exp(-Math.hypot(a.x - x, a.z - z) / 90))
   }
 }

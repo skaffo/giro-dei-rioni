@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- Prova: il pubblico di public/ambiente/scena.glb in fila, con i movimenti dello shader.
+     ?f=uomo,donna · ?v=davanti|fianco|tre · ?r=reazione (0 guarda, 1 braccia, 2 applaude, 3 salta, 4 sventola)
+     ?auto=metri (l'auto davanti, di lato a destra) · ?festa=0…1 · ?t=secondi · ?ossa=1 colora le parti -->
+<html lang="it"><head><base href="/"></head><body style="margin:0;overflow:hidden;background:#8b93a0"><canvas id="c" style="display:block"></canvas>
+<script type="module">
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { caricaAmbiente, COSE, materialeGente, vitaFolla } from '/src/gente.ts'
+import { uniformiEvento } from '/src/evento.ts'
+const Q = new URLSearchParams(location.search), F = Q.get('f') ? Q.get('f').split(',') : COSE, v = Q.get('v') || 'davanti'
+const W = innerWidth, H = innerHeight
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true })
+r.setPixelRatio(devicePixelRatio); r.setSize(W, H); r.toneMapping = THREE.NeutralToneMapping
+const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture; s.environmentIntensity = 0.6; s.background = new THREE.Color('#aab2be')
+const l = new THREE.DirectionalLight('#fff', 1.6); l.position.set(3, 6, 4); s.add(l)
+const A = await caricaAmbiente(), u = uniformiEvento(); u.uTempo.value = Number(Q.get('t') || 1.3)
+const lato = Math.ceil(Math.sqrt(F.length)), vita = vitaFolla(lato), dati = new Float32Array(lato * lato * 4)
+const passo = Number(Q.get('passo') || 1.3)
+let nv = 0, ni = 0; for (const f of F) { nv += A.forme[f].attributes.position.count; ni += A.forme[f].index.count }
+const mat = materialeGente(A.trama, u, vita)
+if (Q.has('ossa')) { const o = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { o(sh); sh.vertexShader = sh.vertexShader.replace('varying float vSu;', 'varying float vSu; varying vec4 vOssa;').replace('vec3 pG = position;', 'vec3 pG = position; vOssa = aRig;'); sh.fragmentShader = sh.fragmentShader.replace('varying float vSu;', 'varying float vSu; varying vec4 vOssa;').replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n diffuseColor.rgb = vOssa.w > 2.5 ? vec3(0.1,0.2,1.0) : vec3(vOssa.x - vOssa.y, vOssa.y + vOssa.z, vOssa.z);') } }
+const b = new THREE.BatchedMesh(F.length, nv, ni, mat)
+F.forEach((f, i) => { const id = b.addInstance(b.addGeometry(A.forme[f])); b.setMatrixAt(id, new THREE.Matrix4().makeTranslation((i - (F.length - 1) / 2) * passo, 0, 0)); b.setColorAt(id, new THREE.Vector4(0.12, 0.3, 0.66, 1)); dati.set([Number(Q.get('r') || 1), i * 0.13, 0, 0], i * 4) })
+vita.uDatiG.value.image = { data: dati, width: lato, height: lato }; vita.uDatiG.value.needsUpdate = true; vita.uLatoG.value = lato
+if (Q.has('auto')) vita.uAutoG.value.set(4, 0, Number(Q.get('auto')))
+vita.uFestaG.value = Number(Q.get('festa') || 0); vita.uArrivoG.value.set(0, 0, 0)
+s.add(b)
+const larg = F.length * passo, cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 200), d = Math.max(larg / (W / H), 2.6) * 1.9, a = { davanti: 0, fianco: Math.PI / 2, dietro: Math.PI, tre: 0.6 }[v]
+cam.position.set(Math.sin(a) * d, 1.2 + d * 0.08, Math.cos(a) * d); cam.lookAt(0, 1.1, 0)
+r.render(s, cam)
+document.title = 'pronto'
+</script></body></html>

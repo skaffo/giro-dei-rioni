@@ -180,6 +180,13 @@ node scripts/ambiente-meshy.mjs <cartella dei modelli>             # public/ambi
 Alla fine passa ogni auto da `scripts/auto-compatta.mjs`, che scrive anche `public/auto/telefono/<nome>.glb` (trame a 1024 px,
 quelle che il telefono usa davvero: circa 0,3 MB invece di 1) e toglie le normali dei pezzi a facce piatte, che il gioco
 rifà uguali (`distesa` in `src/auto.ts`): un terzo dei vertici e circa il 40% di byte in meno anche sul computer.
+
+`ambiente-meshy.mjs` fa lo stesso per il pubblico e i mezzi (normali piatte tolte) e scrive anche
+`public/ambiente/telefono/scena.glb`, con la trama a metà. Un pezzo che non ha la sua cartella si prende com'è dal
+`scena.glb` di prima: per aggiungere un modello basta la sua cartella. Se accanto a `model.glb` c'è `rig.glb`
+(lo scheletro fatto da Meshy, «rigging»), i pesi delle braccia e della testa passano sui vertici (`_RIG`, `_PERNO`):
+li usa lo shader di `src/gente.ts` per far applaudire e alzare le braccia. Prova: `npm run dev` e poi
+`/prove/folla.html?f=uomo,donna&auto=6&r=2` (r = reazione, `ossa=1` colora le parti).
 Per le auto già fatte basta `node scripts/auto-compatta.mjs [nome,nome…]`; le auto lisce non cambiano.
 
 Un GLB pesantissimo (milioni di triangoli, una trama sola) passa prima da `auto-leggera.mjs`: ne tiene circa 26 000,
@@ -320,8 +327,12 @@ src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, 
 src/auto.ts                carica i modelli e ne fa auto: vernice, numero, fanali, polvere e bozzi nello shader
 src/auto-dati.ts           le quaranta auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
 src/evento.ts              l'allestimento della gara: portali, LED, cordoli, torri faro, bandiere, fumogeni
-src/arrivo.ts              il traguardo: traliccio col cronometro, podio, gazebo, ambulanza e carro attrezzi
-src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo BatchedMesh
+src/arrivo.ts              il traguardo: traliccio col cronometro, cronometristi, tribunetta, podio di legno con le coppe,
+                           bandiere del rione, gazebo, ambulanza e carro attrezzi
+src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo BatchedMesh; il pubblico
+                           si muove nel vertex shader (testa che segue l'auto, applausi, braccia alzate, chi si sporge,
+                           bandiere, festa all'arrivo), apre l'ombrello con la pioggia e mette il giaccone con la neve
+src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta gente c'è vicino; campane a festa all'arrivo
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta
 src/case.ts                le case: tipo scelto da uso vero, area e altezza (persiane, tapparelle, condominio, capannone, pietra,
                            rimessa), finestre sempre intere, tetti col colmo o piani; sui pendii almeno un piano a monte
@@ -345,6 +356,7 @@ src/curve.ts               curve strette segnalate: frecce sull'asfalto e cartel
 src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso)
 public/trame/              onde del lago (normal map di three.js, MIT)
 prove/vetrina.html         un'auto da vicino, per provarla (solo con npm run dev)
+prove/folla.html           il pubblico in fila, con i movimenti dello shader (solo con npm run dev)
 scripts/auto-meshy.mjs     da un modello Meshy a un'auto del gioco
 scripts/auto-leggera.mjs   da un GLB di milioni di triangoli a un modello leggero (ritocchi in auto-ritocchi.json)
 scripts/ambiente-meshy.mjs pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo file

@@ -19,7 +19,8 @@ import { memoria } from './memoria'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
 import { elastico, Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista, siglaDi } from './pista'
-import { caricaAmbiente } from './gente'
+import { ambienteLeggero, caricaAmbiente } from './gente'
+import { suonoFolla } from './folla-audio'
 import { caricaLuoghi, mettiLuoghi } from './luoghi'
 import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
 import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
@@ -163,6 +164,7 @@ class Gioco {
 
   constructor() {
     trameLeggere(this.q.nome === 'bassa' || èTelefono())
+    ambienteLeggero(this.q.nome === 'bassa' || èTelefono())
     const canvas = $<HTMLCanvasElement>('#scena')
     // sui telefoni si disegna senza composer: l'MSAA del framebuffer costa poco e toglie i bordi che strisciano
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: èTelefono(), powerPreference: 'high-performance', stencil: false, depth: true })
@@ -172,7 +174,7 @@ class Gioco {
     this.renderer.toneMapping = THREE.NoToneMapping
     addEventListener('resize', () => this.dimensioni())
     this.ingressi.onAzione = (a) => this.azione(a)
-    this.audio.suAvvio((b) => this.suonoMeteo.collega(b))
+    this.audio.suAvvio((b) => { this.suonoMeteo.collega(b); suonoFolla.collega(b) })
     // pagina nascosta (altra app, schermo spento): pausa
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && (this.stato === 'corsa' || this.stato === 'via')) this.azione('pausa')
@@ -592,7 +594,7 @@ class Gioco {
     this.posaCamera(dt)
     this.scena.particelle.aggiorna(this.stato === 'pausa' ? 0 : dt)
     this.scena.aggiorna(this.stato === 'pausa' ? 0 : dt)
-    this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z)
+    this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via' || this.stato === 'settore') this.aggiornaHud(this.audio.marcia, dt)
     this.meteo.aggiorna(this.stato === 'pausa' ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')

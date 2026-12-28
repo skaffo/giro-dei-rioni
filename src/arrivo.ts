@@ -33,6 +33,23 @@ function traliccio(a: THREE.Vector3, b: THREE.Vector3, lato: number, g: THREE.Bu
   }
 }
 
+/** Tre coppe di metallo tornito (base, gambo, coppa con il bordo, due anse) nei punti dati: oro, argento, bronzo. */
+function coppe(dove: THREE.Vector3[]) {
+  const colori = ['#e3b54a', '#c9ccd1', '#b8744a'], parti: THREE.BufferGeometry[] = []
+  dove.forEach((p, i) => {
+    const k = [1, 0.86, 0.74][i], c = new THREE.Color(colori[i])
+    const profilo = [[0, 0], [0.085, 0], [0.085, 0.03], [0.06, 0.045], [0.022, 0.07], [0.018, 0.16], [0.03, 0.18], [0.05, 0.2], [0.095, 0.26], [0.11, 0.33], [0.112, 0.36], [0.1, 0.36], [0.098, 0.34], [0, 0.3]]
+    const corpo = new THREE.LatheGeometry(profilo.map(([x, y]) => new THREE.Vector2(x, y)), 20)
+    const ansa = (l: number) => new THREE.TorusGeometry(0.055, 0.009, 5, 10, Math.PI).rotateZ(-Math.PI / 2).translate(l * 0.1, 0.29, 0).scale(l, 1, 1)
+    for (const g0 of [corpo, ansa(1), ansa(-1)]) {
+      const g = g0.toNonIndexed(); g.deleteAttribute('uv'); g.scale(k, k, k).translate(p.x, p.y, p.z)
+      g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3))
+      parti.push(g)
+    }
+  })
+  return mergeGeometries(parti)!
+}
+
 export function allestisciArrivo(scena: THREE.Scene, p: Pista, tav: Tavolozza, gente: Gente | null, luminosi: Luminoso[], quanti: number): Arrivo {
   const gruppo = (s: number) => { const a = p.a(s), g = new THREE.Group(); g.position.set(a.x, a.y, a.z); g.rotation.y = Math.atan2(a.tx, a.tz); scena.add(g); return { g, a } }
   const metti = (g: THREE.Group, geo: THREE.BufferGeometry, m: THREE.Material, ombra = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = ombra; o.receiveShadow = true; g.add(o); return o }
@@ -76,13 +93,21 @@ export function allestisciArrivo(scena: THREE.Scene, p: Pista, tav: Tavolozza, g
   }
   cronometro('0:00,0')
 
-  // ---- in fondo: la strada è chiusa dal podio, con il fondale stampato
+  // ---- in fondo: la strada è chiusa dal podio di legno, con le coppe e il fondale stampato
   const f = gruppo(p.lunghezza - 3.2), w = f.a.w
-  const gradini = [[0, 0.62], [-1.35, 0.42], [1.35, 0.28]]
-  metti(f.g, mergeGeometries(gradini.map(([q, h]) => new THREE.BoxGeometry(1.3, h, 1.15).translate(q, 0.18 + h / 2, 0)))!, new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.6 }))
-  metti(f.g, mergeGeometries([new THREE.BoxGeometry(w - 0.3, 0.18, 2.6).translate(0, 0.09, 0.1), ...gradini.map(([q, h]) => new THREE.BoxGeometry(1.32, 0.05, 1.17).translate(q, 0.18 + h, 0))])!, new THREE.MeshStandardMaterial({ color: tav.evento, roughness: 0.75 }))
+  metti(f.g, new THREE.BoxGeometry(w - 0.3, 0.18, 2.6).translate(0, 0.09, 0.1), new THREE.MeshStandardMaterial({ color: tav.evento, roughness: 0.75 }))
+  // i tre blocchi (public/ambiente, «podio»): il primo in mezzo, il secondo a destra di chi guarda, il terzo a sinistra
+  const blocchi: [number, number, string][] = [[0, 0.85, '1'], [-0.82, 0.63, '2'], [0.82, 0.47, '3']]
   const numeri = (n: string) => { const k = document.createElement('canvas'); k.width = k.height = 64; const y = k.getContext('2d')!; y.fillStyle = '#f1f1ee'; y.fillRect(0, 0, 64, 64); y.fillStyle = '#15171c'; y.font = "italic 900 60px 'Barlow Condensed', sans-serif"; y.textAlign = 'center'; y.textBaseline = 'middle'; y.fillText(n, 30, 35); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t }
-  gradini.forEach(([q, h], i) => { const l = Math.min(0.5, h - 0.04); metti(f.g, new THREE.PlaneGeometry(l, l).rotateY(Math.PI).translate(-q, 0.18 + h / 2, -0.58), new THREE.MeshStandardMaterial({ map: numeri(String(i + 1)), roughness: 0.6 }), false) })
+  if (gente) {
+    f.g.updateMatrixWorld(true)
+    const c = f.g.localToWorld(new THREE.Vector3(0, 0.18, 0.1))
+    gente.metti('podio', c.x, c.y, c.z, f.g.rotation.y + Math.PI)
+    // i numeri, dipinti su una tavoletta avvitata davanti a ogni blocco
+    for (const [x, h, n] of blocchi) metti(f.g, new THREE.PlaneGeometry(0.34, 0.34).rotateY(Math.PI).translate(x, 0.18 + h * 0.55, 0.1 - 0.43), new THREE.MeshStandardMaterial({ map: numeri(n), roughness: 0.6 }), false)
+    // le coppe: oro, argento e bronzo, ognuna sul suo blocco
+    metti(f.g, coppe(blocchi.map(([x, h]) => new THREE.Vector3(x, 0.18 + h, 0.2))), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.22 }))
+  } else metti(f.g, mergeGeometries(blocchi.map(([x, h]) => new THREE.BoxGeometry(0.8, h, 0.84).translate(x, 0.18 + h / 2, 0.1)))!, new THREE.MeshStandardMaterial({ color: '#c99a5b', roughness: 0.7 }))
   const fondale: THREE.BufferGeometry[] = [], mf = w / 2 - 0.1
   for (const l of [-1, 1]) traliccio(v(l * mf, 0, 1.55), v(l * mf, 3.3, 1.55), 0.26, fondale)
   traliccio(v(-mf, 3.3, 1.55), v(mf, 3.3, 1.55), 0.26, fondale)
@@ -115,11 +140,18 @@ export function allestisciArrivo(scena: THREE.Scene, p: Pista, tav: Tavolozza, g
       metti(o, mergeGeometries(tele)!, new THREE.MeshStandardMaterial({ color: tav.evento, roughness: 0.85, side: THREE.DoubleSide }))
       metti(o, mergeGeometries(pali)!, alluminio)
     }
-    // commissari con la bandiera sulla linea, fotografi subito dopo e sotto il podio
-    gente.persona('commissario', t - 1.6, 1, 0.62) || gente.persona('commissario', t - 4, 1, 0.62)
+    // commissari con la bandiera a scacchi sulla linea (uno la sventola a ogni arrivo), fotografi subito dopo e sotto il podio
+    gente.persona('commissario', t - 1.6, 1, 0.62, 0, undefined, true) || gente.persona('commissario', t - 4, 1, 0.62, 0, undefined, true)
     gente.persona('commissario', t + 1.6, -1, 0.62) || gente.persona('commissario', t + 4, -1, 0.62)
+    // i cronometristi al loro tavolo, poco prima della linea, e una tribunetta dove c'è posto
+    const crono = gente.posto(t - 16, t - 3, 1.9, 1.2, presi)
+    if (crono) gente.metti('cronometristi', crono.x, crono.y, crono.z, crono.θ + (crono.lato > 0 ? Math.PI / 2 : -Math.PI / 2))
+    gente.tribuna(t - 60, t + 10, presi, Math.min(0.9, 0.6 * quanti))
     for (const [s, l] of [[t + 7, 1], [t + 8.2, 1], [t + 10, -1], [L - 7, -1], [L - 8, 1]]) gente.persona('fotografo', s, l, 0.65, -0.5 * l)
-    gente.folla(t - 42, L - 1, [-1, 1], quanti > 1 ? 3 : 2, Math.min(0.85, 0.5 * quanti))
+    // dopo il traguardo la gente si accalca alle transenne: più file e più fitta, con le bandiere del rione
+    gente.folla(t - 42, t - 2, [-1, 1], quanti > 1 ? 3 : 2, Math.min(0.85, 0.5 * quanti))
+    gente.folla(t + 2, L - 1, [-1, 1], quanti > 1 ? 4 : 3, Math.min(0.95, 0.62 * quanti))
+    for (let s = t - 30; s < L - 4; s += 7 + Math.random() * 6) gente.persona('bandiera', s, Math.random() < 0.5 ? -1 : 1, 1.5 + Math.random() * 0.6, (Math.random() - 0.5) * 0.4, new THREE.Color(tav.evento))
   }
   return { cronometro }
 }
