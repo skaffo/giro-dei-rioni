@@ -10,15 +10,15 @@
         "nome": "Somasca – Maggiana",
         "sottotitolo": "Da Somasca, sopra Vercurago, a Chiuso, Pescarenico, il lungolago, Abbadia e su fino alla torre di Maggiana. In galleria fra Pradello e Abbadia il cronometro si ferma.",
         "percorsi": [
-          [[45.81176, 9.42884], [45.816, 9.4235], [45.8285, 9.417], [45.833, 9.408, "Viale Don Giovanni Ticozzi"], [45.84116, 9.40144], [45.84535, 9.39841], [45.8485, 9.3952, "Corso Martiri della Liberazione"], [45.8536, 9.39], [45.8583, 9.3845], [45.8782, 9.3722]],
+          [[45.81176, 9.42884], [45.80947, 9.4257, "Via San Gerolamo"], [45.80789, 9.42533, "Via San Gerolamo"], [45.80788, 9.42438, "Via S. Gerolamo"], [45.816, 9.4235], [45.8285, 9.417], [45.833, 9.408, "Viale Don Giovanni Ticozzi"], [45.84116, 9.40144], [45.84535, 9.39841], [45.8485, 9.3952, "Corso Martiri della Liberazione"], [45.8536, 9.39], [45.8583, 9.3845], [45.8782, 9.3722]],
           [[45.89533, 9.34192], [45.896, 9.337], [45.89795, 9.33268], [45.9142, 9.3232], [45.91827, 9.32362], [45.92083, 9.32775], [45.91658, 9.32862], [45.9155, 9.3302], [45.91332, 9.33208]]
         ],
         "settori": [
-          { "id": "lario-1", "nome": "Vercurago e Chiuso", "percorso": 0, "tratto": [0, 4081], "pendenza": 0.1,
+          { "id": "lario-1", "nome": "Vercurago e Chiuso", "percorso": 0, "tratto": [0, 4691], "pendenza": 0.1,
             "porte": [{ "nome": "Chiuso", "riga": "", "fonte": "OpenStreetMap", "lat": 45.81822, "lon": 9.41901 }, { "nome": "Maggianico", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8262, "lon": 9.4172 }] },
-          { "id": "lario-2", "nome": "Pescarenico", "percorso": 0, "tratto": [4081, 6781], "pendenza": 0.05,
+          { "id": "lario-2", "nome": "Pescarenico", "percorso": 0, "tratto": [4691, 7391], "pendenza": 0.05,
             "porte": [{ "nome": "Bione", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8411, "lon": 9.4014 }] },
-          { "id": "lario-3", "nome": "Il lungolago", "percorso": 0, "tratto": [6781, null], "pendenza": 0.04,
+          { "id": "lario-3", "nome": "Il lungolago", "percorso": 0, "tratto": [7391, null], "pendenza": 0.04,
             "porte": [{ "nome": "Piazza Stoppani", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8572, "lon": 9.3849 }, { "nome": "Lungolario Piave", "riga": "", "fonte": "OpenStreetMap", "lat": 45.868, "lon": 9.3798 }] },
           { "id": "lario-4", "nome": "Abbadia Lariana", "percorso": 1, "tratto": [0, 2950], "pendenza": 0.07,
             "porte": [{ "nome": "Val Zerbo", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8979, "lon": 9.3335 }] },

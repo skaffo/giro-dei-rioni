@@ -1143,39 +1143,49 @@
  "lario-1": {
   "vie": [
    {
-    "nome": "Via Gaetano Donizetti",
+    "nome": "Via San Gerolamo",
     "s0": 0.0,
-    "s1": 74.0
+    "s1": 731.9
    },
    {
-    "nome": "Via Giuseppe Verdi",
-    "s0": 76.0,
-    "s1": 222.0
+    "nome": "Via S. Gerolamo",
+    "s0": 733.9,
+    "s1": 799.9
    },
    {
     "nome": "Via Roma",
-    "s0": 224.0,
-    "s1": 855.9
+    "s0": 801.9,
+    "s1": 1719.8
    },
    {
     "nome": "Corso Bergamo",
-    "s0": 857.9,
-    "s1": 2439.8
+    "s0": 1721.8,
+    "s1": 3305.7
    },
    {
     "nome": "Corso Emanuele Filiberto",
-    "s0": 2441.8,
-    "s1": 2743.8
+    "s0": 3307.7,
+    "s1": 3609.6
    },
    {
     "nome": "Via Carlo Gomez",
-    "s0": 2745.8,
-    "s1": 2885.8
+    "s0": 3611.6,
+    "s1": 3807.6
    },
    {
-    "nome": "Via Don Lorenzo Perosi",
-    "s0": 2887.8,
-    "s1": 2941.8
+    "nome": "Via al Lago",
+    "s0": 3809.6,
+    "s1": 4127.6
+   },
+   {
+    "nome": "Via Overijse",
+    "s0": 4129.6,
+    "s1": 4319.6
+   },
+   {
+    "nome": "Viale Don Giovanni Ticozzi",
+    "s0": 4321.6,
+    "s1": 4859.5
    }
   ],
   "porte": {}
