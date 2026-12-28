@@ -1,6 +1,6 @@
 """Altezze, usi e volumi veri delle case: Database Geo-Topografico di Regione Lombardia (CC-BY 4.0).
 
-Pacchetti per Comune (Lecco, Vercurago, Abbadia Lariana, Mandello del Lario) dal Geoportale: ognuno scompattato in una cartella
+Pacchetti per Comune (Lecco, Malgrate, Vercurago, Abbadia Lariana, Mandello del Lario) dal Geoportale: ognuno scompattato in una cartella
 di --dbgt, col suo dbgt.gpkg. Lo script non tocca strade né perimetri già in public/piste/*.json (le facciate con le foto
 dipendono dagli spigoli): arricchisce gli edifici con
   h   altezza misurata; h0 è quella di prima (OpenStreetMap o stimata)

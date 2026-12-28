@@ -138,7 +138,7 @@ MAPILLARY_TOKEN=MLY|... python3 scripts/strade-mapillary.py   # scrive public/pi
 Facciate vere, colori degli intonaci e cielo a 360° (dalle foto di Mapillary):
 
 ```bash
-# altezze, usi, campanili e case mancanti; da rilanciare dopo piste-rioni.py. I pacchetti per Comune (Lecco, Vercurago, Abbadia
+# altezze, usi, campanili e case mancanti; da rilanciare dopo piste-rioni.py. I pacchetti per Comune (Lecco, Malgrate, Vercurago, Abbadia
 # Lariana, Mandello del Lario) si scaricano dal Geoportale della Lombardia, «Database Geo-Topografico (DBGT)», uno per cartella
 python3 scripts/topografia.py --dbgt <cartella>
 MAPILLARY_TOKEN=MLY|... python3 scripts/facciate-mapillary.py   # public/piste/facciate-*.jpg e facciate.json
