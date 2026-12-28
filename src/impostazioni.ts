@@ -72,11 +72,8 @@ export const livelloScelto = (): Livello => {
 }
 /** Frenata automatica prima delle curve (accesa se non spenta). */
 export const frenataAutomatica = () => memoria.leggi('giro.frenata') !== '0'
-/** Gas automatico: acceso di serie sui telefoni e sui tablet, spento con la tastiera. */
-export const gasAutomatico = () => {
-  const v = memoria.leggi('giro.gas-auto')
-  return v === null ? tocco() : v === '1'
-}
+/** Gas automatico: spento di serie (si accende nelle impostazioni). */
+export const gasAutomatico = () => memoria.leggi('giro.gas-auto') === '1'
 
 /** Qualità scelta nelle impostazioni (vuota = automatica). */
 export const qualitàScelta = () => memoria.leggi('giro.qualita') || ''

@@ -130,10 +130,12 @@ export class Ritorno {
   constructor(public dopo: number) {}
 
   /** Da chiamare a ogni passo: vero quando è ora di rimettere l'auto in strada. */
-  controlla(auto: Auto, dt: number): boolean {
+  controlla(auto: Auto, dt: number, provando = true): boolean {
     if (this.dopo <= 0 || !auto.pos) return false
     const p = auto.pos
     const storta = Math.abs(angolo(auto.θ - Math.atan2(p.tx, p.tz))) > 1.9
+    // chi sta fermo apposta (niente gas né freno) non va rimesso in strada
+    if (!provando && !storta) { this.sRif = p.s; this.tempo = 0; return false }
     // conta il cammino lungo la strada, non la velocità: contro un muro le ruote girano ma non si va avanti
     if (this.sRif < 0 || (p.s > this.sRif + 4 && !storta)) { this.sRif = p.s; this.tempo = 0; return false }
     this.tempo += dt

@@ -316,6 +316,8 @@ class Gioco {
   private via() {
     this.audio.avvia()
     this.preparaCorsa()
+    // nel menu (vetrina) gli avversari vengono nascosti: in gara devono tornare visibili
+    for (const r of this.rivali) r.modello.gruppo.visible = true
     this.stato = 'via'
     this.scena.sfondoPanorama(false)
     this.attesa = 3.2
@@ -444,7 +446,7 @@ class Gioco {
     for (const a of tutte) a.pos = this.pista.trova(a.x, a.z, a.pos.i)
 
     // ritorno in strada: fermi, incastrati o al contrario per un po' → dissolvenza e si riparte in strada
-    if (!giàArrivato && this.dissolvenza === 0 && this.ritorno.controlla(this.auto, PASSO)) this.dissolvenza = 1
+    if (!giàArrivato && this.dissolvenza === 0 && this.ritorno.controlla(this.auto, PASSO, this.io.cmd.gas > 0 || this.io.cmd.freno > 0)) this.dissolvenza = 1
     if (this.dissolvenza > 0) {
       const prima = this.dissolvenza
       this.dissolvenza = Math.max(0, this.dissolvenza - PASSO / 0.7)

@@ -163,7 +163,16 @@ export class Auto {
     Fx -= c.resistenzaAria * this.vx * Math.abs(this.vx) + 14 * this.vx
     // gravità lungo la salita
     const lungoPista = Math.sin(this.θ) * this.pos.tx + Math.cos(this.θ) * this.pos.tz
-    Fx -= c.massa * g * this.pos.pendenza * lungoPista
+    const gravità = c.massa * g * this.pos.pendenza * lungoPista
+    const fermo = cmd.gas === 0 && cmd.freno === 0 && !cmd.frenoAMano
+    if (fermo && Math.abs(this.vx) < 1.5) {
+      // senza gas l'auto ferma resta ferma anche in discesa (è in marcia, col piede sul freno)
+      Fx -= this.vx * c.massa * 4
+    } else {
+      Fx -= gravità
+      // freno motore quando si molla il gas
+      if (fermo && this.vx > 1.5) Fx -= c.massa * g * 0.12
+    }
 
     // forze laterali delle gomme
     const vxs = Math.max(Math.abs(this.vx), 3)
