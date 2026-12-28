@@ -31,8 +31,8 @@ export interface Aiuti {
 }
 
 export const AIUTI: Record<Livello, Aiuti> = {
-  facile: { strada: 0.85, frenata: 1, margine: 0.9, morbido: 1, stabilità: 1, peso: 2.5, ritorno: 2, ritmo: 0.86 },
-  normale: { strada: 0.55, frenata: 0.8, margine: 1.05, morbido: 0.7, stabilità: 1, peso: 1.4, ritorno: 2.5, ritmo: 0.95 },
+  facile: { strada: 0.75, frenata: 1, margine: 0.9, morbido: 1, stabilità: 1, peso: 2.5, ritorno: 2, ritmo: 0.86 },
+  normale: { strada: 0.4, frenata: 0.8, margine: 1.05, morbido: 0.7, stabilità: 1, peso: 1.4, ritorno: 2.5, ritmo: 0.95 },
   esperto: { strada: 0, frenata: 0, margine: 1, morbido: 0.15, stabilità: 0.6, peso: 1, ritorno: 3.5, ritmo: 1.02 },
 }
 
@@ -62,8 +62,6 @@ export function sterzoVerso(auto: Auto, pista: Pista, dLat: number, avanti = 4 +
 
 /** La guida assistita del giocatore: prende i comandi del dito (o della tastiera) e li aggiusta. */
 export class Assistenza {
-  /** corsia voluta (m dal centro, positiva a destra): la sposta il giocatore sterzando */
-  private corsia = 0
   /** la frenata automatica si può spegnere dalle impostazioni */
   frenataAccesa = true
   /** vero mentre la frenata automatica sta frenando (per la spia sul cruscotto) */
@@ -71,7 +69,7 @@ export class Assistenza {
   constructor(public aiuti: Aiuti) {}
 
   /** All'inizio della corsa e dopo un ritorno in strada. */
-  azzera(auto: Auto) { this.corsia = auto.pos?.d ?? 0; this.frena = false }
+  azzera(_auto: Auto) { this.frena = false }
 
   /** Imposta l'auto del giocatore per il livello (transenne, stabilità, peso). */
   prepara(auto: Auto) {
@@ -87,26 +85,17 @@ export class Assistenza {
     this.frena = false
     if (!p || auto.vx < 1.5) return out
 
-    // sterzo che segue la strada: il dito sposta la corsia voluta, la corsia la tiene l'assistenza
+    // aiuto allo sterzo solo vicino al bordo: la curva la fa chi guida,
+    // l'assistenza interviene quando l'auto sta per toccare le transenne e la riporta verso il centro
     if (A.strada > 0 && !cmd.frenoAMano) {
-      const libero = Math.max(0, p.larghezza / 2 - auto.c.mezzaLarghezza - 0.45)
-      // quanto in fretta si cambia corsia: col dito giù circa 4 m al secondo
-      if (Math.abs(cmd.sterzo) > 0.05) this.corsia = p.d + cmd.sterzo * (1.2 + v * 0.06)
-      else {
-        this.corsia += (p.d - this.corsia) * Math.min(1, dt * 0.6) // lasciato il dito, resta dov'è
-        // un'auto più lenta davanti nella stessa corsia: si va dalla parte libera
-        for (const b of altre) {
-          if (b === auto || !b.pos) continue
-          const ds = b.pos.s - p.s
-          if (ds > 1 && ds < 7 + v * 0.6 && Math.abs(b.pos.d - this.corsia) < 1.7 && b.velocità < v + 0.5) {
-            const lato = b.pos.d > 0 ? -1 : 1
-            this.corsia += (b.pos.d + lato * 1.9 - this.corsia) * Math.min(1, dt * 2.5 * A.strada)
-          }
-        }
+      const libero = Math.max(0.3, p.larghezza / 2 - auto.c.mezzaLarghezza)
+      const versoFuori = Math.sign(p.d) * (Math.sin(auto.θ) * -p.tz + Math.cos(auto.θ) * p.tx) // >0 se punta verso il bordo vicino
+      const vicino = Math.max(0, Math.min(1, (Math.abs(p.d) - (libero - 1.4)) / 1.4))
+      const peso = A.strada * Math.max(0.4, vicino * (versoFuori > -0.05 ? 1 : 0.3))
+      if (peso > 0) {
+        const s = sterzoVerso(auto, pista, p.d * 0.5)
+        out.sterzo = Math.max(-1, Math.min(1, cmd.sterzo * (1 - peso) + s * peso))
       }
-      this.corsia = Math.max(-libero, Math.min(libero, this.corsia))
-      const s = sterzoVerso(auto, pista, this.corsia)
-      out.sterzo = Math.max(-1, Math.min(1, cmd.sterzo * (1 - A.strada * 0.75) + s * A.strada))
     }
 
     // frenata automatica: si toglie il gas e, se serve, si frena prima delle curve strette

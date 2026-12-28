@@ -73,7 +73,9 @@ export class Scena {
       sc.environmentIntensity = 0.7
       this.panorama = panorama
     }
-    sc.environmentIntensity = 0.55
+    // il cielo disegnato ha il disco del sole molto più forte della foto vera: senza foto si abbassa,
+    // altrimenti le tappe senza panoramica vengono slavate dalla luce
+    sc.environmentIntensity = panorama ? 0.55 : 0.28
 
     // foschia sul lago: prospettiva aerea azzurrina, le montagne lontane sfumano nel cielo
     sc.fog = new THREE.FogExp2('#bfcbd3', 0.00015)
