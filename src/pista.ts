@@ -29,7 +29,18 @@ export interface DatiTappa {
   /** tratti di pietra (porfido, cubetti) secondo OpenStreetMap: [s0, s1, 'pietra'] (scripts/fondo-strade.py) */
   fondo?: [number, number, string][]
   crediti: string[]
+  /** prova di un rally: «PS 1», e le due righe col nome della gara sulle transenne */
+  sigla?: string
+  gara?: [string, string]
+  /** le prove lunghe sono divise in settori: si passa dall'uno all'altro in corsa (main.ts) */
+  settore?: { n: number; di: number; nome: string }
 }
+
+/** Metri di strada in più a cavallo fra due settori: gli stessi di scripts/piste-rioni.py. */
+export const INIZIO_SETTORE = 40, FINE_SETTORE = 200
+
+/** «Tappa 4» o «PS 1» */
+export const siglaDi = (d: DatiTappa) => d.sigla ?? `Tappa ${d.numero ?? ''}`
 
 export interface Posizione {
   i: number // indice del tratto
@@ -56,6 +67,9 @@ export class Pista {
   readonly traguardo: number
   /** dove le auto trovano la strada chiusa (il podio) */
   readonly fine: number
+  /** qui c'è la partenza / l'arrivo (falso nei settori di mezzo di una prova lunga) */
+  readonly primo: boolean
+  readonly ultimo: boolean
   private dove = new Map<Porta, number>()
 
   constructor(readonly dati: DatiTappa) {
@@ -77,7 +91,9 @@ export class Pista {
     }
     this.lunghezza = this.S[n - 1]
     this.fine = this.lunghezza - 6.5
-    this.traguardo = this.trovaTraguardo()
+    const st = dati.settore
+    this.primo = !st || st.n === 1; this.ultimo = !st || st.n === st.di
+    this.traguardo = this.ultimo ? this.trovaTraguardo() : this.lunghezza - FINE_SETTORE
     this.mettiPorte()
   }
 
@@ -98,6 +114,24 @@ export class Pista {
     const porte = this.dati.porte.sort((a, b) => a.s - b.s)
     let tetto = this.traguardo - 70
     for (const o of [...porte].reverse()) { const s = Math.max(40, Math.min(o.s, tetto)); this.dove.set(o, s); tetto = s - 45 }
+  }
+
+  /** Ci sono case a ridosso della strada nei primi metri. */
+  get partenzaStretta() {
+    return (this._stretta ??= this.dati.edifici.some((e) => e.p.some(([x, z]) => { const q = this.trova(x, z, 20); return q.s > 3 && q.s < 32 && Math.abs(q.d) < q.larghezza / 2 + 3 })))
+  }
+  private _stretta?: boolean
+
+  /** Fine del tratto di qualifica: verso i 700 m (o a metà, nelle tappe corte), in un punto dritto e lontano dagli altri archi. */
+  get fineQualifica() {
+    const meta = Math.min(700, this.traguardo * 0.45), archi = this.dati.porte.map((o) => this.sPorta(o))
+    let s = meta, costo = Infinity
+    for (let q = meta - 160; q <= meta + 160; q += 10) {
+      let c = Math.abs(q - meta) * 0.001 + (archi.some((a) => Math.abs(a - q) < 45) ? 10 : 0)
+      for (let d = -30; d <= 20; d += 5) c += this.curvatura(q + d)
+      if (c < costo) { costo = c; s = q }
+    }
+    return s
   }
 
   /** Dove si passa davanti a un luogo. */

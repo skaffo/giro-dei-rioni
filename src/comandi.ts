@@ -115,11 +115,12 @@ export class Ingressi {
     const el = document.createElement('div')
     el.className = 'guida'
     const sterzo = this.modoSterzo === 'trascina' ? 'Trascina qui il dito per sterzare' : this.modoSterzo === 'inclina' ? 'Inclina il telefono per sterzare' : 'Tieni premuto per sterzare'
+    const cl = contenitore.classList, porte = `<p class="g-porte">${cl.contains('rally') ? 'In alto le note del navigatore: 1 è la curva più stretta, 6 la più larga' : 'Passa sotto le porte dei luoghi per raccogliere le cartoline'}</p>`
     el.innerHTML = this.touchAttivo
       ? `<p class="g-sterzo">${sterzo}</p><p class="g-pedali">${this.gasAuto ? 'Il gas va da solo<br>▼ frena e fa retromarcia' : 'Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia'}</p>
-         <p class="g-porte">Passa sotto le porte dei luoghi per raccogliere le cartoline</p>`
+         ${porte}`
       : `<p class="g-tasti"><kbd>↑</kbd> gas · <kbd>↓</kbd> freno e retro · <kbd>←</kbd><kbd>→</kbd> sterzo · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti · <kbd>T</kbd> torna in strada</p>
-         <p class="g-porte">Passa sotto le porte dei luoghi per raccogliere le cartoline</p>`
+         ${porte}`
     el.insertAdjacentHTML('beforeend', '<button class="g-salta" aria-label="Salta la guida">Ho capito ✕</button>')
     contenitore.appendChild(el)
     let fatto = false

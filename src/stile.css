@@ -145,7 +145,7 @@ kbd { font: 600 13px var(--testo); border: 1.5px solid currentColor; border-radi
 /* ======================================================================= pannelli: arrivo, pausa, impostazioni, foto */
 .pannello { pointer-events: auto; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(540px, 92vw); max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px); padding: 22px 26px 24px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: #fff; border-top: 12px solid var(--rione); animation: entra-pannello 0.35s cubic-bezier(.2,.8,.2,1); box-shadow: var(--ombra); }
 /* all'arrivo il pannello lascia vedere l'auto nel parco chiuso, e il cruscotto si toglie */
-#interfaccia:has(.pannello.arrivo) .hud :is(.cronometro, .sinistra-alto, .targa-via, .tachimetro) { visibility: hidden; }
+#interfaccia:has(.pannello.arrivo) .hud :is(.cronometro, .sinistra-alto, .targa-via, .tachimetro, .avviso-q, .cartigli, .note) { visibility: hidden; }
 @media (min-width: 1001px) { .pannello.arrivo { left: max(24px, 4vw); transform: translateY(-50%); animation-name: entra-arrivo; } }
 @keyframes entra-arrivo { from { opacity: 0; transform: translate(-40px, -50%); } }
 @keyframes entra-pannello { from { transform: translate(-50%, calc(-50% + 24px)); opacity: 0; } }
@@ -325,9 +325,15 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .menu { row-gap: 10px; }
   .garage { padding: 10px 14px 14px; } .desc-auto { margin: 4px 0 8px; } .apri-parco { margin-top: 14px; min-height: 42px; }
 }
-/* ---- computer stretto o tablet: due colonne */
-@media (max-width: 1060px) and (min-width: 601px) and (min-height: 541px) {
-  .menu { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); grid-template-rows: auto minmax(180px, 1fr) auto auto auto auto;
+/* ---- finestra stretta ma orizzontale: ancora tre colonne, più strette */
+@media (max-width: 1060px) and (min-width: 861px) and (min-height: 541px) and (orientation: landscape) {
+  .menu { grid-template-columns: 290px minmax(0, 1fr) 280px; column-gap: 12px; row-gap: 10px; }
+  .al-logo { width: clamp(150px, 24vh, 200px); } .tracciato { height: 90px; }
+  .garage { padding: 10px 14px 14px; } .desc-auto { margin: 4px 0 8px; } .apri-parco { margin-top: 12px; min-height: 42px; }
+}
+/* ---- tablet: due colonne */
+@media (max-width: 860px) and (min-width: 601px) and (min-height: 541px), (max-width: 1060px) and (min-width: 601px) and (min-height: 541px) and (orientation: portrait) {
+  .menu { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); grid-template-rows: max-content minmax(180px, 1fr) repeat(4, max-content);
     grid-template-areas: 'testata vetrina' '. vetrina' 'scheda garage' 'opzioni garage' 'tappe tappe' 'parti parti'; }
   .garage { align-self: end; } .opzioni { align-self: end; }
 }
@@ -335,7 +341,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* ---- telefono in verticale: titolo e tappa in alto, auto al centro, scelte in basso */
 @media (orientation: portrait) and (max-width: 600px) {
   .menu { grid-template-columns: minmax(0, 1fr); row-gap: 8px;
-    grid-template-rows: auto auto minmax(130px, 1fr) auto auto auto auto;
+    grid-template-rows: max-content max-content minmax(130px, 1fr) repeat(4, max-content);
     grid-template-areas: 'testata' 'scheda' 'vetrina' 'garage' 'opzioni' 'tappe' 'parti';
     padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .menu::before { background: linear-gradient(0deg, rgba(12, 13, 16, 0.92) 34%, rgba(12, 13, 16, 0) 62%), linear-gradient(180deg, rgba(12, 13, 16, 0.55), rgba(12, 13, 16, 0) 26%); }
@@ -531,3 +537,57 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .meno-movimento *, .meno-movimento *::before, .meno-movimento *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 .meno-movimento .targa-via.vista { animation-duration: 4.5s !important; }
 .meno-movimento .gira { animation-duration: 6s !important; }
+
+/* ---------------- qualifica, rally e note del navigatore */
+.avviso-q { position: absolute; left: 50%; top: max(96px, calc(env(safe-area-inset-top) + 90px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 14px; background: var(--lastra); color: #fff; font: 700 17px var(--testo); white-space: nowrap; }
+.avviso-q button { pointer-events: auto; min-height: 36px; padding: 0 14px; border: 0; background: #fff; color: var(--nero); font: 800 17px var(--testo); }
+.note { position: absolute; left: 50%; top: max(100px, calc(env(safe-area-inset-top) + 94px)); transform: translateX(-50%); display: flex; align-items: stretch; gap: 3px; color: #fff; }
+.note > div { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; background: var(--lastra); }
+.note svg { width: 58px; height: 58px; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: square; stroke-linejoin: miter; }
+.note b { font: italic 900 58px/0.9 var(--titoli); }
+.note span { display: grid; min-width: 96px; font: 700 18px/1.15 var(--testo); } .note i { font-style: normal; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.note .g0, .note .g1, .note .g2 { background: #e4101f; } .note .g3 { background: #ffb700; color: #0c0d10; }
+.note .nota-poi { align-self: center; opacity: 0.85; padding: 2px 10px 2px 4px; } .note .nota-poi svg { width: 34px; height: 34px; } .note .nota-poi b { font-size: 32px; }
+.ordine.griglia { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(6, auto); column-gap: 3px; }
+.pannello.arrivo.rally { width: min(680px, 94vw); }
+.tabelle { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .tabelle h3 { margin: 12px 0 0; font: 800 19px var(--testo); } .tabelle .ordine { margin-top: 4px; } .tabelle .ordine li { padding: 2px 10px; font-size: 17px; }
+.ordine li::before { min-width: 18px; }
+.con-qualifica { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; background: var(--lastra); color: #fff; font: 700 17px var(--testo); text-align: left; }
+.con-qualifica i { flex: none; width: 34px; height: 18px; background: rgba(255, 255, 255, 0.25); position: relative; } .con-qualifica i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; background: #fff; transition: left 0.15s; }
+.con-qualifica[aria-checked=true] i { background: var(--rione); } .con-qualifica[aria-checked=true] i::after { left: 18px; }
+.con-qualifica:disabled { opacity: 0.5; }
+.prove { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.prove li { display: flex; align-items: center; gap: 10px; padding: 5px 12px; background: var(--lastra); color: #fff; font: 600 17px/1.2 var(--testo); }
+.prove li b { width: 14px; font: italic 900 21px/1 var(--titoli); } .prove li i { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prove li.ora { background: #fff; color: var(--nero); font-weight: 800; }
+.menu .generale { margin: 4px 0 0; } .menu .generale li { padding: 3px 12px; color: var(--nero); font-size: 17px; } .menu .generale li.tu { color: #fff; }
+.bloccato { display: grid; gap: 3px; } .bloccato span { padding: 5px 12px; background: var(--lastra); color: #fff; font: 600 16px var(--testo); }
+.bloccato button { min-height: 38px; border: 0; background: var(--lastra); color: #fff; font: 700 17px var(--testo); } .bloccato button:hover { background: #fff; color: var(--nero); }
+.prova-b { flex: 0 0 240px; } .prova-b:hover { background: var(--c); }
+.in-corso :is(.freccia, .colori, .apri-parco) { visibility: hidden; }
+.l-rally > p { max-width: 62ch; margin: -8px 0 22px; padding: 0 var(--lato); font: 500 20px/1.4 var(--testo); }
+@media (max-width: 1000px) { .note svg { width: 40px; height: 40px; } .note b { font-size: 40px; } .note span { font-size: 16px; min-width: 80px; } }
+@media (max-width: 600px) { .tabelle { grid-template-columns: 1fr; } .avviso-q { font-size: 15px; } }
+@media (max-height: 540px) and (orientation: landscape) { .note { top: 58px; } .avviso-q { top: 60px; } .note .nota-poi { display: none; } .prove li { padding: 1px 8px; font-size: 14px; } .prove li b { font-size: 16px; } .con-qualifica { min-height: 32px; font-size: 14px; } .menu .generale { display: none; } .in-rally .meteo-posto { display: none; } }
+.hud.rally .targa-via { top: 190px; }
+@media (min-width: 1001px) { .guida .g-salta { left: 50%; top: auto; bottom: 100px; transform: translateX(-50%); } }
+@media (max-width: 1000px) { .hud.rally .targa-via { top: calc(env(safe-area-inset-top) + 172px); } }
+@media (max-height: 540px) and (orientation: landscape) { .hud.rally .targa-via { top: 112px; } }
+.cambio-settore { position: fixed; inset: 0; z-index: 20; animation: copre 0.28s ease-out; transition: opacity 0.45s; } .cambio-settore.via { opacity: 0; pointer-events: none; }
+.cambio-settore small { font: 700 20px var(--testo); } .cambio-settore .si-va span { font-size: clamp(54px, 11vw, 150px); line-height: 0.95; }
+.cambio-settore button { min-height: 40px; padding: 0 16px; border: 0; background: var(--su); color: var(--rione); font: 800 18px var(--testo); }
+@keyframes copre { from { opacity: 0; } }
+.tabelle.una { grid-template-columns: 1fr; }
+.caricamento .conto i { position: relative; overflow: hidden; } .caricamento .conto i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--rione), transparent); opacity: 0.55; animation: scorre-barra 1.1s linear infinite; }
+@keyframes scorre-barra { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.scheda-tappa .capo b { white-space: nowrap; }
+.in-rally .scheda-tappa h2 { font-size: 27px; }
+.l-porte { display: flex; flex-wrap: wrap; gap: 4px; } #landing .l-gioca-rally { background: #fff; color: var(--nero); } #landing .l-gioca-rally:hover { background: var(--nero); color: #fff; }
+@media (max-width: 600px) { .l-porte { width: 100%; } }
+.ordine.griglia li { white-space: nowrap; }
+@media (max-width: 600px) { #landing .l-porte .l-gioca { padding: 4px 20px 10px; font-size: 44px; } .ordine.griglia li { padding: 5px 8px; font-size: 17px; gap: 6px; } }
+/* scritte che capitano insieme in corsa: ognuna al suo posto */
+#interfaccia:has(.avviso-q) .targa-via { top: max(150px, calc(env(safe-area-inset-top) + 144px)); }
+#interfaccia:has(.pannello) .gira { display: none; }
+@media (orientation: portrait) and (max-width: 600px) { .note { top: calc(env(safe-area-inset-top) + 132px); } .hud.rally .targa-via { top: calc(env(safe-area-inset-top) + 192px); } }
+@media (max-height: 540px) and (orientation: landscape) { #interfaccia:has(.avviso-q) .targa-via { top: 104px; } #interfaccia:has(.avviso-q):has(.cartiglio) .targa-via { visibility: hidden; } }

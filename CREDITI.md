@@ -1,5 +1,8 @@
 # Crediti e licenze
 
+**Il Giro dei Rioni di Lecco** — © 2026 Skaffo. Il gioco (codice, disegno, testi, logo) è realizzato da Skaffo.
+Le risorse di terzi qui sotto restano dei rispettivi autori, ognuna con la sua licenza.
+
 | Cosa | Fonte | Licenza |
 |---|---|---|
 | Strade ed edifici | © OpenStreetMap contributors, ODbL (letti tramite Overture Maps, rilascio 2026-12-16.0, perché Overpass non era raggiungibile) | ODbL 1.0 |

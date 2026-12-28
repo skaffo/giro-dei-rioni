@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Tavolozza, Luminoso } from './evento'
 import type { Gente } from './gente'
-import type { Pista } from './pista'
+import { siglaDi, type Pista } from './pista'
 import * as T from './trame'
 
 export interface Arrivo { cronometro(testo: string): void }
@@ -87,7 +87,7 @@ export function allestisciArrivo(scena: THREE.Scene, p: Pista, tav: Tavolozza, g
   for (const l of [-1, 1]) traliccio(v(l * mf, 0, 1.55), v(l * mf, 3.3, 1.55), 0.26, fondale)
   traliccio(v(-mf, 3.3, 1.55), v(mf, 3.3, 1.55), 0.26, fondale)
   metti(f.g, mergeGeometries(fondale.map((q) => q.toNonIndexed()))!, alluminio)
-  const mFondo = telo(T.fondale(tav.css, p.dati.nome, p.dati.numero))
+  const mFondo = telo(T.fondale(tav.css, p.dati.nome, siglaDi(p.dati), p.dati.gara))
   luminosi.push({ mat: mFondo, giorno: 0.04, notte: 0.5 })
   metti(f.g, new THREE.PlaneGeometry(2 * mf - 0.3, 2.75).rotateY(Math.PI).translate(0, 1.72, 1.5), mFondo)
 

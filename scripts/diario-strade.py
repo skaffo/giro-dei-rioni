@@ -141,6 +141,7 @@ def scegli(foto, lat, lon, adesso):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--cache', required=True, help='cartella con segmenti.json (vedi piste-rioni.py --scarica)')
+    ap.add_argument('--solo', nargs='*', help='solo queste piste (anche le prove dei rally); le altre restano come sono')
     ap.add_argument('--senza-foto', action='store_true', help='solo i nomi delle vie, senza chiedere a Mapillary')
     a = ap.parse_args()
     token = os.environ.get('MAPILLARY_TOKEN', '')
@@ -149,6 +150,10 @@ def main():
     tappe = {t['id']: t for t in json.load(open(os.path.join(QUI, 'tappe.json')))}
     adesso = time.time()
     uscita = {}
+    if a.solo:
+        uscita = json.load(open(os.path.join(PISTE, 'diario.json')))
+        indice = [{'id': i} for i in a.solo]
+        tappe |= {s['id']: s for r in json.load(open(os.path.join(QUI, 'rally.json'))) for p in r['prove'] for s in p['settori']}
     for voce in indice:
         tid = voce['id']
         dati = json.load(open(os.path.join(PISTE, f'{tid}.json')))

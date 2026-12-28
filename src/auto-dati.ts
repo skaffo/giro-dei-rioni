@@ -1,12 +1,12 @@
 // Le auto del Giro: nomi, carattere e dove stanno luci e numeri di gara. I modelli sono in public/auto
 // (fatti con scripts/auto-meshy.mjs; quelle nate da un GLB pesante passano prima da auto-leggera.mjs), le misure in metri in auto-misure.json, la guida in fisica.ts.
 //
-// Le auto portano i nomi dei torrenti, dei venti e dei monti intorno a Lecco; le ospiti d'epoca, il
+// Le auto portano i nomi dei torrenti, dei venti e dei monti intorno a Lecco; le auto d'epoca, il
 // pulmino e tre compatte quelli dei Promessi Sposi. Nessun marchio e nessun nome commerciale.
 
 export const FORME = [
   'gerenzone', 'caldone', 'bione', 'griso', 'varrone', 'gertrude', 'tonio', 'adda', 'medale', 'tivano', 'breva', 'menaggino', 'erna', 'coltignone', 'barro', 'resegone',
-  'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina',
+  'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina', 'innominato', 'rodrigo', 'cristoforo',
 ] as const
 export type Forma = (typeof FORME)[number]
 
@@ -86,4 +86,10 @@ export const AUTO: Record<Forma, DatiAuto> = {
     luci: { davanti: [[0.42, 0.62, 0.09, 0.09]], dietro: [0.49, 0.62, 0.06, 0.09] }, tetto: [-0.05, 0.25], porta: [0.1, 0.58, 0.18] },
   centina: { nome: 'Agnese', tipo: 'Ospite d’epoca', tinta: '#f2e2b0', descrizione: 'piccola, quadrata e saggia: non molla mai',
     luci: { davanti: [[0.41, 0.69, 0.11, 0.09]], dietro: [0.59, 0.7, 0.05, 0.12] }, tetto: [-0.2, 0.28], porta: [0.1, 0.62, 0.18] },
+  innominato: { nome: 'Innominato', tipo: 'Rally anni Settanta', tinta: '#e8e6df', descrizione: 'bassa, corta e feroce: motore dietro la schiena e quattro fari per la notte',
+    luci: { davanti: [[0.75, 0.37, 0.14, 0.05], [0.28, 0.6, 0.27, 0.09]], dietro: [0.55, 0.72, 0.13, 0.07] }, tetto: [-0.3, 0.26], porta: [-0.05, 0.6, 0.18] },
+  rodrigo: { nome: 'Don Rodrigo', tipo: 'Berlina anni Settanta', tinta: '#b3121d', descrizione: 'quattro porte e quattro fari: signorile fuori, prepotente appena si apre la strada',
+    luci: { davanti: [[0.55, 0.68, 0.17, 0.08]], dietro: [0.6, 0.6, 0.15, 0.07] }, tetto: [-0.3, 0.3], porta: [0.1, 0.66, 0.19] },
+  cristoforo: { nome: 'Fra Cristoforo', tipo: 'Coupé anni Sessanta', tinta: '#1d5c3a', descrizione: 'tonda, leggera e sincera: scoda un poco, poi rimedia sempre',
+    luci: { davanti: [[0.55, 0.68, 0.1, 0.1]], dietro: [0.64, 0.59, 0.07, 0.07] }, tetto: [-0.4, 0.27], porta: [-0.05, 0.6, 0.18] },
 }

@@ -1139,5 +1139,225 @@
    }
   ],
   "porte": {}
+ },
+ "lario-1": {
+  "vie": [
+   {
+    "nome": "Via Gaetano Donizetti",
+    "s0": 0.0,
+    "s1": 74.0
+   },
+   {
+    "nome": "Via Giuseppe Verdi",
+    "s0": 76.0,
+    "s1": 222.0
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 224.0,
+    "s1": 855.9
+   },
+   {
+    "nome": "Corso Bergamo",
+    "s0": 857.9,
+    "s1": 2439.8
+   },
+   {
+    "nome": "Corso Emanuele Filiberto",
+    "s0": 2441.8,
+    "s1": 2743.8
+   },
+   {
+    "nome": "Via Carlo Gomez",
+    "s0": 2745.8,
+    "s1": 2885.8
+   },
+   {
+    "nome": "Via Don Lorenzo Perosi",
+    "s0": 2887.8,
+    "s1": 2941.8
+   }
+  ],
+  "porte": {}
+ },
+ "lario-2": {
+  "vie": [
+   {
+    "nome": "Viale Don Giovanni Ticozzi",
+    "s0": 0.0,
+    "s1": 695.9
+   },
+   {
+    "nome": "Via Macon",
+    "s0": 697.9,
+    "s1": 771.9
+   },
+   {
+    "nome": "Viale Don Giovanni Ticozzi",
+    "s0": 773.9,
+    "s1": 1243.8
+   },
+   {
+    "nome": "Via Bruno Buozzi",
+    "s0": 1245.8,
+    "s1": 1501.8
+   },
+   {
+    "nome": "Piazza Bione",
+    "s0": 1503.8,
+    "s1": 1613.8
+   },
+   {
+    "nome": "Via dei Pescatori",
+    "s0": 1615.8,
+    "s1": 2001.7
+   },
+   {
+    "nome": "Vicolo Stallo",
+    "s0": 2003.7,
+    "s1": 2053.7
+   },
+   {
+    "nome": "Corso Martiri della Liberazione",
+    "s0": 2085.7,
+    "s1": 2893.6
+   }
+  ],
+  "porte": {}
+ },
+ "lario-3": {
+  "vie": [
+   {
+    "nome": "Corso Martiri della Liberazione",
+    "s0": 0.0,
+    "s1": 232.0
+   },
+   {
+    "nome": "Piazza Alessandro Manzoni",
+    "s0": 256.0,
+    "s1": 308.0
+   },
+   {
+    "nome": "Viale della Costituzione",
+    "s0": 310.0,
+    "s1": 386.0
+   },
+   {
+    "nome": "Via Carlo Cattaneo",
+    "s0": 388.0,
+    "s1": 474.0
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 476.0,
+    "s1": 584.0
+   },
+   {
+    "nome": "Via Nazario Sauro",
+    "s0": 604.0,
+    "s1": 678.0
+   },
+   {
+    "nome": "Lungolario Isonzo",
+    "s0": 710.0,
+    "s1": 950.0
+   },
+   {
+    "nome": "Lungolario Cesare Battisti",
+    "s0": 952.0,
+    "s1": 1223.9
+   },
+   {
+    "nome": "Piazza Antonio Stoppani",
+    "s0": 1225.9,
+    "s1": 1371.9
+   },
+   {
+    "nome": "Lungolario Luigi Cadorna",
+    "s0": 1373.9,
+    "s1": 1611.9
+   },
+   {
+    "nome": "Lungolario Quattro Novembre",
+    "s0": 1613.9,
+    "s1": 1851.9
+   },
+   {
+    "nome": "Lungolario Piave",
+    "s0": 1853.9,
+    "s1": 4005.8
+   }
+  ],
+  "porte": {}
+ },
+ "lario-4": {
+  "vie": [
+   {
+    "nome": "Via Nazionale",
+    "s0": 0.0,
+    "s1": 371.9
+   },
+   {
+    "nome": "Via Onedo",
+    "s0": 373.9,
+    "s1": 481.9
+   },
+   {
+    "nome": "Via San Martino",
+    "s0": 483.9,
+    "s1": 807.9
+   },
+   {
+    "nome": "Via G. Di Vittorio",
+    "s0": 809.9,
+    "s1": 967.8
+   },
+   {
+    "nome": "Via Val Zerbo",
+    "s0": 969.8,
+    "s1": 1333.8
+   },
+   {
+    "nome": "Via Nazionale",
+    "s0": 1335.8,
+    "s1": 2539.6
+   },
+   {
+    "nome": "Via Statale",
+    "s0": 2541.6,
+    "s1": 3097.5
+   }
+  ],
+  "porte": {}
+ },
+ "lario-5": {
+  "vie": [
+   {
+    "nome": "Via Statale",
+    "s0": 0.0,
+    "s1": 497.9
+   },
+   {
+    "nome": "Via Emanuele Vittorio Parodi",
+    "s0": 499.9,
+    "s1": 739.9
+   },
+   {
+    "nome": "Via Baraggia",
+    "s0": 741.9,
+    "s1": 961.9
+   },
+   {
+    "nome": "Strada per Maggiana",
+    "s0": 967.9,
+    "s1": 2707.6
+   },
+   {
+    "nome": "Via per Maggiana",
+    "s0": 2709.6,
+    "s1": 2907.6
+   }
+  ],
+  "porte": {}
  }
 }

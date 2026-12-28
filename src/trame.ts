@@ -142,7 +142,7 @@ function centrato(g: CanvasRenderingContext2D, testo: string, x: number, y: numb
 }
 
 /** Teli delle transenne: bande e punte del colore dell'evento, nome del rione, numero di tappa. 2048 px = 16 m. */
-export function transenna(colore: string, rione: string, numero?: number | null) {
+export function transenna(colore: string, rione: string, sigla: string, gara: [string, string] = ['Giro dei Rioni', 'di Lecco']) {
   const [c, g] = canvas(2048, 128)
   const SCURO = '#1a1e26', CHIARO = '#f4f4f2'
   const obliquo = (x0: number, x1: number, col: string, k = 40) => {
@@ -152,9 +152,9 @@ export function transenna(colore: string, rione: string, numero?: number | null)
   // campo scuro col nome della gara, campo chiaro con quello del rione; in mezzo bande oblique
   obliquo(560, 1040, SCURO); obliquo(1100, 1700, CHIARO)
   obliquo(1052, 1070, CHIARO); obliquo(530, 546, CHIARO); obliquo(1712, 1730, SCURO); obliquo(1746, 1756, CHIARO)
-  g.fillStyle = CHIARO; centrato(g, 'GIRO DEI RIONI', 806, 48, 54, 400); centrato(g, 'DI LECCO', 786, 98, 36, 380)
+  g.fillStyle = CHIARO; centrato(g, gara[0].toUpperCase(), 806, 48, 54, 400); centrato(g, gara[1].toUpperCase(), 786, 98, 36, 380)
   g.fillStyle = SCURO; centrato(g, rione.toUpperCase(), 1400, 66, 84, 480)
-  g.fillStyle = CHIARO; centrato(g, numero ? `TAPPA ${String(numero).padStart(2, '0')}` : 'LECCO', 255, 66, 76, 420)
+  g.fillStyle = CHIARO; centrato(g, sigla.toUpperCase().replace(/ (\d)$/, sigla.startsWith('PS') ? ' $1' : ' 0$1'), 255, 66, 76, 420)
   // punte in fila, simmetriche: i teli si leggono da tutti e due i lati della strada
   g.fillStyle = CHIARO
   for (const x of [1830, 1885, 1940]) { g.beginPath(); g.moveTo(x, 26); g.lineTo(x + 24, 26); g.lineTo(x + 54, 64); g.lineTo(x + 24, 102); g.lineTo(x, 102); g.lineTo(x + 30, 64); g.fill() }
@@ -181,15 +181,15 @@ export function fronda() {
 }
 
 /** Fondale del podio: nome della gara, tappa e rione. */
-export function fondale(colore: string, rione: string, numero?: number | null) {
+export function fondale(colore: string, rione: string, sigla: string, gara: [string, string] = ['Il Giro dei Rioni', 'di Lecco']) {
   const [c, g] = canvas(1024, 512)
   g.fillStyle = '#12151b'; g.fillRect(0, 0, 1024, 512)
   g.fillStyle = colore; g.beginPath(); g.moveTo(0, 0); g.lineTo(300, 0); g.lineTo(120, 512); g.lineTo(0, 512); g.fill()
   g.beginPath(); g.moveTo(330, 0); g.lineTo(350, 0); g.lineTo(170, 512); g.lineTo(150, 512); g.fill()
   g.fillStyle = '#f4f4f2'
-  centrato(g, 'IL GIRO DEI RIONI', 640, 130, 104, 640); centrato(g, 'DI LECCO', 610, 232, 88, 560)
+  centrato(g, gara[0].toUpperCase(), 640, 130, 104, 640); centrato(g, gara[1].toUpperCase(), 610, 232, 88, 560)
   g.fillStyle = colore; g.fillRect(330, 300, 560, 6)
-  g.fillStyle = '#f4f4f2'; centrato(g, `${numero ? `Tappa ${numero} · ` : ''}${rione}`, 590, 376, 68, 620)
+  g.fillStyle = '#f4f4f2'; centrato(g, `${sigla} · ${rione}`, 590, 376, 68, 620)
   return trama(c)
 }
 

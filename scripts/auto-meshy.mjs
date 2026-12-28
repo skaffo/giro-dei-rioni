@@ -27,6 +27,7 @@ const AUTO = {
   menaggino: { L: 4.1, vetri: 'no' }, resegone: { L: 4.3 }, grigna: { L: 4.7 }, barro: { L: 4.5, vetri: 'tutti' }, medale: { L: 4.6 }, magnodeno: { L: 4.7 },
   moregallo: { L: 3.9, vetri: 'no' }, coltignone: { L: 4.6 }, pizzetti: { L: 3.6 }, sanmartino: { L: 4.7 }, lariana: { L: 4.6, vetri: 'no' }, orsa: { L: 4.7 }, erna: { L: 4.6, vetri: 'no' },
   pattuglia: { L: 4.7, vernice: 'portiere' }, cinquina: { L: 3.0, vetri: 'tutti', vernice: 'gialla' }, centina: { L: 3.15, vernice: 'gialla' }, tassi: { L: 3.7, vernice: 'gialla' },
+  innominato: { L: 3.75 }, rodrigo: { L: 4.05 }, cristoforo: { L: 3.85 },
   griso: { L: 3.66, H: 1.52, ruote: [-0.3, 0.575, -0.64, 0.168] }, varrone: { L: 3.95, H: 1.49, ruote: [-0.255, 0.575, -0.64, 0.14] }, gertrude: { L: 3.78, H: 1.51, vetri: 'tutti', ruote: [-0.285, 0.575, -0.64, 0.137] },
   tonio: { L: 3.34, H: 1.44, ruote: [-0.315, 0.6, -0.675, 0.142] }, // da auto-leggera.mjs
 }

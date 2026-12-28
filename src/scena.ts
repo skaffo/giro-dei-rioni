@@ -10,7 +10,7 @@ import { creaMonti } from './monti'
 import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
 import { segnaCurve, type Curva } from './curve'
-import type { Pista } from './pista'
+import { siglaDi, type Pista } from './pista'
 import type { Territorio } from './territorio'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
 import * as T from './trame'
@@ -26,7 +26,9 @@ export interface Facciate {
   colori: [number, number, string][]
 }
 
-export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 'alta' | 'media' | 'bassa' }
+export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 'alta' | 'media' | 'bassa'
+  /** quanti modelli d'auto diversi in griglia: ognuno è un megabyte da scaricare e una trama in memoria */
+  modelli: number }
 
 // generatore pseudocasuale con seme: la scena è sempre uguale
 function casuale(seme: number) {
@@ -37,11 +39,12 @@ export class Scena {
   readonly scena = new THREE.Scene()
   readonly sole: THREE.DirectionalLight
   readonly dirSole = new THREE.Vector3()
+  qualifica: THREE.Group | null = null
   readonly porte: { gruppo: THREE.Group; s: number }[] = []
   /** curve strette segnate con frecce e cartelli (curve.ts) */
-  readonly curve: Curva[]
-  private segni: Segni
-  readonly particelle: Particelle
+  curve!: Curva[]
+  private segni!: Segni
+  particelle!: Particelle
   private cielo: Sky
   private panorama: THREE.Texture | null = null
   private onde: THREE.Texture | null = null
@@ -51,13 +54,14 @@ export class Scena {
   readonly festa = uniformiEvento()
   /** materiali che di notte si accendono di più */
   readonly luminosi: Luminoso[] = []
-  readonly torri: Allestimento['torri']
+  torri: Allestimento['torri'] = []
   readonly gente: Gente | null
-  readonly arrivo: Arrivo
+  /** manca nei settori che finiscono a metà di una prova */
+  arrivo: Arrivo | null = null
   private macchie = T.macchie()
   private suolo!: Suolo
 
-  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, arredo: Oggetto[] = [], facciate: Facciate | null = null, panorama: THREE.Texture | null = null, readonly territorio: Territorio | null = null, ambiente: Ambiente | null = null) {
+  constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, private arredo: Oggetto[] = [], private facciate: Facciate | null = null, panorama: THREE.Texture | null = null, readonly territorio: Territorio | null = null, ambiente: Ambiente | null = null) {
     const sc = this.scena
     this.tavolozza = tavolozza(pista.dati.colore)
 
@@ -111,32 +115,49 @@ export class Scena {
     sc.add(this.sole, this.sole.target)
 
     this.gente = ambiente ? new Gente(pista, ambiente, this.tavolozza.evento) : null
-    this.montagne()
-    this.terreno()
-    this.strada()
-    this.curve = segnaCurve(sc, pista)
-    const frecce = sc.getObjectByName('frecce-curve') as THREE.InstancedMesh | undefined
-    if (frecce) catarifrangente(frecce.material as THREE.MeshStandardMaterial, this.festa, 0.75)
-    this.altreStrade()
-    this.case(facciate)
-    this.alberi()
-    this.lampioni(arredo)
-    creaArredo(sc, pista, arredo)
-    this.portali()
-    const all = allestisci(sc, pista, this.curve, this.tavolozza, this.festa, q.nome === 'bassa')
-    this.luminosi.push(...all.luminosi)
-    this.torri = all.torri
-    // pubblico: tutto all'arrivo e alla partenza, a gruppi fuori dalle curve più chiuse
-    const quanti = q.nome === 'alta' ? 1.6 : q.nome === 'media' ? 1.1 : 0.6
-    this.arrivo = allestisciArrivo(sc, pista, this.tavolozza, this.gente, this.luminosi, quanti)
-    if (this.gente) {
-      this.gente.folla(4, 34, [-1, 1], 2, 0.45 * quanti)
-      for (const c of [...this.curve].sort((a, b) => a.raggio - b.raggio).slice(0, q.nome === 'bassa' ? 5 : 12)) this.gente.folla(c.apice - 6, c.apice + 6, [-c.verso], 2, 0.42 * quanti)
-      for (const o of this.porte) this.gente.folla(o.s - 7, o.s + 9, [-1, 1], 1, 0.4 * quanti)
-      this.gente.monta(sc, this.festa, q.ombre > 0)
+  }
+
+  /** Costruisce la città un pezzo per volta: fra l'uno e l'altro il browser respira, così la barra del caricamento
+   *  si muove e i tocchi rispondono. `avanti(quota, cosa)` = quanto manca, da 0 a 1. */
+  async monta(avanti: (f: number, cosa: string) => void) {
+    const sc = this.scena, pista = this.pista, q = this.q, passi: [string, () => void][] = [
+      ['le montagne', () => this.montagne()],
+      ['i prati', () => this.terreno()],
+      ['le strade', () => {
+        this.strada()
+        this.curve = segnaCurve(sc, pista)
+        const frecce = sc.getObjectByName('frecce-curve') as THREE.InstancedMesh | undefined
+        if (frecce) catarifrangente(frecce.material as THREE.MeshStandardMaterial, this.festa, 0.75)
+        this.altreStrade()
+      }],
+      ['le case', () => this.case(this.facciate)],
+      ['gli alberi', () => this.alberi()],
+      ['i lampioni', () => { this.lampioni(this.arredo); creaArredo(sc, pista, this.arredo); this.portali() }],
+      ['le transenne', () => {
+        const all = allestisci(sc, pista, this.curve, this.tavolozza, this.festa, q.nome === 'bassa')
+        this.luminosi.push(...all.luminosi)
+        this.torri = all.torri
+      }],
+      // pubblico: tutto all'arrivo e alla partenza, a gruppi fuori dalle curve più chiuse
+      ['il pubblico', () => {
+        const quanti = q.nome === 'alta' ? 1.6 : q.nome === 'media' ? 1.1 : 0.6
+        if (pista.ultimo) this.arrivo = allestisciArrivo(sc, pista, this.tavolozza, this.gente, this.luminosi, quanti)
+        if (this.gente) {
+          if (pista.primo) this.gente.folla(4, 34, [-1, 1], 2, 0.45 * quanti)
+          for (const c of [...this.curve].sort((a, b) => a.raggio - b.raggio).slice(0, q.nome === 'bassa' ? 5 : 12)) this.gente.folla(c.apice - 6, c.apice + 6, [-c.verso], 2, 0.42 * quanti)
+          for (const o of this.porte) this.gente.folla(o.s - 7, o.s + 9, [-1, 1], 1, 0.4 * quanti)
+          this.gente.monta(sc, this.festa, q.ombre > 0)
+        }
+        this.segni = new Segni(sc)
+        this.particelle = new Particelle(sc)
+      }],
+    ]
+    for (const [i, [cosa, fai]] of passi.entries()) {
+      avanti(i / passi.length, cosa)
+      await new Promise((ok) => setTimeout(ok, 0))
+      fai()
     }
-    this.segni = new Segni(sc)
-    this.particelle = new Particelle(sc)
+    avanti(1, 'le ultime cose')
   }
 
   /** Nel menu lo sfondo è la panoramica vera, un po' sfocata (si riconosce il posto, non le persone). */
@@ -366,12 +387,12 @@ export class Scena {
     const marciapiede = new THREE.Mesh(geo(marc, muv, midx), new THREE.MeshStandardMaterial({ map: T.marciapiede(), roughness: 0.9, side: THREE.DoubleSide }))
     marciapiede.receiveShadow = true
     marciapiede.name = 'marciapiede'
-    const teli = new THREE.Mesh(geo(tr, tuv, tidx), new THREE.MeshStandardMaterial({ map: T.transenna(this.tavolozza.css, p.dati.nome, p.dati.numero), roughness: 0.75, side: THREE.DoubleSide }))
+    const teli = new THREE.Mesh(geo(tr, tuv, tidx), new THREE.MeshStandardMaterial({ map: T.transenna(this.tavolozza.css, p.dati.nome, siglaDi(p.dati), p.dati.gara), roughness: 0.75, side: THREE.DoubleSide }))
     teli.castShadow = true; teli.receiveShadow = true
     this.scena.add(marciapiede, teli)
 
     // righe a scacchi di partenza e d'arrivo
-    for (const s of [6, p.traguardo]) {
+    for (const s of [...(p.primo ? [6] : []), ...(p.ultimo ? [p.traguardo] : [])]) {
       const a = p.a(s)
       const m = new THREE.Mesh(new THREE.PlaneGeometry(a.w, 1.6).rotateX(-Math.PI / 2),
         new THREE.MeshStandardMaterial({ map: T.scacchi(), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4 }))
@@ -573,12 +594,14 @@ export class Scena {
       this.scena.add(g)
       return g
     }
-    crea(6, 'PARTENZA', `Tappa ${p.dati.numero ?? ''} · ${p.dati.nome}`, true)
+    // la fine della qualifica: il portale si vede solo quando si corre la qualifica
+    if (!p.dati.sigla) { this.qualifica = crea(p.fineQualifica, 'QUALIFICA', 'Fine del tratto cronometrato'); this.qualifica.visible = false }
+    if (p.primo) crea(6, 'PARTENZA', `${siglaDi(p.dati)} · ${p.dati.nome}`, true)
     for (const porta of p.dati.porte) {
       const s = p.sPorta(porta)
-      this.porte.push({ gruppo: crea(s, porta.nome, 'Le cose belle del rione'), s })
+      this.porte.push({ gruppo: crea(s, porta.nome, p.dati.sigla ? 'Intertempo' : 'Le cose belle del rione'), s })
       // segnaposto sul luogo vero, se è lontano dalla strada
-      if (porta.distanza > 15) {
+      if (porta.distanza > 15 && !p.dati.sigla) {
         const [x, z] = porta.luogo
         const y = p.quotaTerreno(x, z)
         const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 9, 6), new THREE.MeshStandardMaterial({ color: '#ddd' }))

@@ -6,9 +6,29 @@ Documento di lavoro per un gioco di corsa **a tappe** in 3D, nel browser, sulle 
 con le cose più belle di ogni rione lungo il percorso. L'obiettivo: un gioco più bello e più "vero"
 del Crapun 3D, con guida credibile, auto moderne inventate e luoghi riconoscibili.
 
-> Stato: **prototipo giocabile**: le dodici tappe si giocano nel browser, su computer e telefono,
-> in **gara contro tre piloti del computer** (vista dall'alto, stile macchinine) o **a cronometro** contro il proprio fantasma.
+> Stato: **prototipo giocabile** nel browser, su computer e telefono. © 2026 **Skaffo**.
 > Le scelte segnate con ❓ sono da decidere.
+
+## Cosa c'è nel gioco
+
+Dalla presentazione si entra da due porte separate; ogni menu mostra solo le sue prove.
+
+| | Giro dei Rioni | Rally |
+|---|---|---|
+| Dove | dodici tappe, una per rione | una prova speciale, Somasca – Maggiana: 16,1 km in cinque settori |
+| Come si corre | **gara** con 10 piloti del computer (11 auto in griglia) o **cronometro** contro il proprio fantasma | da soli contro il tempo, con la classifica degli stessi 10 piloti |
+| Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
+| In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, prova che si riprende dal settore raggiunto |
+
+- **30 auto** inventate, ognuna con guida e motore suoi, otto colori; tra loro tre italiane anni '60 e '70
+  (Innominato, Don Rodrigo, Fra Cristoforo).
+- **Meteo e ora:** sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
+- **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
+- **Lecco com'è:** strade, case, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
+- **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
+- **Suono** tutto sintetizzato: motori, gomme, eco tra le case, pioggia e vento.
+- **Qualità proporzionata al telefono** e barre di caricamento con l'avanzamento vero.
+- Record, album, risultati e preferenze restano nel browser di chi gioca: per ora non c'è un server.
 
 ## Come si prova
 
@@ -25,7 +45,7 @@ python3 scripts/piste-rioni.py --scarica --cache ~/.cache/giro   # una volta: st
 python3 scripts/piste-rioni.py --cache ~/.cache/giro laorca      # scrive public/piste/laorca.json
 ```
 
-Le tappe (punti di passaggio e porte dei luoghi) si descrivono in `scripts/tappe.json`.
+Le tappe (punti di passaggio e porte dei luoghi) si descrivono in `scripts/tappe.json`, le prove del rally in `scripts/rally.json`.
 
 Belledo sale e scende per le due carreggiate di via Tonio da Belledo: dopo averla rigenerata va lanciato
 `node scripts/doppia-carreggiata.mjs belledo`, che le mette alla stessa quota e le scosta quanto basta per le transenne.
@@ -79,6 +99,28 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 Tappe fatte così: Castello (1), Centro (2), Rancio (3), Laorca (4), Acquate (5), Germanedo (6), Belledo (7),
 Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12). Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
+
+### Il rally: aggiungere una prova
+
+`scripts/rally.json` descrive i rally: ogni prova ha uno o più `percorsi` (punti di passaggio) e i `settori` in cui si divide
+(`tratto`, `pendenza` massima, `porte`). Una scena regge 3–4 km, quindi una prova lunga si taglia in settori: i file si
+sovrappongono di 40 m prima e 200 m dopo il taglio (`INIZIO_SETTORE` e `FINE_SETTORE`, uguali in `src/pista.ts` e in
+`scripts/piste-rioni.py`), e in corsa si passa dall'uno all'altro conservando posizione, velocità e cronometro.
+`piste-rioni.py` scrive i settori in `public/piste/` e l'indice in `src/rally.json`; `diario-strade.py --solo <id>` aggiunge
+i nomi delle vie senza toccare le altre tappe.
+
+Somasca – Maggiana ha due percorsi perché fra Pradello e Abbadia non c'è una strada aperta: solo le gallerie della SS36.
+Quel tratto non si guida e il cronometro lì si ferma.
+
+### Quanto sono veri i percorsi
+
+Tutte le tappe e il rally seguono vie vere, prese da OpenStreetMap. Cosa cambia rispetto alla realtà:
+
+- **contromano**, a strade chiuse: Pescarenico 378 m, Germanedo 133 m, Centro 124 m, primo settore del rally circa 14 m;
+- **zona pedonale**: circa 352 m in Centro (piazze Garibaldi, XX Settembre e Cermenati);
+- carreggiata larga almeno 6 m, spigoli delle curve arrotondati di qualche metro, alcune case rifilate dove toccavano la strada;
+- quote da un modello del terreno, con un limite di pendenza dove il modello sbagliava;
+- nel rally le case sono disegnate: niente facciate dalle foto né arredo rilevato, che ci sono nelle dodici tappe.
 
 Diario di viaggio (nomi delle vie percorse e foto di strada vere da Mapillary):
 
@@ -143,7 +185,7 @@ node scripts/auto-leggera.mjs <auto.glb> <cartella dei modelli>/<nome>/model.glb
 ```
 
 Per aggiungere un'auto: `scripts/auto-meshy.mjs` (lunghezza), `src/auto-dati.ts` (nome, fanali), `src/fisica.ts` (guida),
-`src/motore.ts` (suono), `src/pilota.ts` (chi la usa) e la miniatura `public/auto/<nome>.webp`.
+`src/motore.ts` (suono), `src/pilota.ts` (chi la usa in gara) e la miniatura `public/auto/<nome>.webp`.
 
 Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
 Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
@@ -157,7 +199,7 @@ vere, e lungo la strada si passa davanti alle **cose più belle** del rione. Ogn
 passandoci si vede un cartiglio con il nome e una riga di storia (la **citazione**) e si guadagna la
 sua cartolina per l'album. Alla fine del giro c'è la classifica generale, come in una corsa a tappe.
 
-- **Cosa si fa:** si guida un'auto da rally urbano (ventitré, inventate), a **strade chiuse** (niente traffico né pedoni),
+- **Cosa si fa:** si guida un'auto da rally urbano (trenta, inventate), a **strade chiuse** (niente traffico né pedoni),
   come in una corsa in salita o un rally cittadino.
 - **Perché si gioca:** tempo di tappa e classifica generale, fantasma del proprio record,
   album delle cartoline dei luoghi, gara tra rioni (ogni giocatore corre per il suo rione).
@@ -174,6 +216,7 @@ Nome: **«Il Giro dei Rioni di Lecco»**. Direzione: **rally urbano moderno**, L
 2. **Percorso:** 1,5–3 km sulle strade del rione (1–3 minuti), con 3–6 **porte dei luoghi**.
 3. **Porta del luogo:** passandoci in mezzo compare per 3 secondi, in un angolo, un cartiglio
    (nome + una riga). Non ferma la corsa. Passarla pulita (senza toccare i bordi) dà un piccolo bonus di tempo.
+   In gara, prima, c'è la **qualifica**: circa 700 m da soli, il tempo decide il posto in griglia.
 4. **Arrivo:** traguardo in rettilineo (`Pista.traguardo`, 55–125 m prima della fine della strada), spazio per
    frenare, parco chiuso e podio in fondo; tempo di tappa, cartoline raccolte, e il **diario di viaggio**: le schede complete dei luoghi
    con foto e fonti, da leggere con calma.
@@ -252,7 +295,11 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
-src/landing.ts             pagina di presentazione: volo sulla città, programma delle tappe, auto (con ?tappa=<id> si salta)
+src/landing.ts             pagina di presentazione: volo sulla città, le due porte (Giro e Rally), programma, auto (con ?tappa=<id> si salta)
+src/rally.ts               prove, settori, equipaggi, tempi dei piloti simulati, note del navigatore, prova in corso
+src/rally.json             indice dei rally, scritto da piste-rioni.py
+src/risultati.ts           archivio dei risultati: oggi nel browser, domani un database (vedi § 6)
+src/qualita.ts             qualità di partenza secondo il telefono, e il gradino imparato dalle corse precedenti
 src/info.ts                finestra «Come si gioca» e crediti, dal menu (?) e dalla presentazione
 src/logo.ts, marchio.ts    il logo: tracciati generati da scripts/logo.mjs e SVG che prende il colore del rione
 src/tracciati.json         tracciati, chilometri e luoghi del programma (scripts/tracciati.mjs, da rilanciare se cambia una pista)
@@ -263,7 +310,7 @@ src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, 
                            dallo shader secondo la larghezza, porfido dove c'è), case, alberi, lampioni, porte,
                            segni delle gomme, fumo, polvere, scintille e scarico
 src/auto.ts                carica i modelli e ne fa auto: vernice, numero, fanali, polvere e bozzi nello shader
-src/auto-dati.ts           le ventisette auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
+src/auto-dati.ts           le trenta auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
 src/evento.ts              l'allestimento della gara: portali, LED, cordoli, torri faro, bandiere, fumogeni
 src/arrivo.ts              il traguardo: traliccio col cronometro, podio, gazebo, ambulanza e carro attrezzi
 src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo BatchedMesh
@@ -299,6 +346,7 @@ scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<ta
 scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su AWS)
 scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
+scripts/rally.json         percorsi, settori e porte delle prove del rally
 public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
 
@@ -406,7 +454,7 @@ qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Nott
 
 ### Auto
 
-- Fatte: **ventisette auto** (`src/auto-dati.ts`), moderne e inventate, con nomi di torrenti, venti e monti di Lecco e dei
+- Fatte: **trenta auto** (`src/auto-dati.ts`), inventate, quasi tutte moderne, con nomi di torrenti, venti e monti di Lecco e dei
   *Promessi sposi*. Ognuna guida a modo suo (`CARATTERISTICHE` in `src/fisica.ts`) e ha il suo motore (`src/motore.ts`).
 - **Mai nomi commerciali, loghi o stemmi.** Otto vengono da modelli forniti dall'autore del gioco (Pattuglia,
   Renzo, Lucia, Agnese, Griso, Varrone, Gertrude, Tonio): i marchi sono tolti, ma le forme **ricordano auto vere** ❓ da valutare prima di pubblicare.
@@ -427,7 +475,7 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
   in partenza, taglio del gas in cambiata, colpo di gas in scalata, limitatore). La marcia del cruscotto è questa.
 - **Contorno:** stridio su asfalto, raspare e battito dei cubetti sul porfido (`fondo` della tappa), vento,
   urti di lamiera secondo la forza, fischio della retromarcia, lago e brusio lontano (coperti dal motore
-  quando si va forte). Le tre auto del computer si sentono con volume, panorama stereo, un leggero Doppler
+  quando si va forte). Le auto del computer si sentono con volume, panorama stereo, un leggero Doppler
   e lo stridio delle loro gomme; oltre 150 m la voce non calcola nulla.
 - **Eco tra le case:** all'inizio della tappa un raggio a destra e a sinistra di ogni punto del percorso trova
   la parete più vicina tra gli edifici (~15 ms). Due ritardi, uno per lato, rimandano motore e gomme con il
@@ -461,14 +509,16 @@ ricorrente, la tabella del numero di gara con due angoli tagliati (`--tabella`).
   All'ingresso la camera si avvicina; con «movimento ridotto» sta ferma. Gli avversari nel menu sono nascosti.
   Il cielo è quello del meteo scelto (non più la panoramica sfocata), così la scelta del tempo si vede subito.
 - **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata; trascinare la gira. Le doti sono barre a dieci
-  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 27 auto» apre il parco chiuso.
+  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 30 auto» apre il parco chiuso.
 - **Tappe:** una striscia che scorre (da `piste/indice.json`); la scelta mostra il tracciato vero. Classe `.tappa-b[data-t]`.
-- **Modo e meteo:** interruttore Gara/Cronometro e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).
+  Entrando dal Rally la striscia mostra solo le sue prove.
+- **Modo e meteo:** interruttore Gara/Cronometro, qualifica sì o no (solo nel Giro) e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).
 - **Parti:** classe `.parti`, anche Invio. Crediti obbligatori in basso, piccoli ma leggibili.
 - **Impaginazioni:** computer (tre colonne), tablet (due), telefono in verticale (titolo in alto, auto al
   centro, foglio di carta in basso con tutto a portata di pollice), telefono in orizzontale (tre colonne strette).
   Pulsanti ≥44 px, safe area rispettate; se lo schermo è troppo basso il menu scorre.
-- **Caricamento:** a tinta piena nel colore del rione; cambiando tappa dice dove si va.
+- **Caricamento:** a tinta piena nel colore del rione; cambiando tappa dice dove si va. La scena si costruisce a passi, così la
+  barra avanza davvero; prima del via, se mancano ancora dei modelli, si legge «Le auto vanno in griglia: n di m».
 
 ### Sul telefono (`src/comandi.ts`, `src/impostazioni.ts`, `src/stile.css`)
 
@@ -488,6 +538,9 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   In orizzontale l'HUD è compatto e il tachimetro sta accanto allo sterzo. I pannelli non escono mai dallo
   schermo, con i pulsanti sempre in vista. Il pulsante ⛶ compare solo dove c'è la Fullscreen API (non su
   iPhone e di solito non negli iframe).
+- **Qualità secondo il telefono (`src/qualita.ts`):** quattro fasce scelte da memoria, core e scheda grafica; cambiano la
+  risoluzione, i dettagli e quanti modelli d'auto diversi si caricano (3, 5, 7 o 10). Il gradino a cui il gioco si è dovuto
+  abbassare si ricorda per la volta dopo. Provato su telefoni emulati, non ancora su uno vero ❓.
 - **Prestazioni:** sui telefoni la qualità di partenza è «leggera» (pixel ratio ≤ 1,25, niente composer né
   ombre in tempo reale, atlante delle facciate a 2048 px e foto a 360° a 1024 px); sui tablet «media» senza
   N8AO (pixel ratio ≤ 1,5); sui computer alta (≤ 2). Dopo 1,5 s (anche durante il semaforo), se si resta
@@ -513,6 +566,10 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 
 ## 6. Classifica e fantasmi
 
+Oggi i risultati si salvano solo nel browser. `src/risultati.ts` definisce `Risultato` e l'interfaccia `Archivio`
+(`salva`, `migliori`): per le gare vere si scrive un secondo archivio che parla col database, senza toccare il gioco.
+Un tempo mandato dal browser si può falsificare, quindi il server deve ricontrollarlo prima di metterlo in classifica.
+
 - Un id di gioco per pista (`corsa-laorca`, `corsa-rancio`, …) nella classifica esistente.
 - Sul server: tempo minimo plausibile = lunghezza della pista ÷ velocità massima dell'auto più un
   margine, e tempo trascorso dal biglietto di partenza (`startTicket`), come già per il Crapun 3D.
@@ -520,6 +577,9 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 - Classifica per rione: somma dei 10 migliori tempi dei giocatori di quel rione, azzerata ogni mese.
 
 ## 7. Diritti, licenze e attenzione
+
+**Il gioco è di Skaffo: © 2026 Skaffo, tutti i diritti riservati.** Dati, foto, librerie e caratteri di altri restano
+dei loro autori, con le licenze elencate in [CREDITI.md](CREDITI.md).
 
 - **OpenStreetMap:** citare «© OpenStreetMap contributors» nel gioco e nella pagina.
 - **Texture e modelli:** solo CC0 o con licenza che permetta l'uso sul sito; tenere un elenco delle fonti.
@@ -548,7 +608,7 @@ Ogni tappa si prova prima su una pagina nascosta (come fu per il Crapun 3D) e si
 
 ## 9. Decisioni aperte ❓
 
-1. Nome del gioco.
+1. ~~Nome del gioco~~: «Il Giro dei Rioni di Lecco».
 2. Ordine delle tappe e rione d'arrivo (proposta: si parte da Santo Stefano e si arriva a Chiuso sul lago di Garlate).
 3. Guida più arcade (divertente subito) o più simulativa (più difficile)?
 4. Modelli delle auto: liberi CC0 oppure su misura (a pagamento)?

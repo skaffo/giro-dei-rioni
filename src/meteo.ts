@@ -93,13 +93,13 @@ const ASPETTI: Record<Condizione, Aspetto> = {
   notte: {
     notte: 1, pioggia: false, neve: false, bagnato: 0, aderenza: 1,
     cielo: { alto: '#071024', orizzonte: '#27395a', sotto: '#0b0f18', nuvole: 0.15, stelle: 1, luna: 1 },
-    sole: { colore: '#a8c0ea', intensità: 0.7, elev: 38, azim: 140 }, emi: ['#7f9acb', '#4c4a4c', 1.7], env: 0.6,
+    sole: { colore: '#a8c0ea', intensità: 1, elev: 38, azim: 140 }, emi: ['#7f9acb', '#4c4a4c', 2.3], env: 0.6,
     sfondo: 0.14, nebbia: ['#1c2b45', 0.0004], lampade: 9, bloom: [0.9, 1.05], lampi: 0, vento: 0.2, fari: 1,
   },
   nottePioggia: {
     notte: 1, pioggia: true, neve: false, bagnato: 1, aderenza: 0.85,
     cielo: { alto: '#0b121d', orizzonte: '#2b3645', sotto: '#0a0d12', nuvole: 1, stelle: 0, luna: 0 },
-    sole: { colore: '#8f9fb8', intensità: 0.3, elev: 40, azim: 140 }, emi: ['#7288aa', '#44464c', 1.7], env: 0.6,
+    sole: { colore: '#8f9fb8', intensità: 0.55, elev: 40, azim: 140 }, emi: ['#7288aa', '#44464c', 2.3], env: 0.6,
     sfondo: 0.1, nebbia: ['#243040', 0.0011], lampade: 9, bloom: [0.9, 1.1], lampi: 4, vento: 1, fari: 1,
   },
   neve: {
@@ -542,6 +542,9 @@ export class Meteo {
     }
   }
 
+  /** Di notte sui telefoni il fondo è un po' più chiaro: ci sono meno lampioni veri e lo schermo si guarda anche all'aperto. */
+  private luceCielo() { return this.a.emi[2] * (this.a.notte > 0.5 && this.leggero ? 1.25 : 1) }
+
   /** Cambia condizione (anche a gara ferma, dal menu). */
   imposta(c: Condizione) {
     this.condizione = c
@@ -557,7 +560,7 @@ export class Meteo {
       s.dirSole.setFromSphericalCoords(1, Math.PI / 2 - el, az)
     } else { s.sole.color.copy(o.sole); s.sole.intensity = o.soleI; s.dirSole.copy(o.dir) }
     if (this.emi) {
-      if (a.emi[2] > 0) { this.emi.color.set(a.emi[0]); this.emi.groundColor.set(a.emi[1]); this.emi.intensity = a.emi[2] }
+      if (a.emi[2] > 0) { this.emi.color.set(a.emi[0]); this.emi.groundColor.set(a.emi[1]); this.emi.intensity = this.luceCielo() }
       else { this.emi.color.copy(o.emi[0]); this.emi.groundColor.copy(o.emi[1]); this.emi.intensity = o.emi[2] }
     }
     const fog = this.sc.fog as THREE.FogExp2
@@ -712,7 +715,7 @@ export class Meteo {
       this.lampo = Math.max(0, this.lampo - dt * 3.2)
       const f = this.lampo * (0.6 + 0.4 * Math.sin(this.lampo * 40))
       this.matCielo.uniforms.uLampo.value = f
-      if (this.emi) this.emi.intensity = a.emi[2] + f * 2.5
+      if (this.emi) this.emi.intensity = this.luceCielo() + f * 2.5
     } else this.matCielo.uniforms.uLampo.value = 0
     for (let i = this.tuoni.length - 1; i >= 0; i--) {
       this.tuoni[i] -= dt
@@ -729,7 +732,7 @@ export class Meteo {
     let k = this.agganciate.get(m)
     if (!k) k = this.aggancia(m, c.mio)
     const accesi = a.fari
-    if (k.spot) { k.spot.visible = accesi > 0; k.spot.intensity = 140 * accesi }
+    if (k.spot) { k.spot.visible = accesi > 0; k.spot.intensity = (a.notte > 0.5 ? 260 : 90) * accesi }
     if (k.cono) { k.cono.visible = a.notte > 0.5 }
     if (k.faro) k.faro.emissiveIntensity = accesi > 0 ? 0.3 + accesi * 5 : 0.3
     // luci di posizione dietro: sempre un po' accese, se è buio o piove
@@ -770,9 +773,10 @@ export class Meteo {
     const faro = (m.fari[0]?.material ?? null) as THREE.MeshStandardMaterial | null
     let spot: THREE.SpotLight | null = null, cono: THREE.Mesh | null = null
     if (mio) {
-      spot = new THREE.SpotLight('#fff1dc', 0, 75, 0.52, 0.55, 1.4)
-      spot.position.set(0, fronte.y + 0.05, fronte.z)
-      spot.target.position.set(0, -0.6, fronte.z + 20)
+      spot = new THREE.SpotLight('#fff1dc', 0, 120, 0.62, 0.9, 1.1)
+      // più in alto dei fari veri: da mezzo metro la luce sfiora l'asfalto e dopo dieci metri non si vede più niente
+      spot.position.set(0, fronte.y + 1.6, fronte.z - 0.2)
+      spot.target.position.set(0, -0.6, fronte.z + 17)
       spot.visible = false
       g.add(spot, spot.target)
     } else {

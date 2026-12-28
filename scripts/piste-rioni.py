@@ -10,7 +10,9 @@ Uso:
   python3 scripts/piste-rioni.py --scarica --cache /percorso/cache       # una volta
   python3 scripts/piste-rioni.py --cache /percorso/cache laorca           # una tappa
 
-Le tappe (punti di passaggio e porte dei luoghi) sono descritte in scripts/tappe.json.
+Le tappe (punti di passaggio e porte dei luoghi) sono descritte in scripts/tappe.json,
+le prove speciali dei rally in scripts/rally.json (non entrano in indice.json): una prova è lunga, quindi
+è tagliata in settori che si sovrappongono, uno per file, e il gioco passa dall'uno all'altro in corsa.
 Servono: numpy, pillow, shapely, pyarrow.
 """
 import argparse, heapq, io, json, math, os, sys, urllib.request
@@ -20,7 +22,9 @@ from PIL import Image
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.dirname(QUI)
 RILASCIO_OVERTURE = '2026-12-16.0'
-LECCO = (9.355, 45.815, 9.47, 45.895)  # lon min, lat min, lon max, lat max
+# settori dei rally: metri di strada in più prima dell'inizio e dopo la fine (gli stessi di src/pista.ts)
+PRIMA_DEL_SETTORE, DOPO_IL_SETTORE = 40, 200
+LECCO = (9.295, 45.795, 9.47, 45.935)  # lon min, lat min, lon max, lat max
 
 # ---------------------------------------------------------------- scaricamento
 
@@ -67,7 +71,8 @@ def tessera_terrarium(z, x, y, cache):
     if not os.path.exists(p):
         url = f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
         with urllib.request.urlopen(url, timeout=60) as r:
-            open(p, 'wb').write(r.read())
+            tmp = f'{p}.{os.getpid()}'  # più tappe insieme: mai lasciare a metà il file che un'altra sta leggendo
+            open(tmp, 'wb').write(r.read()); os.replace(tmp, p)
     a = np.asarray(Image.open(p).convert('RGB'), dtype=np.float64)
     return a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
 
@@ -557,6 +562,15 @@ def costruisci(tappa, cache):
             n = n[1:]
         nodi += n; infos += c
     ll = np.array([coord[i] for i in nodi])
+    if tappa.get('tratto'):
+        # un settore: solo da un metro all'altro del percorso, con un po' di strada in più prima e dopo
+        m = np.r_[0, np.cumsum(np.hypot(np.diff(ll[:, 0]) * 111320 * math.cos(math.radians(ll[0][1])), np.diff(ll[:, 1]) * 110574))]
+        da, a = tappa['tratto']
+        da, a = max(0, da - PRIMA_DEL_SETTORE), m[-1] if a is None else min(m[-1], a + DOPO_IL_SETTORE)
+        dentro = np.nonzero((m > da + 0.5) & (m < a - 0.5))[0]
+        capo = lambda x: [np.interp(x, m, ll[:, 0]), np.interp(x, m, ll[:, 1])]
+        infos = infos[dentro[0] - 1:dentro[-1] + 1]
+        ll = np.array([capo(da), *ll[dentro], capo(a)])
     lon0, lat0 = ll[0]
     pr = Proiezione(lon0, lat0)
     xy = np.array([pr.xy(*p) for p in ll])
@@ -647,6 +661,11 @@ def costruisci(tappa, cache):
     serie = quote_mapillary(pts, pr, cache, tappa['id'], os.environ.get('MAPILLARY_TOKEN', ''))
     # vicino al lago il rilievo «vede» il fondo: nessuna strada di Lecco sta sotto il pelo dell'acqua
     quote = profilo_quote(np.maximum(dem_strada, QUOTA_LAGO + 1.2), passo, serie=serie)
+    if tappa.get('pendenza'):
+        # senza foto resta solo il rilievo, che sulle scarpate sbaglia: si dice quanto può salire al massimo la strada vera
+        # (media fra il profilo più alto e il più basso che rispettano quella pendenza)
+        lim = tappa['pendenza'] * 0.9 * np.abs(np.subtract.outer(s, s))
+        quote = liscia(((quote[None] + lim).min(1) + (quote[None] - lim).max(1)) / 2, 11)
     print(f'  quote: DEM e {len(serie)} sequenze Mapillary vicine ({sum(len(i) for i, _ in serie)} foto)')
     pend = np.abs(np.gradient(quote, passo))
     print(f'  pendenza: media {np.abs(quote[-1] - quote[0]) / s[-1] * 100:.1f} %, massima {pend.max() * 100:.1f} % '
@@ -768,6 +787,7 @@ def costruisci(tappa, cache):
     print(f"  percorso {s[-1]:.0f} m, dislivello {quote.max() - quote.min():.0f} m, "
           f"{len(edifici)} edifici, {len(contorno)} strade intorno")
     return {
+        **{k: tappa[k] for k in ('sigla', 'gara', 'settore') if k in tappa},
         'id': tappa['id'], 'nome': tappa['nome'], 'numero': tappa.get('numero'),
         'sottotitolo': tappa.get('sottotitolo', ''), 'citazione': tappa.get('citazione'),
         'colore': tappa.get('colore', '#c8553d'),
@@ -801,7 +821,11 @@ def main():
         scarica_overture('buildings/type=building', os.path.join(a.cache, 'edifici.json'))
         scarica_overture('base/type=water', os.path.join(a.cache, 'acqua.json'))
     tappe = json.load(open(os.path.join(QUI, 'tappe.json')))
-    for t in tappe:
+    prove = [{**s, 'nome': p['nome'], 'sottotitolo': p['sottotitolo'], 'passaggi': p['percorsi'][s['percorso']], 'numero': None,
+              'colore': r['colore'], 'citazione': None, 'sigla': f'PS {i + 1}', 'gara': r['gara'],
+              'settore': {'n': k + 1, 'di': len(p['settori']), 'nome': s['nome']}}
+             for r in json.load(open(os.path.join(QUI, 'rally.json'))) for i, p in enumerate(r['prove']) for k, s in enumerate(p['settori'])]
+    for t in tappe + prove:
         if a.tappe and t['id'] not in a.tappe:
             continue
         print(f"Tappa {t['id']}")

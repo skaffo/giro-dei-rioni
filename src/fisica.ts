@@ -85,6 +85,9 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
   tassi: auto(      800, 50,   5.5,   1.24,  0.5,   0.62,  1,    0.78),
   cinquina: auto(   590, 47.5, 5.8,   1.26,  0.48,  0.66,  1,    0.72),
   centina: auto(    620, 48.5, 5.7,   1.25,  0.48,  0.65,  1.02, 0.73),
+  innominato: auto( 740, 55.5, 6.2,   1.32,  0.38,  0.64,  1.1,  0.86),
+  rodrigo: auto(    840, 52,   5.7,   1.25,  0.49,  0.61,  1.05, 0.78),
+  cristoforo: auto( 700, 52,   5.9,   1.26,  0.45,  0.63,  1.09, 0.76),
 }
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */

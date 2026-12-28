@@ -108,7 +108,7 @@ export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: 
   const bianco = new THREE.Color('#f4f4f2')
   const porte = pista.dati.porte.map((o) => pista.sPorta(o))
   const F = pista.traguardo
-  const forti = [6, F, ...porte]
+  const forti = [...(pista.primo ? [6] : []), ...(pista.ultimo ? [F] : []), ...porte]
   const dentroCasa = (x: number, z: number) => pista.dati.edifici.some((e) => {
     let c = false
     for (let i = 0, j = e.p.length - 1; i < e.p.length; j = i++) {
@@ -179,10 +179,10 @@ export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: 
     for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) - s0) / lungo)
     metti(g, catarifrangente(new THREE.MeshStandardMaterial({ map: T.scrittaAsfalto(testo, col), transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), u, 0.2), 'scritta').renderOrder = 1
   }
-  const num = pista.dati.numero ? String(pista.dati.numero).padStart(2, '0') : ''
-  if (num) scritta(num, 34, 9, t.css, 0.6)
-  scritta(pista.dati.nome.toUpperCase(), 45, 6, '#f4f4f2', 0.8)
-  for (let s = 500; s < F - 80; s += 500) for (const d of [0, 15, -15, 30, -30, 45]) if (libero(s + d, s + d + 6)) { scritta(`${s} M`, s + d, 6, '#f4f4f2'); break }
+  const num = pista.dati.sigla ?? (pista.dati.numero ? String(pista.dati.numero).padStart(2, '0') : '')
+  if (num && pista.primo) scritta(num, 34, 9, t.css, 0.6)
+  if (pista.primo) scritta(pista.dati.nome.toUpperCase(), 45, 6, '#f4f4f2', 0.8)
+  if (!pista.dati.settore) for (let s = 500; s < F - 80; s += 500) for (const d of [0, 15, -15, 30, -30, 45]) if (libero(s + d, s + d + 6)) { scritta(`${s} M`, s + d, 6, '#f4f4f2'); break }
 
   // ---- torri faro: ai punti forti e all'esterno delle curve più chiuse
   const strette = [...curve].sort((a, b) => a.raggio - b.raggio)

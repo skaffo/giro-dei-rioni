@@ -136,6 +136,9 @@ export const PROFILI: Record<string, Profilo> = {
   tassi: monta(FAMILIARE, 'tassi'),
   cinquina: monta(PULCINA, 'cinquina'),
   centina: monta(PULCINA, 'centina', 5800),
+  innominato: monta(CORSA, 'innominato', 7800, { scoppi: 2, corpo: 0.5, marmitta: 1900 }),
+  rodrigo: monta(BERLINETTA, 'rodrigo', 6600, { scoppi: 0.8 }),
+  cristoforo: monta(BERLINETTA, 'cristoforo', 6800, { corpo: 0.5 }),
 }
 
 /** Il motore di una forma d'auto; se la forma non c'è, quello della berlinetta. */
