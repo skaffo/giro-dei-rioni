@@ -419,31 +419,9 @@
    {
     "nome": "Via Papa Paolo Sesto",
     "s0": 2638.9,
-    "s1": 2942.8,
+    "s1": 2940.9,
     "foto": {
      "id": "1915931296030333",
-     "autore": "Hol_Ger",
-     "data": "2026-06-12",
-     "pano": true
-    }
-   },
-   {
-    "nome": "Via alla Grigna",
-    "s0": 2944.8,
-    "s1": 3024.8,
-    "foto": {
-     "id": "2034242203889781",
-     "autore": "Hol_Ger",
-     "data": "2026-06-12",
-     "pano": true
-    }
-   },
-   {
-    "nome": "Via Giacomo Spreafico",
-    "s0": 3032.8,
-    "s1": 3106.8,
-    "foto": {
-     "id": "27732472323107932",
      "autore": "Hol_Ger",
      "data": "2026-06-12",
      "pano": true
@@ -457,20 +435,20 @@
     "data": "2026-06-12",
     "pano": true
    },
-   "Grotta di Laorca": {
-    "id": "1654573642313402",
-    "autore": "Hol_Ger",
-    "data": "2026-06-12",
-    "pano": true
-   },
    "Località Pomedo": {
     "id": "888556371721183",
     "autore": "maxxer",
     "data": "2016-08-15",
     "pano": false
    },
-   "Piazza Papa Giovanni Paolo II": {
-    "id": "995782669926537",
+   "Via della Valsassina": {
+    "id": "1816568648523613",
+    "autore": "maxxer",
+    "data": "2016-08-15",
+    "pano": false
+   },
+   "Via Papa Paolo Sesto": {
+    "id": "1915931296030333",
     "autore": "Hol_Ger",
     "data": "2026-06-12",
     "pano": true

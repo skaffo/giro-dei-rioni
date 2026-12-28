@@ -247,7 +247,8 @@ delle tappe sono una proposta da verificare sulla mappa ❓; i luoghi sono quell
 | 4 | **Laorca** | Piazza della colonna, la via del ferro lungo il Gerenzone, le grotte, il cimitero sotto la roccia | Pagine del sito (`data/vie.ts`, grotte, storia) |
 
 > **Nel prototipo di Laorca** le porte sono tre luoghi che hanno una posizione verificata nei dati (Piazza Sant'Antonio,
-> Grotta di Laorca, Località Pomedo) e i cartigli hanno solo il nome: la riga di storia va scritta dalle pagine del sito
+> Grotta di Laorca, Località Pomedo; oggi sono Sant'Antonio, via della Valsassina, Pomedo e via Papa Paolo VI, dove la
+> tappa finisce per non passare da via alla Grigna, vietata alle auto) e i cartigli hanno solo il nome: la riga di storia va scritta dalle pagine del sito
 > (`riga` in `scripts/tappe.json`). Mancano ancora la piazza della colonna e il cimitero, di cui serve la posizione ❓.
 | 5 | **Olate** | Chiesa dei Santi Vitale e Valeria, detta «chiesa di don Abbondio»; la presunta casa di Lucia | italia.it, Wikivoyage ❓ da confermare con la scheda del Comune |
 | 6 | **Acquate** (con Malnago, Falghera, Versasio) | Santuario della Madonna di Lourdes (1934, neogotico), Tabernacolo dei Bravi, casa di Lucia in via Lucia, Via dei lavatoi con la «Madonna Lavandaia», Ponte della Tenaglia sul Bione | Comune, schede Acquate e Malnago |

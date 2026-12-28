@@ -3,7 +3,7 @@
   "id": "laorca",
   "numero": 4,
   "nome": "Laorca",
-  "sottotitolo": "Da Rancio su per il corso e il tornante di Sant'Antonio, i tornanti della provinciale fino a Pomedo e giù per la via vecchia fino in piazza",
+  "sottotitolo": "Da Rancio su per il corso e il tornante di Sant'Antonio, i tornanti della provinciale fino a Pomedo e giù per via Papa Paolo VI, sopra i tetti del paese",
   "colore": "#e6002e",
   "citazione": null,
   "passaggi": [
@@ -60,16 +60,8 @@
     9.40754
    ],
    [
-    45.88034,
-    9.40635
-   ],
-   [
-    45.87992,
-    9.40648
-   ],
-   [
-    45.88028,
-    9.40727
+    45.88072,
+    9.40628
    ]
   ],
   "porte": [
@@ -81,13 +73,6 @@
     "lon": 9.4037
    },
    {
-    "nome": "Grotta di Laorca",
-    "riga": "",
-    "fonte": "OpenStreetMap",
-    "lat": 45.87948,
-    "lon": 9.40556
-   },
-   {
     "nome": "Località Pomedo",
     "riga": "",
     "fonte": "OpenStreetMap",
@@ -95,11 +80,18 @@
     "lon": 9.40966
    },
    {
-    "nome": "Piazza Papa Giovanni Paolo II",
+    "nome": "Via della Valsassina",
     "riga": "",
     "fonte": "OpenStreetMap",
-    "lat": 45.87992,
-    "lon": 9.40648
+    "lat": 45.88342,
+    "lon": 9.40992
+   },
+   {
+    "nome": "Via Papa Paolo Sesto",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.88245,
+    "lon": 9.40766
    }
   ]
  },
