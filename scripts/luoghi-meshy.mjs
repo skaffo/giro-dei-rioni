@@ -17,7 +17,7 @@ import sharp from 'sharp'
 const COSE = {
   'san-nicolo': { giro: 0, vicino: 14000, lontano: 1800, trama: 1024 },
   'torre-viscontea': { giro: 0, vicino: 16000, lontano: 1500, trama: 1024 },
-  'manzoni': { giro: 0, vicino: 20000, lontano: 2000, trama: 1024 },
+  'manzoni': { giro: 0, vicino: 14000, lontano: 1500, trama: 1024 },
   'pescarenico': { giro: 0, vicino: 20000, lontano: 2000, trama: 1024 },
   'innominato': { giro: 0, vicino: 16000, lontano: 3000, trama: 1024 },
   'vittoria': { giro: 0, vicino: 20000, lontano: 2000, trama: 1024 },

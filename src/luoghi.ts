@@ -49,6 +49,13 @@ export const LUOGHI: Luogo[] = [
     fonte: 'Commons, «San Nicolò (Lecco) - Church tower»; pianta del DBGT (torre di 9 m su base tonda di 18 m)',
     foto: '«Basilica San Nicolo Matitone» di Maurizio Moro5153, CC BY-SA 4.0',
   },
+  {
+    // Francesco Confalonieri, 1891: Manzoni seduto, in bronzo, sul piedistallo di granito coi bassorilievi
+    id: 'manzoni', nome: 'Monumento ad Alessandro Manzoni', lat: 45.85191, lon: 9.39224, verso: 200, alto: 7.5, affonda: 0.3,
+    file: 'manzoni.glb', tappe: ['centro', 'lario-2', 'lario-3'], illuminato: true, chiaro: 1.1,
+    fonte: 'Commons, «Monument to Alessandro Manzoni (Lecco)»; altezza stimata dalla foto ❓',
+    foto: 'foto Mapillary di maxxer (2016), CC BY-SA 4.0',
+  },
 ]
 
 /** Barche ormeggiate: in ogni posto se ne mettono `n` lungo la riva vera (dove il terreno scende sotto il lago). */
