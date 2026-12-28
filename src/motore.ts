@@ -139,6 +139,9 @@ export const PROFILI: Record<string, Profilo> = {
   innominato: monta(CORSA, 'innominato', 7800, { scoppi: 2, corpo: 0.5, marmitta: 1900 }),
   rodrigo: monta(BERLINETTA, 'rodrigo', 6600, { scoppi: 0.8 }),
   cristoforo: monta(BERLINETTA, 'cristoforo', 6800, { corpo: 0.5 }),
+  prassede: monta(PULCINA, 'prassede', 5000, { corpo: 0.6 }),
+  abbondio: monta(MONTANARA, 'abbondio', 3600, { ruvido: 0.8, corpo: 0.75, scoppi: 0.5 }),
+  menico: monta(FAMILIARE, 'menico', 6400),
 }
 
 /** Il motore di una forma d'auto; se la forma non c'è, quello della berlinetta. */

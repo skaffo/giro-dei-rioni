@@ -19,7 +19,7 @@ import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } fr
 import { elastico, Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista, siglaDi } from './pista'
 import { caricaAmbiente } from './gente'
-import { impara, QUALITÀ_DATA, sceltaQualità } from './qualita'
+import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
 import { chiudiInCorso, classificaGenerale, classificaProva, frecciaNota, leggiInCorso, noteDi, passaSettore, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
 import { Scena, type Qualità } from './scena'
@@ -236,7 +236,7 @@ class Gioco {
     await new Promise((r) => setTimeout(r, 30))
     this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio, ambiente)
     await this.scena.monta((f, cosa) => this.progresso(0.5 + f * 0.42, `Monto ${cosa}…`))
-    this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q))
+    this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q) && this.q.ao !== false)
     this.effetti.minimoPixel = èTelefono() ? 0.8 : 1
     this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti.composer ? { composer: this.effetti.composer } : null)
     // ombre: in media si ridisegnano un fotogramma sì e uno no (la luce segue l'auto, la differenza non si vede)
@@ -342,11 +342,13 @@ class Gioco {
     return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, posto: 0, cmd: fermo, forma }
   }
 
-  /** Gradino della qualità automatica dopo quelli degli effetti: via le ombre in tempo reale. */
+  /** Gradini della qualità automatica dopo quelli degli effetti: ombre un fotogramma sì e uno no, poi via. Non si tocca
+   *  shadowMap.enabled né castShadow: three.js ricompilerebbe tutti i materiali e il gioco starebbe fermo dieci secondi. */
   private senzaOmbre(): string | null {
-    if (!this.renderer.shadowMap.enabled) return null
-    this.renderer.shadowMap.enabled = false
-    this.scena.sole.castShadow = false
+    const mappa = this.renderer.shadowMap, ombra = this.scena.sole.shadow
+    if (!mappa.enabled || ombra.intensity === 0) return null
+    if (mappa.autoUpdate) { mappa.autoUpdate = false; return 'ombre a metà ritmo' }
+    ombra.intensity = 0
     return 'senza ombre in tempo reale'
   }
 
@@ -439,11 +441,27 @@ class Gioco {
     const tutte = Promise.allSettled(forme.map((f) => caricaAuto(f).finally(() => { pronte++; mostra() })))
     const mostra = () => this.progresso(pronte / forme.length, `Le auto vanno in griglia: ${pronte} di ${forme.length}`)
     const subito = await Promise.race([tutte.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 120))])
-    if (subito) return
+    if (subito) return this.preparaAuto()
     const d = this.pista.dati
     this.ui.innerHTML = htmlCaricamento({ id: d.id, nome: d.nome, numero: d.numero ?? null, colore: d.colore })
     mostra()
     await Promise.race([tutte, new Promise((r) => setTimeout(r, 20000))])
+    await this.preparaAuto()
+  }
+
+  /** Shader e trame delle auto pronti prima del semaforo: altrimenti il primo fotogramma in griglia si ferma mezzo secondo. */
+  private async preparaAuto() {
+    const { renderer: r, scena: { scena } } = this, prima = r.getRenderTarget()
+    r.setRenderTarget(this.effetti.composer?.inputBuffer ?? null) // stesso bersaglio della corsa, stessi shader
+    const pronti = r.compileAsync(scena, this.camera).catch(() => {})
+    r.setRenderTarget(prima)
+    await Promise.race([pronti, new Promise((f) => setTimeout(f, 3000))])
+    const trame = new Set<THREE.Texture>()
+    for (const c of this.rivali) c.modello.gruppo.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+      for (const t of [m?.map, m?.normalMap, m?.roughnessMap]) if (t) trame.add(t)
+    })
+    for (const t of trame) { r.initTexture(t); await new Promise((f) => requestAnimationFrame(f)) }
   }
 
   /** I dieci avversari della gara, ognuno con una delle sue auto: diversa a ogni tappa e, se si può, mai due uguali in griglia. */
@@ -552,14 +570,19 @@ class Gioco {
     if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via' || this.stato === 'settore') this.aggiornaHud(this.audio.marcia, dt)
     this.meteo.aggiorna(this.stato === 'pausa' ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
-    if (this.q.nome === 'media' && this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
+    if (!this.renderer.shadowMap.autoUpdate && this.renderer.shadowMap.enabled && this.scena.sole.shadow.intensity > 0) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
     this.effetti.disegna(dt)
     this.pausaDisegnata = this.stato === 'pausa'
     // qualità automatica: se in corsa si resta sotto i 45 fotogrammi al secondo, un gradino in meno
     if (this.stato === 'corsa') { this.conteggio.t += dtVero; this.conteggio.n++ }
-    if (!QUALITÀ_DATA && (this.stato === 'corsa' || this.stato === 'via') && this.fluidità.campiona(dt)) {
-      const r = this.effetti.alleggerisci() ?? this.senzaOmbre()
-      this.tolti++
+    // già nel menu si misura (con più calma, perché si stanno scaricando le auto): così in gara si parte alla qualità giusta
+    const inMenu = this.stato === 'menu' && !this.caricando && !document.hidden
+    const lenti = !QUALITÀ_DATA && (this.stato === 'corsa' || this.stato === 'via' || inMenu) ? this.fluidità.campiona(dt, inMenu ? 3 : 2) : 0
+    if (lenti) {
+      const r = this.effetti.alleggerisci(lenti) ?? (inMenu ? null : this.senzaOmbre())
+      if (!inMenu) this.tolti++
+      ricorda(this.renderer.getPixelRatio(), this.effetti.aoVoluta)
+      this.effetti.disegna(0) // cambiare risoluzione svuota la tela: senza ridisegnare subito si vedrebbe un lampo nero
       if (r) console.info('Qualità automatica:', r)
     }
   }

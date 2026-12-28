@@ -20,11 +20,11 @@ Dalla presentazione si entra da due porte separate; ogni menu mostra solo le sue
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, prova che si riprende dal settore raggiunto |
 
-- **30 auto** inventate, ognuna con guida e motore suoi, otto colori; tra loro tre italiane anni '60 e '70
+- **33 auto** inventate, ognuna con guida e motore suoi, otto colori; tra loro tre italiane anni '60 e '70
   (Innominato, Don Rodrigo, Fra Cristoforo).
 - **Meteo e ora:** sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
 - **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
-- **Lecco com'è:** strade, case, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
+- **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
 - **Suono** tutto sintetizzato: motori, gomme, eco tra le case, pioggia e vento.
 - **Qualità proporzionata al telefono** e barre di caricamento con l'avanzamento vero.
@@ -138,6 +138,9 @@ MAPILLARY_TOKEN=MLY|... python3 scripts/strade-mapillary.py   # scrive public/pi
 Facciate vere, colori degli intonaci e cielo a 360° (dalle foto di Mapillary):
 
 ```bash
+# altezze, usi, campanili e case mancanti; da rilanciare dopo piste-rioni.py. I pacchetti per Comune (Lecco, Vercurago, Abbadia
+# Lariana, Mandello del Lario) si scaricano dal Geoportale della Lombardia, «Database Geo-Topografico (DBGT)», uno per cartella
+python3 scripts/topografia.py --dbgt <cartella>
 MAPILLARY_TOKEN=MLY|... python3 scripts/facciate-mapillary.py   # public/piste/facciate-*.jpg e facciate.json
 MAPILLARY_TOKEN=MLY|... python3 scripts/cielo-mapillary.py      # public/piste/cielo-*.jpg e cielo.json
 ```
@@ -199,7 +202,7 @@ vere, e lungo la strada si passa davanti alle **cose più belle** del rione. Ogn
 passandoci si vede un cartiglio con il nome e una riga di storia (la **citazione**) e si guadagna la
 sua cartolina per l'album. Alla fine del giro c'è la classifica generale, come in una corsa a tappe.
 
-- **Cosa si fa:** si guida un'auto da rally urbano (trenta, inventate), a **strade chiuse** (niente traffico né pedoni),
+- **Cosa si fa:** si guida un'auto da rally urbano (trentatré, inventate), a **strade chiuse** (niente traffico né pedoni),
   come in una corsa in salita o un rally cittadino.
 - **Perché si gioca:** tempo di tappa e classifica generale, fantasma del proprio record,
   album delle cartoline dei luoghi, gara tra rioni (ogni giocatore corre per il suo rione).
@@ -310,12 +313,12 @@ src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, 
                            dallo shader secondo la larghezza, porfido dove c'è), case, alberi, lampioni, porte,
                            segni delle gomme, fumo, polvere, scintille e scarico
 src/auto.ts                carica i modelli e ne fa auto: vernice, numero, fanali, polvere e bozzi nello shader
-src/auto-dati.ts           le trenta auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
+src/auto-dati.ts           le trentatré auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
 src/evento.ts              l'allestimento della gara: portali, LED, cordoli, torri faro, bandiere, fumogeni
 src/arrivo.ts              il traguardo: traliccio col cronometro, podio, gazebo, ambulanza e carro attrezzi
 src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo BatchedMesh
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta
-src/case.ts                le case: tipo scelto da area e altezza (persiane, tapparelle, condominio, capannone, pietra,
+src/case.ts                le case: tipo scelto da uso vero, area e altezza (persiane, tapparelle, condominio, capannone, pietra,
                            rimessa), finestre sempre intere, tetti col colmo o piani; sui pendii almeno un piano a monte
 src/suolo.ts               giardini, cortili e sottobosco ricavati da case e vie vere; boschi, filari, siepi e muretti
 src/monti.ts               le montagne vere: maglia a raggiera, bosco e calcare secondo la pendenza
@@ -343,6 +346,9 @@ scripts/ambiente-meshy.mjs pubblico, mezzi, cipressi, pezzi di case e oggetti di
 scripts/monti.mjs          le montagne intorno a Lecco da Terrarium, una volta sola per tutte le tappe
 scripts/doppia-carreggiata.mjs  Belledo: le due carreggiate alla stessa quota e senza toccarsi
 scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
+scripts/topografia.py      altezze, usi e volumi mancanti delle case dal Database Geo-Topografico regionale
+src/auto-grande.ts         la finestra con l'auto grande da girare, dalla presentazione
+src/detti.ts               i detti lecchesi dei cartelloni, con la traduzione
 scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su AWS)
 scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
@@ -454,7 +460,7 @@ qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Nott
 
 ### Auto
 
-- Fatte: **trenta auto** (`src/auto-dati.ts`), inventate, quasi tutte moderne, con nomi di torrenti, venti e monti di Lecco e dei
+- Fatte: **trentatré auto** (`src/auto-dati.ts`), inventate, quasi tutte moderne, con nomi di torrenti, venti e monti di Lecco e dei
   *Promessi sposi*. Ognuna guida a modo suo (`CARATTERISTICHE` in `src/fisica.ts`) e ha il suo motore (`src/motore.ts`).
 - **Mai nomi commerciali, loghi o stemmi.** Otto vengono da modelli forniti dall'autore del gioco (Pattuglia,
   Renzo, Lucia, Agnese, Griso, Varrone, Gertrude, Tonio): i marchi sono tolti, ma le forme **ricordano auto vere** ❓ da valutare prima di pubblicare.
@@ -509,7 +515,7 @@ ricorrente, la tabella del numero di gara con due angoli tagliati (`--tabella`).
   All'ingresso la camera si avvicina; con «movimento ridotto» sta ferma. Gli avversari nel menu sono nascosti.
   Il cielo è quello del meteo scelto (non più la panoramica sfocata), così la scelta del tempo si vede subito.
 - **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata; trascinare la gira. Le doti sono barre a dieci
-  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 30 auto» apre il parco chiuso.
+  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 33 auto» apre il parco chiuso.
 - **Tappe:** una striscia che scorre (da `piste/indice.json`); la scelta mostra il tracciato vero. Classe `.tappa-b[data-t]`.
   Entrando dal Rally la striscia mostra solo le sue prove.
 - **Modo e meteo:** interruttore Gara/Cronometro, qualifica sì o no (solo nel Giro) e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).
@@ -581,6 +587,7 @@ Un tempo mandato dal browser si può falsificare, quindi il server deve ricontro
 **Il gioco è di Skaffo: © 2026 Skaffo, tutti i diritti riservati.** Dati, foto, librerie e caratteri di altri restano
 dei loro autori, con le licenze elencate in [CREDITI.md](CREDITI.md).
 
+- **Regione Lombardia, Database Geo-Topografico:** CC-BY 4.0, citare la fonte nel gioco e in `CREDITI.md`.
 - **OpenStreetMap:** citare «© OpenStreetMap contributors» nel gioco e nella pagina.
 - **Texture e modelli:** solo CC0 o con licenza che permetta l'uso sul sito; tenere un elenco delle fonti.
 - **Google Photorealistic 3D Tiles:** richiedono una chiave API, l'attribuzione visibile e

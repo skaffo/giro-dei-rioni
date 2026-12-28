@@ -20,7 +20,8 @@ import sharp from 'sharp'
 
 /** lunghezza in metri; giro = gradi per portare il muso a +z; vernice = di che colore è nata;
  *  vetri: di solito si chiudono i finestrini rimasti aperti, 'tutti' anche parabrezza e lunotto, 'no' per le auto scoperte;
- *  ruote: [altezza, davanti, dietro, raggio] nelle misure del modello, quando sono fuse con la scocca;
+ *  ruote: [altezza, davanti, dietro, raggio] nelle misure del modello, quando sono fuse con la scocca
+ *  (più altezza e raggio di quelle dietro, se sono diverse);
  *  H: altezza del tetto, se in cima al modello c'è l'antenna */
 const AUTO = {
   gerenzone: { L: 4.1 }, caldone: { L: 3.1 }, bione: { L: 3.7 }, adda: { L: 4.4 }, breva: { L: 4.5 }, tivano: { L: 4.6 },
@@ -29,6 +30,8 @@ const AUTO = {
   pattuglia: { L: 4.7, vernice: 'portiere' }, cinquina: { L: 3.0, vetri: 'tutti', vernice: 'gialla' }, centina: { L: 3.15, vernice: 'gialla' }, tassi: { L: 3.7, vernice: 'gialla' },
   innominato: { L: 3.75 }, rodrigo: { L: 4.05 }, cristoforo: { L: 3.85 },
   griso: { L: 3.66, H: 1.52, ruote: [-0.3, 0.575, -0.64, 0.168] }, varrone: { L: 3.95, H: 1.49, ruote: [-0.255, 0.575, -0.64, 0.14] }, gertrude: { L: 3.78, H: 1.51, vetri: 'tutti', ruote: [-0.285, 0.575, -0.64, 0.137] },
+  prassede: { L: 4.25, vetri: 'tutti', ruote: [-0.279, 0.495, -0.53, 0.143] }, menico: { L: 3.25, vetri: 'tutti', ruote: [-0.274, 0.62, -0.674, 0.153] },
+  abbondio: { L: 3.6, vetri: 'no', ruote: [-0.442, 0.612, -0.53, 0.212, -0.286, 0.37] }, // trattore: ruote dietro più grandi
   tonio: { L: 3.34, H: 1.44, ruote: [-0.315, 0.6, -0.675, 0.142] }, // da auto-leggera.mjs
 }
 
@@ -140,7 +143,7 @@ for (const nome of nomi) {
   const xc = (min[0] + max[0]) / 2, zc = (min[2] + max[2]) / 2, ruote = [], mancano = []
   for (const dz of [1, -1]) for (const dx of [1, -1]) {
     if (A.ruote) {
-      const [y, zd, zt, r] = A.ruote, z = dz > 0 ? zd : zt; let fuori = 0
+      const [yd, zd, zt, rd, yt = yd, rt = rd] = A.ruote, [y, z, r] = dz > 0 ? [yd, zd, rd] : [yt, zt, rt]; let fuori = 0
       for (let i = 0; i < nv; i++) if (Math.hypot(P[i * 3 + 1] - y, P[i * 3 + 2] - z) < r) fuori = Math.max(fuori, P[i * 3] * dx)
       const largo = 0.58 * r
       ruote.push({ dx, dz, y, z, r, fuori, dentro: fuori - largo, x: dx * (fuori - largo / 2), tri: [], taglia: true })

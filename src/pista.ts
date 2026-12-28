@@ -24,7 +24,8 @@ export interface DatiTappa {
   terreno: { x0: number; z0: number; cella: number; nx: number; nz: number; h: number[] }
   lontano: { x0: number; z0: number; cella: number; n: number; h: number[] }
   acqua?: number | null
-  edifici: { p: [number, number][]; b: number; h: number; f: string }[]
+  /** b base, h altezza misurata (h0 quella di prima), u uso (vedi scripts/topografia.py) */
+  edifici: { p: [number, number][]; b: number; h: number; f: string; h0?: number; u?: string }[]
   strade: { w: number; p: [number, number][] }[]
   /** tratti di pietra (porfido, cubetti) secondo OpenStreetMap: [s0, s1, 'pietra'] (scripts/fondo-strade.py) */
   fondo?: [number, number, string][]

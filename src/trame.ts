@@ -162,6 +162,27 @@ export function transenna(colore: string, rione: string, sigla: string, gara: [s
   return trama(c)
 }
 
+/** I cartelloni coi detti: una riga per ognuno, 9 metri per 1,5; il dialetto grande, anche su due righe, e la traduzione sotto. */
+export function cartelloni(colore: string, detti: [string, string][]) {
+  const L = 1536, A = 256, [c, g] = canvas(L, A * detti.length)
+  detti.forEach(([detto, vuolDire], k) => {
+    const y = k * A
+    g.fillStyle = '#f4f4f2'; g.fillRect(0, y, L, A)
+    g.fillStyle = colore; g.fillRect(0, y + A - 62, L, 62)
+    g.beginPath(); g.moveTo(0, y); g.lineTo(70, y); g.lineTo(20, y + A); g.lineTo(0, y + A); g.fill()
+    g.fillStyle = '#12151b'
+    // i detti lunghi si spezzano dove le due metà sono più simili
+    const p = detto.split(' ')
+    let taglio = 0
+    if (detto.length > 30) { let meglio = 1e9; for (let i = 1; i < p.length; i++) { const d = Math.abs(p.slice(0, i).join(' ').length - p.slice(i).join(' ').length); if (d < meglio) { meglio = d; taglio = i } } }
+    if (taglio) { centrato(g, p.slice(0, taglio).join(' '), L / 2 + 20, y + 52, 74, L - 180); centrato(g, p.slice(taglio).join(' '), L / 2 + 20, y + 138, 74, L - 180) }
+    else centrato(g, detto, L / 2 + 20, y + 98, 118, L - 180)
+    const [r, v, b] = [1, 3, 5].map((i) => (parseInt(colore.slice(i, i + 2), 16) / 255) ** 2.2)
+    g.fillStyle = 0.21 * r + 0.72 * v + 0.07 * b > 0.27 ? '#12151b' : '#ffffff'; centrato(g, vuolDire, L / 2, y + A - 30, 42, L - 160)
+  })
+  return trama(c)
+}
+
 /** Un ciuffo di foglie ritagliato, in toni di grigio-verde (il colore lo dà ogni albero); nell'angolo il legno. */
 export function fronda() {
   const [c, g] = canvas(256, 256)

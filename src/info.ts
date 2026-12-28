@@ -26,11 +26,13 @@ function gioco() {
 function crediti() {
   return `<p><b>Il Giro dei Rioni di Lecco</b> è realizzato da Skaffo.<br>© 2026 Skaffo. Dati, foto e programmi elencati qui sotto restano dei loro autori, con le loro licenze.</p>${tabella([
     ['Strade ed edifici', `© ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')}, ODbL, tramite Overture Maps`],
+    ['Altezze e usi delle case', `${link('https://www.geoportale.regione.lombardia.it', 'Regione Lombardia')}, Database Geo-Topografico, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}`],
     ['Rilievo e montagne', 'Terrarium, Mapzen / AWS Open Data'],
     ['Colori del territorio', 'contiene dati Copernicus Sentinel modificati 2025'],
     ['Facciate, arredo e foto delle strade', `${link('https://www.mapillary.com', 'Mapillary')}, ${link('https://creativecommons.org/licenses/by-sa/4.0/deed.it', 'CC BY-SA 4.0')}<span class="autori"></span>`],
     ['Auto, pubblico e oggetti', 'modelli generati con Meshy'],
     ['Motore 3D ed effetti', 'three.js (MIT), postprocessing (Zlib), N8AO (CC0)'],
+    ['Detti sui cartelloni', 'tradizione popolare, dalle raccolte di Lecco Channel e LeccoToday'],
     ['Carattere', 'Barlow Condensed, SIL Open Font License 1.1']])}`
 }
 

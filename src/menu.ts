@@ -64,7 +64,8 @@ const misura: Record<Dote, (f: Forma) => number> = {
   spunto: (f) => { const c = caratteristicheDi(f); return c.spintaMax / c.massa },
   curve: (f) => { const c = caratteristicheDi(f); return (c.aderenza * c.sterzoMax * c.massa) / c.inerzia },
 }
-function tacche(d: Dote, f: Forma) {
+export const DOTI = ['velocità', 'spunto', 'curve'] as const
+export function tacche(d: Dote, f: Forma) {
   const v = FORME.map(misura[d]), min = Math.min(...v), max = Math.max(...v)
   return Math.round(1 + (9 * (misura[d](f) - min)) / (max - min || 1))
 }
@@ -178,7 +179,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     q('.nome-auto small').textContent = AUTO[forma].tipo
     const desc = AUTO[forma].descrizione
     q('.desc-auto').textContent = desc.charAt(0).toUpperCase() + desc.slice(1)
-    q('.doti').innerHTML = (['velocità', 'spunto', 'curve'] as Dote[]).map((k) => {
+    q('.doti').innerHTML = DOTI.map((k) => {
       const n = tacche(k, forma)
       return `<span class="dote" aria-label="${k}: ${n} su 10"><small>${k}</small><i style="--n:${n}"></i></span>`
     }).join('')

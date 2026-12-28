@@ -1,7 +1,7 @@
 // La pagina di presentazione, prima del gioco: la prima schermata è la città vera del gioco ripresa in volo (la disegna
 // main.ts dietro la pagina), poi il programma delle tappe e il parco auto. Il gioco si carica mentre si legge.
 
-import { AUTO, FORME } from './auto'
+import { AUTO, FORME, type Forma } from './auto'
 import { apriInfo, type Scheda } from './info'
 import { logo } from './marchio'
 import { suColore } from './menu'
@@ -43,13 +43,14 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
     <section class="l-tempo"><h2>Si corre con ogni tempo</h2>
       <div>${[['sole', 'Sole'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']].map(([f, n]) => `<figure><img src="./landing/${f}.webp" alt="La stessa strada del gioco: ${n.toLowerCase()}" width="960" height="1080" loading="lazy" decoding="async"><figcaption>${n}</figcaption></figure>`).join('')}</div></section>
     <section class="l-auto"><h2>Le ${FORME.length} auto</h2>
-      <ul>${FORME.map((f) => `<li><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b> ${AUTO[f].tipo}</li>`).join('')}</ul></section>
+      <ul>${FORME.map((f) => `<li><button data-auto="${f}" style="--c:${AUTO[f].tinta};--sc:${suColore(AUTO[f].tinta)}" aria-label="Guarda da vicino ${esc(AUTO[f].nome)}"><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b> ${AUTO[f].tipo}</button></li>`).join('')}</ul></section>
     <footer><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div><p>Nel gioco le strade sono chiuse. In città si va piano.</p>
       <p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <button data-info="crediti">Tutti i crediti</button></p>
       <p>Realizzato da Skaffo. © 2026 Skaffo</p></footer>`
   el.scrollTop = 0
   const foto = el.querySelector<HTMLElement>('.l-foto')!, eroe = el.querySelector<HTMLElement>('.l-eroe')!
   el.querySelectorAll<HTMLElement>('[data-info]').forEach((b) => b.addEventListener('click', () => apriInfo(el, b.dataset.info as Scheda)))
+  el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
   let scritto = ''

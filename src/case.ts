@@ -1,4 +1,5 @@
-// Le case vere (perimetri e altezze di OpenStreetMap): ognuna ha il suo tipo, scelto da quanto è grande e alta, con
+// Le case vere: perimetri di OpenStreetMap, altezze e usi del rilievo di Regione Lombardia (scripts/topografia.py). Ognuna
+// ha il suo tipo, dall'uso vero (chiesa, campanile, fabbrica, box, negozi, cascina) e da quanto è grande e alta, con
 // finestre sempre intere, un piano terra diverso dagli altri, il tetto col colmo o la copertura piana.
 
 import * as THREE from 'three'
@@ -35,15 +36,17 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
   for (const vera of pista.dati.edifici) {
     // sui pendii la quota di base è quella a valle: a monte deve restare fuori terra almeno un piano
     let monte = -1e9; for (const [x, z] of vera.p) monte = Math.max(monte, pista.quotaTerreno(x, z))
-    const conFoto = vera.p.some((a, i) => vere.has(chiave(a, vera.p[(i + 1) % vera.p.length])))
+    // la foto della facciata va bene se la casa non è molto più alta di quanto si credeva quando è stata ritagliata
+    const taglio = vera.h / (vera.h0 ?? vera.h), conFoto = taglio < 1.3 && vera.p.some((a, i) => vere.has(chiave(a, vera.p[(i + 1) % vera.p.length])))
     const e = conFoto ? vera : { ...vera, h: Math.max(vera.h, monte - vera.b + Math.min(2.7, vera.h)) }
     // senso antiorario visto dall'alto (in x, z): serve per le normali verso l'esterno
     const segno = areaDi(e.p), pts = segno > 0 ? [...e.p].reverse() : e.p, area = Math.abs(segno), top = e.b + e.h, fondo = e.b - 3 // affondano un po' nel pendio
     let mx = 0, mz = 0; for (const q of pts) { mx += q[0] / pts.length; mz += q[1] / pts.length }
 
     // ---- che casa è
-    const caso = r(), alta = vera.h >= 12.8, grande = area > 900 && vera.h < 10
-    const stile = area < 48 && vera.h < 4.5 ? STILI.rimessa : grande ? STILI.capannone : alta ? (caso < 0.6 ? STILI.condominio : STILI.tapparelle)
+    const uso = vera.u ?? '', sacra = uso === 'k' || uso === 't', caso = r(), alta = vera.h >= 12.8 && !sacra
+    const grande = !sacra && (uso === 'i' ? area > 220 && vera.h < 14 : area > 900 && vera.h < 10 && uso !== 'r')
+    const stile = sacra ? STILI.grigie : (uso === 'm' && vera.h < 6) || (area < 48 && vera.h < 4.5) ? STILI.rimessa : uso === 'a' ? STILI.pietra : uso === 's' && !alta ? STILI.tapparelle : grande ? STILI.capannone : alta ? (caso < 0.6 ? STILI.condominio : STILI.tapparelle)
       : area < 130 && caso < 0.4 ? STILI.pietra : area > 170 && caso > 0.7 ? STILI.tapparelle : caso < 0.32 ? STILI.verdi : caso < 0.54 ? STILI.brune : STILI.grigie
     const moderna = stile >= 3 && stile <= 5, I = moderna ? MODERNI : INTONACI
     c.set(I[Math.floor(r() * I.length)]).multiplyScalar(0.9 + r() * 0.15)
@@ -53,12 +56,13 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
       const h = c.set(vero).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace)
       c.setHSL(h.h, Math.min(0.6, h.s * 1.3), THREE.MathUtils.clamp(h.l * 1.08, 0.55, 0.86), THREE.SRGBColorSpace)
     }
+    if (sacra) c.lerp(ct.set('#e9e0cc'), 0.6)
     const S = stile + 0.05 + r() * 0.9 // la parte dopo la virgola è il «seme» della casa, per lo shader
     const piani = Math.max(1, Math.round(e.h / 3.1)), piano = e.h / piani
 
     // ---- muri: ogni parete ha un numero intero di finestre
     const muro = (ax: number, az: number, bx: number, bz: number, l: number) => {
-      const n = l < 1.7 ? 0 : Math.max(1, Math.round(l / 3.3)), v0 = (fondo - e.b) / piano
+      const n = l < 1.7 || sacra ? 0 : Math.max(1, Math.round(l / 3.3)), v0 = (fondo - e.b) / piano
       M.P.push(ax, fondo, az, bx, fondo, bz, bx, top, bz, ax, fondo, az, bx, top, bz, ax, top, az)
       // le pareti cortissime prendono la striscia d'intonaco fra due finestre
       const u0 = n ? 0 : 0.02, u1 = n || 0.05; M.U.push(u0, v0, u1, v0, u1, piani, u0, v0, u1, piani, u0, piani)
@@ -67,8 +71,8 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
     }
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i], b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1])
-      const vera = l > 0 && vere.get(chiave(a, b))
-      if (!vera) {
+      const foto = conFoto && l > 0 && vere.get(chiave(a, b))
+      if (!foto) {
         const n = muro(a[0], a[1], b[0], b[1], l)
         if (n) pareti.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], l, larga: l / n, piano, b: e.b, h: e.h, stile })
         continue
@@ -77,13 +81,16 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
       let nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l
       if (nx * ((a[0] + b[0]) / 2 - mx) + nz * ((a[1] + b[1]) / 2 - mz) < 0) { nx = -nx; nz = -nz }
       const aSinistra = nz * a[0] - nx * a[1] < nz * b[0] - nx * b[1]
-      for (let j = 0; j < vera.n; j++) {
-        const t0 = j / vera.n, t1 = (j + 1) / vera.n
+      for (let j = 0; j < foto.n; j++) {
+        const t0 = j / foto.n, t1 = (j + 1) / foto.n
         const A = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], B = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]
-        const rr = vera.r[aSinistra ? j : vera.n - 1 - j]
-        if (!rr) { muro(A[0], A[1], B[0], B[1], l / vera.n); continue }
-        FP.push(A[0], fondo, A[1], B[0], fondo, B[1], B[0], top, B[1], A[0], fondo, A[1], B[0], top, B[1], A[0], top, A[1])
-        const uA = aSinistra ? rr[0] : rr[2], uB = aSinistra ? rr[2] : rr[0], vb = 1 - rr[3], vt = 1 - rr[1]
+        const rr = foto.r[aSinistra ? j : foto.n - 1 - j]
+        if (!rr) { muro(A[0], A[1], B[0], B[1], l / foto.n); continue }
+        // la foto parte da terra; sotto, nel pendio, solo zoccolo
+        M.P.push(A[0], fondo, A[1], B[0], fondo, B[1], B[0], e.b, B[1], A[0], fondo, A[1], B[0], e.b, B[1], A[0], e.b, A[1])
+        for (let k = 0; k < 6; k++) { M.U.push(0.02, -0.5); M.C.push(c.r, c.g, c.b); M.S.push(S) }
+        FP.push(A[0], e.b, A[1], B[0], e.b, B[1], B[0], top, B[1], A[0], e.b, A[1], B[0], top, B[1], A[0], top, A[1])
+        const uA = aSinistra ? rr[0] : rr[2], uB = aSinistra ? rr[2] : rr[0], vb = 1 - rr[3], vt = vb + (1 - rr[1] - vb) * Math.min(1, taglio) // se la casa è più bassa del creduto, via il cielo in cima
         FU.push(uA, vb, uB, vb, uB, vt, uA, vb, uB, vt, uA, vt)
       }
     }
@@ -97,7 +104,8 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
     const lungo = a1 - a0, largo = b1 - b0, storta = area / (lungo * largo) < 0.62
     const triangoli = THREE.ShapeUtils.triangulateShape(pts.map(([x, z]) => new THREE.Vector2(x, z)), [])
 
-    if (e.f === 'flat' || grande || alta || stile === STILI.rimessa) {
+    if (sacra) finestroni(pts, e.b, e.h, uso === 't', c)
+    if ((e.f === 'flat' && !sacra) || grande || alta || stile === STILI.rimessa) {
       // copertura piana: cornicione che gira tutt'intorno e guaina grigia
       const bordo = 0.45, g = 0.4 + r() * 0.16
       for (const t of triangoli) for (const k of t) { L.P.push(pts[k][0], top + 0.08, pts[k][1]); L.C.push(g, g * 0.98, g * 0.95) }
@@ -115,12 +123,12 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
     }
 
     // ---- coppi: quattro falde che salgono al colmo, gronda sporgente col suo bordo
-    const colmo = storta ? 0.5 : Math.min(3.4, largo * 0.27), mezzo = storta ? 0 : Math.max(0, (lungo - largo) / 2) * 0.96
+    const colmo = storta ? 0.5 : uso === 't' ? largo * 0.7 : Math.min(3.4, largo * 0.27), mezzo = storta ? 0 : Math.max(0, (lungo - largo) / 2) * 0.96
     const am = (a0 + a1) / 2, bm = (b0 + b1) / 2, tono = 0.82 + r() * 0.3; ct.setRGB(tono, tono * (0.94 + r() * 0.1), tono * (0.9 + r() * 0.12))
     const cima = (q: number[]) => { const a = THREE.MathUtils.clamp(q[0] * dx + q[1] * dz, am - mezzo, am + mezzo); return [a * dx - bm * dz, a * dz + bm * dx] }
     const gronda = pts.map((q, i) => { // in fuori lungo la bisettrice dei due muri
       const p = pts[(i + pts.length - 1) % pts.length], n = pts[(i + 1) % pts.length], l0 = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, l1 = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1
-      let x = (q[1] - p[1]) / l0 + (n[1] - q[1]) / l1, z = -(q[0] - p[0]) / l0 - (n[0] - q[0]) / l1; const k = Math.hypot(x, z) || 1; x /= k; z /= k
+      let x = -(q[1] - p[1]) / l0 - (n[1] - q[1]) / l1, z = (q[0] - p[0]) / l0 + (n[0] - q[0]) / l1; const k = Math.hypot(x, z) || 1; x /= k; z /= k
       return [q[0] + x * 0.75, q[1] + z * 0.75]
     })
     const falda = (v: number[][], uv: number[][], k = 1) => { for (let i = 0; i < v.length; i++) { K.P.push(...v[i]); K.U.push(...uv[i]); K.C.push(ct.r * k, ct.g * k, ct.b * k) } }
@@ -137,6 +145,21 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
       falda([[A[0], y - 0.2, A[1]], [B[0], y - 0.2, B[1]], [B[0], y, B[1]]], uv, 0.5); falda([[A[0], y - 0.2, A[1]], [B[0], y, B[1]], [A[0], y, A[1]]], uv, 0.5)
     }
     if (!storta) tetti.push({ pts, cime: pts.map(cima), top, colmo })
+  }
+
+  function finestroni(pts: number[][], b: number, h: number, torre: boolean, c: THREE.Color) {
+    // chiese: finestre ad arco alte sui fianchi; campanili: una cella aperta sui quattro lati, sotto il tetto
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < (torre ? 2 : 4.5)) continue
+      const ex = (q[0] - p[0]) / l, ez = (q[1] - p[1]) / l, n = torre ? 1 : Math.max(1, Math.round(l / 6)), larga = torre ? Math.min(1.6, l * 0.42) : 1.3
+      const y0 = b + (torre ? h - 4.6 : h * 0.45), y1 = b + (torre ? h - 1.9 : h * 0.72)
+      for (let k = 0; k < n; k++) for (const [fuori, m, tinta] of [[0.05, 0.28, 0], [0.09, 0, 1]] as const) { // cornice, poi vetro
+        const s = (l * (k + 0.5)) / n, R = larga / 2 + m, ox = -ez * fuori, oz = ex * fuori
+        const pt = (u: number, y: number) => [p[0] + ex * (s + u) + ox, y, p[1] + ez * (s + u) + oz], giro = [pt(-R, y0 - m), pt(R, y0 - m)]
+        for (let a = 0; a <= 8; a++) giro.push(pt(Math.cos((a / 8) * Math.PI) * R, y1 + Math.sin((a / 8) * Math.PI) * R))
+        for (let a = 1; a + 1 < giro.length; a++) { L.P.push(...giro[0], ...giro[a], ...giro[a + 1]); for (let v = 0; v < 3; v++) { if (tinta) L.C.push(0.035, 0.045, 0.06); else L.C.push(c.r * 0.72, c.g * 0.7, c.b * 0.68) } }
+      }
+    }
   }
 
   // ---- le mesh (i nomi servono a meteo.ts)

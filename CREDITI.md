@@ -5,6 +5,8 @@ Le risorse di terzi qui sotto restano dei rispettivi autori, ognuna con la sua l
 
 | Cosa | Fonte | Licenza |
 |---|---|---|
+| Altezze e usi degli edifici, campanili e case mancanti in OSM (`public/piste/*.json`) | Regione Lombardia, [Database Geo-Topografico](https://www.geoportale.regione.lombardia.it), elaborato con `scripts/topografia.py` | CC-BY 4.0 |
+| Detti sui cartelloni (`src/detti.ts`) | tradizione popolare, dalle raccolte di [Lecco Channel](https://www.leccochannel.it/2026/02/11/lecco-in-parole-dialetto-e-detti/) e LeccoToday | tradizione orale |
 | Strade ed edifici | © OpenStreetMap contributors, ODbL (letti tramite Overture Maps, rilascio 2026-12-16.0, perché Overpass non era raggiungibile) | ODbL 1.0 |
 | Quote delle strade | DEM Terrarium (Mapzen/AWS, da SRTM e altri) fuso con le quote GPS delle foto di [Mapillary](https://www.mapillary.com) | vedi fonti Terrarium / CC BY-SA 4.0 |
 | Rilievo (terreno e montagne) | Tessere Terrarium, Mapzen / AWS Open Data (elevation-tiles-prod) | uso libero con attribuzione |

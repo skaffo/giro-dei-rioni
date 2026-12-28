@@ -92,6 +92,7 @@ for (let t = 0; t < If.length; t += 3) {
 
 // ---- ritocchi: qui x è la sinistra dell'auto, y l'alto, z il muso; l'auto è lunga 1,9
 const MAG = [224, 16, 154], nelBox = (x, y, z, b) => Math.abs(x) >= b[0] && Math.abs(x) <= b[1] && y >= b[2] && y <= b[3] && z >= b[4] && z <= b[5]
+const nelCerchio = (x, y, z, [cx, cy, r, a, b]) => z >= a && z <= b && Math.hypot(x - cx, y - cy) < r
 const RITOCCHI = fs.existsSync(new URL('./auto-ritocchi.json', import.meta.url)) ? JSON.parse(fs.readFileSync(new URL('./auto-ritocchi.json', import.meta.url), 'utf8')) : {}
 const rit = RITOCCHI[nome]
 const dentroPoli = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c }
@@ -101,12 +102,12 @@ if (rit && !bozza) {
   for (let k = 0; k < T * T; k++) {
     if (!pieno[k]) continue
     const o = k * 3, x = Math.abs(dove[o]), y = dove[o + 1], z = dove[o + 2]
-    const pezza = rit.pezze.find((b) => nelBox(x, y, z, b.dove)), ruota = x > 0.2 && rit.ruote.find(([cy, cz, r]) => Math.hypot(y - cy, z - cz) < r)
+    const pezza = rit.pezze.find((b) => (b.cerchio ? nelCerchio(x, y, z, b.cerchio) : nelBox(x, y, z, b.dove))), ruota = x > (rit.ruotaX ?? 0.2) && rit.ruote.find(([cy, cz, r]) => Math.hypot(y - cy, z - cz) < r)
     const tinta = pezza ? pezza.colore : ruota && Math.hypot(y - ruota[0], z - ruota[1]) < rit.mozzi[0] ? rit.mozzi[1] : null
     if (tinta) { for (let q = 0; q < 3; q++) C[o + q] = (tinta === 'vernice' ? MAG : tinta)[q]; R[o] = 255; R[o + 1] = tinta === 'vernice' ? 90 : 170; R[o + 2] = 0; continue }
     if (ruota || rit.salva.some((b) => nelBox(x, y, z, b)) || rit.tondi.some(([cx, cy, rx, ry, a, b]) => z > a && z < b && ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1) || rit.poligoni.some((g) => z > g.z[0] && z < g.z[1] && dentroPoli(x, y, g.p))) continue
     const [r, g, b] = [C[o], C[o + 1], C[o + 2]], mx = Math.max(r, g, b), sat = mx ? (mx - Math.min(r, g, b)) / mx : 0
-    peso[k] = rit.nata === 'rossa' ? li(0.45, 0.65, sat) * li(35, 70, r) * +(r === mx) : rit.nata === 'blu' ? li(0.4, 0.6, sat) * li(40, 75, b) * +(b === mx) : li(rit.soglia[0], rit.soglia[1], mx) * (1 - li(0.12, 0.22, sat))
+    peso[k] = rit.nata === 'rossa' ? li(...(rit.sat ?? [0.45, 0.65]), sat) * li(35, 70, r) * +(r === mx) : rit.nata === 'blu' ? li(0.4, 0.6, sat) * li(40, 75, b) * +(b === mx) : li(rit.soglia[0], rit.soglia[1], mx) * (1 - li(0.12, 0.22, sat))
     if (peso[k] > 0.9) luce.push(mx)
   }
   luce.sort((a, b) => a - b); const rif = luce[luce.length >> 1]
@@ -115,6 +116,27 @@ if (rit && !bozza) {
 }
 // si allargano i bordi delle isole, contro le cuciture
 for (let g = 0; g < 6; g++) { const pp = pieno.slice(); for (let j = 1; j < T - 1; j++) for (let i = 1; i < T - 1; i++) { const k = j * T + i; if (pp[k]) continue; for (const q of [k - 1, k + 1, k - T, k + T]) if (pp[q]) { for (let c = 0; c < 3; c++) { C[k * 3 + c] = C[q * 3 + c]; R[k * 3 + c] = R[q * 3 + c] } pieno[k] = 1; break } } }
+
+// ---- stemmi in rilievo: i punti dentro il cerchio scendono sulla lamiera che c'è intorno (piano ai minimi quadrati, curvo in x)
+if (rit && !bozza) for (const [cx, cy, r, a, b] of rit.spiana ?? []) {
+  const verso = a > 0 ? 1 : -1, M = Array.from({ length: 4 }, () => new Array(5).fill(0)), dentro = []
+  for (let i = 0; i < Pf.length; i += 3) {
+    const x = Pf[i] - cx, y = Pf[i + 1] - cy, z = Pf[i + 2], q = Math.hypot(x, y)
+    if (z < a || z > b || Nf[i + 2] * verso < 0.5) { if (z >= a && z <= b && q < r) dentro.push(i); continue }
+    if (q < r) { dentro.push(i); continue }
+    if (q > r * 2) continue
+    const v = [1, x * x, y, y * y]; for (let j = 0; j < 4; j++) { for (let k = 0; k < 4; k++) M[j][k] += v[j] * v[k]; M[j][4] += v[j] * z }
+  }
+  for (let j = 0; j < 4; j++) { M[j][j] += 1e-9; for (let k = 0; k < 4; k++) if (k !== j) { const f = M[k][j] / M[j][j]; for (let m = 0; m < 5; m++) M[k][m] -= f * M[j][m] } }
+  const [k0, kx, ky, kyy] = M.map((v, j) => v[4] / v[j])
+  let saltati = 0
+  for (const i of dentro) {
+    const x = Pf[i] - cx, y = Pf[i + 1] - cy; if (Math.abs(Pf[i + 2] - (k0 + kx * x * x + ky * y + kyy * y * y)) > 0.06) { saltati++; continue }
+    Pf[i + 2] = k0 + kx * x * x + ky * y + kyy * y * y
+    const n = [-2 * kx * x * verso, -(ky + 2 * kyy * y) * verso, verso], l = Math.hypot(...n); for (let q = 0; q < 3; q++) Nf[i + q] = n[q] / l
+  }
+  console.log(`  spianati ${dentro.length - saltati} punti di ${dentro.length}`)
+}
 
 const out = new Document(), buf = out.createBuffer(), acc = (a, t) => out.createAccessor().setArray(a).setType(t).setBuffer(buf), png = (b) => sharp(b, { raw: { width: T, height: T, channels: 3 } }).png().toBuffer()
 const m = out.createMaterial('auto').setBaseColorTexture(out.createTexture('base').setImage(await png(C)).setMimeType('image/png')).setMetallicRoughnessTexture(out.createTexture('ruvido').setImage(await png(R)).setMimeType('image/png')).setMetallicFactor(1).setRoughnessFactor(1)

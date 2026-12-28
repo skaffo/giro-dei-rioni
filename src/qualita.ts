@@ -49,7 +49,22 @@ export function sceltaQualità(): Qualità {
   // leggera: niente ombre in tempo reale (restano quelle morbide sotto le auto) e niente composer
   if (nome === 'bassa') return { nome, ombre: 0, alberi: telefono() ? 1200 : 1800, pixel: telefono() ? pr(1.25) : 1, modelli: telefono() ? 5 : 10 }
   if (nome === 'media') return { nome, ombre: 1024, alberi: telefono() ? 2600 : 4500, pixel: pr(1.5), modelli: 10 }
-  return { nome: 'alta', ombre: 2048, alberi: 9000, pixel: pr(2), modelli: 10 }
+  // uno schermo Retina ha quattro volte i pixel: si parte da circa tre milioni, che quasi non si distinguono dal massimo
+  const pieno = Math.min(pr(2), Math.max(1, Math.sqrt(3e6 / (innerWidth * innerHeight))))
+  const r = QUALITÀ_DATA ? null : ricordo()
+  return { nome: 'alta', ombre: 2048, alberi: 9000, pixel: QUALITÀ_DATA ? pr(2) : Math.min(pieno, r?.pixel ?? pieno), modelli: 10, ao: r?.ao ?? true }
+}
+
+/** Sui computer: a che punto si è dovuto scendere. Vale una settimana, poi si riprova dal massimo. */
+const RICORDO = 'giro.computer', SETTIMANA = 7 * 24 * 3600e3
+function ricordo(): { pixel: number; ao: boolean } | null {
+  try {
+    const r = JSON.parse(memoria.leggi(RICORDO) ?? 'null')
+    return r && Date.now() - r.quando < SETTIMANA && r.pixel >= 1 ? r : null
+  } catch { return null }
+}
+export function ricorda(pixel: number, ao: boolean) {
+  if (!telefono() && !tocco() && !QUALITÀ_DATA) memoria.scrivi(RICORDO, JSON.stringify({ pixel, ao, quando: Date.now() }))
 }
 
 /** Com'è andata la corsa su un telefono: `tolti` = quante volte si è dovuto alleggerire, `fps` = media in corsa. */

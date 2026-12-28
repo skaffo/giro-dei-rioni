@@ -20,14 +20,14 @@ export interface Carattere {
 export const PILOTI: Carattere[] = [
   { nome: 'Tino', colore: '#00a8e8', coraggio: 0.98, precisione: 0.9, corsia: -0.25, garage: ['adda', 'bione', 'tivano', 'gerenzone', 'coltignone', 'varrone'] },
   { nome: 'la Pina', colore: '#ffc800', coraggio: 0.93, precisione: 0.95, corsia: 0.2, garage: ['menaggino', 'caldone', 'cinquina', 'medale', 'barro', 'tassi', 'lariana', 'gertrude'] },
-  { nome: 'Bepi', colore: '#00a850', coraggio: 1.03, precisione: 0.75, corsia: 0, garage: ['resegone', 'grigna', 'magnodeno', 'moregallo', 'tonio'] },
+  { nome: 'Bepi', colore: '#00a850', coraggio: 1.03, precisione: 0.75, corsia: 0, garage: ['resegone', 'grigna', 'magnodeno', 'moregallo', 'abbondio'] },
   { nome: 'il Gianni', colore: '#7a22d8', coraggio: 0.99, precisione: 0.85, corsia: 0.1, garage: ['medale', 'erna', 'pizzetti', 'barro', 'orsa', 'griso'] },
   { nome: 'la Rosi', colore: '#ff5a00', coraggio: 1.0, precisione: 0.92, corsia: 0.05, garage: ['innominato', 'gerenzone', 'breva'] },
   { nome: 'il Carletto', colore: '#e23a6e', coraggio: 0.95, precisione: 0.85, corsia: -0.1, garage: ['cristoforo', 'griso', 'bione'] },
   { nome: 'Nando', colore: '#9aa4ae', coraggio: 0.9, precisione: 0.9, corsia: 0.15, garage: ['rodrigo', 'varrone', 'coltignone'] },
   { nome: 'la Marisa', colore: '#00b8a9', coraggio: 0.97, precisione: 0.95, corsia: -0.15, garage: ['gerenzone', 'tivano', 'menaggino'] },
-  { nome: 'Peppo', colore: '#1a3fe0', coraggio: 0.92, precisione: 0.8, corsia: 0.25, garage: ['tonio', 'magnodeno', 'grigna'] },
-  { nome: 'il Dino', colore: '#8a5a2b', coraggio: 0.88, precisione: 0.88, corsia: 0, garage: ['tassi', 'centina', 'rodrigo'] },
+  { nome: 'Peppo', colore: '#1a3fe0', coraggio: 0.92, precisione: 0.8, corsia: 0.25, garage: ['tonio', 'magnodeno', 'grigna', 'menico'] },
+  { nome: 'il Dino', colore: '#8a5a2b', coraggio: 0.88, precisione: 0.88, corsia: 0, garage: ['tassi', 'centina', 'rodrigo', 'prassede'] },
 ]
 
 const g = 9.81

@@ -591,3 +591,34 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 #interfaccia:has(.pannello) .gira { display: none; }
 @media (orientation: portrait) and (max-width: 600px) { .note { top: calc(env(safe-area-inset-top) + 132px); } .hud.rally .targa-via { top: calc(env(safe-area-inset-top) + 192px); } }
 @media (max-height: 540px) and (orientation: landscape) { #interfaccia:has(.avviso-q) .targa-via { top: 104px; } #interfaccia:has(.avviso-q):has(.cartiglio) .targa-via { visibility: hidden; } }
+/* ---- l'auto in grande, dalla presentazione */
+.auto-grande .foglio { position: relative; width: min(1100px, 94vw); max-width: none; max-height: 94vh; padding: 0; background: #e9ebee; color: var(--nero); overflow: auto; }
+.auto-grande .chiudi { position: absolute; z-index: 2; top: 0; right: 0; }
+.ag-scena { position: relative; height: min(58vh, 620px); touch-action: none; cursor: grab; overflow: hidden; } .ag-scena:active { cursor: grabbing; }
+.ag-scena canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.2s; }
+.ag-scena img { position: absolute; inset: 0; margin: auto; width: min(480px, 80%); height: auto; }
+.ag-scena .freccia { position: absolute; top: 50%; transform: translateY(-50%); width: 52px; height: 64px; padding: 0; display: grid; place-items: center; border: 0; background: var(--nero); color: #fff; }
+.ag-scena .prima { left: 0; } .ag-scena .dopo { right: 0; } .ag-scena .freccia svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; }
+.ag-testo { display: grid; grid-template-columns: 1fr minmax(240px, 340px); gap: 12px 40px; align-items: end; padding: 16px 24px 22px; background: #fff; }
+.ag-testo > div > small { font: 600 18px var(--testo); color: var(--grigio); } .ag-testo b { display: block; font: italic 900 clamp(38px, 5vw, 60px)/0.95 var(--titoli); } .ag-testo p { margin: 6px 0 0; font: 600 18px/1.3 var(--testo); }
+.ag-testo .doti small { color: var(--grigio); } .ag-testo .dote i { filter: invert(1); }
+@media (max-width: 700px) { .ag-testo { grid-template-columns: 1fr; padding: 12px 16px 18px; } .ag-scena { height: 44vh; } .ag-scena .freccia { width: 46px; } }
+@media (max-height: 540px) and (orientation: landscape) { .auto-grande .foglio { max-height: 100vh; } .ag-scena { height: 56vh; } .ag-testo { padding: 8px 16px 10px; } .ag-testo p { font-size: 15px; } .ag-testo b { font-size: 32px; } }
+/* ---- le schede delle auto: al passaggio si riempiono del colore dell'auto, che viene avanti */
+.l-auto ul { gap: 12px; }
+.l-auto li button { position: relative; display: grid; align-content: end; width: 100%; height: 100%; padding: 14px 16px 14px; border: 0; background: #fff; color: var(--grigio); font: 600 16px/1.2 var(--testo); text-align: left; cursor: pointer; --taglio: 16px; clip-path: var(--tabella); isolation: isolate; transition: color 0.2s; }
+.l-auto li button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--c); transform: translateX(-101%) skewX(-12deg); transform-origin: 0 100%; transition: transform 0.38s cubic-bezier(.2,.8,.2,1); }
+.l-auto li img { mix-blend-mode: normal; transition: transform 0.38s cubic-bezier(.2,.8,.2,1); }
+.l-auto li b { margin-top: 6px; transition: color 0.2s; }
+#landing .l-auto li button:focus-visible { outline: 4px solid var(--nero); outline-offset: -4px; }
+.l-auto li button:focus-visible, .l-auto li button:focus-visible b { color: var(--sc); }
+.l-auto li button:focus-visible::before { transform: translateX(0) scaleX(1.25) skewX(-12deg); }
+@media (hover: hover) {
+  .l-auto li button:hover, .l-auto li button:hover b { color: var(--sc); }
+  .l-auto li button:hover::before { transform: translateX(0) scaleX(1.25) skewX(-12deg); }
+  .l-auto li button:hover img { transform: translateX(-3%) scale(1.1); }
+}
+.l-auto li button:active { background: #dfe2e7; }
+@media (max-width: 600px) { .l-auto ul { gap: 8px; } .l-auto li button { padding: 10px 11px; font-size: 15px; } .l-auto li b { font-size: 23px; } }
+@media (prefers-reduced-motion: reduce) { .l-auto li button::before, .l-auto li img { transition: none; } .l-auto li button:hover img { transform: none; } }
+.auto-grande .ag-testo .doti { display: grid; }

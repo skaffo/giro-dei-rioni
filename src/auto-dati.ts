@@ -6,7 +6,7 @@
 
 export const FORME = [
   'gerenzone', 'caldone', 'bione', 'griso', 'varrone', 'gertrude', 'tonio', 'adda', 'medale', 'tivano', 'breva', 'menaggino', 'erna', 'coltignone', 'barro', 'resegone',
-  'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina', 'innominato', 'rodrigo', 'cristoforo',
+  'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina', 'innominato', 'rodrigo', 'cristoforo', 'prassede', 'abbondio', 'menico',
 ] as const
 export type Forma = (typeof FORME)[number]
 
@@ -92,4 +92,10 @@ export const AUTO: Record<Forma, DatiAuto> = {
     luci: { davanti: [[0.55, 0.68, 0.17, 0.08]], dietro: [0.6, 0.6, 0.15, 0.07] }, tetto: [-0.3, 0.3], porta: [0.1, 0.66, 0.19] },
   cristoforo: { nome: 'Fra Cristoforo', tipo: 'Coupé anni Sessanta', tinta: '#1d5c3a', descrizione: 'tonda, leggera e sincera: scoda un poco, poi rimedia sempre',
     luci: { davanti: [[0.55, 0.68, 0.1, 0.1]], dietro: [0.64, 0.59, 0.07, 0.07] }, tetto: [-0.4, 0.27], porta: [-0.05, 0.6, 0.18] },
+  prassede: { nome: 'Donna Prassede', tipo: 'Furgoncino anni Sessanta', tinta: '#d9341f', descrizione: 'due colori e nove posti: vuole portare tutti sulla buona strada, anche di traverso',
+    luci: { davanti: [[0.51, 0.77, 0.13, 0.13]], dietro: [0.76, 0.75, 0.06, 0.12], disegna: 'dietro' }, tetto: [0.2, 0.42], porta: [0.35, 0.8, 0.22] },
+  abbondio: { nome: 'Don Abbondio', tipo: 'Trattore', tinta: '#e0561b', descrizione: 'il coraggio uno non se lo può dare, ma la trazione sì: lento in fondo, fortissimo in partenza',
+    luci: { davanti: [[0.17, 1.06, 0.09, 0.07]], dietro: [0.85, 1.54, 0.08, 0.04] }, tetto: [-0.85, 0.42] },
+  menico: { nome: 'Menico', tipo: 'Utilitaria anni Novanta', tinta: '#f1f1ee', descrizione: 'il ragazzo svelto che corre a portare le notizie: piccolo, leggero, sempre di fretta',
+    luci: { davanti: [[0.5, 0.64, 0.15, 0.07]], dietro: [0.63, 0.74, 0.06, 0.17] }, tetto: [-0.35, 0.28], porta: [0.05, 0.62, 0.18] },
 }

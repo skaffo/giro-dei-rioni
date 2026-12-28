@@ -13,13 +13,24 @@ import {
 } from 'postprocessing'
 import type { Qualità } from './scena'
 
+/** Un pixel infinito o «non numero» (capita coi riflessi) basta al bloom per riempire mezzo schermo di bianco o di nero, per un
+ *  fotogramma. Si ferma all'ingresso, guardando i bit: isnan e clamp i driver possono toglierli credendoli inutili. */
+function fermaGuasti(bloom: BloomEffect) {
+  const m = bloom.luminancePass.fullscreenMaterial as THREE.ShaderMaterial, riga = /vec4 texel\s*=\s*texture2D\(inputBuffer,\s*vUv\);/
+  if (!riga.test(m.fragmentShader)) { console.warn('bloom: filtro dei pixel guasti non applicato'); return }
+  m.fragmentShader = m.fragmentShader.replace(riga, (r) => `${r}
+    uvec3 guasto = floatBitsToUint(texel.rgb) & uvec3(0x7f800000u);
+    texel.rgb = any(equal(guasto, uvec3(0x7f800000u))) ? vec3(0.0) : clamp(texel.rgb, vec3(0.0), vec3(60.0));`)
+  m.needsUpdate = true
+}
+
 export class Effetti {
   /** null in qualità leggera: si disegna diretto */
   readonly composer: EffectComposer | null = null
   private chiuso = false
   private ao: Pass | null = null
   private smaa: EffectPass | null = null
-  private aoVoluta: boolean
+  aoVoluta: boolean
   /** il pixel ratio più basso a cui `alleggerisci` può arrivare */
   minimoPixel = 1
   constructor(private renderer: THREE.WebGLRenderer, private scena: THREE.Scene, private camera: THREE.Camera, q: Qualità, ao = q.nome !== 'bassa') {
@@ -34,6 +45,7 @@ export class Effetti {
     this.composer.addPass(new RenderPass(scena, camera))
     const bassa = q.nome === 'media' // (la leggera non arriva qui) in media un bloom con meno livelli
     const bloom = new BloomEffect({ luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: 0.65, mipmapBlur: true, radius: 0.6, levels: bassa ? 4 : 6 })
+    fermaGuasti(bloom)
     const tono = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })
     const colore = new HueSaturationEffect({ saturation: 0.1 })
     const contrasto = new BrightnessContrastEffect({ contrast: 0.05 })
@@ -45,7 +57,8 @@ export class Effetti {
     if (this.aoVoluta) void this.ombreggiatura(scena, camera, q)
   }
 
-  /** N8AO: ombre di contatto tra auto e asfalto, sotto le gronde, negli angoli delle case. */
+  /** A mezza risoluzione anche in alta: a piena costava metà di ogni fotogramma.
+   *  N8AO: ombre di contatto tra auto e asfalto, sotto le gronde, negli angoli delle case. */
   private async ombreggiatura(scena: THREE.Scene, camera: THREE.Camera, q: Qualità) {
     try {
       const { N8AOPostPass } = await import('n8ao')
@@ -53,10 +66,10 @@ export class Effetti {
       const s = new THREE.Vector2()
       this.composer.getRenderer().getSize(s)
       const ao = new N8AOPostPass(scena, camera, s.x, s.y)
-      ao.setQualityMode(q.nome === 'alta' ? 'Medium' : 'Performance')
+      ao.setQualityMode('Performance')
       Object.assign(ao.configuration, {
         aoRadius: 1.6, distanceFalloff: 0.6, intensity: q.nome === 'alta' ? 1.5 : 1.3,
-        halfRes: q.nome !== 'alta', gammaCorrection: false, color: new THREE.Color('#1a2030'),
+        halfRes: true, gammaCorrection: false, color: new THREE.Color('#1a2030'),
       })
       // subito dopo il RenderPass: lavora sull'immagine ancora in HDR, prima di bloom e tonemapping
       this.composer.addPass(ao, 1)
@@ -66,16 +79,16 @@ export class Effetti {
     }
   }
 
-  /** Un gradino in meno: prima N8AO, poi la risoluzione fino a 1, poi l'SMAA. Falso se non resta nulla. */
-  alleggerisci(): string | null {
+  /** Un gradino in meno: prima N8AO, poi la risoluzione fino a 1 (tanto quanto serve, visti i fotogrammi al secondo), poi l'SMAA. */
+  alleggerisci(fps = 44): string | null {
     if (this.aoVoluta) {
       this.aoVoluta = false
       if (this.ao) { this.composer?.removePass(this.ao); this.ao.dispose(); this.ao = null }
-      return 'senza ombreggiatura ambientale'
+      if (fps > 36) return 'senza ombreggiatura ambientale'
     }
     const pr = this.renderer.getPixelRatio()
     if (pr > 1.01) {
-      const nuovo = Math.max(1, Math.round((pr - 0.25) * 4) / 4)
+      const nuovo = Math.max(1, Math.floor(Math.min(pr - 0.2, pr * Math.sqrt(fps / 55)) * 4) / 4)
       this.pixel(nuovo)
       return `risoluzione ×${nuovo}`
     }
@@ -110,16 +123,16 @@ export class Fluidità {
   private sotto = 0
   private attesa = 1.5 // il primo secondo e mezzo non conta (shader che si compilano, trame che arrivano)
   constructor(private soglia = 45, private durata = 2) {}
-  /** Vero quando conviene alleggerire. */
-  campiona(dt: number): boolean {
-    if (this.attesa > 0) { this.attesa -= dt; return false }
+  /** I fotogrammi al secondo quando conviene alleggerire, altrimenti 0. `durata`: per quanti secondi di fila. */
+  campiona(dt: number, durata = this.durata): number {
+    if (this.attesa > 0) { this.attesa -= dt; return 0 }
     this.tempo += dt; this.fotogrammi++
-    if (this.tempo < 1) return false
+    if (this.tempo < 1) return 0
     const fps = this.fotogrammi / this.tempo
     this.tempo = 0; this.fotogrammi = 0
     this.sotto = fps < this.soglia ? this.sotto + 1 : 0
-    if (this.sotto >= this.durata) { this.sotto = 0; this.attesa = 1; return true }
-    return false
+    if (this.sotto >= durata) { this.sotto = 0; this.attesa = 1; return fps }
+    return 0
   }
   /** Dopo una pausa o un cambio di schermata si ricomincia a contare. */
   azzera() { this.tempo = 0; this.fotogrammi = 0; this.sotto = 0; this.attesa = 1.5 }

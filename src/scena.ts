@@ -12,6 +12,7 @@ import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
 import { segnaCurve, type Curva } from './curve'
 import { siglaDi, type Pista } from './pista'
 import type { Territorio } from './territorio'
+import { dettiDi, PER_TAPPA } from './detti'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
 import * as T from './trame'
 import { allestisciArrivo, type Arrivo } from './arrivo'
@@ -28,7 +29,9 @@ export interface Facciate {
 
 export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 'alta' | 'media' | 'bassa'
   /** quanti modelli d'auto diversi in griglia: ognuno è un megabyte da scaricare e una trama in memoria */
-  modelli: number }
+  modelli: number   /** ombreggiatura ambientale: falso se su questo computer si è già dovuta togliere */
+  ao?: boolean
+}
 
 // generatore pseudocasuale con seme: la scena è sempre uguale
 function casuale(seme: number) {
@@ -390,6 +393,30 @@ export class Scena {
     const teli = new THREE.Mesh(geo(tr, tuv, tidx), new THREE.MeshStandardMaterial({ map: T.transenna(this.tavolozza.css, p.dati.nome, siglaDi(p.dati), p.dati.gara), roughness: 0.75, side: THREE.DoubleSide }))
     teli.castShadow = true; teli.receiveShadow = true
     this.scena.add(marciapiede, teli)
+
+    // ogni tanto, sopra la transenna, un cartellone con un detto lecchese: solo dove la strada è dritta e senza case attaccate
+    const cp: number[] = [], cu: number[] = [], ci: number[] = [], LUNGO = 9, BASSO = 1.12, ALTO = 2.62
+    const attaccata = (x: number, z: number) => p.dati.edifici.some((e) => e.p.some(([ax, az], k) => {
+      const [bx, bz] = e.p[(k + 1) % e.p.length], dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
+      return Math.hypot(ax + dx * u - x, az + dz * u - z) < 1.4
+    }))
+    for (let k = 0, s = 90; s < p.traguardo - 70;) {
+      const lato = k % 2 ? 1 : -1, punti: [number, number, number][] = []
+      const m0 = p.a(s), m1 = p.a(s + LUNGO), dritta = m0.tx * m1.tx + m0.tz * m1.tz > 0.985
+      for (let q = 0; dritta && q <= 6; q++) { const a = p.a(s + (LUNGO * q) / 6), d = a.w / 2 + 0.3; punti.push([a.x - a.tz * d * lato, a.y, a.z + a.tx * d * lato]) }
+      if (!dritta || punti.some(([x, , z]) => attaccata(x, z))) { s += 8; continue }
+      const riga = k % PER_TAPPA, v0 = 1 - (riga + 1) / PER_TAPPA, v1 = 1 - riga / PER_TAPPA, b0 = cp.length / 3
+      punti.forEach(([x, y, z], q) => {
+        const u = lato < 0 ? q / 6 : 1 - q / 6
+        cp.push(x, y + BASSO, z, x, y + ALTO, z); cu.push(u, v0, u, v1)
+        if (q < 6) { const b = b0 + q * 2; ci.push(b, b + 2, b + 1, b + 1, b + 2, b + 3) }
+      })
+      k++; s += 130
+    }
+    if (ci.length) {
+      const detti = new THREE.Mesh(geo(cp, cu, ci), new THREE.MeshStandardMaterial({ map: T.cartelloni(this.tavolozza.css, dettiDi(p.dati.numero ?? [...p.dati.id].reduce((a, l) => a + l.charCodeAt(0), 0))), roughness: 0.75, side: THREE.DoubleSide }))
+      detti.name = 'detti'; detti.castShadow = detti.receiveShadow = true; this.scena.add(detti)
+    }
 
     // righe a scacchi di partenza e d'arrivo
     for (const s of [...(p.primo ? [6] : []), ...(p.ultimo ? [p.traguardo] : [])]) {

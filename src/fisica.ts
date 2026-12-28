@@ -88,6 +88,9 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
   innominato: auto( 740, 55.5, 6.2,   1.32,  0.38,  0.64,  1.1,  0.86),
   rodrigo: auto(    840, 52,   5.7,   1.25,  0.49,  0.61,  1.05, 0.78),
   cristoforo: auto( 700, 52,   5.9,   1.26,  0.45,  0.63,  1.09, 0.76),
+  prassede: auto(  1060, 48.5, 5.6,   1.22,  0.62,  0.62,  1.02, 0.84),
+  abbondio: auto(  1180, 46.5, 6.6,   1.24,  0.66,  0.66,  0.97, 0.98),
+  menico: auto(     640, 50.5, 6.0,   1.28,  0.47,  0.66,  1.01, 0.75),
 }
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */
