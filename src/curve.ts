@@ -18,7 +18,7 @@ export interface Curva {
 export function curveStrette(pista: Pista, soglia = 17): Curva[] {
   const curve: Curva[] = []
   let c: Curva | null = null
-  for (let s = 8; s < pista.lunghezza - 14; s += 2) {
+  for (let s = 8; s < pista.traguardo - 4; s += 2) {
     const k = pista.curvatura(s, true)
     const r = 1 / Math.max(1e-6, Math.abs(k))
     const verso = Math.sign(k)

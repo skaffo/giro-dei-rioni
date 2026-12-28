@@ -1,13 +1,15 @@
-// La schermata d'ingresso: un manifesto della festa dei rioni sopra la scena 3D.
+// La schermata d'ingresso: il pannello di una gara a strade chiuse, sopra la scena 3D.
 // Qui si costruiscono il caricamento e il menu; main.ts passa i dati e riceve le scelte.
 //
 // Il fondo è vivo: main.ts mette l'auto scelta al centro di `.vetrina` (un riquadro vuoto del menu)
-// e ci gira intorno piano. Le frecce ◀ ▶ cambiano l'auto, i francobolli in basso cambiano tappa.
+// e ci gira intorno piano. Le frecce cambiano l'auto, «Tutte le auto» apre il parco chiuso con le miniature,
+// la fila in basso cambia tappa. La forma che torna ovunque è la tabella coi due angoli tagliati, la stessa del
+// numero di gara sulle auto.
 //
 // Meteo: chi aggiunge le condizioni del tempo passa `meteo` (html e collegamento dei pulsanti);
 // senza, al suo posto resta un `<div class="meteo-scelta">` vuoto (README § 10, schermata d'ingresso).
 
-import { COLORI_AUTO, DESCRIZIONI_FORME, FORME, NOMI_FORME, type Forma } from './auto'
+import { AUTO, COLORI_AUTO, FORME, type Forma } from './auto'
 import { caratteristicheDi } from './fisica'
 import type { DatiTappa } from './pista'
 
@@ -43,65 +45,60 @@ const virgola = (n: number, c = 1) => n.toFixed(c).replace('.', ',')
 
 /** Nomi dei colori per chi usa un lettore di schermo. */
 const NOMI_COLORI: Record<string, string> = {
-  rosso: 'Rosso', azzurro: 'Azzurro', crema: 'Crema', verde: 'Verde bosco', giallo: 'Giallo', menta: 'Menta', corallo: 'Corallo',
+  rosso: 'Rosso', arancio: 'Arancio', giallo: 'Giallo', verde: 'Verde', azzurro: 'Azzurro', blu: 'Blu', viola: 'Viola', bianco: 'Bianco',
 }
 
 // ---------------------------------------------------------------- doti delle auto
-// Da 1 a 5 pallini, ricavati dalle caratteristiche vere della fisica (fisica.ts), non inventati.
+// Da 1 a 10 tacche, ricavati dalle caratteristiche vere della fisica (fisica.ts), non inventati.
 type Dote = 'velocità' | 'spunto' | 'curve'
 const misura: Record<Dote, (f: Forma) => number> = {
   velocità: (f) => { const c = caratteristicheDi(f); return Math.cbrt(c.potenza / c.resistenzaAria) },
   spunto: (f) => { const c = caratteristicheDi(f); return c.spintaMax / c.massa },
   curve: (f) => { const c = caratteristicheDi(f); return (c.aderenza * c.sterzoMax * c.massa) / c.inerzia },
 }
-function pallini(d: Dote, f: Forma) {
+function tacche(d: Dote, f: Forma) {
   const v = FORME.map(misura[d]), min = Math.min(...v), max = Math.max(...v)
-  return Math.round(1 + (4 * (misura[d](f) - min)) / (max - min || 1))
+  return Math.round(1 + (9 * (misura[d](f) - min)) / (max - min || 1))
 }
 
 // ---------------------------------------------------------------- pezzi di disegno
-/** Festoni di bandierine sopra la piazza: due fili che pendono, colori del rione e della festa. */
-function festoni(colore: string) {
-  const colori = [colore, '#f3ead6', '#e3b23c', '#2f6d8a', colore, '#f3ead6', '#7b9a4a']
-  const filo = (y0: number, freccia: number, passo: number, sfasa: number) => {
-    let bandiere = ''
-    let i = 0
-    for (let x = sfasa; x < 1200; x += passo, i++) {
-      const t = x / 1200
-      const y = y0 + 4 * freccia * t * (1 - t)
-      const dy = 4 * freccia * (1 - 2 * t) / 1200 * passo
-      bandiere += `<path d="M${x - 13} ${(y - dy / 2).toFixed(1)} L${x + 13} ${(y + dy / 2).toFixed(1)} L${x + 1} ${(y + 30).toFixed(1)} Z" fill="${colori[(i + Math.round(sfasa)) % colori.length]}" style="--i:${i}"/>`
-    }
-    return `<path class="filo" d="M0 ${y0} Q600 ${y0 + 2 * freccia} 1200 ${y0}" />${bandiere}`
-  }
-  return `<svg class="festoni" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    <g class="fila uno">${filo(-6, 46, 44, 18)}</g><g class="fila due">${filo(-14, 92, 52, 40)}</g></svg>`
+/** Bianco o nero, quello che si legge meglio sopra un colore. */
+export function suColore(c: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2)
+  return 0.21 * r + 0.72 * g + 0.07 * b > 0.27 ? '#0c0d10' : '#ffffff'
 }
 
-/** Montagne stilizzate (un profilo a dente di sega, non un rilievo vero) per caricamento e francobolli. */
-const MONTAGNE = 'M0 46 L10 34 L16 38 L24 22 L30 30 L36 14 L41 24 L46 16 L52 28 L60 20 L68 32 L76 26 L86 38 L100 30 L100 60 L0 60 Z'
-
-function francobollo(t: VoceIndice, scelta: boolean, i: number) {
-  return `<button class="francobollo-t tappa-b ${scelta ? 'scelto' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)};--i:${i}" aria-pressed="${scelta}" aria-label="Tappa ${t.numero ?? ''} ${esc(t.nome)}">
-    <span class="dentelli"><span class="vignetta">
-      <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="60" class="cielo-f"/><path d="${MONTAGNE}" class="monti-f"/><rect y="48" width="100" height="12" class="lago-f"/></svg>
-      <b>${t.numero ?? '·'}</b></span>
-      <span class="nome-t">${esc(t.nome)}</span></span>
-    ${scelta ? '<span class="timbro" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><circle cx="40" cy="40" r="25"/><path id="arco" d="M14 40 A26 26 0 0 1 66 40" fill="none" stroke="none"/><text><textPath href="#arco" startOffset="50%" text-anchor="middle">LECCO</textPath></text><text x="40" y="47" text-anchor="middle" class="via-t">VIA!</text></svg></span>' : ''}
-  </button>`
+/** Il tracciato vero della tappa visto dall'alto (nord in su), con partenza, arrivo e luoghi. */
+function tracciato(t: DatiTappa) {
+  const P = t.percorso, x = P.map((p) => p[0]), z = P.map((p) => p[2])
+  const x0 = Math.min(...x), z0 = Math.min(...z), lx = Math.max(...x) - x0, lz = Math.max(...z) - z0
+  const W = 300, H = 150, k = Math.min(W / (lx || 1), H / (lz || 1)), ox = (W - lx * k) / 2, oz = (H - lz * k) / 2
+  const punto = (i: number) => [(P[i][0] - x0) * k + ox, (P[i][2] - z0) * k + oz]
+  const passo = Math.max(1, Math.floor(P.length / 220))
+  let d = ''
+  for (let i = 0; i < P.length; i += passo) { const [a, b] = punto(i); d += `${i ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}` }
+  const [ax, az] = punto(P.length - 1), [px, pz] = punto(0)
+  d += `L${ax.toFixed(1)} ${az.toFixed(1)}`
+  const luoghi = t.porte.map((p) => { const [a, b] = punto(Math.min(P.length - 1, Math.round((p.s / t.lunghezza) * (P.length - 1)))); return `<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="4" class="luogo"/>` }).join('')
+  return `<svg class="tracciato" viewBox="-14 -14 ${W + 28} ${H + 28}" aria-hidden="true">
+    <path d="${d}" class="bordo"/><path d="${d}" class="strada" pathLength="1"/>${luoghi}
+    <circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="7" class="via"/><rect x="${(ax - 7).toFixed(1)}" y="${(az - 7).toFixed(1)}" width="14" height="14" class="fine"/></svg>`
 }
+
+function bottoneTappa(t: VoceIndice, scelta: boolean) {
+  return `<button class="tappa-b ${scelta ? 'scelto' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)};--sc:${suColore(t.colore)}" aria-pressed="${scelta}" aria-label="Tappa ${t.numero ?? ''} ${esc(t.nome)}">
+    <b>${String(t.numero ?? '·').padStart(2, '0')}</b><span>${esc(t.nome)}</span></button>`
+}
+
+const TITOLO = '<span>Il Giro</span><span>dei Rioni</span><em>di Lecco</em>'
 
 // ---------------------------------------------------------------- caricamento
-/** La schermata di caricamento: il lago di sera, le montagne, una strada che si riempie con l'auto in fondo.
- *  Con `voce` dice anche dove si va (cambio di tappa dal menu). */
+/** La schermata di caricamento. Con `voce` dice anche dove si va (cambio di tappa dal menu). */
 export function htmlCaricamento(voce?: VoceIndice) {
-  const dove = voce ? `<div class="si-va">Si va a<b>${esc(voce.nome)}</b>${voce.numero ? `<small>Tappa ${voce.numero}</small>` : ''}</div>` : '<div class="si-va vuoto"></div>'
-  return `<div class="caricamento" style="${voce ? `--rione:${esc(voce.colore)}` : ''}">
-    <svg class="sfondo-monti" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="${MONTAGNE}"/></svg>
+  return `<div class="caricamento" style="${voce ? `--rione:${esc(voce.colore)};--su:${suColore(voce.colore)}` : ''}">
     <div class="carico">
-      <div class="titolo"><span class="corsivo">Il Giro</span><span class="slab">dei Rioni</span></div>
-      ${dove}
-      <div class="strada"><div class="conto"><i></i></div></div>
+      ${voce ? `<div class="si-va"><b>${String(voce.numero ?? '').padStart(2, '0')}</b><span>${esc(voce.nome)}</span></div>` : `<div class="titolo">${TITOLO}</div><div class="si-va vuoto"></div>`}
+      <div class="conto"><i></i></div>
       <p>Preparo le strade…</p>
     </div></div>`
 }
@@ -114,48 +111,42 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   const tappe = [...d.indice].sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99))
   let forma = d.forma, modo = d.modo
   ui.innerHTML = `
-    <div class="menu" style="--rione:${esc(t.colore)}">
-      ${festoni(t.colore)}
-      <button class="imposta" aria-label="Impostazioni" title="Impostazioni">⚙</button>
-      <header class="testata">
-        <div class="occhiello">Lecco · corsa a strade chiuse</div>
-        <h1 class="titolo"><span class="corsivo">Il Giro</span><span class="slab">dei Rioni</span></h1>
-      </header>
+    <div class="menu" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
+      <button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button>
+      <header class="testata"><h1 class="titolo">${TITOLO}</h1></header>
       <section class="scheda-tappa" aria-label="La tappa">
-        <div class="tappa-n">Tappa ${t.numero ?? ''}</div>
-        <h2>${esc(t.nome)}</h2>
+        <div class="capo"><b>${String(t.numero ?? '').padStart(2, '0')}</b><h2>${esc(t.nome)}</h2></div>
+        ${tracciato(t)}
         <p class="sotto">${esc(t.sottotitolo)}</p>
-        ${t.citazione ? `<p class="citazione">${esc(t.citazione)}</p>` : ''}
         <ul class="dati">
-          <li><b>${virgola(t.lunghezza / 1000)}</b> km</li>
-          <li><b>${salita}</b> m di salita</li>
-          <li><b>${t.porte.length}</b> luoghi</li>
+          <li><b>${virgola(t.lunghezza / 1000)}</b>km</li>
+          <li><b>${salita}</b>m di salita</li>
+          <li><b>${t.porte.length}</b>luoghi</li>
           <li class="primato"></li>
         </ul>
       </section>
-      <div class="fondo-foglio" aria-hidden="true"></div>
       <div class="vetrina" aria-hidden="true"></div>
-      <button class="freccia prec" data-d="-1" aria-label="Auto precedente"><span>◀</span></button>
-      <button class="freccia succ" data-d="1" aria-label="Auto seguente"><span>▶</span></button>
+      <button class="freccia prec" data-d="-1" aria-label="Auto precedente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+      <button class="freccia succ" data-d="1" aria-label="Auto seguente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
       <section class="garage" aria-label="La tua auto">
-        <span class="buco" aria-hidden="true"></span>
         <div class="nome-auto" aria-live="polite"><small></small><b></b></div>
         <p class="desc-auto"></p>
         <div class="doti"></div>
         <div class="colori" role="radiogroup" aria-label="Colore">${Object.entries(COLORI_AUTO).map(([k, c]) =>
           `<button class="colore ${k === d.colore ? 'scelto' : ''}" data-c="${k}" style="--col:${c}" role="radio" aria-checked="${k === d.colore}" aria-label="${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}"></button>`).join('')}</div>
+        <button class="apri-parco">Tutte le ${FORME.length} auto</button>
       </section>
       <section class="opzioni">
         <div class="modi" role="radiogroup" aria-label="Modo di gioco">
-          <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 3 piloti del rione</small></button>
-          <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>da solo, contro il tuo record</small></button>
+          <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 3 piloti</small></button>
+          <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>contro il tuo record</small></button>
         </div>
         <div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>
       </section>
-      <nav class="francobolli" aria-label="Le tappe">${tappe.map((v, i) => francobollo(v, v.id === t.id, i)).join('')}</nav>
-      <button class="parti"><span>Parti!</span>${d.telefono ? '' : '<kbd>Invio</kbd>'}</button>
+      <nav class="tappe" aria-label="Le tappe">${tappe.map((v) => bottoneTappa(v, v.id === t.id)).join('')}</nav>
+      <button class="parti"><span>Parti</span></button>
       <footer class="piede">
-        <p class="avviso">Gioco a strade chiuse. In città si va piano.${d.telefono ? '' : ' · <kbd>←</kbd><kbd>→</kbd> auto · <kbd>Invio</kbd> parti'}</p>
+        <p class="avviso">Gioco a strade chiuse. In città si va piano.${d.telefono ? '' : ' <kbd>←</kbd><kbd>→</kbd> auto <kbd>Invio</kbd> parti'}</p>
         <p class="crediti">${d.crediti}</p>
       </footer>
     </div>`
@@ -164,21 +155,41 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
 
   // auto: nome, descrizione e doti
   const mostraAuto = () => {
-    q('.nome-auto b').textContent = NOMI_FORME[forma]
-    q('.nome-auto small').textContent = `La tua auto · ${FORME.indexOf(forma) + 1} di ${FORME.length}`
-    const desc = DESCRIZIONI_FORME[forma]
+    q('.nome-auto b').textContent = AUTO[forma].nome
+    q('.nome-auto small').textContent = AUTO[forma].tipo
+    const desc = AUTO[forma].descrizione
     q('.desc-auto').textContent = desc.charAt(0).toUpperCase() + desc.slice(1)
     q('.doti').innerHTML = (['velocità', 'spunto', 'curve'] as Dote[]).map((k) => {
-      const n = pallini(k, forma)
-      return `<span class="dote" aria-label="${k}: ${n} su 5"><small>${k}</small><i>${'<em class="pieno"></em>'.repeat(n)}${'<em></em>'.repeat(5 - n)}</i></span>`
+      const n = tacche(k, forma)
+      return `<span class="dote" aria-label="${k}: ${n} su 10"><small>${k}</small><i style="--n:${n}"></i></span>`
     }).join('')
     const nome = q('.nome-auto')
     nome.classList.remove('cambia'); void nome.offsetWidth; nome.classList.add('cambia')
   }
-  const cambiaAuto = (passo: number) => {
-    forma = FORME[(FORME.indexOf(forma) + passo + FORME.length) % FORME.length]
+  const scegliAuto = (f: Forma) => {
+    if (f === forma) return
+    forma = f
     mostraAuto()
     az.forma(forma)
+  }
+  const cambiaAuto = (passo: number) => scegliAuto(FORME[(FORME.indexOf(forma) + passo + FORME.length) % FORME.length])
+  // il parco chiuso: tutte le auto in griglia, ognuna col suo colore di presentazione
+  const apriParco = () => {
+    const el = document.createElement('div')
+    el.className = 'parco'
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Scegli l’auto')
+    el.style.cssText = `--rione:${t.colore};--su:${suColore(t.colore)}`
+    el.innerHTML = `<div class="parco-testa"><h2>Parco chiuso</h2><button class="chiudi" aria-label="Chiudi">✕</button></div>
+      <div class="parco-griglia">${FORME.map((f) => `<button class="posto ${f === forma ? 'scelto' : ''}" data-f="${f}" aria-pressed="${f === forma}">
+        <img src="./auto/${f}.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b><small>${AUTO[f].tipo}</small></button>`).join('')}</div>`
+    const chiudi = () => { el.remove(); removeEventListener('keydown', esci); q('.apri-parco').focus() }
+    const esci = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi() }
+    addEventListener('keydown', esci)
+    el.querySelector('.chiudi')!.addEventListener('click', chiudi)
+    el.querySelectorAll<HTMLButtonElement>('.posto').forEach((b) => b.addEventListener('click', () => { scegliAuto(b.dataset.f as Forma); chiudi() }))
+    ui.appendChild(el)
+    const sc = el.querySelector<HTMLElement>('.posto.scelto')
+    sc?.scrollIntoView({ block: 'nearest' }); sc?.focus()
   }
   // modo: evidenziato e primato (vittorie in gara, record a cronometro)
   const mostraModo = () => {
@@ -190,6 +201,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   mostraAuto(); mostraModo()
 
   radice.querySelectorAll<HTMLButtonElement>('.freccia').forEach((b) => b.addEventListener('click', () => cambiaAuto(Number(b.dataset.d))))
+  q('.apri-parco').addEventListener('click', apriParco)
   radice.querySelectorAll<HTMLButtonElement>('.colore').forEach((b) => b.addEventListener('click', () => {
     radice.querySelectorAll('.colore').forEach((x) => { x.classList.toggle('scelto', x === b); x.setAttribute('aria-checked', String(x === b)) })
     az.colore(b.dataset.c!)
@@ -200,16 +212,16 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     mostraModo()
     az.modo(modo)
   }))
-  radice.querySelectorAll<HTMLButtonElement>('.francobollo-t').forEach((b) => b.addEventListener('click', () => {
+  radice.querySelectorAll<HTMLButtonElement>('.tappa-b').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.t !== t.id) az.tappa(b.dataset.t!)
   }))
   d.meteo?.collega(radice)
   q('.parti').addEventListener('click', () => az.parti())
   q('.imposta').addEventListener('click', () => az.impostazioni())
 
-  // la tappa scelta in vista nella fila dei francobolli (senza scorrere la pagina)
+  // la tappa scelta in vista nella fila (senza scorrere la pagina)
   requestAnimationFrame(() => {
-    const fila = q('.francobolli'), sc = q('.francobollo-t.scelto')
+    const fila = q('.tappe'), sc = q('.tappa-b.scelto')
     if (sc) fila.scrollLeft = sc.offsetLeft - (fila.clientWidth - sc.offsetWidth) / 2
   })
 
@@ -234,7 +246,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   // tastiera: ← → cambiano auto, Invio parte (non mentre è aperto un altro pannello)
   const tasti = (e: KeyboardEvent) => {
     if (!radice.isConnected) { removeEventListener('keydown', tasti); return }
-    if (ui.querySelector('.impostazioni')) return
+    if (ui.querySelector('.impostazioni, .parco')) return
     if (e.key === 'Enter' && !(document.activeElement instanceof HTMLButtonElement && radice.contains(document.activeElement) && !document.activeElement.classList.contains('parti'))) { e.preventDefault(); az.parti() }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') cambiaAuto(e.key === 'ArrowLeft' ? -1 : 1)
   }

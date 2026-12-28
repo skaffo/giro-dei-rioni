@@ -13,13 +13,15 @@ export interface Carattere {
   coraggio: number // quanto spinge in curva (0,85 … 1,05)
   precisione: number // quanto segue bene la traiettoria (0 … 1)
   corsia: number // scostamento preferito dal centro, in frazioni di mezza larghezza (-0,5 … 0,5)
-  forma: Forma
+  /** le sue auto: ne porta una diversa a ogni tappa */
+  garage: Forma[]
 }
 
 export const PILOTI: Carattere[] = [
-  { nome: 'Tino', colore: '#6fa6c9', coraggio: 0.98, precisione: 0.9, corsia: -0.25, forma: 'scatoletta' },
-  { nome: 'la Pina', colore: '#e3b23c', coraggio: 0.93, precisione: 0.95, corsia: 0.2, forma: 'giardinetta' },
-  { nome: 'Bepi', colore: '#3f6b4f', coraggio: 1.03, precisione: 0.75, corsia: 0, forma: 'fuoristrada' },
+  { nome: 'Tino', colore: '#00a8e8', coraggio: 0.98, precisione: 0.9, corsia: -0.25, garage: ['adda', 'bione', 'tivano', 'gerenzone', 'coltignone', 'varrone'] },
+  { nome: 'la Pina', colore: '#ffc800', coraggio: 0.93, precisione: 0.95, corsia: 0.2, garage: ['menaggino', 'caldone', 'cinquina', 'medale', 'barro', 'tassi', 'lariana', 'gertrude'] },
+  { nome: 'Bepi', colore: '#00a850', coraggio: 1.03, precisione: 0.75, corsia: 0, garage: ['resegone', 'grigna', 'magnodeno', 'moregallo', 'tonio'] },
+  { nome: 'il Gianni', colore: '#7a22d8', coraggio: 0.99, precisione: 0.85, corsia: 0.1, garage: ['medale', 'erna', 'pizzetti', 'barro', 'orsa', 'griso'] },
 ]
 
 const g = 9.81

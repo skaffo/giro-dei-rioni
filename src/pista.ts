@@ -52,6 +52,11 @@ export class Pista {
   readonly TX: Float64Array // tangente normalizzata di ogni punto
   readonly TZ: Float64Array
   readonly lunghezza: number
+  /** la linea d'arrivo: prima della fine della strada, così dopo resta lo spazio per frenare e il parco chiuso */
+  readonly traguardo: number
+  /** dove le auto trovano la strada chiusa (il podio) */
+  readonly fine: number
+  private dove = new Map<Porta, number>()
 
   constructor(readonly dati: DatiTappa) {
     const p = dati.percorso
@@ -71,7 +76,32 @@ export class Pista {
       this.TX[i] = dx / l; this.TZ[i] = dz / l
     }
     this.lunghezza = this.S[n - 1]
+    this.fine = this.lunghezza - 6.5
+    this.traguardo = this.trovaTraguardo()
+    this.mettiPorte()
   }
+
+  /** Fra 55 e 125 m dalla fine, dove la strada è più dritta: un arrivo si mette in rettilineo. */
+  private trovaTraguardo() {
+    const L = this.lunghezza
+    let migliore = L - 75, costo = Infinity
+    for (let k = 55; k <= 125; k += 5) {
+      let c = Math.abs(k - 80) * 0.004
+      for (let d = -45; d < k - 6; d += 3) c += this.curvatura(L - k + d) * 3 * (d < 18 ? 1 : 0.35)
+      if (c < costo) { costo = c; migliore = L - k }
+    }
+    return migliore
+  }
+
+  /** Le porte dei luoghi in ordine di strada, dopo la partenza, prima del rettilineo d'arrivo e mai addossate. */
+  private mettiPorte() {
+    const porte = this.dati.porte.sort((a, b) => a.s - b.s)
+    let tetto = this.traguardo - 70
+    for (const o of [...porte].reverse()) { const s = Math.max(40, Math.min(o.s, tetto)); this.dove.set(o, s); tetto = s - 45 }
+  }
+
+  /** Dove si passa davanti a un luogo. */
+  sPorta(o: Porta) { return this.dove.get(o) ?? o.s }
 
   /** Punto più vicino sulla linea centrale. `vicino` è l'ultimo indice noto, per cercare solo lì intorno. */
   trova(x: number, z: number, vicino = -1): Posizione {
@@ -103,6 +133,9 @@ export class Pista {
       tx, tz, pendenza: dy / l,
     }
   }
+
+  /** Vero se lì si corre: serve dove la strada passa due volte vicina (le due carreggiate di Belledo). */
+  sullaStrada(x: number, z: number, margine = 0.3) { const q = this.trova(x, z); return Math.abs(q.d) < q.larghezza / 2 + margine }
 
   /** Punto e direzione alla distanza s dalla partenza. */
   a(s: number) {

@@ -1,0 +1,138 @@
+// Lecco abitata: balconi, portoni, gerani, tende e insegne sulle case disegnate, comignoli e antenne sui tetti,
+// auto parcheggiate nelle vie laterali, scooter, tavolini, cassonetti e fontane. Le case restano quelle vere:
+// qui si attaccano solo i pezzi, in fila con le finestre della trama (T.facciata: una ogni 3,3 × 3,1 m).
+// Sulle facciate fotografate non si mette niente: hanno già le loro.
+
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { Gente } from './gente'
+import type { Pista } from './pista'
+
+/** un muro disegnato: da a verso b, `per` = metri di perimetro già fatti (da lì partono le finestre) */
+export interface Parete { ax: number; az: number; bx: number; bz: number; l: number; per: number; b: number; h: number }
+export interface Tetto { pts: number[][]; cx: number; cz: number; top: number; colmo: number }
+
+const LARGA = 3.3, ALTA = 3.1
+const TENDE = ['#a3262b', '#2c5b45', '#d8c9a4', '#2b4a78', '#c9702c']
+const VERNICI = ['#dfe1e2', '#8d949b', '#23272d', '#a8242a', '#2d4f80', '#c7cbcc', '#5b6b5e', '#d9d3c2']
+const INSEGNE = ['BAR', 'PANIFICIO', 'ALIMENTARI', 'FERRAMENTA', 'FIORI', 'TABACCHI', 'EDICOLA', 'GELATERIA']
+
+export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Parete[], tetti: Tetto[], quanta: number) {
+  let seme = 77
+  const r = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
+  const uno = (v: string[]) => new THREE.Color(v[Math.floor(r() * v.length)])
+  /** quanto è lontana la strada della gara, e a che punto */
+  const strada = (x: number, z: number) => { const q = p.trova(x, z), a = p.a(q.s); return { lontano: Math.hypot(a.x - x, a.z - z), s: q.s, bordo: Math.hypot(a.x - x, a.z - z) - q.larghezza / 2 } }
+  // intorno al traguardo il posto per terra serve a gazebo, mezzi e pubblico
+  const arrivo = (s: number) => s > p.traguardo - 50
+  const insegne: THREE.BufferGeometry[] = []
+
+  for (const w of pareti) {
+    if (w.l < 3.4 || w.h < 4) continue
+    const tx = (w.bx - w.ax) / w.l, tz = (w.bz - w.az) / w.l, mx = (w.ax + w.bx) / 2, mz = (w.az + w.bz) / 2
+    const m = strada(mx, mz)
+    if (m.lontano > 45) continue
+    // la parte di fuori è quella che non sta dentro la casa
+    let nx = tz, nz = -tx
+    if (g.dentroCasa(mx + nx * 0.4, mz + nz * 0.4)) { nx = -nx; nz = -nz }
+    if (g.dentroCasa(mx + nx * 0.4, mz + nz * 0.4)) continue
+    const θ = Math.atan2(nx, nz), piani = Math.floor(w.h / ALTA + 0.15)
+    const stile = r(), conBalconi = piani >= 2 && stile < 0.5, conGerani = stile > 0.35
+    let portone = false, negozio = 0
+    for (let k = Math.ceil(w.per / LARGA - 0.5); ; k++) {
+      const t = (k + 0.5) * LARGA - w.per // centro della finestra lungo il muro
+      if (t > w.l - 1.25) break
+      if (t < 1.25) continue
+      const x = w.ax + tx * t, z = w.az + tz * t, caso = r(), caso2 = r()
+      const q = strada(x, z)
+      if (q.lontano > 45 || g.dentroCasa(x + nx * 1.2, z + nz * 1.2)) continue
+      for (let n = 1; n < piani; n++) {
+        const c = r()
+        if (conBalconi && (k + n) % 2 === 0 && c < 0.8 * quanta && q.lontano < 38) g.metti('balcone', x + nx * 0.02, w.b + n * ALTA - 0.22, z + nz * 0.02, θ)
+        else if (conGerani && c < 0.42 * quanta && q.lontano < 26) g.metti('fioriera', x + nx * 0.06, w.b + (n + 0.115) * ALTA, z + nz * 0.06, θ)
+      }
+      // al piano terra, solo se il terreno è alla quota giusta e c'è marciapiede davanti
+      const px = x + nx * 1.4, pz = z + nz * 1.4, y = p.quotaTerreno(x + nx * 0.6, z + nz * 0.6)
+      if (Math.abs(y - w.b) > 0.7 || q.bordo < 0.9) continue
+      if (!portone && caso < 0.4) {
+        g.metti('portone', x - nx * 0.05, y - 0.05, z - nz * 0.05, θ, undefined, 1); g.occupa(x + nx * 0.8, z + nz * 0.8, 0.9); portone = true
+        continue
+      }
+      if (negozio < 2 && caso2 < 0.22 && q.lontano < 30 && strada(px, pz).bordo > 0.5) {
+        negozio++
+        g.metti('tenda', x, y + 2.28, z, θ, uno(TENDE))
+        const i = Math.floor(r() * INSEGNE.length), s = new THREE.PlaneGeometry(2.3, 0.46), uv = s.attributes.uv
+        for (let j = 0; j < 4; j++) uv.setY(j, 1 - (i + 1 - uv.getY(j)) / INSEGNE.length)
+        insegne.push(s.rotateY(θ).translate(x + nx * 0.05, y + 3.32, z + nz * 0.05))
+        if ((i === 0 || i === 7) && !arrivo(q.s)) for (const l of [-1.3, 1.3]) {
+          const ox = x + nx * 2.1 + tx * l * 1.1, oz = z + nz * 2.1 + tz * l * 1.1
+          if (g.libero(ox, oz, 1.5) && g.libero(ox + nx, oz + nz, 0.6)) { g.metti('tavolino', ox, p.quotaTerreno(ox, oz), oz, θ + r() * 0.8, undefined, 0.95); g.occupa(ox, oz, 1.3) }
+        }
+      } else if (caso > 0.8 && !arrivo(q.s)) {
+        // scooter o cassonetti contro il muro
+        const scooter = caso > 0.88, ox = x + nx * (scooter ? 1.25 : 0.55), oz = z + nz * (scooter ? 1.25 : 0.55)
+        if (r() < quanta && g.libero(ox, oz, scooter ? 1.3 : 0.9)) { g.metti(scooter ? 'scooter' : 'cassonetti', ox, p.quotaTerreno(ox, oz), oz, scooter ? θ + 0.35 : θ, scooter ? uno(VERNICI) : undefined); g.occupa(ox, oz, 1.2) }
+      }
+    }
+  }
+
+  // ---- tetti: un comignolo per casa, un'antenna ogni tanto
+  const antenne: THREE.BufferGeometry[] = []
+  for (const t of tetti) {
+    const m = strada(t.cx, t.cz)
+    if (m.lontano > 75) continue
+    const v = t.pts[Math.floor(r() * t.pts.length)], k = 0.3 + r() * 0.25 // fra il centro e un angolo
+    const x = t.cx + (v[0] - t.cx) * k, z = t.cz + (v[1] - t.cz) * k, y = t.top + t.colmo * (1 - k / 1.06)
+    if (r() < 0.8 * quanta) g.metti('comignolo', x, y - 0.45, z, r() * 6.28, undefined, 0.85 + r() * 0.25)
+    if (r() < 0.45 * quanta) {
+      const a = r() * 3.14, X = t.cx + (v[0] - t.cx) * 0.1, Z = t.cz + (v[1] - t.cz) * 0.1, Y = t.top + t.colmo * 0.85
+      const pezzi = [new THREE.BoxGeometry(0.05, 2.6, 0.05).translate(0, 1.3, 0), new THREE.BoxGeometry(1.5, 0.035, 0.035).translate(0, 2.4, 0),
+        ...[-0.65, -0.4, -0.15, 0.1, 0.35, 0.6].map((q, i) => new THREE.BoxGeometry(0.025, 0.025, 0.85 - i * 0.08).translate(q, 2.42, 0))]
+      antenne.push(mergeGeometries(pezzi)!.rotateY(a).translate(X, Y, Z))
+    }
+  }
+
+  // ---- auto parcheggiate lungo le vie laterali, col muso nel verso della via
+  for (const st of p.dati.strade) {
+    if (st.w < 4.5) continue
+    let resto = 5
+    for (let i = 0; i + 1 < st.p.length; i++) {
+      const [ax, az] = st.p[i], [bx, bz] = st.p[i + 1], l = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / l, tz = (bz - az) / l
+      for (; resto < l; resto += 6.2) {
+        if (r() > 0.42 * quanta) continue
+        const lato = i % 2 ? 1 : -1, d = st.w / 2 - 0.75, x = ax + tx * resto - tz * d * lato, z = az + tz * resto + tx * d * lato, q = strada(x, z)
+        if (q.lontano > 85 || (arrivo(q.s) && q.lontano < 16)) continue
+        let bene = true
+        for (const a of [-2.4, 0, 2.4]) for (const b of [-1, 1]) if (!g.libero(x + tx * a - tz * b, z + tz * a + tx * b, 1.6)) bene = false
+        if (!bene) continue
+        const y0 = p.quotaTerreno(x - tx * 1.3, z - tz * 1.3), y1 = p.quotaTerreno(x + tx * 1.3, z + tz * 1.3), su = lato > 0
+        if (Math.abs(y1 - y0) > 0.75) continue
+        g.metti(r() < 0.2 ? 'furgone' : 'utilitaria', x, (y0 + y1) / 2 + 0.12, z, Math.atan2(tx, tz) + (su ? 0 : Math.PI), uno(VERNICI).lerp(new THREE.Color(1, 1, 1), 0), 1, 1, Math.atan2(y1 - y0, 2.6) * (su ? 1 : -1))
+        g.occupa(x, z, 2.6)
+      }
+      resto -= l
+    }
+  }
+
+  // ---- una fontana vicino a ogni luogo, dove c'è uno spiazzo
+  const presi: { x: number; z: number }[] = []
+  for (const o of p.dati.porte) {
+    const s = p.sPorta(o), f = g.posto(s - 25, s + 30, 3, 2, presi)
+    if (f) { g.metti('fontana', f.x, f.y, f.z, f.θ - (f.lato * Math.PI) / 2); g.occupa(f.x, f.z, 1.9) }
+  }
+
+  if (antenne.length) { const m = new THREE.Mesh(mergeGeometries(antenne)!, new THREE.MeshStandardMaterial({ color: '#8d9297', roughness: 0.5, metalness: 0.4 })); m.name = 'antenne'; scena.add(m) }
+  if (insegne.length) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 102 * INSEGNE.length
+    const x = c.getContext('2d')!, fondi = ['#1d3a2c', '#7a2a1e', '#e9dfc6', '#22344f', '#f0e6d2', '#1a1c20', '#b8912f', '#efe8da']
+    INSEGNE.forEach((t, i) => {
+      x.fillStyle = fondi[i]; x.fillRect(0, i * 102, 512, 102)
+      const chiaro = [2, 4, 6, 7].includes(i)
+      x.strokeStyle = x.fillStyle = chiaro ? '#2a2420' : '#f3ead6'; x.lineWidth = 3; x.strokeRect(8, i * 102 + 8, 496, 86)
+      x.font = '700 58px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 256, i * 102 + 54, 460)
+    })
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4
+    const m = new THREE.Mesh(mergeGeometries(insegne)!, new THREE.MeshStandardMaterial({ map, roughness: 0.7, side: THREE.DoubleSide })); m.name = 'insegne-negozi'; m.receiveShadow = true
+    scena.add(m)
+  }
+}

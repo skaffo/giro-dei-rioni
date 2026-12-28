@@ -16,6 +16,9 @@ import { fondoStrada, type Auto } from './fisica'
 import { memoria } from './memoria'
 import type { Qualità, Scena } from './scena'
 
+/** Il cielo disegnato qui: sfumatura, nuvole, sole o luna. `sole` = quanto si vede il disco e il suo alone. */
+interface Cielo { alto: string; orizzonte: string; sotto: string; nuvole: number; stelle: number; luna: number; sole?: string }
+
 export type Condizione = 'sole' | 'tramonto' | 'nebbia' | 'pioggia' | 'notte' | 'nottePioggia' | 'neve' | 'notteNeve'
 export type SceltaMeteo = Condizione | 'caso'
 
@@ -24,9 +27,6 @@ export const NOMI_METEO: Record<SceltaMeteo, string> = {
   sole: 'Sole', tramonto: 'Tramonto', nebbia: 'Nebbia', pioggia: 'Pioggia', notte: 'Notte',
   nottePioggia: 'Temporale di notte', neve: 'Neve', notteNeve: 'Notte con neve', caso: 'A caso',
 }
-export const ICONE_METEO: Record<SceltaMeteo, string> = {
-  sole: '☀️', tramonto: '🌇', nebbia: '🌫️', pioggia: '🌧️', notte: '🌙', nottePioggia: '⛈️', neve: '🌨️', notteNeve: '❄️', caso: '🎲',
-}
 
 /** La scelta del menu: dall'indirizzo (?meteo=notte, per le prove), altrimenti quella salvata. */
 export function sceltaMeteo(): SceltaMeteo {
@@ -34,7 +34,7 @@ export function sceltaMeteo(): SceltaMeteo {
   const url = new URLSearchParams(location.search).get('meteo')
   if (ok(url)) return url
   const m = memoria.leggi('giro.meteo')
-  return ok(m) ? m : 'sole'
+  return ok(m) ? m : 'notte' // la gara di serie si corre di sera, coi LED accesi
 }
 export function salvaSceltaMeteo(s: SceltaMeteo) { memoria.scrivi('giro.meteo', s) }
 /** «A caso»: il sole un po' più spesso degli altri. */
@@ -51,8 +51,9 @@ interface Aspetto {
   neve: boolean
   bagnato: number // 0 … 1: asfalto scuro e lucido, pozzanghere
   aderenza: number
-  /** null = il cielo di Sky.js di prima (con il sole); altrimenti il cielo disegnato qui */
-  cielo: null | { alto: string; orizzonte: string; sotto: string; nuvole: number; stelle: number; luna: number }
+  cielo: Cielo
+  /** i riflessi vengono dalla foto a 360° vera dell'arrivo, non dal cielo disegnato */
+  foto?: boolean
   sole: { colore: string; intensità: number; elev: number; azim: number } | null
   emi: [string, string, number]
   env: number
@@ -67,13 +68,15 @@ interface Aspetto {
 
 const ASPETTI: Record<Condizione, Aspetto> = {
   sole: {
-    notte: 0, pioggia: false, neve: false, bagnato: 0, aderenza: 1, cielo: null, sole: null, emi: ['', '', 0], env: 0,
+    notte: 0, pioggia: false, neve: false, bagnato: 0, aderenza: 1, foto: true,
+    cielo: { alto: '#2f78c4', orizzonte: '#cfe4f2', sotto: '#a9b6ba', nuvole: 0.32, stelle: 0, luna: 0, sole: '#fff4d8' }, sole: null, emi: ['', '', 0], env: 0,
     sfondo: 1, nebbia: ['', 0], lampade: 1.6, bloom: [1, 0], lampi: 0, vento: 0.35, fari: 0,
   },
   tramonto: {
-    notte: 0.45, pioggia: false, neve: false, bagnato: 0, aderenza: 1, cielo: null,
-    sole: { colore: '#ff9a4a', intensità: 2.8, elev: 3, azim: 250 }, emi: ['#c9a08e', '#3a2a22', 0.6], env: 0.3,
-    sfondo: 0.7, nebbia: ['#c98e70', 0.0003], lampade: 5, bloom: [0.95, 0.8], lampi: 0, vento: 0.25, fari: 0.6,
+    notte: 0.6, pioggia: false, neve: false, bagnato: 0, aderenza: 1,
+    cielo: { alto: '#24406e', orizzonte: '#ff9c52', sotto: '#6d4a40', nuvole: 0.42, stelle: 0, luna: 0, sole: '#ffd08a' },
+    sole: { colore: '#ff8f45', intensità: 3.4, elev: 9, azim: 250 }, emi: ['#a3b0d8', '#8a6a5e', 1.35], env: 0.5,
+    sfondo: 0.7, nebbia: ['#e09a72', 0.0002], lampade: 6, bloom: [1, 0.8], lampi: 0, vento: 0.25, fari: 0.6,
   },
   nebbia: {
     notte: 0.1, pioggia: false, neve: false, bagnato: 0.35, aderenza: 0.95,
@@ -83,21 +86,21 @@ const ASPETTI: Record<Condizione, Aspetto> = {
   },
   pioggia: {
     notte: 0.15, pioggia: true, neve: false, bagnato: 1, aderenza: 0.85,
-    cielo: { alto: '#5d6670', orizzonte: '#8b939a', sotto: '#3c3f40', nuvole: 1, stelle: 0, luna: 0 },
-    sole: { colore: '#dfe6ee', intensità: 0.7, elev: 35, azim: 230 }, emi: ['#b9c3cc', '#4b4a46', 1.5], env: 0.5,
-    sfondo: 0.6, nebbia: ['#8b939a', 0.0011], lampade: 3, bloom: [1, 0.7], lampi: 0.6, vento: 0.8, fari: 0.8,
+    cielo: { alto: '#56687a', orizzonte: '#a5b3be', sotto: '#4b5257', nuvole: 1, stelle: 0, luna: 0 },
+    sole: { colore: '#dfe6ee', intensità: 0.7, elev: 35, azim: 230 }, emi: ['#bccad8', '#66645f', 1.6], env: 0.5,
+    sfondo: 0.6, nebbia: ['#a0aeb9', 0.0010], lampade: 3, bloom: [1, 0.7], lampi: 0.6, vento: 0.8, fari: 0.8,
   },
   notte: {
     notte: 1, pioggia: false, neve: false, bagnato: 0, aderenza: 1,
-    cielo: { alto: '#03060f', orizzonte: '#1b2236', sotto: '#07080a', nuvole: 0.15, stelle: 1, luna: 1 },
-    sole: { colore: '#9fb6e6', intensità: 0.45, elev: 38, azim: 140 }, emi: ['#4a5f8c', '#1a1612', 0.55], env: 0.32,
-    sfondo: 0.14, nebbia: ['#121a2c', 0.00045], lampade: 9, bloom: [0.9, 1.05], lampi: 0, vento: 0.2, fari: 1,
+    cielo: { alto: '#071024', orizzonte: '#27395a', sotto: '#0b0f18', nuvole: 0.15, stelle: 1, luna: 1 },
+    sole: { colore: '#a8c0ea', intensità: 0.7, elev: 38, azim: 140 }, emi: ['#7f9acb', '#4c4a4c', 1.7], env: 0.6,
+    sfondo: 0.14, nebbia: ['#1c2b45', 0.0004], lampade: 9, bloom: [0.9, 1.05], lampi: 0, vento: 0.2, fari: 1,
   },
   nottePioggia: {
     notte: 1, pioggia: true, neve: false, bagnato: 1, aderenza: 0.85,
-    cielo: { alto: '#07090d', orizzonte: '#1d2129', sotto: '#060708', nuvole: 1, stelle: 0, luna: 0 },
-    sole: { colore: '#8f9fb8', intensità: 0.12, elev: 40, azim: 140 }, emi: ['#36425a', '#14120f', 0.5], env: 0.28,
-    sfondo: 0.1, nebbia: ['#1d2129', 0.0012], lampade: 9, bloom: [0.9, 1.1], lampi: 4, vento: 1, fari: 1,
+    cielo: { alto: '#0b121d', orizzonte: '#2b3645', sotto: '#0a0d12', nuvole: 1, stelle: 0, luna: 0 },
+    sole: { colore: '#8f9fb8', intensità: 0.3, elev: 40, azim: 140 }, emi: ['#7288aa', '#44464c', 1.7], env: 0.6,
+    sfondo: 0.1, nebbia: ['#243040', 0.0011], lampade: 9, bloom: [0.9, 1.1], lampi: 4, vento: 1, fari: 1,
   },
   neve: {
     notte: 0.1, pioggia: false, neve: true, bagnato: 0.7, aderenza: 0.7,
@@ -107,9 +110,9 @@ const ASPETTI: Record<Condizione, Aspetto> = {
   },
   notteNeve: {
     notte: 1, pioggia: false, neve: true, bagnato: 0.7, aderenza: 0.7,
-    cielo: { alto: '#0b0f18', orizzonte: '#2c3140', sotto: '#20242c', nuvole: 1, stelle: 0, luna: 0 },
-    sole: { colore: '#9fb2d8', intensità: 0.3, elev: 40, azim: 140 }, emi: ['#4d5d80', '#4a5262', 0.62], env: 0.32,
-    sfondo: 0.12, nebbia: ['#2c3140', 0.0015], lampade: 9, bloom: [0.9, 1.05], lampi: 0, vento: 0.3, fari: 1,
+    cielo: { alto: '#111b2d', orizzonte: '#3d4c66', sotto: '#262e3a', nuvole: 1, stelle: 0, luna: 0 },
+    sole: { colore: '#9fb2d8', intensità: 0.5, elev: 40, azim: 140 }, emi: ['#7b93bd', '#667084', 1.15], env: 0.32,
+    sfondo: 0.12, nebbia: ['#354359', 0.0014], lampade: 9, bloom: [0.9, 1.05], lampi: 0, vento: 0.3, fari: 1,
   },
 }
 
@@ -179,7 +182,7 @@ function innesta(mat: THREE.MeshStandardMaterial, tipo: Tipo, U: Record<string, 
         #ifdef USE_INSTANCING
         {
           vec3 mI = instanceMatrix[3].xyz;
-          ${bandiera ? 'transformed.z += sin(uTempo * (4.0 + uVento * 5.0) + mI.x * 0.9 + mI.z * 0.7) * (-position.y) * (0.25 + uVento * 0.6);' : ''}
+          ${bandiera ? 'transformed.z += sin(uTempo * (3.0 + uVento * 4.0) + position.y * 1.3 - position.x * 3.0 + mI.x * 0.9 + mI.z * 0.7) * position.x * (0.12 + uVento * 0.3);' : ''}
           ${albero ? 'float mA = max(position.y - 2.2, 0.0) * 0.012 * uVento; transformed.x += sin(uTempo * 1.4 + mI.x * 0.21) * mA; transformed.z += cos(uTempo * 1.1 + mI.z * 0.17) * mA;' : ''}
         }
         #endif`)
@@ -198,7 +201,7 @@ function innesta(mat: THREE.MeshStandardMaterial, tipo: Tipo, U: Record<string, 
       ${bagna ? `
       if (uBagnato > 0.0) {
         // pozzanghere a chiazze di qualche metro, più acqua vicino ai bordi
-        mPozza = smoothstep(0.6, 0.7, mFbm(vMeteoP.xz * 0.16 + 4.0)) * uBagnato;
+        mPozza = smoothstep(0.52, 0.64, mFbm(vMeteoP.xz * 0.16 + 4.0)) * uBagnato;
         diffuseColor.rgb *= mix(1.0, ${tipo === 'marciapiede' ? '0.72' : '0.58'}, uBagnato) * (1.0 - 0.3 * mPozza);
       }` : tipo === 'terreno' || tipo === 'montagne' || tipo === 'tetti' ? 'diffuseColor.rgb *= 1.0 - 0.18 * uBagnato * (1.0 - uNeve);' : ''}
       ${neve ? `if (uNeve > 0.0) {
@@ -206,7 +209,7 @@ ${neve}
         mNeve *= uNeve; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), mNeve); }` : ''}`)
     if (bagna) {
       f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, ${tipo === 'pietra' ? '0.4' : '0.38'}, uBagnato);
+        roughnessFactor = mix(roughnessFactor, ${tipo === 'pietra' ? '0.3' : '0.24'}, uBagnato);
         roughnessFactor = mix(roughnessFactor, 0.035, mPozza);
         roughnessFactor = mix(roughnessFactor, 0.75, mNeve);`)
       // nelle pozzanghere l'acqua è piatta (riflessi netti) e la pioggia fa i cerchi
@@ -265,11 +268,12 @@ function materialeCielo() {
     uniforms: {
       uAlto: { value: new THREE.Color() }, uOrizzonte: { value: new THREE.Color() }, uSotto: { value: new THREE.Color() },
       uNuvole: { value: 0 }, uStelle: { value: 0 }, uLuna: { value: 0 }, uDirLuna: { value: new THREE.Vector3(0, 1, 0) },
+      uSole: { value: 0 }, uDirSole: { value: new THREE.Vector3(0, 1, 0) }, uTintaSole: { value: new THREE.Color() },
       uTempo: { value: 0 }, uLampo: { value: 0 },
     },
     vertexShader: /* glsl */`varying vec3 vDir;
       void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna; uniform float uNuvole, uStelle, uLuna, uTempo, uLampo;
+    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna, uDirSole, uTintaSole; uniform float uSole, uNuvole, uStelle, uLuna, uTempo, uLampo;
       varying vec3 vDir;
       float h1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -280,11 +284,21 @@ function materialeCielo() {
         vec3 d = normalize(vDir); float h = d.y;
         vec3 c = mix(uOrizzonte, uAlto, pow(smoothstep(-0.02, 0.55, h), 0.65));
         c = mix(c, uSotto, smoothstep(0.0, -0.12, h));
+        // il sole: alone largo che scalda l'orizzonte, alone stretto e disco
+        float ms = max(dot(d, uDirSole), 0.0) * uSole;
+        c = mix(c, uTintaSole, 0.55 * pow(ms, 10.0) * uSole);
+        c += uTintaSole * (0.35 * pow(ms, 180.0) + 2.5 * smoothstep(0.9993, 0.9996, ms));
         // nuvole: uno strato piatto visto in prospettiva, che scorre piano
         vec2 q = d.xz / (max(h, 0.02) + 0.12) * 1.3 + vec2(uTempo * 0.006, uTempo * 0.002);
         float n = fbm(q);
         float copre = uNuvole * smoothstep(-0.02, 0.25, h);
-        c = mix(c, mix(uAlto, uOrizzonte, 0.55) * (0.78 + 0.45 * n), copre * (0.45 + 0.55 * smoothstep(0.3, 0.7, n)));
+        vec3 nuvola = mix(uAlto, uOrizzonte, 0.55) * (0.78 + 0.45 * n);
+        if (uSole > 0.0) {
+          // bel tempo: cumuli staccati, chiari verso il sole
+          nuvola = mix(uOrizzonte * 0.92, uTintaSole, 0.25 + 0.55 * pow(ms, 3.0)) * (0.82 + 0.3 * smoothstep(0.75, 0.5, n));
+          copre = smoothstep(0.86 - uNuvole, 1.02 - uNuvole, n + 0.08 * h) * smoothstep(0.02, 0.2, h) * 0.9;
+          c = mix(c, nuvola, copre);
+        } else c = mix(c, nuvola, copre * (0.45 + 0.55 * smoothstep(0.3, 0.7, n)));
         // stelle che tremolano, sopra l'orizzonte e dove non ci sono nuvole
         if (uStelle > 0.0) {
           vec3 g = d * 260.0; vec3 id = floor(g); float r = h1(id);
@@ -366,9 +380,16 @@ const materialeLuce = (colore: string, intensità: number) => new THREE.ShaderMa
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
   uniforms: { uColore: { value: new THREE.Color(colore) }, uIntens: { value: intensità }, uNebbia: { value: 0 } },
-  vertexShader: /* glsl */`varying vec2 vUv; varying float vDist;
-    void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vDist = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: /* glsl */`uniform vec3 uColore; uniform float uIntens, uNebbia; varying vec2 vUv; varying float vDist;
+  vertexShader: /* glsl */`varying vec2 vUv; varying float vDist; varying vec3 vTinta;
+    #ifdef TINTA
+    attribute vec3 tinta;
+    #endif
+    void main() { vUv = uv; vTinta = vec3(1.0);
+      #ifdef TINTA
+      vTinta = tinta;
+      #endif
+      vec4 w = modelMatrix * vec4(position, 1.0); vDist = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: /* glsl */`uniform vec3 uColore; uniform float uIntens, uNebbia; varying vec2 vUv; varying float vDist; varying vec3 vTinta;
     void main() {
       #ifdef CONO
         float lato = 1.0 - abs(vUv.x - 0.5) * 2.0;
@@ -377,11 +398,11 @@ const materialeLuce = (colore: string, intensità: number) => new THREE.ShaderMa
         float a = pow(max(0.0, 1.0 - length(vUv * 2.0 - 1.0)), 2.2);
       #endif
       float f = exp(-pow(vDist * uNebbia, 2.0));
-      gl_FragColor = vec4(uColore * a * uIntens * f, 1.0);
+      gl_FragColor = vec4(uColore * vTinta * a * uIntens * f, 1.0);
     }`,
 })
 
-interface Lampione { luce: THREE.Vector3 }
+interface Lampione { luce: THREE.Vector3; colore: THREE.Color; forza: number }
 
 export class Meteo {
   condizione: Condizione = 'sole'
@@ -448,14 +469,17 @@ export class Meteo {
 
     // i materiali della scena: pioggia, neve, finestre, vento
     const tipi: [string, Tipo][] = [['asfalto', 'asfalto'], ['pietra', 'pietra'], ['marciapiede', 'marciapiede'], ['terreno', 'terreno'],
-      ['montagne', 'montagne'], ['tetti', 'tetti'], ['altreStrade', 'altre'], ['muri', 'muri'], ['facciate', 'facciate'], ['bandierine', 'bandierine']]
+      ['montagne', 'montagne'], ['tetti', 'tetti'], ['altreStrade', 'altre'], ['muri', 'muri'], ['facciate', 'facciate'], ['cordoli', 'marciapiede'], ['bandierine', 'bandierine']]
     for (const [nome, tipo] of tipi) {
       const m = per(nome)?.material
       if (m instanceof THREE.MeshStandardMaterial) innesta(m, tipo, this.U)
     }
+    const fogliame = new Set<THREE.MeshStandardMaterial>()
     this.sc.traverse((o) => {
-      if (o.name === 'alberi' && o instanceof THREE.InstancedMesh && o.material instanceof THREE.MeshStandardMaterial) innesta(o.material, 'alberi', this.U)
+      if (o.name === 'alberi' && o instanceof THREE.InstancedMesh && o.material instanceof THREE.MeshStandardMaterial) fogliame.add(o.material)
     })
+    // tutti gli alberi usano lo stesso materiale: va innestato una volta sola
+    for (const m of fogliame) innesta(m, 'alberi', this.U)
 
     // cielo disegnato: segue la camera, si disegna per primo e sotto a tutto
     this.matCielo = materialeCielo()
@@ -479,17 +503,18 @@ export class Meteo {
       if (Math.abs(q.d) < q.larghezza / 2 + 1.4 && q.s > 0 && q.s < p.lunghezza) return q.y + (Math.abs(q.d) > q.larghezza / 2 ? 0.2 : 0.04)
       return p.quotaTerreno(x, z) + 0.08
     }
-    const P: number[] = [], UV: number[] = [], I: number[] = []
-    const N = 6, R = 7.5
-    for (let k = 0; k < im.count; k++) {
-      im.getMatrixAt(k, m4)
-      const luce = new THREE.Vector3(0, 4.72, 1.2).applyMatrix4(m4)
-      this.lampioni.push({ luce })
+    const P: number[] = [], UV: number[] = [], C: number[] = [], I: number[] = []
+    const N = 6
+    // i lampioni della città sono ambrati, le torri della gara bianche, più alte e più forti
+    const fonti = Array.from({ length: im.count }, (_, k) => { im.getMatrixAt(k, m4); return { luce: new THREE.Vector3(0, 4.72, 1.2).applyMatrix4(m4), colore: new THREE.Color('#ffbf73'), forza: 1, R: 7.5 } })
+    for (const t of this.scena.torri) fonti.push({ luce: new THREE.Vector3(t.x + t.tx * 5, t.y, t.z + t.tz * 5), colore: new THREE.Color('#e6efff'), forza: 1.7, R: 13 })
+    for (const { luce, colore, forza, R } of fonti) {
+      this.lampioni.push({ luce, colore, forza })
       const base = P.length / 3
       for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
         const u = i / N, v = j / N
         const x = luce.x + (u * 2 - 1) * R, z = luce.z + (v * 2 - 1) * R
-        P.push(x, quota(x, z), z); UV.push(u, v)
+        P.push(x, quota(x, z), z); UV.push(u, v); C.push(colore.r * forza, colore.g * forza, colore.b * forza)
       }
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const a = base + j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1
@@ -500,8 +525,10 @@ export class Meteo {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3))
       g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2))
+      g.setAttribute('tinta', new THREE.Float32BufferAttribute(C, 3))
       g.setIndex(I)
-      this.pozze = new THREE.Mesh(g, materialeLuce('#ffbf73', 0.32))
+      const mp = materialeLuce('#ffffff', 0.32); mp.defines = { TINTA: '' }
+      this.pozze = new THREE.Mesh(g, mp)
       this.pozze.visible = false
       this.pozze.renderOrder = 5
       this.sc.add(this.pozze)
@@ -536,7 +563,7 @@ export class Meteo {
     const fog = this.sc.fog as THREE.FogExp2
     if (a.nebbia[1] > 0) { fog.color.set(a.nebbia[0]); fog.density = a.nebbia[1] } else { fog.color.copy(o.nebbia[0]); fog.density = o.nebbia[1] }
 
-    // cielo: quello di Sky.js (sole e tramonto) o quello disegnato qui
+    // Sky.js: non si vede, ma i suoi riflessi servono alle tappe senza foto dell'arrivo
     const u = this.sky?.material.uniforms
     if (u) {
       u.sunPosition.value.copy(s.dirSole)
@@ -545,14 +572,15 @@ export class Meteo {
       u.mieCoefficient.value = tram ? 0.009 : o.sky.mieCoefficient
     }
     const cm = this.matCielo.uniforms
-    if (a.cielo) {
+    {
+      cm.uSole.value = a.cielo.sole ? 1 : 0; cm.uTintaSole.value.set(a.cielo.sole ?? '#000'); cm.uDirSole.value.copy(s.dirSole)
       cm.uAlto.value.set(a.cielo.alto); cm.uOrizzonte.value.set(a.cielo.orizzonte); cm.uSotto.value.set(a.cielo.sotto)
       cm.uNuvole.value = a.cielo.nuvole; cm.uStelle.value = a.cielo.stelle; cm.uLuna.value = a.cielo.luna
       cm.uDirLuna.value.setFromSphericalCoords(1, Math.PI / 2 - THREE.MathUtils.degToRad(26), THREE.MathUtils.degToRad(150))
     }
 
     // riflessi: di giorno la foto vera (attenuata al tramonto); altrimenti un ambiente generato dal cielo di qui
-    if (!a.cielo) { this.sc.environment = o.env; this.sc.environmentIntensity = a.env || o.envI }
+    if (a.foto) { this.sc.environment = o.env; this.sc.environmentIntensity = a.env || o.envI }
     else { this.sc.environment = this.ambiente(c); this.sc.environmentIntensity = a.env }
     this.sc.backgroundIntensity = a.sfondo
 
@@ -560,9 +588,9 @@ export class Meteo {
     const acqua = (this.sc.getObjectByName('acqua') as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined
     if (acqua && o.acqua) {
       acqua.color.copy(o.acqua[0]).multiplyScalar(a.pioggia ? 0.6 : a.neve ? 0.85 : 1).multiplyScalar(1 - a.notte * 0.55)
-      acqua.roughness = a.pioggia ? 0.2 : a.cielo ? 0.12 : o.acqua[1]
+      acqua.roughness = a.pioggia ? 0.2 : a.foto ? o.acqua[1] : 0.12
       acqua.normalScale.setScalar(a.pioggia ? 0.75 : o.acqua[2] * (1 + a.vento * 0.3))
-      acqua.envMapIntensity = o.acqua[3] * (a.cielo ? 1.3 : 1)
+      acqua.envMapIntensity = o.acqua[3] * (a.foto ? 1 : 1.3)
     }
     const lampade = (this.sc.getObjectByName('lampade') as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined
     if (lampade) lampade.emissiveIntensity = a.notte > 0 ? a.lampade : o.lampade
@@ -573,6 +601,10 @@ export class Meteo {
     for (const l of this.luciLampioni) l.visible = a.notte > 0.3
     for (const m of [this.pozze?.material, this.conoMat] as (THREE.ShaderMaterial | undefined)[]) if (m) m.uniforms.uNebbia.value = (a.nebbia[1] || o.nebbia[1]) * 1.2
 
+    // allestimento della gara: LED, portali e torri faro pieni di notte, accesi il giusto di giorno
+    s.festa.uNotte.value = a.notte; s.festa.uBagnato.value = a.bagnato; s.festa.uNeve.value = a.neve ? 1 : 0; s.festa.uNebbia.value = a.nebbia[1] || o.nebbia[1]
+    for (const l of s.luminosi) l.mat.emissiveIntensity = THREE.MathUtils.lerp(l.giorno, l.notte, a.notte)
+
     // pioggia o neve
     const pm = this.pioggia.mat.uniforms
     this.pioggia.mesh.visible = a.pioggia || a.neve
@@ -581,7 +613,7 @@ export class Meteo {
     pm.uVento.value.set(a.neve ? 0.4 : 1.4 * a.vento, a.neve ? 0.2 : 0.7 * a.vento)
     pm.uLargh.value = a.neve ? 0.06 : 0.022
     pm.uLungh.value = a.neve ? 0.06 : 0.6
-    pm.uColore.value.set(a.neve ? '#f4f7fb' : '#c4ccd6').multiplyScalar(a.notte > 0.5 ? (a.neve ? 0.5 : 0.35) : 1)
+    pm.uColore.value.set(a.neve ? '#f4f7fb' : '#c4ccd6').multiplyScalar(a.notte > 0.5 ? (a.neve ? 0.65 : 0.6) : 1)
     pm.uAlfa.value = a.neve ? 0.85 : 0.45
 
     s.particelle.luce = a.notte > 0.5 ? 0.22 : 1
@@ -631,10 +663,10 @@ export class Meteo {
     this.U.uTempo.value += dt
     this.matCielo.uniforms.uTempo.value += dt
 
-    // il cielo disegnato al posto di Sky.js (ma nel menu c'è la foto vera sullo sfondo)
+    // il cielo disegnato (ma nel menu c'è la foto vera sullo sfondo); Sky.js serve solo ai riflessi
     const sfondo = !!this.sc.background
-    this.cielo.visible = !!a.cielo && !sfondo
-    if (this.sky) this.sky.visible = !a.cielo && !sfondo
+    this.cielo.visible = !sfondo
+    if (this.sky) this.sky.visible = false
     this.cielo.position.copy(camera.position)
 
     // pioggia e neve: una scatola che segue la camera, spostata in avanti verso l'auto
@@ -662,7 +694,8 @@ export class Meteo {
         const v = vicini[i]
         if (!v) { luce.intensity = 0; return }
         luce.position.copy(v.l.luce).y -= 0.25
-        luce.intensity = 55 * a.notte * THREE.MathUtils.clamp((limite - v.d) / 8, 0, 1)
+        luce.color.copy(v.l.colore); luce.distance = v.l.forza > 1 ? 34 : 24
+        luce.intensity = (v.l.forza > 1 ? 95 : 50) * a.notte * THREE.MathUtils.clamp((limite - v.d) / 8, 0, 1)
       })
     }
 
@@ -795,23 +828,11 @@ export class Meteo {
 }
 
 // ---------------------------------------------------------------- la riga del menu
-let stileMesso = false
 /** I bottoni del meteo per il menu (stile proprio, così non tocca stile.css). */
 export function menuMeteo(scelta: SceltaMeteo) {
-  if (!stileMesso) {
-    stileMesso = true
-    const st = document.createElement('style')
-    st.textContent = `.meteo-scelta { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 5px; margin-bottom: 12px; min-width: 0; }
-.meteo-b { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; padding: 4px 2px; border-radius: 3px;
-  border: 1.5px solid #d6c7a6; background: #fffaf0; color: var(--inchiostro); font: 600 10.5px/1.1 var(--testo, sans-serif) !important; cursor: pointer;
-  min-width: 0; overflow: hidden; overflow-wrap: anywhere; text-align: center; }
-.meteo-b span { font-size: 17px !important; line-height: 1.1; }
-.meteo-b.scelta { border-color: var(--rione); box-shadow: inset 0 0 0 1px var(--rione); }`
-    document.head.appendChild(st)
-  }
   const tutte: SceltaMeteo[] = [...CONDIZIONI, 'caso']
   return `<div class="meteo-scelta" role="radiogroup" aria-label="Meteo e ora">${tutte.map((c) =>
-    `<button class="meteo-b ${c === scelta ? 'scelta' : ''}" data-meteo="${c}" role="radio" aria-checked="${c === scelta}" title="${NOMI_METEO[c]}"><span aria-hidden="true">${ICONE_METEO[c]}</span>${NOMI_METEO[c].replace('Temporale di notte', 'Temporale').replace('Notte con neve', 'Notte neve')}</button>`).join('')}</div>`
+    `<button class="meteo-b ${c === scelta ? 'scelta' : ''}" data-meteo="${c}" role="radio" aria-checked="${c === scelta}" title="${NOMI_METEO[c]}">${NOMI_METEO[c].replace('Temporale di notte', 'Temporale').replace('Notte con neve', 'Notte neve')}</button>`).join('')}</div>`
 }
 /** Collega i bottoni: `scelto` riceve la scelta (salvata in memoria). */
 export function collegaMenuMeteo(radice: ParentNode, scelto: (s: SceltaMeteo) => void) {

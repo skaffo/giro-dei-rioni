@@ -140,7 +140,7 @@ export class Ritorno {
     const p = auto.pos
     let s = p.s + 1
     if (Math.abs(s - this.ultimo) < 12) s = Math.max(s, this.ultimo) + 10
-    s = Math.max(6, Math.min(pista.lunghezza - 14, s))
+    s = Math.max(6, Math.min(pista.traguardo - 14, s))
     this.ultimo = s
     const w = pista.a(s).w
     const d = Math.max(-w * 0.2, Math.min(w * 0.2, p.d * 0.4))

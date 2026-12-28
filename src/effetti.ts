@@ -1,9 +1,9 @@
 // Effetti d'immagine (postprocessing di pmndrs): ombreggiatura ambientale N8AO (solo qualità media e alta),
-// bloom misurato su fari, stop, scintille e sole, tonemapping AgX, un po' di colore e la vignettatura
-// da cartolina. N8AO si scarica a parte (import dinamico): in qualità bassa e sui telefoni non pesa nulla.
+// bloom misurato su fari, stop, scintille e sole, tonemapping neutro (tiene pieni e saturi i colori
+// dell'evento), un po' di contrasto e un filo di vignettatura. N8AO si scarica a parte (import dinamico): in qualità bassa e sui telefoni non pesa nulla.
 // Se i fotogrammi restano pochi per qualche secondo, `alleggerisci` toglie un pezzo alla volta.
 // In qualità leggera (quella dei telefoni) niente composer: si disegna diretto sullo schermo col
-// tonemapping AgX di three.js, senza buffer intermedi in mezza precisione, bloom né SMAA (è la banda
+// tonemapping neutro di three.js, senza buffer intermedi in mezza precisione, bloom né SMAA (è la banda
 // della memoria, più dei triangoli, a fermare le GPU dei telefoni).
 
 import * as THREE from 'three'
@@ -25,7 +25,7 @@ export class Effetti {
   constructor(private renderer: THREE.WebGLRenderer, private scena: THREE.Scene, private camera: THREE.Camera, q: Qualità, ao = q.nome !== 'bassa') {
     this.aoVoluta = ao && q.nome !== 'bassa'
     if (q.nome === 'bassa') {
-      renderer.toneMapping = THREE.AgXToneMapping
+      renderer.toneMapping = THREE.NeutralToneMapping
       renderer.toneMappingExposure = 1
       return
     }
@@ -34,10 +34,10 @@ export class Effetti {
     this.composer.addPass(new RenderPass(scena, camera))
     const bassa = q.nome === 'media' // (la leggera non arriva qui) in media un bloom con meno livelli
     const bloom = new BloomEffect({ luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: 0.65, mipmapBlur: true, radius: 0.6, levels: bassa ? 4 : 6 })
-    const tono = new ToneMappingEffect({ mode: ToneMappingMode.AGX })
-    const colore = new HueSaturationEffect({ saturation: 0.12 })
-    const contrasto = new BrightnessContrastEffect({ contrast: 0.07 })
-    const vignetta = new VignetteEffect({ darkness: 0.42, offset: 0.32 })
+    const tono = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })
+    const colore = new HueSaturationEffect({ saturation: 0.1 })
+    const contrasto = new BrightnessContrastEffect({ contrast: 0.05 })
+    const vignetta = new VignetteEffect({ darkness: 0.3, offset: 0.3 })
     const smaa = new SMAAEffect({ preset: q.nome === 'alta' ? SMAAPreset.HIGH : SMAAPreset.MEDIUM })
     this.composer.addPass(new EffectPass(camera, bloom, tono, colore, contrasto, vignetta))
     this.smaa = new EffectPass(camera, smaa)
@@ -55,7 +55,7 @@ export class Effetti {
       const ao = new N8AOPostPass(scena, camera, s.x, s.y)
       ao.setQualityMode(q.nome === 'alta' ? 'Medium' : 'Performance')
       Object.assign(ao.configuration, {
-        aoRadius: 2.2, distanceFalloff: 0.6, intensity: q.nome === 'alta' ? 2.2 : 1.8,
+        aoRadius: 1.6, distanceFalloff: 0.6, intensity: q.nome === 'alta' ? 1.5 : 1.3,
         halfRes: q.nome !== 'alta', gammaCorrection: false, color: new THREE.Color('#1a2030'),
       })
       // subito dopo il RenderPass: lavora sull'immagine ancora in HDR, prima di bloom e tonemapping

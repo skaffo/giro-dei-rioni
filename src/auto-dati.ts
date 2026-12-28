@@ -1,0 +1,89 @@
+// Le auto del Giro: nomi, carattere e dove stanno luci e numeri di gara. I modelli sono in public/auto
+// (fatti con scripts/auto-meshy.mjs; quelle nate da un GLB pesante passano prima da auto-leggera.mjs), le misure in metri in auto-misure.json, la guida in fisica.ts.
+//
+// Le auto portano i nomi dei torrenti, dei venti e dei monti intorno a Lecco; le ospiti d'epoca, il
+// pulmino e tre compatte quelli dei Promessi Sposi. Nessun marchio e nessun nome commerciale.
+
+export const FORME = [
+  'gerenzone', 'caldone', 'bione', 'griso', 'varrone', 'gertrude', 'tonio', 'adda', 'medale', 'tivano', 'breva', 'menaggino', 'erna', 'coltignone', 'barro', 'resegone',
+  'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina',
+] as const
+export type Forma = (typeof FORME)[number]
+
+/** Luci: riquadri [distanza dal centro, altezza, mezza larghezza, mezza altezza], in metri, uguali a destra e a
+ *  sinistra. `disegna`: la trama non ha un fanale lì, la luce si vede solo accesa (una striscia LED). */
+export interface Luci { davanti: [number, number, number, number][]; dietro: [number, number, number, number]; disegna?: 'dietro' | 'entrambe'
+  /** le luci dietro finiscono a questa distanza dal centro (oltre c'è la ruota di scorta) */
+  fino?: number }
+
+export interface DatiAuto {
+  nome: string
+  tipo: string
+  descrizione: string
+  /** colore con cui si presenta nel garage */
+  tinta: string
+  luci: Luci
+  /** numero di gara visto dall'alto: [z, raggio] in metri; `basso` = sul cofano, non sul tetto */
+  tetto: [number, number]
+  /** numero sulla portiera: [z, y, raggio]; manca dove c'è già una scritta */
+  porta?: [number, number, number]
+  /** luci sul tetto che lampeggiano: da che altezza in su */
+  lampeggia?: number
+}
+
+export const AUTO: Record<Forma, DatiAuto> = {
+  gerenzone: { nome: 'Gerenzone', tipo: 'Rally', tinta: '#ff5a1f', descrizione: 'nata per le prove speciali: scatta, frena e gira dove vuoi',
+    luci: { davanti: [[0.54, 0.72, 0.13, 0.08], [0.2, 0.63, 0.24, 0.1]], dietro: [0.52, 0.82, 0.15, 0.1] }, tetto: [-0.45, 0.3], porta: [-0.1, 0.72, 0.21] },
+  caldone: { nome: 'Caldone', tipo: 'Elettrica da città', tinta: '#19b5e8', descrizione: 'piccola, elettrica e silenziosa: parte come una molla',
+    luci: { davanti: [[0.53, 0.98, 0.12, 0.12]], dietro: [0.6, 1.1, 0.12, 0.14] }, tetto: [-0.3, 0.32], porta: [-0.1, 0.92, 0.22] },
+  bione: { nome: 'Bione', tipo: 'Compatta sportiva', tinta: '#ffd400', descrizione: 'corta e larga, cambia direzione in un soffio',
+    luci: { davanti: [[0.54, 0.71, 0.12, 0.12]], dietro: [0.52, 0.82, 0.12, 0.08] }, tetto: [-0.35, 0.3], porta: [0.1, 0.72, 0.2] },
+  griso: { nome: 'Griso', tipo: 'Compatta cattiva', tinta: '#7c8794', descrizione: 'piccola e prepotente: abbaia ai semafori e morde in curva',
+    luci: { davanti: [[0.578, 0.747, 0.12, 0.11], [0.684, 0.564, 0.1, 0.07]], dietro: [0.636, 0.815, 0.11, 0.12] }, tetto: [-0.5, 0.28], porta: [0, 0.62, 0.19] },
+  varrone: { nome: 'Varrone', tipo: 'Cinque porte', tinta: '#5fb3d9', descrizione: 'quella che trovi in ogni cortile, qui con le gomme giuste',
+    luci: { davanti: [[0.53, 0.738, 0.2, 0.1]], dietro: [0.6, 1.03, 0.15, 0.16] }, tetto: [-0.55, 0.3], porta: [0.25, 0.6, 0.18] },
+  gertrude: { nome: 'Gertrude', tipo: 'Salotto da città', tinta: '#8f1230', descrizione: 'elegante e misteriosa: sembra tranquilla, poi rispose',
+    luci: { davanti: [[0.557, 0.74, 0.15, 0.1]], dietro: [0.617, 1.237, 0.07, 0.17] }, tetto: [-0.5, 0.28], porta: [0.1, 0.62, 0.19] },
+  tonio: { nome: 'Tonio', tipo: 'Utilitaria', tinta: '#1f74d1', descrizione: 'leggera, onesta e senza pretese: va forte perché ci crede',
+    luci: { davanti: [[0.51, 0.67, 0.16, 0.08]], dietro: [0.5, 0.67, 0.21, 0.05] }, tetto: [-0.45, 0.28], porta: [0.1, 0.66, 0.16] },
+  adda: { nome: 'Adda', tipo: 'Berlina turbo', tinta: '#1f4fe0', descrizione: 'quattro porte e un alettone enorme: precisa e spinta',
+    luci: { davanti: [[0.57, 0.67, 0.14, 0.06]], dietro: [0.52, 0.88, 0.13, 0.06] }, tetto: [-0.5, 0.3], porta: [0.1, 0.72, 0.21] },
+  medale: { nome: 'Medale', tipo: 'Da traverso', tinta: '#8a2be2', descrizione: 'tanta coppia e la coda che scappa: si guida col gas',
+    luci: { davanti: [[0.61, 0.66, 0.18, 0.07]], dietro: [0.51, 0.85, 0.2, 0.06] }, tetto: [-0.45, 0.3], porta: [0, 0.7, 0.21] },
+  tivano: { nome: 'Tivano', tipo: 'Granturismo', tinta: '#00a37a', descrizione: 'come il vento del mattino: lunga, elegante, veloce in fondo al rettilineo',
+    luci: { davanti: [[0.61, 0.63, 0.14, 0.06]], dietro: [0.56, 0.74, 0.15, 0.09] }, tetto: [-0.5, 0.3], porta: [-0.1, 0.66, 0.2] },
+  breva: { nome: 'Breva', tipo: 'Hypercar', tinta: '#ff2d3f', descrizione: 'il vento del pomeriggio: la più veloce di tutte, e non perdona',
+    luci: { davanti: [[0, 0.55, 0.88, 0.09]], dietro: [0.66, 0.8, 0.24, 0.025], disegna: 'dietro' }, tetto: [0.25, 0.26], porta: [0.35, 0.62, 0.19] },
+  menaggino: { nome: 'Menaggino', tipo: 'Barchetta', tinta: '#ff8a00', descrizione: 'senza tetto e senza peso: tutta curve',
+    luci: { davanti: [[0.55, 0.57, 0.13, 0.08]], dietro: [0.52, 0.7, 0.18, 0.022], disegna: 'dietro' }, tetto: [1.15, 0.26], porta: [-0.1, 0.56, 0.18] },
+  erna: { nome: 'Erna', tipo: 'Prototipo da salita', tinta: '#00c2d1', descrizione: 'incollata all’asfalto, fatta per la cronoscalata',
+    luci: { davanti: [[0.87, 0.58, 0.12, 0.14]], dietro: [0.97, 0.62, 0.035, 0.15], disegna: 'dietro' }, tetto: [1.35, 0.26] },
+  coltignone: { nome: 'Coltignone', tipo: 'Familiare veloce', tinta: '#c8102e', descrizione: 'il portapacchi pieno e il motore di una sportiva',
+    luci: { davanti: [[0.59, 0.67, 0.13, 0.08]], dietro: [0.61, 0.81, 0.12, 0.08] }, tetto: [-0.5, 0.26], porta: [0, 0.7, 0.21] },
+  barro: { nome: 'Barro', tipo: 'Suv coupé', tinta: '#2f6bff', descrizione: 'alta e muscolosa, pianta le ruote a terra e va',
+    luci: { davanti: [[0.64, 0.84, 0.15, 0.13]], dietro: [0.63, 1.1, 0.13, 0.07] }, tetto: [-0.4, 0.32], porta: [0.1, 0.9, 0.22] },
+  resegone: { nome: 'Resegone', tipo: 'Fuoristrada', tinta: '#7ac142', descrizione: 'squadrata come la montagna: sale ovunque, senza fretta',
+    luci: { davanti: [[0.53, 0.95, 0.12, 0.12], [0, 1.66, 0.46, 0.06]], dietro: [0.6, 1.1, 0.04, 0.11], disegna: 'dietro', fino: 1.98 }, tetto: [-0.42, 0.5], porta: [0.1, 1.08, 0.22] },
+  grigna: { nome: 'Grigna', tipo: 'Raid', tinta: '#ffb000', descrizione: 'due ruote di scorta e sospensioni infinite: i cordoli non li sente',
+    luci: { davanti: [[0.57, 1.13, 0.13, 0.07], [0.15, 1.62, 0.17, 0.08]], dietro: [0.71, 1.22, 0.07, 0.15] }, tetto: [-0.1, 0.3], porta: [0.15, 1.05, 0.22] },
+  moregallo: { nome: 'Moregallo', tipo: 'Buggy', tinta: '#ff3d81', descrizione: 'un telaio, quattro ruotone e nient’altro: salta e ride',
+    luci: { davanti: [[0.43, 1.08, 0.09, 0.09], [0, 1.53, 0.37, 0.05]], dietro: [0.46, 1.31, 0.09, 0.06] }, tetto: [-0.1, 0.27], porta: [0.25, 0.95, 0.19] },
+  sanmartino: { nome: 'San Martino', tipo: 'Soccorso', tinta: '#e4002b', descrizione: 'scala, verricello e lampeggiante: arriva dove gli altri si fermano',
+    luci: { davanti: [[0.57, 1.0, 0.13, 0.08]], dietro: [0.7, 1.01, 0.06, 0.14] }, tetto: [1.5, 0.25], lampeggia: 1.6 },
+  magnodeno: { nome: 'Magnodeno', tipo: 'Furgone da corsa', tinta: '#00b86b', descrizione: 'consegna in tempo record: alto, largo e testardo',
+    luci: { davanti: [[0.64, 0.86, 0.12, 0.08]], dietro: [0.76, 0.87, 0.055, 0.2] }, tetto: [-0.3, 0.4], porta: [1.0, 0.95, 0.22] },
+  orsa: { nome: 'Perpetua', tipo: 'Pulmino', tinta: '#ff6f61', descrizione: 'porta tutto il rione, e brontola in salita',
+    luci: { davanti: [[0.58, 0.68, 0.13, 0.13]], dietro: [0.6, 0.79, 0.12, 0.1] }, tetto: [0.2, 0.4] },
+  pizzetti: { nome: 'Pizzetti', tipo: 'Camioncino elettrico', tinta: '#a4d233', descrizione: 'le casse sono legate bene: si può correre',
+    luci: { davanti: [[0.6, 1.0, 0.1, 0.1]], dietro: [0.61, 0.97, 0.05, 0.09], disegna: 'dietro' }, tetto: [0.75, 0.28], porta: [0.62, 0.95, 0.17] },
+  lariana: { nome: 'Lariana', tipo: 'Anfibia', tinta: '#0077c8', descrizione: 'mezza barca e mezza auto: dal lago alla piazza',
+    luci: { davanti: [[0.53, 0.86, 0.13, 0.045]], dietro: [0.5, 0.8, 0.11, 0.025], disegna: 'entrambe' }, tetto: [1.3, 0.24], porta: [-0.3, 0.62, 0.18] },
+  pattuglia: { nome: 'Pattuglia', tipo: 'Inseguimento', tinta: '#f4f4f0', descrizione: 'questa volta le regole sono: chi arriva primo',
+    luci: { davanti: [[0.61, 0.97, 0.13, 0.08]], dietro: [0.64, 1.02, 0.12, 0.11] }, tetto: [1.45, 0.28], lampeggia: 1.7 },
+  tassi: { nome: 'Renzo', tipo: 'Taxi d’epoca', tinta: '#ffc400', descrizione: 'ne ha fatta di strada, e il tassametro corre ancora',
+    luci: { davanti: [[0.43, 0.68, 0.11, 0.1]], dietro: [0.56, 0.7, 0.11, 0.09] }, tetto: [-0.55, 0.28] },
+  cinquina: { nome: 'Lucia', tipo: 'Ospite d’epoca', tinta: '#ffd23f', descrizione: 'minuscola e gentile: in piazza la conoscono tutti',
+    luci: { davanti: [[0.42, 0.62, 0.09, 0.09]], dietro: [0.49, 0.62, 0.06, 0.09] }, tetto: [-0.05, 0.25], porta: [0.1, 0.58, 0.18] },
+  centina: { nome: 'Agnese', tipo: 'Ospite d’epoca', tinta: '#f2e2b0', descrizione: 'piccola, quadrata e saggia: non molla mai',
+    luci: { davanti: [[0.41, 0.69, 0.11, 0.09]], dietro: [0.59, 0.7, 0.05, 0.12] }, tetto: [-0.2, 0.28], porta: [0.1, 0.62, 0.18] },
+}

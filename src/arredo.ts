@@ -17,53 +17,74 @@ export async function caricaArredo(tappa: string): Promise<Oggetto[]> {
 }
 
 // ---------------------------------------------------------------- facce dei cartelli (codice della strada italiano)
-const ROSSO = '#c8102e', BLU = '#1f4e9c', BIANCO = '#f7f5ef'
+const ROSSO = '#c1121f', BLU = '#0b4ea2', BIANCO = '#f8f7f3', NERO = '#15171a'
+type G = CanvasRenderingContext2D
 
+/** Un pedone che cammina, come nel cartello vero: testa, busto, braccia e gambe in passo. `k` = scala, (x, y) = bacino. */
+function pedone(g: G, x: number, y: number, k: number) {
+  g.strokeStyle = g.fillStyle = NERO; g.lineCap = g.lineJoin = 'round'
+  g.beginPath(); g.arc(x + 3 * k, y - 38 * k, 6.5 * k, 0, Math.PI * 2); g.fill()
+  const linea = (w: number, ...pts: number[][]) => { g.lineWidth = w * k; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(x + a * k, y + b * k) : g.moveTo(x + a * k, y + b * k))); g.stroke() }
+  linea(11, [1, -24], [0, -4]); linea(5.5, [2, -26], [13, -15], [19, -17]); linea(5.5, [0, -26], [-10, -14], [-12, -6])
+  linea(7, [1, -2], [9, 13], [8, 30], [13, 31]); linea(7, [-1, -2], [-6, 14], [-17, 27], [-14, 30])
+}
+
+/** Facce a 256 punti, con i bordi e le proporzioni dei segnali veri. */
 function faccia(tipo: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
+  const c = document.createElement('canvas'), larga = tipo === 'indicazione'
+  c.width = larga ? 512 : 256; c.height = larga ? 128 : 256
   const g = c.getContext('2d')!
-  const cerchio = (r: number, col: string) => { g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.fillStyle = col; g.fill() }
+  const cerchio = (r: number, col: string) => { g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.fillStyle = col; g.fill() }
+  const tondo = (pts: number[][], r: number, col: string) => { // poligono con gli angoli smussati
+    g.beginPath(); const n = pts.length, m = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    g.moveTo(...(m(pts[n - 1], pts[0]) as [number, number])); pts.forEach((p, i) => { const q = m(p, pts[(i + 1) % n]); g.arcTo(p[0], p[1], q[0], q[1], r) }); g.closePath(); g.fillStyle = col; g.fill()
+  }
   const poligono = (pts: number[][], col: string) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = col; g.fill() }
-  const quadro = (col: string) => { g.fillStyle = BIANCO; g.fillRect(6, 6, 116, 116); g.fillStyle = col; g.fillRect(12, 12, 104, 104) }
-  const scritta = (t: string, size: number, col: string, y = 66) => { g.fillStyle = col; g.font = `700 ${size}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, y) }
+  const quadro = (col: string) => { g.fillStyle = BIANCO; g.beginPath(); g.roundRect(8, 8, 240, 240, 20); g.fill(); g.fillStyle = col; g.beginPath(); g.roundRect(15, 15, 226, 226, 14); g.fill() }
+  const scritta = (s: string, corpo: number, col: string, x = 128, y = 132) => { g.fillStyle = col; g.font = `700 ${corpo}px 'Barlow Condensed', 'Arial Narrow', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y) }
+  const freccia = (x: number, y: number, lunga: number, gira: number, col: string, k = 1) => { // punta in avanti lungo «gira»
+    g.save(); g.translate(x, y); g.rotate(gira); g.scale(k, k); poligono([[-lunga / 2, -11], [lunga / 2 - 38, -11], [lunga / 2 - 38, -36], [lunga / 2, 0], [lunga / 2 - 38, 36], [lunga / 2 - 38, 11], [-lunga / 2, 11]], col); g.restore()
+  }
   switch (tipo) {
     case 'precedenza':
-      poligono([[4, 14], [124, 14], [64, 122]], ROSSO); poligono([[26, 26], [102, 26], [64, 96]], BIANCO); break
+      tondo([[2, 22], [254, 22], [128, 244]], 20, BIANCO); tondo([[12, 28], [244, 28], [128, 233]], 16, ROSSO); tondo([[52, 51], [204, 51], [128, 186]], 6, BIANCO); break
     case 'pericolo':
-      poligono([[64, 6], [124, 114], [4, 114]], ROSSO); poligono([[64, 32], [102, 102], [26, 102]], BIANCO); scritta('!', 50, '#111', 78); break
+      tondo([[128, 10], [254, 234], [2, 234]], 20, BIANCO); tondo([[128, 21], [244, 228], [12, 228]], 16, ROSSO); tondo([[128, 70], [204, 205], [52, 205]], 6, BIANCO)
+      poligono([[118, 108], [138, 108], [134, 166], [122, 166]], NERO); g.beginPath(); g.arc(128, 184, 10, 0, Math.PI * 2); g.fill(); break
     case 'stop': {
-      const pts = Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return [64 + Math.cos(a) * 62, 64 + Math.sin(a) * 62] })
-      poligono(pts, BIANCO)
-      poligono(pts.map(([x, y]) => [64 + (x - 64) * 0.9, 64 + (y - 64) * 0.9]), ROSSO)
-      scritta('STOP', 34, BIANCO); break
+      const ott = (r: number) => Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return [128 + Math.cos(a) * r, 128 + Math.sin(a) * r] })
+      poligono(ott(126), BIANCO); poligono(ott(116), ROSSO); scritta('STOP', 96, BIANCO); break
     }
     case 'senso-vietato':
-      cerchio(62, BIANCO); cerchio(58, ROSSO); g.fillStyle = BIANCO; g.fillRect(24, 54, 80, 20); break
+      cerchio(122, BIANCO); cerchio(116, ROSSO); g.fillStyle = BIANCO; g.fillRect(38, 108, 180, 40); break
     case 'sosta':
-      cerchio(62, BIANCO); cerchio(58, ROSSO); cerchio(44, BLU)
-      g.strokeStyle = ROSSO; g.lineWidth = 12; g.beginPath(); g.moveTo(34, 34); g.lineTo(94, 94); g.stroke(); break
-    case 'divieto':
-      cerchio(62, BIANCO); cerchio(58, ROSSO); cerchio(44, BIANCO); break
+      cerchio(122, BIANCO); cerchio(116, ROSSO); cerchio(92, BLU); g.strokeStyle = ROSSO; g.lineWidth = 22; g.beginPath(); g.moveTo(62, 62); g.lineTo(194, 194); g.stroke(); break
+    case 'divieto': // il più comune in città
+      cerchio(122, BIANCO); cerchio(116, ROSSO); cerchio(88, BIANCO); scritta('30', 128, NERO, 128, 136); break
     case 'obbligo':
-      cerchio(62, BIANCO); cerchio(58, BLU)
-      g.strokeStyle = BIANCO; g.lineWidth = 12; g.beginPath(); g.moveTo(48, 92); g.lineTo(80, 48); g.stroke()
-      poligono([[90, 34], [92, 64], [66, 44]], BIANCO); break
+      cerchio(122, BIANCO); cerchio(115, BLU); freccia(128, 128, 150, Math.PI / 4, BIANCO, 1.15); break
     case 'pedoni':
-      quadro(BLU); poligono([[64, 24], [104, 100], [24, 100]], BIANCO)
-      g.fillStyle = '#111'; g.fillRect(58, 54, 12, 30); cerchio(0, '#111'); g.beginPath(); g.arc(64, 46, 7, 0, Math.PI * 2); g.fill(); break
+      quadro(BLU); tondo([[128, 32], [232, 216], [24, 216]], 6, BIANCO); pedone(g, 126, 156, 1.35)
+      g.fillStyle = NERO; for (let i = 0; i < 5; i++) poligono([[60 + i * 30, 202], [74 + i * 30, 202], [70 + i * 31, 212], [53 + i * 31, 212]], NERO); break
     case 'parcheggio':
-      quadro(BLU); scritta('P', 84, BIANCO, 70); break
+      quadro(BLU); scritta('P', 214, BIANCO, 128, 142); break
     case 'indicazione':
-      g.fillStyle = BIANCO; g.fillRect(4, 34, 120, 60); g.fillStyle = BLU; g.fillRect(10, 40, 108, 48)
-      poligono([[96, 64], [70, 46], [70, 82]], BIANCO); g.fillStyle = BIANCO; g.fillRect(24, 57, 50, 14); break
-    default: // cartello qualunque: un quadro blu
-      quadro(BLU); g.fillStyle = BIANCO; g.fillRect(34, 56, 60, 16)
+      poligono([[4, 8], [440, 8], [508, 64], [440, 120], [4, 120]], NERO); poligono([[11, 15], [437, 15], [497, 64], [437, 113], [11, 113]], BIANCO); scritta('CENTRO', 92, NERO, 226, 70); break
+    default: // strada a senso unico
+      quadro(BLU); freccia(128, 128, 188, -Math.PI / 2, BIANCO, 1.1)
   }
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 4
+  t.anisotropy = 8
   return t
+}
+
+/** Il cartello: da davanti la faccia, da dietro la lamiera zincata con la stessa sagoma. */
+function lamiera(tipo: string) {
+  const m = new THREE.MeshStandardMaterial({ map: faccia(tipo), alphaTest: 0.5, roughness: 0.45, side: THREE.DoubleSide })
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.36, 0.38, 0.39);') }
+  m.customProgramCacheKey = () => 'lamiera'
+  return m
 }
 
 function strisceTrama(): THREE.CanvasTexture {
@@ -116,6 +137,7 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
   const metti = (k: string, m: THREE.Matrix4, c?: string) => { if (!gruppi.has(k)) gruppi.set(k, []); gruppi.get(k)!.push({ m, c }) }
   const su = new THREE.Vector3(0, 1, 0)
   let n = 0
+  const cartelli: { x: number; z: number }[] = []
   for (const [tipo, x0, z0, ang] of oggetti) {
     if (tipo === 'lampione') continue // i lampioni li disegna la scena, con le bandierine
     const p = pista.trova(x0, z0)
@@ -155,6 +177,11 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     // di qualche metro e lontano dalla strada finirebbero dentro le case
     const d = lato * (tipo === 'insegna' ? mezza + 2.0 : mezza + 0.75 + (n++ % 3) * 0.25)
     const x = a.x + rx * d, z = a.z + rz * d
+    if (pista.sullaStrada(x, z)) continue
+    if (CARTELLI.has(tipo) || tipo === 'retro') { // lo stesso cartello visto da più foto: ne basta uno
+      if (cartelli.some((c) => Math.hypot(c.x - x, c.z - z) < 2.2)) continue
+      cartelli.push({ x, z })
+    }
     const y = Math.abs(d) < mezza + 4 ? a.y + 0.16 : pista.quotaTerreno(x, z)
     // verso la strada (per insegne, panchine…), oppure la direzione vera del cartello
     const versoStrada = Math.atan2(-rx * lato, -rz * lato)
@@ -163,7 +190,6 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     if (CARTELLI.has(tipo) || tipo === 'retro') {
       metti('palo-cartello', m)
       metti(tipo === 'retro' ? 'retro' : `cartello:${tipo}`, m)
-      if (tipo !== 'retro') metti('retro', m)
     } else if (tipo === 'insegna') {
       metti('insegna', m, INSEGNE[(Math.abs(Math.round(x0 * 7 + z0 * 13))) % INSEGNE.length])
     } else {
@@ -209,8 +235,8 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
       mat = new THREE.MeshStandardMaterial({ map: segnoTrama(tipo), transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3 })
     } else if (k.startsWith('cartello:')) {
       const tipo = k.slice(9)
-      geo = new THREE.PlaneGeometry(tipo === 'indicazione' ? 1.1 : 0.72, 0.72).translate(0, 2.15, 0)
-      mat = new THREE.MeshStandardMaterial({ map: faccia(tipo), alphaTest: 0.5, roughness: 0.45 })
+      geo = (tipo === 'indicazione' ? new THREE.PlaneGeometry(1.5, 0.375) : new THREE.PlaneGeometry(0.76, 0.76)).translate(0, 2.2, 0.05)
+      mat = lamiera(tipo)
     } else {
       const f = forme[k]
       if (!f) continue
@@ -218,6 +244,7 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     }
     const im = new THREE.InstancedMesh(geo, mat, lista.length)
     lista.forEach((o, i) => { im.setMatrixAt(i, o.m); if (o.c) im.setColorAt(i, col.set(o.c)) })
+    im.name = k.startsWith('cartello:') ? k : ''
     im.castShadow = !['strisce', 'tombino', 'semaforo-luce'].includes(k) && !k.startsWith('segno:')
     if (k === 'strisce' || k.startsWith('segno:')) im.renderOrder = 1
     scena.add(im)
@@ -236,6 +263,7 @@ export function lampioniVeri(pista: Pista, oggetti: Oggetto[]): { x: number; y: 
     const d = lato * (a.w / 2 + 0.75)
     const rx = -a.tz, rz = a.tx
     const x = a.x + rx * d, z = a.z + rz * d
+    if (pista.sullaStrada(x, z)) continue
     const y = Math.abs(d) < a.w / 2 + 4 ? a.y + 0.16 : pista.quotaTerreno(x, z)
     // il braccio del lampione va verso la strada
     fuori.push({ x, y, z, θ: Math.atan2(-rx * lato, -rz * lato), s: p.s, lato })

@@ -44,41 +44,47 @@ export const UTILITARIA: Caratteristiche = {
   sterzoMax: 0.6, mezzaLarghezza: 0.8, aiuto: 1,
 }
 
-/** Come va ogni forma d'auto (le chiavi sono le forme di auto.ts). Tutte con l'aiuto pieno: cambiano
- *  il carattere, non la difficoltà. Le rigidezze delle gomme crescono con la massa, così l'equilibrio
- *  tra davanti e dietro resta quello voluto. */
-const variante = (c: Partial<Caratteristiche>): Caratteristiche => ({ ...UTILITARIA, ...c })
+/** Come va ogni auto (le chiavi sono le forme di auto-dati.ts). Tutte con l'aiuto pieno: cambia il
+ *  carattere, non la difficoltà. Si scrive poco: massa in kg, velocità teorica (m/s, quella vera è circa il 90%),
+ *  spunto (N per kg), aderenza, baricentro, sterzo, e `coda`: sopra 1 il retro tiene meno del solito.
+ *  Il resto viene dalla massa, così l'equilibrio tra davanti e dietro resta quello voluto. */
+function auto(massa: number, veloce: number, spunto: number, aderenza: number, hBaricentro: number, sterzoMax: number, coda = 1, largo = 0.82, aria = 0.4): Caratteristiche {
+  const a = 1.05, b = 1.0
+  return {
+    ...UTILITARIA, massa, a, b, hBaricentro, inerzia: massa * a * b * 1.06,
+    rigidezzaAnt: massa * 69, rigidezzaPost: (massa * 87) / coda, aderenza,
+    spintaMax: massa * spunto, potenza: aria * veloce ** 3, freno: massa * 10 * aderenza, resistenzaAria: aria, sterzoMax, mezzaLarghezza: largo,
+  }
+}
 export const CARATTERISTICHE: Record<string, Caratteristiche> = {
-  // leggera, motore dietro (baricentro verso la coda), poca potenza ma svelta a cambiare direzione
-  tonda: variante({
-    massa: 600, a: 1.12, b: 0.78, hBaricentro: 0.48, inerzia: 560, rigidezzaAnt: 41000, rigidezzaPost: 55000, aderenza: 1.26,
-    spintaMax: 3700, potenza: 42000, freno: 7700, resistenzaAria: 0.36, sterzoMax: 0.64, mezzaLarghezza: 0.73,
-  }),
-  // la più equilibrata: è l'utilitaria di sempre con un po' più di motore
-  scatoletta: variante({
-    massa: 820, a: 1.1, b: 1.0, inerzia: 950, rigidezzaAnt: 56000, rigidezzaPost: 72000,
-    spintaMax: 4500, potenza: 58000, freno: 10200, mezzaLarghezza: 0.8,
-  }),
-  // pesante e sottosterzante: tranquilla, frena lunga
-  giardinetta: variante({
-    massa: 900, a: 1.05, b: 1.1, hBaricentro: 0.55, inerzia: 1100, rigidezzaAnt: 60000, rigidezzaPost: 84000, aderenza: 1.22,
-    spintaMax: 4700, potenza: 60000, freno: 10800, resistenzaAria: 0.44, sterzoMax: 0.58, mezzaLarghezza: 0.8,
-  }),
-  // bassa e potente, più aderenza ma il retro scappa prima
-  spiderina: variante({
-    massa: 780, a: 1.05, b: 0.95, hBaricentro: 0.42, inerzia: 800, rigidezzaAnt: 56000, rigidezzaPost: 62000, aderenza: 1.3,
-    spintaMax: 4700, potenza: 64000, freno: 10200, resistenzaAria: 0.34, sterzoMax: 0.62, mezzaLarghezza: 0.78,
-  }),
-  // alto e morbido: trasferisce tanto carico, meno aderenza, frena presto
-  furgoncino: variante({
-    massa: 920, a: 0.95, b: 1.25, hBaricentro: 0.68, inerzia: 1150, rigidezzaAnt: 58000, rigidezzaPost: 80000, aderenza: 1.18,
-    spintaMax: 4600, potenza: 58000, freno: 10500, resistenzaAria: 0.52, sterzoMax: 0.62, mezzaLarghezza: 0.78,
-  }),
-  // la più pesante e la più spinta in salita, larga, lenta in cima
-  fuoristrada: variante({
-    massa: 1050, a: 1.05, b: 1.05, hBaricentro: 0.65, inerzia: 1250, rigidezzaAnt: 70000, rigidezzaPost: 90000, aderenza: 1.22,
-    spintaMax: 5700, potenza: 68000, freno: 12500, resistenzaAria: 0.55, sterzoMax: 0.58, mezzaLarghezza: 0.84,
-  }),
+  //              massa  m/s  spunto  ader.  baric. sterzo coda  largh.
+  gerenzone: auto(  860, 54.5, 6.1,   1.3,   0.46,  0.63,  1.02, 0.82),
+  caldone: auto(    690, 48,   6.5,   1.24,  0.5,   0.66,  1,    0.78),
+  bione: auto(      740, 52,   5.9,   1.3,   0.45,  0.65,  1.03, 0.78),
+  griso: auto(      760, 53,   6.2,   1.3,   0.47,  0.65,  1.04, 0.79),
+  varrone: auto(    800, 52.5, 5.8,   1.29,  0.48,  0.62,  0.99, 0.79),
+  gertrude: auto(   780, 51,   5.7,   1.27,  0.48,  0.63,  1,    0.78),
+  tonio: auto(      640, 49.5, 5.9,   1.27,  0.48,  0.66,  1.02, 0.75),
+  adda: auto(       920, 56,   6.0,   1.29,  0.46,  0.61,  1,    0.82),
+  medale: auto(     980, 56.5, 6.3,   1.24,  0.45,  0.64,  1.13, 0.84),
+  tivano: auto(     960, 58,   5.7,   1.28,  0.42,  0.59,  1.03, 0.83),
+  breva: auto(      880, 60,   6.2,   1.32,  0.38,  0.59,  1.06, 0.84),
+  menaggino: auto(  640, 53.5, 6.1,   1.33,  0.38,  0.64,  1.05, 0.8),
+  erna: auto(       720, 56,   6.3,   1.37,  0.36,  0.6,   1.02, 0.86),
+  coltignone: auto(1000, 56.5, 5.8,   1.27,  0.5,   0.59,  0.98, 0.82),
+  barro: auto(     1080, 54.5, 5.9,   1.26,  0.56,  0.59,  0.98, 0.84),
+  resegone: auto(  1120, 48.5, 6.0,   1.22,  0.65,  0.59,  0.97, 0.84),
+  grigna: auto(    1140, 51.5, 6.1,   1.22,  0.64,  0.6,   1.04, 0.86),
+  moregallo: auto(  650, 50.5, 6.4,   1.25,  0.52,  0.66,  1.08, 0.86),
+  sanmartino: auto(1160, 50,   6.1,   1.24,  0.64,  0.59,  0.98, 0.84),
+  magnodeno: auto( 1120, 52,   5.7,   1.21,  0.66,  0.6,   0.98, 0.85),
+  orsa: auto(      1100, 50,   5.6,   1.22,  0.64,  0.61,  0.97, 0.82),
+  pizzetti: auto(   800, 48.5, 6.2,   1.22,  0.55,  0.66,  1.02, 0.8),
+  lariana: auto(    820, 52.5, 5.7,   1.25,  0.45,  0.61,  1.05, 0.82),
+  pattuglia: auto( 1140, 54.5, 6.0,   1.25,  0.58,  0.59,  0.99, 0.84),
+  tassi: auto(      800, 50,   5.5,   1.24,  0.5,   0.62,  1,    0.78),
+  cinquina: auto(   590, 47.5, 5.8,   1.26,  0.48,  0.66,  1,    0.72),
+  centina: auto(    620, 48.5, 5.7,   1.25,  0.48,  0.65,  1.02, 0.73),
 }
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */
@@ -240,7 +246,7 @@ export class Auto {
   /** Vicino alle transenne, se l'auto punta verso fuori, il muso viene accompagnato verso la strada. */
   private sponda(pista: Pista) {
     const p = this.pos, aiuto = this.c.aiuto
-    if (aiuto <= 0 || this.vx < 3 || p.s < 3 || p.s > pista.lunghezza - 2) return
+    if (aiuto <= 0 || this.vx < 3 || p.s < 3 || p.s > pista.fine) return
     const fascia = 1.6 + 0.8 * this.morbido // con le transenne morbide il muso si accompagna da più lontano
     const vicino = Math.abs(p.d) - (p.larghezza / 2 - this.c.mezzaLarghezza - fascia)
     if (vicino <= 0) return
@@ -272,7 +278,7 @@ export class Auto {
     }
     // muro di partenza e d'arrivo
     if (p.s < 3) { fuori = Math.max(fuori, 3 - p.s); nx = -p.tx; nz = -p.tz }
-    if (p.s > pista.lunghezza - 2) { fuori = p.s - (pista.lunghezza - 2); nx = p.tx; nz = p.tz }
+    if (p.s > pista.fine) { fuori = p.s - (pista.fine); nx = p.tx; nz = p.tz }
     if (fuori <= 0) return
 
     this.x -= nx * fuori; this.z -= nz * fuori
@@ -291,7 +297,7 @@ export class Auto {
       this.vy = wx * co - wz * s
       this.r *= (0.7 - 0.3 * this.c.aiuto) * (1 - 0.7 * m)
       const a = this.angoloStrada()
-      if (this.c.aiuto > 0 && Math.abs(a) < Math.PI / 2 && p.s >= 3 && p.s <= pista.lunghezza - 2) {
+      if (this.c.aiuto > 0 && Math.abs(a) < Math.PI / 2 && p.s >= 3 && p.s <= pista.fine) {
         this.θ -= a * (0.2 + 0.35 * m) * this.c.aiuto // raddrizza il muso lungo la transenna
         this.vx = wx * Math.sin(this.θ) + wz * Math.cos(this.θ)
         this.vy = wx * Math.cos(this.θ) - wz * Math.sin(this.θ)

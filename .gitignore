@@ -6,3 +6,6 @@ node_modules/
 .DS_Store
 dist/
 __pycache__/
+
+# modelli originali di Meshy (oltre 100 MB l'uno: GitHub li rifiuta); nel gioco va public/auto/
+/Meshy_AI_*.glb

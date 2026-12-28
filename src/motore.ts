@@ -5,6 +5,7 @@
 // più semplice fatta di nodi WebAudio.
 
 import codiceMotore from './motore.worklet.js?raw'
+import { caratteristicheDi } from './fisica'
 
 export interface Profilo {
   /** angolo di scoppio di ogni cilindro, in giri dell'albero (ciclo a quattro tempi: 0 … 2) */
@@ -73,29 +74,68 @@ const MONTANARA: Profilo = {
   ruvido: 0.5, aspirazione: 600, aspLivello: 0.07, irregolare: 0.12, scoppi: 0.4, saturazione: 1.8, livello: 0.55,
 }
 
+// familiare: quattro cilindri morbido e rotondo, più cupo della berlinetta, abitacolo grande
+const FAMILIARE: Profilo = {
+  cilindri: QUATTRO, guadagni: [1, 0.92, 0.96, 0.9], minimo: 820, limite: 6000,
+  rapporti: [410, 250, 175, 132], inerzia: 8, tempoCambio: 0.26,
+  tau: 0.21, tubo: 190, tuboFb: -0.45, smorza: 0.55, marmitta: 1000, secco: 0.2,
+  formanti: [[240, 2.2, 1], [760, 3, 0.6], [1800, 4, 0.2]], corpo: 0.55,
+  ruvido: 0.32, aspirazione: 850, aspLivello: 0.06, irregolare: 0.07, scoppi: 0.35, saturazione: 1.5, livello: 0.52,
+}
+// da corsa: bialbero che sale di giri, aspirazione che soffia, scarico libero e scoppiettante
+const CORSA: Profilo = {
+  cilindri: QUATTRO, guadagni: [1, 0.95, 0.98, 0.93], minimo: 950, limite: 7200,
+  rapporti: [440, 285, 200, 150], inerzia: 16, tempoCambio: 0.15,
+  tau: 0.13, tubo: 330, tuboFb: -0.55, smorza: 0.4, marmitta: 2400, secco: 0.42,
+  formanti: [[520, 2.2, 1], [1500, 3, 0.5], [2900, 5, 0.15]], corpo: 0.35,
+  ruvido: 0.5, aspirazione: 1600, aspLivello: 0.13, irregolare: 0.05, scoppi: 1.3, saturazione: 2.6, livello: 0.42,
+}
+// otto cilindri: scoppi ogni 90°, cupo sotto e pieno sopra
+const OTTO: Profilo = {
+  ...CORSA, cilindri: [0.05, 0.3, 0.55, 0.8, 1.05, 1.3, 1.55, 1.8], guadagni: [1, 0.8, 0.95, 0.72, 0.92, 0.84, 0.98, 0.76], minimo: 750, limite: 6600,
+  rapporti: [420, 265, 180, 132], inerzia: 11, tubo: 160, marmitta: 1300, formanti: [[190, 2, 1], [560, 2.6, 0.75], [1500, 4, 0.25]], corpo: 0.55, irregolare: 0.09, scoppi: 1.5, livello: 0.46,
+}
+// elettrico: niente scoppi distinti, un sibilo che sale liscio (tanti «cilindri» uguali e quasi niente rumore)
+const ELETTRICO: Profilo = {
+  ...CORSA, cilindri: [0.05, 0.3, 0.55, 0.8, 1.05, 1.3, 1.55, 1.8], guadagni: [1, 1, 1, 1, 1, 1, 1, 1], minimo: 500, limite: 9000,
+  rapporti: [300, 240, 215, 200], inerzia: 20, tempoCambio: 0.05, tau: 0.09, tubo: 520, tuboFb: -0.2, marmitta: 3200, secco: 0.5,
+  formanti: [[900, 3, 1], [2100, 4, 0.6], [3600, 6, 0.2]], corpo: 0.15, ruvido: 0.06, aspirazione: 2400, aspLivello: 0.05, irregolare: 0, scoppi: 0, saturazione: 1, livello: 0.3,
+}
+
+/** Il motore di ogni auto: un tipo, i giri massimi e i ritocchi. I rapporti si accorciano o si allungano perché
+ *  in quarta, alla velocità massima della fisica, si arrivi vicino ai giri massimi. */
+function monta(tipo: Profilo, forma: string, limite = tipo.limite, ritocchi: Partial<Profilo> = {}): Profilo {
+  const c = caratteristicheDi(forma), vMax = 0.9 * Math.cbrt(c.potenza / c.resistenzaAria), k = limite / vMax / tipo.rapporti[tipo.rapporti.length - 1]
+  return { ...tipo, limite, rapporti: tipo.rapporti.map((r) => r * k), ...ritocchi }
+}
 export const PROFILI: Record<string, Profilo> = {
-  pulcina: PULCINA,
-  berlinetta: BERLINETTA,
-  // familiare: quattro cilindri morbido e rotondo, più cupo della berlinetta, abitacolo grande
-  giardinetta: {
-    cilindri: QUATTRO, guadagni: [1, 0.92, 0.96, 0.9], minimo: 820, limite: 6000,
-    rapporti: [410, 250, 175, 132], inerzia: 8, tempoCambio: 0.26,
-    tau: 0.21, tubo: 190, tuboFb: -0.45, smorza: 0.55, marmitta: 1000, secco: 0.2,
-    formanti: [[240, 2.2, 1], [760, 3, 0.6], [1800, 4, 0.2]], corpo: 0.55,
-    ruvido: 0.32, aspirazione: 850, aspLivello: 0.06, irregolare: 0.07, scoppi: 0.35, saturazione: 1.5, livello: 0.52,
-  },
-  // spider: bialbero che sale di giri, aspirazione che soffia, scarico libero e scoppiettante
-  spiderina: {
-    cilindri: QUATTRO, guadagni: [1, 0.95, 0.98, 0.93], minimo: 950, limite: 7200,
-    rapporti: [440, 285, 200, 150], inerzia: 16, tempoCambio: 0.15,
-    tau: 0.13, tubo: 330, tuboFb: -0.55, smorza: 0.4, marmitta: 2400, secco: 0.42,
-    formanti: [[520, 2.2, 1], [1500, 3, 0.5], [2900, 5, 0.15]], corpo: 0.35,
-    ruvido: 0.5, aspirazione: 1600, aspLivello: 0.13, irregolare: 0.05, scoppi: 1.3, saturazione: 2.6, livello: 0.42,
-  },
-  furgoncino: FURGONCINO,
-  montanara: MONTANARA,
-  // nomi di prima, per i record e le preferenze già salvati
-  tonda: PULCINA, scatoletta: BERLINETTA, fuoristrada: MONTANARA,
+  gerenzone: monta(CORSA, 'gerenzone', 7400, { scoppi: 2.2 }),
+  caldone: monta(ELETTRICO, 'caldone'),
+  bione: monta(BERLINETTA, 'bione', 7000),
+  griso: monta(CORSA, 'griso', 6600, { scoppi: 1.8, corpo: 0.6 }),
+  varrone: monta(BERLINETTA, 'varrone', 6500),
+  gertrude: monta(FAMILIARE, 'gertrude', 6000),
+  tonio: monta(PULCINA, 'tonio', 6200),
+  adda: monta(CORSA, 'adda', 7000, { scoppi: 2, corpo: 0.45 }),
+  medale: monta(OTTO, 'medale'),
+  tivano: monta(OTTO, 'tivano', 7000, { scoppi: 0.8, marmitta: 1700 }),
+  breva: monta(OTTO, 'breva', 8400, { inerzia: 18, tubo: 300, marmitta: 2600, corpo: 0.35 }),
+  menaggino: monta(CORSA, 'menaggino', 8000),
+  erna: monta(CORSA, 'erna', 8800, { inerzia: 20, saturazione: 3 }),
+  coltignone: monta(OTTO, 'coltignone', 6800, { livello: 0.42, scoppi: 1 }),
+  barro: monta(OTTO, 'barro', 6200),
+  resegone: monta(MONTANARA, 'resegone'),
+  grigna: monta(MONTANARA, 'grigna', 5600, { scoppi: 0.9 }),
+  moregallo: monta(BERLINETTA, 'moregallo', 7600, { ruvido: 0.6, scoppi: 1 }),
+  sanmartino: monta(MONTANARA, 'sanmartino', 5000),
+  magnodeno: monta(FURGONCINO, 'magnodeno', 5400, { scoppi: 0.6 }),
+  orsa: monta(FURGONCINO, 'orsa'),
+  pizzetti: monta(ELETTRICO, 'pizzetti', 8000),
+  lariana: monta(FAMILIARE, 'lariana', 6000, { marmitta: 800, corpo: 0.7 }),
+  pattuglia: monta(OTTO, 'pattuglia', 6000),
+  tassi: monta(FAMILIARE, 'tassi'),
+  cinquina: monta(PULCINA, 'cinquina'),
+  centina: monta(PULCINA, 'centina', 5800),
 }
 
 /** Il motore di una forma d'auto; se la forma non c'è, quello della berlinetta. */

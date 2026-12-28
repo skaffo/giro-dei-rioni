@@ -5,7 +5,7 @@ import { memoria } from './memoria'
 
 export interface Registrazione { tempo: number; passi: number; dati: number[] }
 
-const chiave = (id: string) => `giro.fantasma.${id}`
+const chiave = (id: string) => `giro.fantasma2.${id}` // «2»: dal nuovo traguardo i tempi vecchi non si confrontano più
 
 export class Registratore {
   private dati: number[] = []

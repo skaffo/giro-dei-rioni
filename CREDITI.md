@@ -5,6 +5,7 @@
 | Strade ed edifici | © OpenStreetMap contributors, ODbL (letti tramite Overture Maps, rilascio 2026-12-16.0, perché Overpass non era raggiungibile) | ODbL 1.0 |
 | Quote delle strade | DEM Terrarium (Mapzen/AWS, da SRTM e altri) fuso con le quote GPS delle foto di [Mapillary](https://www.mapillary.com) | vedi fonti Terrarium / CC BY-SA 4.0 |
 | Rilievo (terreno e montagne) | Tessere Terrarium, Mapzen / AWS Open Data (elevation-tiles-prod) | uso libero con attribuzione |
+| Montagne (`public/piste/monti-quote.png`, `monti-normali.webp`) | tessere Terrarium z13, Mapzen / AWS Open Data, elaborate con `scripts/monti.mjs` | uso libero con attribuzione |
 | Motore 3D | three.js | MIT |
 | Colori del territorio (`public/piste/territorio-*.jpg`) | Copernicus Sentinel-2 L2A, scena S2B_32TNR_20250609 (9 giugno 2025), dai COG pubblici di Element 84 / AWS Open Data (`sentinel-cogs`), elaborati con `scripts/territorio-sentinel.py`. **Contiene dati Copernicus Sentinel modificati 2025** | dati Copernicus: uso libero, con questa attribuzione |
 | Onde del lago (`public/trame/acqua-normali.jpg`) | `waternormals.jpg` dagli esempi di [three.js](https://github.com/mrdoob/three.js/tree/r170/examples/textures), ridotta a 512 px | MIT |
@@ -16,8 +17,8 @@
 | Cielo e riflessi (`public/piste/cielo-*.jpg`) | panoramiche a 360° di Mapillary vicino all'arrivo, autore in `public/piste/cielo.json` | CC BY-SA 4.0 |
 | Visore delle foto | [MapillaryJS](https://github.com/mapillary/mapillary-js) | MIT |
 | Lago e fiume | © OpenStreetMap contributors, tramite Overture Maps | ODbL 1.0 |
-| Auto (Pulcina, Berlinetta, Giardinetta, Spiderina, Furgoncino, Montanara) e le loro trame (legno, tela, polvere) | disegnate nel codice del gioco (`src/auto.ts`): forme d'epoca inventate da tratti di categoria, senza marchi, nomi commerciali né copie di modelli veri | del progetto |
-| Caratteri del menu: Alfa Slab One (© 2016 The Alfa Slab One Project Authors) e Yesteryear (© 2011 Astigmatic), file `public/fonts/*.woff2`, presi dai pacchetti npm `@fontsource/alfa-slab-one` e `@fontsource/yesteryear` | [Fontsource](https://fontsource.org) / Google Fonts, testo della licenza in `public/fonts/OFL-*.txt` | SIL Open Font License 1.1 |
+| Auto (`public/auto/*.glb`), pubblico, commissari, ambulanza, carro attrezzi, cipressi, pezzi di case e oggetti di strada (`public/ambiente/scena.glb`) | generati con [Meshy](https://www.meshy.ai) dall'autore del gioco, con abbonamento a pagamento, e lavorati con `scripts/auto-leggera.mjs`, `scripts/auto-meshy.mjs` e `scripts/ambiente-meshy.mjs`. Persone inventate. Pattuglia, Renzo, Lucia, Agnese, Griso, Varrone, Gertrude e Tonio partono da modelli forniti dall'autore; marchi, targhe e scritte tolti. ❓ Il modello di Gertrude portava la scritta «HUM3D» (un negozio di modelli 3D) sulle targhe: verificare da che immagine è nato prima di pubblicare | secondo le condizioni d'uso di Meshy per gli abbonati |
+| Carattere: Barlow Condensed (© 2017 The Barlow Project Authors), file `public/fonts/*.woff2` | [Fontsource](https://fontsource.org) / Google Fonts, testo della licenza in `public/fonts/OFL-barlow-condensed.txt` | SIL Open Font License 1.1 |
 | Trame, suoni | disegnati e sintetizzati nel codice del gioco (`src/trame.ts`, `src/audio.ts`, `src/motore.ts`, `src/motore.worklet.js`): nessun campione audio | del progetto |
 
 Ogni nuova risorsa (texture, modello, suono, carattere) va aggiunta qui con la sua licenza prima di usarla.

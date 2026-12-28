@@ -3,8 +3,8 @@
   "id": "laorca",
   "numero": 4,
   "nome": "Laorca",
-  "sottotitolo": "Da Rancio su per il corso e il tornante di Sant'Antonio, il giro di Campovai, i tornanti della provinciale fino a Pomedo e giù per la via vecchia fino in piazza",
-  "colore": "#b5502f",
+  "sottotitolo": "Da Rancio su per il corso e il tornante di Sant'Antonio, i tornanti della provinciale fino a Pomedo e giù per la via vecchia fino in piazza",
+  "colore": "#e6002e",
   "citazione": null,
   "passaggi": [
    [
@@ -26,18 +26,6 @@
    [
     45.88,
     9.40745
-   ],
-   [
-    45.88047,
-    9.40788
-   ],
-   [
-    45.8806,
-    9.40863
-   ],
-   [
-    45.88076,
-    9.40837
    ],
    [
     45.88281,
@@ -120,7 +108,7 @@
   "numero": 8,
   "nome": "Pescarenico",
   "sottotitolo": "Dal borgo dei pescatori sull'Adda fino al lungolago",
-  "colore": "#2f6d8a",
+  "colore": "#00b4c6",
   "citazione": "«Addio, monti sorgenti dall'acque, ed elevati al cielo…» (I promessi sposi, cap. VIII)",
   "passaggi": [
    [
@@ -186,7 +174,7 @@
   "nome": "Centro",
   "pedonali": true,
   "sottotitolo": "Da piazza Garibaldi giù al lago, il lungolago fino alla Malpensata, San Nicolò, via Cavour e via Roma fino alle piazze della Torre",
-  "colore": "#a8742f",
+  "colore": "#ffb700",
   "citazione": "«Quel ramo del lago di Como, che volge a mezzogiorno, tra due catene non interrotte di monti…» (I promessi sposi, cap. I)",
   "passaggi": [
    [
@@ -296,7 +284,7 @@
   "id": "sangiovanni",
   "numero": 10,
   "nome": "San Giovanni",
-  "colore": "#6b7f3a",
+  "colore": "#6fbf00",
   "citazione": null,
   "sottotitolo": "Dalla chiesa di San Giovanni su per via Mazzucconi, giù per i tornanti di via Monte Sabotino, via del Seminario e su per via Mentana",
   "passaggi": [
@@ -381,7 +369,7 @@
   "id": "rancio",
   "numero": 3,
   "nome": "Rancio",
-  "colore": "#8a5a8c",
+  "colore": "#a62be0",
   "citazione": null,
   "sottotitolo": "Dalla chiesa di Rancio per via Pio Galli e via San Giovanni Bosco, poi su per via Padre Domenico Mazzucconi fino al corso",
   "passaggi": [
@@ -438,7 +426,7 @@
   "id": "acquate",
   "numero": 5,
   "nome": "Acquate",
-  "colore": "#4f7a5c",
+  "colore": "#00a84f",
   "citazione": null,
   "sottotitolo": "Su per viale Montegrappa e via Cernaia, il giro di via Garabuso e giù per via Don Rodrigo, davanti alla casa di Lucia, fino in piazza della Vittoria",
   "passaggi": [
@@ -546,7 +534,7 @@
   "id": "germanedo",
   "numero": 6,
   "nome": "Germanedo",
-  "colore": "#9a6b2f",
+  "colore": "#c8d400",
   "citazione": null,
   "sottotitolo": "Da piazza Quinto Alpini su per via Ferrario, davanti alla chiesa dei Santi Cipriano e Giustina, giù per via Filanda e su per via dell'Eremo",
   "passaggi": [
@@ -650,7 +638,7 @@
   "id": "belledo",
   "numero": 7,
   "nome": "Belledo",
-  "colore": "#3f6f8f",
+  "colore": "#0085ff",
   "citazione": null,
   "sottotitolo": "Da viale Valsugana per via Santa Barbara davanti a Sant'Alessandro, su per via Fiocchi ai Santi Sisinio, Martirio e Alessandro, la rotonda di via dell'Eremo e giù per via Risorgimento, via Turbada e via Giotto",
   "passaggi": [
@@ -747,7 +735,7 @@
   "id": "maggianico",
   "numero": 9,
   "nome": "Maggianico",
-  "colore": "#7a6a3a",
+  "colore": "#ff2a86",
   "citazione": null,
   "sottotitolo": "Giù per la via vecchia del paese, via Ponchielli, via Paisiello davanti a Sant'Andrea, via Zelioli e via San Rocco, poi su per il corso Emanuele Filiberto",
   "passaggi": [
@@ -820,7 +808,7 @@
   "id": "chiuso",
   "numero": 11,
   "nome": "Chiuso",
-  "colore": "#5f7f6a",
+  "colore": "#00c78f",
   "citazione": null,
   "sottotitolo": "Giù per corso Bergamo fino a Santa Maria Assunta, su per via ai Molini, via Paolo Laini e giù per via Don Serafino Morazzone attorno a San Giovanni Battista",
   "passaggi": [
@@ -898,7 +886,7 @@
   "id": "bonacina",
   "numero": 12,
   "nome": "Bonacina",
-  "colore": "#6a5a8a",
+  "colore": "#5546ff",
   "citazione": null,
   "sottotitolo": "Su per via Galileo Galilei, dentro il paese per via Piloni e poi la salita di via Sant'Egidio fino alla chiesa",
   "passaggi": [
@@ -961,7 +949,7 @@
   "id": "castello",
   "numero": 1,
   "nome": "Castello",
-  "colore": "#a0522d",
+  "colore": "#ff5a00",
   "citazione": null,
   "pedonali": true,
   "sottotitolo": "Su per corso Matteotti e via Papa Giovanni XXIII, via Montanara, via Pasubio e via Calatafimi, poi il tratto pedonale di via Galandra fino ai Santi Gervasio e Protasio",

@@ -375,7 +375,7 @@
    {
     "nome": "Corso Monte Ortigara",
     "s0": 1137.7,
-    "s1": 1349.7,
+    "s1": 1743.1,
     "foto": {
      "id": "2091069148510477",
      "autore": "Hol_Ger",
@@ -384,42 +384,9 @@
     }
    },
    {
-    "nome": "Via Ramello",
-    "s0": 1351.7,
-    "s1": 1417.7,
-    "foto": {
-     "id": "189599229668149",
-     "autore": "maxxer",
-     "data": "2016-08-15",
-     "pano": false
-    }
-   },
-   {
-    "nome": "Via Campovai",
-    "s0": 1419.7,
-    "s1": 1489.7,
-    "foto": {
-     "id": "912203396015214",
-     "autore": "kaitu",
-     "data": "2016-08-14",
-     "pano": false
-    }
-   },
-   {
-    "nome": "Corso Monte Ortigara",
-    "s0": 1491.7,
-    "s1": 1791.6,
-    "foto": {
-     "id": "1365857797115761",
-     "autore": "maxxer",
-     "data": "2016-08-15",
-     "pano": false
-    }
-   },
-   {
     "nome": "Via della Valsassina",
-    "s0": 1793.6,
-    "s1": 2225.5,
+    "s0": 1745.1,
+    "s1": 2177.0,
     "foto": {
      "id": "1816568648523613",
      "autore": "maxxer",
@@ -429,8 +396,8 @@
    },
    {
     "nome": "Località Pomedo",
-    "s0": 2227.5,
-    "s1": 2513.4,
+    "s0": 2179.0,
+    "s1": 2464.9,
     "foto": {
      "id": "888556371721183",
      "autore": "maxxer",
@@ -440,8 +407,8 @@
    },
    {
     "nome": "Via A. Pacinotti",
-    "s0": 2515.4,
-    "s1": 2685.4,
+    "s0": 2466.9,
+    "s1": 2636.9,
     "foto": {
      "id": "1018534704157077",
      "autore": "Hol_Ger",
@@ -451,8 +418,8 @@
    },
    {
     "nome": "Via Papa Paolo Sesto",
-    "s0": 2687.4,
-    "s1": 2991.3,
+    "s0": 2638.9,
+    "s1": 2942.8,
     "foto": {
      "id": "1915931296030333",
      "autore": "Hol_Ger",
@@ -462,8 +429,8 @@
    },
    {
     "nome": "Via alla Grigna",
-    "s0": 2993.3,
-    "s1": 3073.3,
+    "s0": 2944.8,
+    "s1": 3024.8,
     "foto": {
      "id": "2034242203889781",
      "autore": "Hol_Ger",
@@ -473,8 +440,8 @@
    },
    {
     "nome": "Via Giacomo Spreafico",
-    "s0": 3081.3,
-    "s1": 3155.3,
+    "s0": 3032.8,
+    "s1": 3106.8,
     "foto": {
      "id": "27732472323107932",
      "autore": "Hol_Ger",
