@@ -562,6 +562,42 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 - **Altro:** «Condividi» il tempo all'arrivo (foglio di condivisione o appunti). Gamepad: croce o levetta per
   sterzare, grilletti per i pedali, Start per la pausa, Select per la vista, Y per ripartire.
 
+### Installabile, offline e da condividere (`src/pwa.ts`, `src/condividi.ts`, `scripts/pwa.mjs`)
+
+- **Manifest** `public/manifest.webmanifest`: «Giro dei Rioni», schermo intero, colori del gioco, icone 192, 512 e
+  maskable in `public/icone/` (ricavate da `public/icona.svg`, il marchio del gioco), più `favicon.ico` e `icona-180.png` per iPhone.
+  L'orientamento resta libero (`any`): il gioco preferisce l'orizzontale ma si gioca anche in verticale.
+- **Service worker:** a ogni `npm run build` il plugin `scripts/pwa.mjs` scrive `dist/sw.js` da `scripts/sw.js`, con una
+  versione legata alla build. Il guscio (pagina, codice, caratteri, icone) va in cache all'installazione; piste, auto, trame e
+  foto si tengono man mano che si scaricano («stale-while-revalidate», al più un controllo ogni 10 minuti per file): le tappe
+  già viste si corrono anche senza rete. Open-Meteo, Mapillary e gli altri siti esterni non passano dal worker.
+  Una versione nuova aspetta: in alto a sinistra compare «Nuova versione: tocca per aggiornare», solo nella presentazione,
+  nel menu o in un pannello, mai durante la corsa.
+- **Dove non c'è:** il worker si registra solo in https o su localhost, non in un iframe (l'artifact di Claude), non nell'app
+  Capacitor e non con `npm run dev`. Se la registrazione fallisce, il gioco è identico, solo senza offline.
+- **Installa:** nella presentazione il pulsante «Installa» compare quando il browser lo offre (`beforeinstallprompt`); su
+  iPhone e iPad, una volta sola, il suggerimento «Condividi → Aggiungi alla schermata Home».
+- **Anteprima dei link:** meta Open Graph e Twitter in `index.html`, con `public/condivisione.jpg` (1200×630, uno scatto vero
+  del gioco al tramonto con il logo). I crawler vogliono indirizzi assoluti: se il sito cambia indirizzo, vanno cambiati
+  lì e in `SITO` dentro `src/condividi.ts`.
+- **Condividi:** una funzione sola per tutto il gioco, in `src/condividi.ts`:
+
+  ```ts
+  import { condividi, indirizzoGioco, mostraEsito } from './condividi'
+  const esito = await condividi({
+    titolo: 'Il Giro dei Rioni di Lecco',                 // facoltativo
+    testo: 'Ti sfido sul Castello: 1:23,45',              // il messaggio, senza il link
+    url: indirizzoGioco({ tappa: 'castello', sfida: 'abc' }), // facoltativo: se manca, il link al gioco
+  })
+  mostraEsito(pulsante, esito) // «Link copiato ✓» sul pulsante per due secondi, se è andato negli appunti
+  ```
+
+  Usa il foglio di condivisione del telefono (`navigator.share`) e, dove manca o è bloccato (computer, iframe), copia
+  testo e link negli appunti. Restituisce `'condiviso' | 'annullato' | 'copiato' | 'no'`. `indirizzoGioco(parametri)` dà
+  l'indirizzo della pagina senza i parametri di prova; dentro un artifact, nell'app o su localhost dà quello del sito
+  pubblicato (`SITO`), perché quegli indirizzi non si possono aprire da un altro telefono. La «Condividi» di fine gara
+  passa da qui (`condividi(testo)` in `src/impostazioni.ts`), quindi ora porta anche il link.
+
 ### Prestazioni (obiettivi)
 
 | Voce | Telefono medio | Computer |

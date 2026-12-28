@@ -2,9 +2,11 @@
 // main.ts dietro la pagina), poi il programma delle tappe e il parco auto. Il gioco si carica mentre si legge.
 
 import { AUTO, FORME, type Forma } from './auto'
+import { condividi, mostraEsito } from './condividi'
 import { apriInfo, type Scheda } from './info'
 import { logo } from './marchio'
 import { suColore } from './menu'
+import { avviaServiceWorker, installa, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
 import { RALLY } from './rally'
 import programma from './tracciati.json'
 
@@ -26,7 +28,8 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   el.innerHTML = `
     <section class="l-eroe">
       <div class="l-foto"></div>
-      <nav><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
+      <nav><button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
+      ${suggerisciIOS() ? '<p class="l-ios"><span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button></p>' : ''}
       <h1>${logo()}</h1>
       <div class="l-invito"><p>Dodici gare sulle strade vere di Lecco e un rally da Somasca a Maggiana, lungo il lago.</p><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div></div>
     </section>
@@ -53,10 +56,19 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
+  // gioco installabile: pulsante «Installa» quando il browser lo offre, suggerimento una volta sola su iPhone
+  const inst = el.querySelector<HTMLButtonElement>('.l-installa')!
+  const stacca = quandoInstallabile((si) => { inst.hidden = !si })
+  inst.addEventListener('click', () => void installa())
+  const ios = el.querySelector<HTMLElement>('.l-ios')
+  if (ios) { suggerimentoVisto(); ios.querySelector('button')!.addEventListener('click', () => ios.remove()) }
+  const cond = el.querySelector<HTMLButtonElement>('.l-condividi')!
+  cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: dodici tappe tra i rioni e un rally lungo il lago. Si gioca nel browser, anche sul telefono.' })))
+  avviaServiceWorker()
   let scritto = ''
   return {
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { el.hidden = true; el.innerHTML = '' },
+    chiudi: () => { stacca(); el.hidden = true; el.innerHTML = '' },
   }
 }

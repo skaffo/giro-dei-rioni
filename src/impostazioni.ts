@@ -3,6 +3,7 @@
 
 import { LIVELLI, NOMI_LIVELLO, type Livello } from './assistenza'
 import { MODI_STERZO, NOMI_STERZO, tocco, type Ingressi, type ModoSterzo } from './comandi'
+import { condividi as condividiGioco } from './condividi'
 import { memoria } from './memoria'
 
 type Scelta = { k: string; nome: string; voci: [string, string][]; solo?: 'tocco'; nota?: string }
@@ -78,12 +79,8 @@ export const gasAutomatico = () => memoria.leggi('giro.gas-auto') === '1'
 /** Qualità scelta nelle impostazioni (vuota = automatica). */
 export const qualitàScelta = () => memoria.leggi('giro.qualita') || ''
 
-/** Condivide il tempo: foglio di condivisione del telefono, altrimenti negli appunti. */
+/** Condivide il tempo a fine gara, con il link al gioco: vedi `condividi` in src/condividi.ts. */
 export async function condividi(testo: string): Promise<'condiviso' | 'copiato' | 'no'> {
-  try {
-    if (navigator.share) { await navigator.share({ text: testo }); return 'condiviso' }
-  } catch (e) {
-    if ((e as DOMException)?.name === 'AbortError') return 'no'
-  }
-  try { await navigator.clipboard.writeText(testo); return 'copiato' } catch { return 'no' }
+  const esito = await condividiGioco({ testo })
+  return esito === 'annullato' ? 'no' : esito
 }
