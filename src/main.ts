@@ -26,6 +26,7 @@ import { archivio, nuovoId } from './risultati'
 import { Scena, type Qualità } from './scena'
 import { collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, risolviMeteo, sceltaMeteo, type SceltaMeteo } from './meteo'
 import { SuonoPioggia } from './pioggia-audio'
+import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore'
@@ -90,6 +91,10 @@ class Gioco {
   private fantasma: ModelloAuto | null = null
   private recFantasma: Registrazione | null = null
   private registratore = new Registratore()
+  /** la sfida di un amico arrivata con un link (sfida.ts): tappa, meteo e fantasma sono i suoi */
+  private sfida: Sfida | null = null
+  private cartellinoVisto = false
+  private etichetta: THREE.Sprite | null = null
   private stato: Stato = 'menu'
   private vista: Vista = (memoria.leggi('giro.vista') as Vista) || 'alto'
   private modo: Modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
@@ -197,6 +202,9 @@ class Gioco {
       this.colore = memoria.leggi('giro.colore') || this.colore
       this.condizione = risolviMeteo(this.sceltaMeteo)
     }
+    // la sfida vale solo sulla sua tappa: cambiata tappa (o scelto il rally) si torna al proprio fantasma
+    if (this.sfida && (r || id !== this.sfida.tappa)) this.lasciaSfida(false)
+    if (this.sfida) { this.condizione = this.sfida.meteo; this.modo = 'crono' }
     this.renderer.setAnimationLoop(null)
     this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: this.nProva + 1, colore: r.colore } : this.indice.find((t) => t.id === id))
     try {
@@ -205,9 +213,11 @@ class Gioco {
     if (!r && !this.indice.some((t) => t.id === id)) id = this.indice[0].id
     if (!r) memoria.scrivi('giro.tappa', id) // il rally ha la sua porta: qui resta l'ultima tappa del Giro
     await this.montaPista(this.prova ? this.prova.settori[0].id : id)
-    this.recFantasma = r ? null : leggiFantasma(id)
+    if (this.sfida && id !== this.sfida.tappa) this.lasciaSfida(false)
+    this.recFantasma = r ? null : this.sfida?.traccia ?? leggiFantasma(id)
     this.preparaCorsa()
     this.menu()
+    if (this.sfida && !this.cartellinoVisto) this.mostraCartellino()
     this.caricando = false
     this.ultimoT = performance.now()
     this.renderer.setAnimationLoop(() => this.fotogramma())
@@ -430,8 +440,12 @@ class Gioco {
     this.disegnaTutte(1)
     this.posaCamera(1, true)
     if (this.fantasma) { congeda(this.fantasma); this.fantasma = null }
+    if (this.etichetta) { this.etichetta.material.map?.dispose(); this.etichetta.material.dispose(); this.etichetta = null }
     if (this.recFantasma && this.gioco === 'crono') {
-      this.fantasma = creaAuto('#cfd8e0', 0, true, this.forma)
+      // contro un amico: la sua auto, il suo colore e il suo nome sopra
+      const s = this.sfida
+      this.fantasma = s ? creaAuto(COLORI_AUTO[s.colore], 0, true, s.forma) : creaAuto('#cfd8e0', 0, true, this.forma)
+      if (s) { this.etichetta = etichettaFantasma(s.nome || 'Sfidante', COLORI_AUTO[s.colore]); this.fantasma.gruppo.add(this.etichetta) }
       this.scena.scena.add(this.fantasma.gruppo)
       this.fantasma.gruppo.visible = false
     }
@@ -439,7 +453,7 @@ class Gioco {
 
   /** Si parte quando le auto ci sono tutte (di solito subito: si scaricano già dal menu). Se ne manca qualcuna si vede quante. */
   private async aspettaAuto() {
-    const forme = [...new Set(this.tutti.map((c) => c.modello.forma))]
+    const forme = [...new Set([...this.tutti.map((c) => c.modello.forma), ...(this.fantasma ? [this.fantasma.forma] : [])])]
     let pronte = 0
     const tutte = Promise.allSettled(forme.map((f) => caricaAuto(f).finally(() => { pronte++; mostra() })))
     const mostra = () => this.progresso(pronte / forme.length, `Le auto vanno in griglia: ${pronte} di ${forme.length}`)
@@ -975,7 +989,7 @@ class Gioco {
     this.camDist = 0; this.orbita = 0
     this.vetrina = disegnaMenu(this.ui, {
       indice: this.indice, inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
-      record: this.recFantasma ? tempoTesto(this.recFantasma.tempo) : '—',
+      record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
       vittorie: Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0),
       meteo: { html: menuMeteo(this.sceltaMeteo), collega: (r) => collegaMenuMeteo(r, (s) => { this.sceltaMeteo = s; this.condizione = risolviMeteo(s); this.applicaMeteo() }) },
     }, {
@@ -1129,7 +1143,7 @@ class Gioco {
         const pf = this.pista.trova(f.x, f.z)
         this.scriviHud('om', om, perc(pf.s), 'left'); om.style.display = 'block'
         const sec = (pf.s - this.auto.pos.s) / Math.max(8, this.auto.velocità)
-        this.scriviHud('conf', conf, `${sec > 0 ? '+' : '−'}${virgola(Math.abs(sec))} sul record`)
+        this.scriviHud('conf', conf, `${sec > 0 ? '+' : '−'}${virgola(Math.abs(sec))} ${this.sfida ? `su ${this.sfida.nome || 'chi ti sfida'}` : 'sul record'}`)
         conf.className = `confronto ${sec > 0 ? 'dietro' : 'avanti'}`
       }
     } else if (om && conf) { om.style.display = 'none'; if (this.gioco === 'gara') this.scriviHud('conf', conf, '') }
@@ -1229,13 +1243,17 @@ class Gioco {
     const d = this.pista.dati
     const tempo = this.io.arrivo! - this.bonus
     let titolo = '', sotto = ''
-    if (this.gioco === 'crono') {
-      const vecchio = this.recFantasma?.tempo
+    const corsa = this.gioco === 'crono' ? this.registratore.chiudi(tempo) : null
+    const sfida = this.gioco === 'crono' ? this.sfida : null, esito = sfida ? esitoSfida(sfida, tempo) : null
+    if (corsa) {
+      // contro un amico il fantasma in pista è il suo: il mio record si legge e si salva a parte
+      const vecchio = (sfida ? leggiFantasma(d.id) : this.recFantasma)?.tempo
       const record = vecchio === undefined || tempo < vecchio
-      if (record) { this.recFantasma = this.registratore.chiudi(tempo); salvaFantasma(d.id, this.recFantasma) }
+      if (record) { salvaFantasma(d.id, corsa); if (!sfida) this.recFantasma = corsa }
       titolo = tempoTesto(tempo)
       sotto = record ? (vecchio === undefined ? 'Primo tempo registrato!' : `Nuovo record! (−${virgola(vecchio - tempo, 2)} s)`) : `Record: ${tempoTesto(vecchio!)}`
       sotto = `<div class="${record ? 'nuovo' : 'vecchio'}">${sotto}</div>`
+      if (esito) sotto = `<div class="sfida-esito-arrivo ${esito.vinto ? 'vinto' : 'perso'}">${esc(esito.testo)}</div>${sotto}`
     } else {
       const pos = this.classifica().indexOf(this.io) + 1
       if (pos === 1) memoria.scrivi(`giro.vittorie.${d.id}`, String(Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0) + 1))
@@ -1267,7 +1285,7 @@ class Gioco {
         ${Object.keys(foto).length ? '<p class="nota">Le cartoline raccolte aprono la foto vera del posto.</p>' : ''}
         ${vieConFoto.length ? `<div class="vie"><small>Le vie della tappa · guarda le strade vere</small>${vieConFoto.map((v, i) => `<button class="via" data-v="${i}">${esc(v.nome)}</button>`).join('')}</div>` : ''}
         ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}
-        <div class="bottoni"><button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
+        <div class="bottoni">${corsa ? `<button class="riparti sfida-b">${sfida ? 'Rilancia la sfida' : 'Sfida un amico'}</button>` : ''}<button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
       this.ui.appendChild(el)
       el.querySelectorAll<HTMLElement>('.con-foto').forEach((b) => b.addEventListener('click', () => {
         const p = d.porte.find((x) => x.nome === b.dataset.porta)!
@@ -1277,8 +1295,11 @@ class Gioco {
         const v = vieConFoto[Number(b.dataset.v)]
         apriFoto(this.ui, v.nome, `${d.nome} · ${Math.round(v.s1 - v.s0)} m di gara`, v.foto as Foto)
       }))
-      $('.riparti', el).addEventListener('click', () => void this.via())
+      $('.riparti:not(.sfida-b)', el).addEventListener('click', () => void this.via())
       $('.menu-b', el).addEventListener('click', () => { this.preparaCorsa(); this.menu() })
+      // la corsa appena fatta diventa un link: si sfida un amico o si rilancia la sfida ricevuta
+      if (corsa) $('.sfida-b', el).addEventListener('click', () => apriCreaSfida(this.ui, { rione: d.colore, su: suColore(d.colore) },
+        { tappa: d.id, meteo: this.condizione, forma: this.forma, colore: this.colore, tempo, traccia: corsa }, esito?.vinto ? sfida!.nome || 'il mio amico' : undefined))
       const cond = $<HTMLButtonElement>('.condividi', el)
       cond.addEventListener('click', async () => {
         const pos = this.classifica().indexOf(this.io) + 1
@@ -1296,6 +1317,40 @@ class Gioco {
         aggiorna()
       }
     }, 1300)
+  }
+
+  /** Una sfida arrivata con un link: va impostata prima di caricare la tappa. */
+  apriSfida(s: Sfida) {
+    this.sfida = s
+    this.cartellinoVisto = false
+    this.condizione = s.meteo
+    this.modo = 'crono'
+  }
+
+  /** Una sfida arrivata a gioco aperto (link incollato nella stessa scheda, anche sopra la presentazione):
+   *  si chiude la presentazione e si carica la sua tappa, dove compare il cartellino. */
+  riceviSfida(s: Sfida) {
+    if (this.landing) { this.landing.chiudi(); this.landing = null; this.ui.inert = false; this.audio.sospendi(false) }
+    const vai = () => { this.apriSfida(s); return this.avvia(s.tappa) }
+    return this.caricando ? this.pronto.then(vai) : vai()
+  }
+
+  /** Il cartellino sopra il menu: chi sfida, dove e con che tempo; «Accetta» parte subito. */
+  private mostraCartellino() {
+    const s = this.sfida!, d = this.pista.dati
+    this.cartellinoVisto = true
+    apriCartellino(this.ui, s, { rione: d.colore, su: suColore(d.colore) }, {
+      accetta: () => void this.via(true),
+      rinuncia: () => { this.lasciaSfida(true); this.preparaCorsa(); this.menu() },
+    })
+  }
+
+  /** Fine della sfida: torna il proprio fantasma e il modo di gioco di prima. */
+  private lasciaSfida(subito: boolean) {
+    this.sfida = null
+    this.modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
+    this.condizione = risolviMeteo(this.sceltaMeteo)
+    if (subito && this.pista) { this.recFantasma = leggiFantasma(this.pista.dati.id); this.applicaMeteo() }
   }
 
   private pausa() {
@@ -1343,14 +1398,29 @@ function angolo(a: number) {
   return a
 }
 
-const richiesta = new URLSearchParams(location.search).get('tappa') || location.hash.slice(1)
-const tappa = richiesta || memoria.leggi('giro.tappa') || 'laorca'
+// un link di sfida (#sfida=…) si legge prima di tutto: si va dritti alla sua tappa, senza presentazione.
+// Il frammento si toglie dall'indirizzo, così ricaricando la pagina non si riapre la sfida.
+const frammento = frammentoSfida()
+if (frammento) history.replaceState(null, '', location.pathname + location.search)
+const richiesta = new URLSearchParams(location.search).get('tappa') || (frammento ? '' : location.hash.slice(1))
 const gioco = new Gioco()
-// un collegamento a una tappa precisa va dritto al gioco; tutti gli altri passano dalla presentazione
-if (richiesta) $('#landing').hidden = true
-else gioco.presenta()
-gioco.avvia(tappa).catch((e) => {
+const sfida = frammento ? decodificaSfida(frammento) : Promise.resolve(null)
+if (richiesta || frammento) $('#landing').hidden = true
+void sfida.then((l) => {
+  if (l?.ok) gioco.apriSfida(l.sfida)
+  else if (l) { avvisoLink(document.body, l.motivo); if (!richiesta) gioco.presenta() }
+  else if (!richiesta) gioco.presenta()
+  // un collegamento a una tappa precisa va dritto al gioco; tutti gli altri passano dalla presentazione
+  const tappa = (l?.ok && l.sfida.tappa) || richiesta || memoria.leggi('giro.tappa') || 'laorca'
+  return gioco.avvia(tappa)
+}).catch((e) => {
   $('#interfaccia').innerHTML = `<div class="caricamento"><p>Non riesco a caricare la tappa: ${esc(String(e.message))}</p></div>`
   console.error(e)
+})
+addEventListener('hashchange', () => {
+  const f = frammentoSfida()
+  if (!f) return
+  history.replaceState(null, '', location.pathname + location.search)
+  void decodificaSfida(f).then((l) => l.ok ? gioco.riceviSfida(l.sfida) : avvisoLink(document.body, l.motivo)).catch(console.error)
 })
 ;(window as unknown as { gioco: Gioco }).gioco = gioco

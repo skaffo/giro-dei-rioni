@@ -1,9 +1,17 @@
 // Il fantasma: la corsa migliore registrata (posizione e direzione ogni due passi di fisica),
-// salvata nel telefono o nel computer di chi gioca.
+// salvata nel telefono o nel computer di chi gioca. Lo stesso formato serve al fantasma di un amico
+// arrivato con un link di sfida (sfida.ts), campionato più rado: lì `ogni` è 6.
 
 import { memoria } from './memoria'
 
-export interface Registrazione { tempo: number; passi: number; dati: number[] }
+export interface Registrazione {
+  tempo: number
+  passi: number
+  /** x, y, z, θ per ogni campione */
+  dati: number[]
+  /** passi di fisica fra un campione e l'altro (2 se manca) */
+  ogni?: number
+}
 
 const chiave = (id: string) => `giro.fantasma2.${id}` // «2»: dal nuovo traguardo i tempi vecchi non si confrontano più
 
@@ -13,7 +21,7 @@ export class Registratore {
   registra(x: number, y: number, z: number, θ: number) {
     if (this.passi++ % 2 === 0) this.dati.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100, Math.round(z * 100) / 100, Math.round(θ * 1000) / 1000)
   }
-  chiudi(tempo: number): Registrazione { return { tempo, passi: this.passi, dati: this.dati } }
+  chiudi(tempo: number): Registrazione { return { tempo, passi: this.passi, dati: this.dati.slice() } }
 }
 
 export function leggiFantasma(id: string): Registrazione | null {
@@ -24,15 +32,21 @@ export function salvaFantasma(id: string, r: Registrazione) {
   try { memoria.scrivi(chiave(id), JSON.stringify(r)) } catch { /* spazio finito: pazienza */ }
 }
 
+/** Catmull-Rom: con i campioni radi la curva passa per i punti senza tagliare gli angoli. */
+const curva = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+  p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)))
+
 /** Posizione del fantasma al passo `passo` (interpolata). */
 export function posaFantasma(r: Registrazione, passo: number) {
-  const n = r.dati.length / 4
-  const f = Math.min(n - 1.001, passo / 2)
-  if (f < 0) return null
+  const n = r.dati.length / 4, ogni = r.ogni ?? 2
+  const f = Math.min(n - 1.001, passo / ogni)
+  if (f < 0 || n < 2) return null
   const i = Math.floor(f), t = f - i
-  const a = i * 4, b = Math.min(n - 1, i + 1) * 4, d = r.dati
+  const d = r.dati, a = i * 4, b = Math.min(n - 1, i + 1) * 4
+  const z0 = Math.max(0, i - 1) * 4, z3 = Math.min(n - 1, i + 2) * 4
   let dθ = d[b + 3] - d[a + 3]
   while (dθ > Math.PI) dθ -= 2 * Math.PI
   while (dθ < -Math.PI) dθ += 2 * Math.PI
-  return { x: d[a] + (d[b] - d[a]) * t, y: d[a + 1] + (d[b + 1] - d[a + 1]) * t, z: d[a + 2] + (d[b + 2] - d[a + 2]) * t, θ: d[a + 3] + dθ * t }
+  const k = (j: number) => curva(d[z0 + j], d[a + j], d[b + j], d[z3 + j], t)
+  return { x: k(0), y: k(1), z: k(2), θ: d[a + 3] + dθ * t }
 }
