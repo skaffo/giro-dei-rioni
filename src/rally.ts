@@ -31,9 +31,19 @@ export function passaSettore(auto: Auto, da: Pista, a: Pista) {
 }
 
 // ---------------------------------------------------------------- equipaggi
-/** I dieci piloti del computer, ognuno con la stessa auto per tutto il rally. */
+/** I sette piloti del computer (col giocatore si è in otto), ognuno con la stessa auto per tutto il rally. */
 export interface Iscritto { c: Carattere; forma: Forma }
-export const EQUIPAGGI: Iscritto[] = PILOTI.map((c) => ({ c, forma: c.garage[0] }))
+export const EQUIPAGGI: Iscritto[] = PILOTI.slice(0, 7).map((c) => ({ c, forma: c.garage[0] }))
+/** Gli equipaggi senza doppioni: chi avrebbe la stessa auto del giocatore prende un'altra del suo garage. */
+export function equipaggi(mia: Forma): Iscritto[] {
+  const prese = new Set<Forma>([mia, ...EQUIPAGGI.map((e) => e.forma)])
+  return EQUIPAGGI.map((e) => {
+    if (e.forma !== mia) return e
+    const forma = e.c.garage.find((f) => !prese.has(f)) ?? e.forma
+    prese.add(forma)
+    return { ...e, forma }
+  })
+}
 
 /** I tempi di una prova: agli intertempi e all'arrivo, in secondi. */
 export type Passaggi = number[]
@@ -88,7 +98,7 @@ const ultimo = (p: Passaggi) => p[p.length - 1]
 /** Classifica di una sola prova (fatta). */
 export const classificaProva = (r: InCorso, n: number): Riga[] => ordina([
   { nome: 'Tu', colore: r.colore, forma: r.forma, tempo: ultimo(r.miei[n]), io: true },
-  ...EQUIPAGGI.map((e, i) => ({ nome: e.c.nome, colore: e.c.colore, forma: e.forma, tempo: ultimo(r.loro[n][i]), io: false }))])
+  ...equipaggi(r.forma).map((e, i) => ({ nome: e.c.nome, colore: e.c.colore, forma: e.forma, tempo: ultimo(r.loro[n][i]), io: false }))])
 /** Classifica generale dopo le prove fatte. */
 export function classificaGenerale(r: InCorso): Riga[] {
   const tot = new Map<string, Riga>()

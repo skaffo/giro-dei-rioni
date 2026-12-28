@@ -21,7 +21,7 @@ import { elastico, Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista, siglaDi } from './pista'
 import { caricaAmbiente } from './gente'
 import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
-import { chiudiInCorso, classificaGenerale, classificaProva, frecciaNota, leggiInCorso, noteDi, passaSettore, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
+import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
 import { Scena, type Qualità } from './scena'
 import { collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, risolviMeteo, sceltaMeteo, type SceltaMeteo } from './meteo'
@@ -504,7 +504,7 @@ class Gioco {
       this.corso ??= { rally: this.rally.id, forma: this.forma, colore: this.colore, meteo: this.condizione, livello: this.livello, miei: [], loro: [] }
       this.corso.livello = this.livello
       const prova = this.prova!
-      if (!this.sim) void Promise.all(prova.settori.map((s) => caricaTappa(s.id))).then((d) => { if (this.prova === prova && !this.sim) this.sim = new Simulazione(d.map((x) => trattoDi(new Pista(x))), this.livello, 11) }).catch(() => {})
+      if (!this.sim) void Promise.all(prova.settori.map((s) => caricaTappa(s.id))).then((d) => { if (this.prova === prova && !this.sim) this.sim = new Simulazione(d.map((x) => trattoDi(new Pista(x))), this.livello, 11, equipaggi(this.corso?.forma ?? this.forma)) }).catch(() => {})
       this.prenota()
     } else this.sim = this.gioco === 'qualifica' ? new Simulazione([{ pista: this.pista, punti: [this.pista.fineQualifica] }], this.livello, 11, this.iscritti()) : null
     this.tolti = 0; this.conteggio = { t: 0, n: 0 }
@@ -1190,7 +1190,7 @@ class Gioco {
     const miei = this.passaggi
     await new Promise((ok) => setTimeout(ok, 1300))
     // se la rete ha tardato, i tempi degli altri si calcolano adesso
-    const sim = this.sim ??= new Simulazione((await Promise.all(this.prova!.settori.map((s) => caricaTappa(s.id)))).map((x) => trattoDi(new Pista(x))), this.livello, 11)
+    const sim = this.sim ??= new Simulazione((await Promise.all(this.prova!.settori.map((s) => caricaTappa(s.id)))).map((x) => trattoDi(new Pista(x))), this.livello, 11, equipaggi(this.corso?.forma ?? this.forma))
     while (!sim.finita) { sim.avanza(12); await new Promise((ok) => setTimeout(ok, 4)) }
     corso.miei[n] = miei; corso.loro[n] = sim.tempi
     const prova = classificaProva(corso, n), generale = classificaGenerale(corso), finito = n === r.prove.length - 1
