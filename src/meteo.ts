@@ -14,34 +14,70 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import type { ModelloAuto } from './auto'
 import { fondoStrada, type Auto } from './fisica'
 import { memoria } from './memoria'
+import { condizionePlausibile } from './meteo-vero'
 import type { Qualità, Scena } from './scena'
 
 /** Il cielo disegnato qui: sfumatura, nuvole, sole o luna. `sole` = quanto si vede il disco e il suo alone. */
 interface Cielo { alto: string; orizzonte: string; sotto: string; nuvole: number; stelle: number; luna: number; sole?: string }
 
 export type Condizione = 'sole' | 'tramonto' | 'nebbia' | 'pioggia' | 'notte' | 'nottePioggia' | 'neve' | 'notteNeve'
-export type SceltaMeteo = Condizione | 'caso'
+/** `vero`: «Adesso a Lecco», il tempo vero della frazione (meteo-vero.ts) */
+export type SceltaMeteo = Condizione | 'caso' | 'vero'
 
 export const CONDIZIONI: Condizione[] = ['sole', 'tramonto', 'nebbia', 'pioggia', 'notte', 'nottePioggia', 'neve', 'notteNeve']
 export const NOMI_METEO: Record<SceltaMeteo, string> = {
-  sole: 'Sole', tramonto: 'Tramonto', nebbia: 'Nebbia', pioggia: 'Pioggia', notte: 'Notte',
+  vero: 'Adesso a Lecco', sole: 'Sole', tramonto: 'Tramonto', nebbia: 'Nebbia', pioggia: 'Pioggia', notte: 'Notte',
   nottePioggia: 'Temporale di notte', neve: 'Neve', notteNeve: 'Notte con neve', caso: 'A caso',
 }
 
 /** La scelta del menu: dall'indirizzo (?meteo=notte, per le prove), altrimenti quella salvata. */
 export function sceltaMeteo(): SceltaMeteo {
-  const ok = (v: string | null): v is SceltaMeteo => !!v && (v === 'caso' || (CONDIZIONI as string[]).includes(v))
+  const ok = (v: string | null): v is SceltaMeteo => !!v && (v === 'caso' || v === 'vero' || (CONDIZIONI as string[]).includes(v))
   const url = new URLSearchParams(location.search).get('meteo')
   if (ok(url)) return url
   const m = memoria.leggi('giro.meteo')
-  return ok(m) ? m : 'notte' // la gara di serie si corre di sera, coi LED accesi
+  return ok(m) ? m : 'vero' // di serie il tempo vero di Lecco, adesso
 }
 export function salvaSceltaMeteo(s: SceltaMeteo) { memoria.scrivi('giro.meteo', s) }
-/** «A caso»: il sole un po' più spesso degli altri. */
+/** «A caso»: il sole un po' più spesso degli altri. «Adesso a Lecco», finché non arriva il dato vero: una condizione
+ *  plausibile per l'ora e il mese veri (meteo-vero.ts). */
 export function risolviMeteo(s: SceltaMeteo): Condizione {
+  if (s === 'vero') return condizionePlausibile().condizione
   if (s !== 'caso') return s
   const sacco: Condizione[] = ['sole', 'sole', ...CONDIZIONI.slice(1)]
   return sacco[Math.floor(Math.random() * sacco.length)]
+}
+
+/**
+ * Le «sfumature» del tempo vero dentro una condizione, in unità fisiche (le traduce `Meteo.imposta`). Tutte facoltative:
+ * senza, la condizione è quella di sempre.
+ */
+export interface Sfumature {
+  /** metri: la densità della foschia (nebbia 45/48 sotto il chilometro, foschia leggera oltre) */
+  visibilita?: number
+  /** mm/h di pioggia, o d'acqua della neve: quante gocce o fiocchi e quanto sono fitti */
+  precipitazione?: number
+  /** km/h a 10 m e gradi da cui soffia (0 = da nord): bandierine, chiome, lago, pioggia di traverso */
+  vento?: number
+  ventoDa?: number
+  /** km/h delle raffiche: quanto il vento cresce a tratti durante la corsa */
+  raffiche?: number
+  /** 0 … 1 copertura del cielo: cumuli col sole, stelle e luna coperte di notte */
+  nuvole?: number
+  /** 0 … 1 asfalto bagnato senza pioggia (ha piovuto nell'ultima ora, nebbia) */
+  bagnato?: number
+  /** lampi al minuto (temporale) */
+  lampi?: number
+}
+
+/** Per `imposta`: il cambio previsto (sfuma piano durante la corsa) e la variabilità dentro la stessa condizione. */
+export interface OpzioniMeteo {
+  poi?: { condizione: Condizione; sfumature?: Sfumature } | null
+  /** schiarite, raffiche, pioggia che cresce e cala: solo col tempo vero, non nelle sfide e nel rally */
+  variabile?: boolean
+  /** secondi di corsa prima del cambio e durata della sfumatura (30–60 s: un'ora di tempo vero, accelerata) */
+  dopo?: number
+  durata?: number
 }
 
 /** Come appare e come si guida in ogni condizione. Colori in sRGB, come nei CSS. */
@@ -115,6 +151,46 @@ const ASPETTI: Record<Condizione, Aspetto> = {
     sfondo: 0.12, nebbia: ['#354359', 0.0014], lampade: 9, bloom: [0.9, 1.05], lampi: 0, vento: 0.3, fari: 1,
   },
 }
+
+/** Un aspetto «vivo»: tutti numeri, colori e vettori già risolti (anche i valori originali della scena), così due
+ *  condizioni si mescolano con continuità durante la corsa. `pioggia` e `neve` sono quanto scende (0 … 1,4),
+ *  `manto` la neve per terra, `foto` 1 se i riflessi vengono dalla foto vera dell'arrivo. */
+interface Vivo {
+  notte: number; pioggia: number; neve: number; manto: number; bagnato: number; aderenza: number; foto: number; tramonto: number
+  alto: THREE.Color; orizzonte: THREE.Color; sotto: THREE.Color; nuvole: number; stelle: number; luna: number; disco: number; tinta: THREE.Color
+  soleC: THREE.Color; soleI: number; dir: THREE.Vector3
+  emiC: THREE.Color; emiT: THREE.Color; emiI: number
+  env: number; sfondo: number; nebbiaC: THREE.Color; nebbiaD: number; lampade: number; soglia: number; bloomI: number
+  lampi: number; vento: number; deriva: THREE.Vector2; fari: number
+}
+type CampoVivo = keyof Vivo
+const CAMPI_VIVO: CampoVivo[] = ['notte', 'pioggia', 'neve', 'manto', 'bagnato', 'aderenza', 'foto', 'tramonto', 'alto', 'orizzonte', 'sotto', 'nuvole', 'stelle', 'luna', 'disco', 'tinta',
+  'soleC', 'soleI', 'dir', 'emiC', 'emiT', 'emiI', 'env', 'sfondo', 'nebbiaC', 'nebbiaD', 'lampade', 'soglia', 'bloomI', 'lampi', 'vento', 'deriva', 'fari']
+function copiaVivo(d: Vivo, a: Vivo) { mescolaVivo(d, a, a, 0) }
+/** d = a + (b − a)·t, campo per campo (la direzione del sole resta lunga 1; la nebbia si mescola in scala logaritmica,
+ *  come si vede: da 300 m a 20 km di visibilità la foschia cala piano e non tutta all'inizio). */
+function mescolaVivo(d: Vivo, a: Vivo, b: Vivo, t: number) {
+  const D = d as unknown as Record<string, unknown>, A = a as unknown as Record<string, unknown>, B = b as unknown as Record<string, unknown>
+  for (const k of CAMPI_VIVO) {
+    const x = A[k], y = B[k]
+    if (typeof x === 'number') D[k] = x + ((y as number) - x) * t
+    else if (x instanceof THREE.Color) (D[k] as THREE.Color).lerpColors(x, y as THREE.Color, t)
+    else if (x instanceof THREE.Vector3) (D[k] as THREE.Vector3).lerpVectors(x, y as THREE.Vector3, t).normalize()
+    else if (x instanceof THREE.Vector2) (D[k] as THREE.Vector2).lerpVectors(x, y as THREE.Vector2, t)
+  }
+  if (a.nebbiaD > 0 && b.nebbiaD > 0) d.nebbiaD = Math.exp(Math.log(a.nebbiaD) + (Math.log(b.nebbiaD) - Math.log(a.nebbiaD)) * t)
+}
+const vuotoVivo = (): Vivo => ({
+  notte: 0, pioggia: 0, neve: 0, manto: 0, bagnato: 0, aderenza: 1, foto: 0, tramonto: 0,
+  alto: new THREE.Color(), orizzonte: new THREE.Color(), sotto: new THREE.Color(), nuvole: 0, stelle: 0, luna: 0, disco: 0, tinta: new THREE.Color(),
+  soleC: new THREE.Color(), soleI: 0, dir: new THREE.Vector3(0, 1, 0), emiC: new THREE.Color(), emiT: new THREE.Color(), emiI: 0,
+  env: 0, sfondo: 1, nebbiaC: new THREE.Color(), nebbiaD: 0, lampade: 0, soglia: 1, bloomI: 0, lampi: 0, vento: 0, deriva: new THREE.Vector2(), fari: 0,
+})
+const fra = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+/** 0 sotto `a`, 1 sopra `b`: per accendere piano, durante un cambio, quello che prima si accendeva di colpo a una soglia */
+const rampa = (x: number, a: number, b: number) => fra((x - a) / (b - a), 0, 1)
+const NEBBIA_NOTTE = new THREE.Color('#3b434f')
+const GOCCE_C = new THREE.Color('#c4ccd6'), FIOCCHI_C = new THREE.Color('#f4f7fb')
 
 /** Le cose della tappa che il meteo cambia (le auto arrivano a ogni fotogramma). */
 export interface InPista { auto: Auto; modello: ModelloAuto; mio: boolean }
@@ -317,12 +393,14 @@ function materialeCielo() {
         float n = fbm(q);
         float copre = uNuvole * smoothstep(-0.02, 0.25, h);
         vec3 nuvola = mix(uAlto, uOrizzonte, 0.55) * (0.78 + 0.45 * n);
+        vec3 coperto = mix(c, nuvola, copre * (0.45 + 0.55 * smoothstep(0.3, 0.7, n)));
         if (uSole > 0.0) {
-          // bel tempo: cumuli staccati, chiari verso il sole
+          // bel tempo: cumuli staccati, chiari verso il sole (fra 0 e 1 solo mentre il tempo cambia: si mescolano i due cieli)
           nuvola = mix(uOrizzonte * 0.92, uTintaSole, 0.25 + 0.55 * pow(ms, 3.0)) * (0.82 + 0.3 * smoothstep(0.75, 0.5, n));
-          copre = smoothstep(0.86 - uNuvole, 1.02 - uNuvole, n + 0.08 * h) * smoothstep(0.02, 0.2, h) * 0.9;
-          c = mix(c, nuvola, copre);
-        } else c = mix(c, nuvola, copre * (0.45 + 0.55 * smoothstep(0.3, 0.7, n)));
+          float copreS = smoothstep(0.86 - uNuvole, 1.02 - uNuvole, n + 0.08 * h) * smoothstep(0.02, 0.2, h) * 0.9;
+          c = mix(coperto, mix(c, nuvola, copreS), min(uSole, 1.0));
+          copre = mix(copre, copreS, min(uSole, 1.0));
+        } else c = coperto;
         // stelle che tremolano, sopra l'orizzonte e dove non ci sono nuvole
         if (uStelle > 0.0) {
           // ogni stella è larga un pixel e mezzo, qualunque sia lo schermo: più piccola, a ogni minimo movimento della
@@ -438,8 +516,31 @@ interface Lampione { luce: THREE.Vector3; colore: THREE.Color; forza: number }
 const FILE_CONO = 6, LUNGO_CONO = 16
 
 export class Meteo {
+  /** la condizione di adesso (cambia a metà di un cambio previsto durante la corsa) */
   condizione: Condizione = 'sole'
-  private a: Aspetto = ASPETTI.sole
+  /** l'aspetto applicato adesso (durante un cambio è la miscela) */
+  private v: Vivo = vuotoVivo()
+  private ora: Vivo = vuotoVivo()
+  private inizio: Vivo = vuotoVivo()
+  private condizioneInizio: Condizione = 'sole'
+  /** il cambio previsto: verso cosa, da quanti secondi si corre, dopo quanto comincia e quanto dura */
+  private piano: { verso: Vivo; c: Condizione; t: number; dopo: number; durata: number } | null = null
+  /** 0 … 1: a che punto è il cambio (per le prove) */
+  cambio = 0
+  private variabile = false
+  private tVar = 0
+  private fasi = [Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3]
+  private raffiche = 1.6
+  /** durante un cambio previsto le luci che serviranno restano accese (a zero) dall'inizio: niente shader nuovi in corsa */
+  private unione = { lampioni: false, fari: false }
+  private daCompilare = { menu: false, gara: false }
+  private renderer: THREE.WebGLRenderer
+  private acquaMat: THREE.MeshStandardMaterial | null
+  private lampadeMat: THREE.MeshStandardMaterial | null
+  private nGocce: number
+  private suonoPrima = ''
+  /** chi regola i suoni del tempo (main.ts): quanto piove, quanta neve, quanto è bagnato, quanto ovatta */
+  suSuono: ((s: { pioggia: number; neve: number; bagnato: number; ovatta: number }) => void) | null = null
   private readonly U = {
     uBagnato: { value: 0 }, uPioggia: { value: 0 }, uNeve: { value: 0 }, uNotte: { value: 0 }, uTempo: { value: 0 }, uVento: { value: 0.35 },
   }
@@ -477,6 +578,7 @@ export class Meteo {
   constructor(private scena: Scena, renderer: THREE.WebGLRenderer, q: Qualità, effetti: ConComposer | null = null) {
     this.sc = scena.scena
     this.leggero = q.nome === 'bassa' || matchMedia('(pointer: coarse)').matches
+    this.renderer = renderer
     this.pmrem = new THREE.PMREMGenerator(renderer)
     for (const p of effetti?.composer.passes ?? []) {
       const e = (p as { effects?: unknown[] }).effects
@@ -490,6 +592,7 @@ export class Meteo {
     const per = (nome: string) => this.sc.getObjectByName(nome) as THREE.Mesh | undefined
     const acqua = per('acqua')?.material as THREE.MeshStandardMaterial | undefined
     const lampade = per('lampade')?.material as THREE.MeshStandardMaterial | undefined
+    this.acquaMat = acqua ?? null; this.lampadeMat = lampade ?? null
     const fog = this.sc.fog as THREE.FogExp2
     const u = this.sky?.material.uniforms
     this.originale = {
@@ -521,7 +624,8 @@ export class Meteo {
     this.cielo.frustumCulled = false; this.cielo.renderOrder = -1000; this.cielo.visible = false
     this.sc.add(this.cielo)
 
-    this.pioggia = new Precipitazione(q.nome === 'alta' && !this.leggero ? 7000 : q.nome === 'media' && !this.leggero ? 4200 : 1600)
+    this.nGocce = q.nome === 'alta' && !this.leggero ? 7000 : q.nome === 'media' && !this.leggero ? 4200 : 1600
+    this.pioggia = new Precipitazione(this.nGocce)
     this.pioggia.mesh.visible = false
     this.sc.add(this.pioggia.mesh)
 
@@ -580,94 +684,215 @@ export class Meteo {
     }
   }
 
-  /** Di notte sui telefoni il fondo è un po' più chiaro: ci sono meno lampioni veri e lo schermo si guarda anche all'aperto. */
-  private luceCielo() { return this.a.emi[2] * (this.a.notte > 0.5 && this.leggero ? 1.25 : 1) }
+  /** L'aspetto di una condizione con le sue sfumature, tutto risolto in numeri e colori. */
+  private vivo(c: Condizione, sf?: Sfumature | null): Vivo {
+    const a = ASPETTI[c], o = this.originale, bassa = this.scena.q.nome === 'bassa'
+    const v: Vivo = {
+      notte: a.notte, pioggia: a.pioggia ? 1 : 0, neve: a.neve ? 1 : 0, manto: a.neve ? 1 : 0, bagnato: a.bagnato, aderenza: a.aderenza,
+      foto: a.foto ? 1 : 0, tramonto: c === 'tramonto' ? 1 : 0,
+      alto: new THREE.Color(a.cielo.alto), orizzonte: new THREE.Color(a.cielo.orizzonte), sotto: new THREE.Color(a.cielo.sotto),
+      nuvole: a.cielo.nuvole, stelle: a.cielo.stelle, luna: a.cielo.luna, disco: a.cielo.sole ? 1 : 0, tinta: new THREE.Color(a.cielo.sole ?? '#000'),
+      soleC: a.sole ? new THREE.Color(a.sole.colore) : o.sole.clone(), soleI: a.sole ? a.sole.intensità : o.soleI,
+      dir: a.sole ? new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - THREE.MathUtils.degToRad(a.sole.elev), THREE.MathUtils.degToRad(a.sole.azim)) : o.dir.clone(),
+      // di notte sui telefoni il fondo è un po' più chiaro: ci sono meno lampioni veri e lo schermo si guarda anche all'aperto
+      emiC: a.emi[2] > 0 ? new THREE.Color(a.emi[0]) : o.emi[0].clone(), emiT: a.emi[2] > 0 ? new THREE.Color(a.emi[1]) : o.emi[1].clone(),
+      emiI: a.emi[2] > 0 ? a.emi[2] * (a.notte > 0.5 && this.leggero ? 1.25 : 1) : o.emi[2],
+      env: a.foto ? a.env || o.envI : a.env, sfondo: a.sfondo,
+      nebbiaC: a.nebbia[1] > 0 ? new THREE.Color(a.nebbia[0]) : o.nebbia[0].clone(), nebbiaD: a.nebbia[1] > 0 ? a.nebbia[1] : o.nebbia[1],
+      lampade: a.notte > 0 ? a.lampade : o.lampade,
+      soglia: a.bloom[1] > 0 ? a.bloom[0] : 1, bloomI: a.bloom[1] > 0 ? a.bloom[1] * (bassa ? 0.8 : 1) : bassa ? 0.5 : 0.65,
+      lampi: a.lampi, vento: a.vento, deriva: new THREE.Vector2(a.neve ? 0.4 : 1.4 * a.vento, a.neve ? 0.2 : 0.7 * a.vento), fari: a.fari,
+    }
+    if (sf) this.sfumatura(v, c, sf)
+    return v
+  }
 
-  /** Cambia condizione (anche a gara ferma, dal menu). */
-  imposta(c: Condizione) {
-    this.condizione = c
-    const a = (this.a = ASPETTI[c]), o = this.originale, s = this.scena
-    fondoStrada.aderenza = a.aderenza
-    this.U.uBagnato.value = a.bagnato; this.U.uPioggia.value = a.pioggia ? 1 : 0
-    this.U.uNeve.value = a.neve ? 1 : 0; this.U.uNotte.value = a.notte; this.U.uVento.value = a.vento
+  /** Il tempo vero dentro la condizione: foschia, gocce e fiocchi, vento, nuvole, asfalto bagnato, lampi. */
+  private sfumatura(v: Vivo, c: Condizione, sf: Sfumature) {
+    const piove = c === 'pioggia' || c === 'nottePioggia', nevica = c === 'neve' || c === 'notteNeve'
+    if (sf.nuvole !== undefined) {
+      const n = fra(sf.nuvole, 0, 1)
+      if (c === 'sole' || c === 'tramonto') v.nuvole = 0.06 + 0.8 * n
+      else if (c === 'notte') { v.nuvole = 0.1 + 0.9 * n; v.stelle *= (1 - n) ** 2; v.luna *= 1 - rampa(n, 0.7, 1) }
+      else if (c === 'nebbia') v.nuvole = 0.4 + 0.4 * n
+    }
+    let k = 1
+    if (sf.precipitazione !== undefined && (piove || nevica)) {
+      // 0,5 mm/h pioviggine, 2,5 pioggia, 8 e più acquazzone; la neve fitta ha meno acqua
+      const mm = Math.max(0, sf.precipitazione)
+      k = fra(piove ? 0.75 * Math.sqrt(mm / 2.5) : 0.7 * Math.sqrt(mm), 0.15, 1.4)
+      if (piove) { v.pioggia = k; v.bagnato = Math.min(1, 0.65 + k); v.aderenza = 0.9 - 0.07 * Math.min(k, 1) } else v.neve = k
+      // con la pioggia fine il cielo è più chiaro, con l'acquazzone più scuro
+      const luce = fra(1.12 - 0.16 * k, 0.9, 1.1)
+      v.alto.multiplyScalar(luce); v.orizzonte.multiplyScalar(luce); v.emiI *= luce
+    }
+    if (sf.visibilita !== undefined) {
+      // nebbia esponenziale al quadrato: a «visibilità» metri passa il 2% della luce, densità = 1,98 / visibilità
+      // (la «nebbia» del gioco, 0,0065, è una visibilità di circa 300 m)
+      const d = fra(1.98 / Math.max(sf.visibilita, 30), 0.00006, 0.0095)
+      if (c === 'nebbia') v.nebbiaD = Math.max(d, 0.00012)
+      else if (piove || nevica) v.nebbiaD = Math.max(d, v.nebbiaD * fra(0.45 + 0.55 * k, 0.4, 1.5))
+      else {
+        v.nebbiaD = Math.max(v.nebbiaD, d)
+        // di notte la nebbia è grigia, schiarita dai lampioni
+        if (c === 'notte' && sf.visibilita < 1500) v.nebbiaC.lerp(NEBBIA_NOTTE, 1 - sf.visibilita / 1500)
+      }
+    }
+    if (sf.vento !== undefined) {
+      v.vento = fra(sf.vento / 22, 0.05, 1.4)
+      // la pioggia di traverso: verso dove va il vento (il contrario di da dove viene); nel gioco x va a est e z a sud
+      const da = THREE.MathUtils.degToRad(sf.ventoDa ?? 225)
+      const m = Math.min((sf.vento / 3.6) * (nevica ? 0.45 : 0.55), nevica ? 5 : 7)
+      v.deriva.set(-Math.sin(da) * m, Math.cos(da) * m)
+    }
+    if (sf.bagnato !== undefined && !piove && !nevica) { v.bagnato = fra(sf.bagnato, 0, 1); v.aderenza = 1 - 0.15 * v.bagnato }
+    if (sf.lampi !== undefined) v.lampi = Math.max(0, sf.lampi)
+  }
+
+  /**
+   * Cambia condizione (anche a gara ferma, dal menu). `sfumature`: il tempo vero dentro la condizione (meteo-vero.ts).
+   * `opzioni.poi`: il cambio previsto, che durante la corsa sfuma piano (`dopo` secondi, poi `durata` 30–60 s);
+   * `opzioni.variabile`: schiarite, raffiche, pioggia che cresce e cala. Senza sfumature e opzioni è come sempre.
+   */
+  imposta(c: Condizione, sfumature?: Sfumature | null, opzioni: OpzioniMeteo = {}) {
+    this.condizione = this.condizioneInizio = c
+    this.inizio = this.vivo(c, sfumature)
+    const poi = opzioni.poi
+    this.piano = poi ? { verso: this.vivo(poi.condizione, poi.sfumature), c: poi.condizione, t: 0, dopo: Math.max(0, opzioni.dopo ?? 12), durata: fra(opzioni.durata ?? 45, 30, 60) } : null
+    this.cambio = 0
+    this.variabile = !!opzioni.variabile
+    this.tVar = 0
+    this.raffiche = sfumature?.raffiche && sfumature.vento ? fra(sfumature.raffiche / Math.max(sfumature.vento, 3), 1.1, 2.6) : 1.6
+    const p = this.piano
+    this.unione = { lampioni: !!p && Math.max(this.inizio.notte, p.verso.notte) > 0.3, fari: !!p && Math.max(this.inizio.fari, p.verso.fari) > 0 }
+    this.daCompilare = { menu: !!p, gara: !!p }
+    copiaVivo(this.ora, this.inizio)
+    this.applica(this.ora, c)
+    this.lampo = 0; this.prossimoLampo = 4 + Math.random() * 8; this.tuoni = []
+  }
+
+  /** Corsa nuova (o ripartita): il tempo torna com'era alla partenza e il cambio previsto ricomincia da capo. */
+  riarma() {
+    if (!this.piano && !this.variabile) return
+    if (this.piano) this.piano.t = 0
+    this.cambio = 0; this.tVar = 0
+    this.condizione = this.condizioneInizio
+    copiaVivo(this.ora, this.inizio)
+    this.applica(this.ora, this.condizioneInizio)
+    this.daCompilare.gara = !!this.piano
+  }
+
+  /** Applica un aspetto a tutta la scena. Ogni fotogramma durante un cambio: solo numeri, colori e uniformi (nessun
+   *  materiale nuovo, nessun define); l'ambiente dei riflessi passa all'altra condizione a metà, già compilato. */
+  private applica(v: Vivo, c: Condizione) {
+    this.v = v
+    const o = this.originale, s = this.scena
+    fondoStrada.aderenza = v.aderenza
+    this.U.uBagnato.value = v.bagnato; this.U.uPioggia.value = Math.min(1, v.pioggia)
+    this.U.uNeve.value = v.manto; this.U.uNotte.value = v.notte; this.U.uVento.value = v.vento
 
     // sole (o luna) e luce del cielo
-    if (a.sole) {
-      s.sole.color.set(a.sole.colore); s.sole.intensity = a.sole.intensità
-      const el = THREE.MathUtils.degToRad(a.sole.elev), az = THREE.MathUtils.degToRad(a.sole.azim)
-      s.dirSole.setFromSphericalCoords(1, Math.PI / 2 - el, az)
-    } else { s.sole.color.copy(o.sole); s.sole.intensity = o.soleI; s.dirSole.copy(o.dir) }
-    if (this.emi) {
-      if (a.emi[2] > 0) { this.emi.color.set(a.emi[0]); this.emi.groundColor.set(a.emi[1]); this.emi.intensity = this.luceCielo() }
-      else { this.emi.color.copy(o.emi[0]); this.emi.groundColor.copy(o.emi[1]); this.emi.intensity = o.emi[2] }
-    }
+    s.sole.color.copy(v.soleC); s.sole.intensity = v.soleI; s.dirSole.copy(v.dir)
+    if (this.emi) { this.emi.color.copy(v.emiC); this.emi.groundColor.copy(v.emiT); this.emi.intensity = v.emiI }
     const fog = this.sc.fog as THREE.FogExp2
-    if (a.nebbia[1] > 0) { fog.color.set(a.nebbia[0]); fog.density = a.nebbia[1] } else { fog.color.copy(o.nebbia[0]); fog.density = o.nebbia[1] }
+    fog.color.copy(v.nebbiaC); fog.density = v.nebbiaD
 
     // Sky.js: non si vede, ma i suoi riflessi servono alle tappe senza foto dell'arrivo
     const u = this.sky?.material.uniforms
     if (u) {
       u.sunPosition.value.copy(s.dirSole)
-      const tram = c === 'tramonto'
-      u.turbidity.value = tram ? 10 : o.sky.turbidity; u.rayleigh.value = tram ? 3.2 : o.sky.rayleigh
-      u.mieCoefficient.value = tram ? 0.009 : o.sky.mieCoefficient
+      u.turbidity.value = THREE.MathUtils.lerp(o.sky.turbidity, 10, v.tramonto); u.rayleigh.value = THREE.MathUtils.lerp(o.sky.rayleigh, 3.2, v.tramonto)
+      u.mieCoefficient.value = THREE.MathUtils.lerp(o.sky.mieCoefficient, 0.009, v.tramonto)
     }
     const cm = this.matCielo.uniforms
-    {
-      cm.uSole.value = a.cielo.sole ? 1 : 0; cm.uTintaSole.value.set(a.cielo.sole ?? '#000'); cm.uDirSole.value.copy(s.dirSole)
-      cm.uAlto.value.set(a.cielo.alto); cm.uOrizzonte.value.set(a.cielo.orizzonte); cm.uSotto.value.set(a.cielo.sotto)
-      cm.uNuvole.value = a.cielo.nuvole; cm.uStelle.value = a.cielo.stelle; cm.uLuna.value = a.cielo.luna
-      cm.uDirLuna.value.setFromSphericalCoords(1, Math.PI / 2 - THREE.MathUtils.degToRad(26), THREE.MathUtils.degToRad(150))
-    }
+    cm.uSole.value = v.disco; cm.uTintaSole.value.copy(v.tinta); cm.uDirSole.value.copy(s.dirSole)
+    cm.uAlto.value.copy(v.alto); cm.uOrizzonte.value.copy(v.orizzonte); cm.uSotto.value.copy(v.sotto)
+    cm.uNuvole.value = v.nuvole; cm.uStelle.value = v.stelle; cm.uLuna.value = v.luna
+    cm.uDirLuna.value.setFromSphericalCoords(1, Math.PI / 2 - THREE.MathUtils.degToRad(26), THREE.MathUtils.degToRad(150))
 
     // riflessi: di giorno la foto vera (attenuata al tramonto); altrimenti un ambiente generato dal cielo di qui
-    if (a.foto) { this.sc.environment = o.env; this.sc.environmentIntensity = a.env || o.envI }
-    else { this.sc.environment = this.ambiente(c); this.sc.environmentIntensity = a.env }
-    this.sc.backgroundIntensity = a.sfondo
+    this.sc.environment = v.foto >= 0.5 ? o.env : this.ambiente(c)
+    this.sc.environmentIntensity = v.env
+    this.sc.backgroundIntensity = v.sfondo
 
     // lago: più scuro e increspato con la pioggia, quasi nero di notte
-    const acqua = (this.sc.getObjectByName('acqua') as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined
+    const acqua = this.acquaMat
     if (acqua && o.acqua) {
-      acqua.color.copy(o.acqua[0]).multiplyScalar(a.pioggia ? 0.6 : a.neve ? 0.85 : 1).multiplyScalar(1 - a.notte * 0.55)
-      acqua.roughness = a.pioggia ? 0.2 : a.foto ? o.acqua[1] : 0.12
-      acqua.normalScale.setScalar(a.pioggia ? 0.75 : o.acqua[2] * (1 + a.vento * 0.3))
-      acqua.envMapIntensity = o.acqua[3] * (a.foto ? 1 : 1.3)
+      const p = Math.min(1, v.pioggia), n = Math.min(1, v.manto)
+      acqua.color.copy(o.acqua[0]).multiplyScalar(1 - 0.4 * p - 0.15 * n * (1 - p)).multiplyScalar(1 - v.notte * 0.55)
+      acqua.roughness = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.12, o.acqua[1], v.foto), 0.2, p)
+      acqua.normalScale.setScalar(THREE.MathUtils.lerp(o.acqua[2] * (1 + v.vento * 0.3), 0.75, p))
+      acqua.envMapIntensity = o.acqua[3] * THREE.MathUtils.lerp(1.3, 1, v.foto)
     }
-    const lampade = (this.sc.getObjectByName('lampade') as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined
-    if (lampade) lampade.emissiveIntensity = a.notte > 0 ? a.lampade : o.lampade
+    if (this.lampadeMat) this.lampadeMat.emissiveIntensity = v.lampade
+    // pozze di luce e luci vere dei lampioni: da notte 0,3 a 0,5 si accendono piano (prima di colpo; uguale per le
+    // condizioni ferme, che stanno tutte sotto 0,3 o sopra 0,5)
+    const accese = rampa(v.notte, 0.3, 0.5)
     if (this.pozze) {
-      this.pozze.visible = a.notte > 0.3
-      ;(this.pozze.material as THREE.ShaderMaterial).uniforms.uIntens.value = 0.34 * a.notte
+      this.pozze.visible = v.notte > 0.3
+      ;(this.pozze.material as THREE.ShaderMaterial).uniforms.uIntens.value = 0.34 * v.notte * accese
     }
-    for (const l of this.luciLampioni) l.visible = a.notte > 0.3
-    for (const m of [this.pozze?.material, this.conoMat] as (THREE.ShaderMaterial | undefined)[]) if (m) m.uniforms.uNebbia.value = (a.nebbia[1] || o.nebbia[1]) * 1.2
+    for (const l of this.luciLampioni) { l.visible = v.notte > 0.3 || this.unione.lampioni; if (v.notte <= 0.3) l.intensity = 0 }
+    for (const m of [this.pozze?.material, this.conoMat] as (THREE.ShaderMaterial | undefined)[]) if (m) m.uniforms.uNebbia.value = v.nebbiaD * 1.2
+    this.conoMat.uniforms.uIntens.value = 0.55 * rampa(v.notte, 0.5, 0.6)
 
     // allestimento della gara: LED, portali e torri faro pieni di notte, accesi il giusto di giorno
-    s.festa.uNotte.value = a.notte; s.festa.uBagnato.value = a.bagnato; s.festa.uNeve.value = a.neve ? 1 : 0; s.festa.uNebbia.value = a.nebbia[1] || o.nebbia[1]
-    for (const l of s.luminosi) l.mat.emissiveIntensity = THREE.MathUtils.lerp(l.giorno, l.notte, a.notte)
+    s.festa.uNotte.value = v.notte; s.festa.uBagnato.value = v.bagnato; s.festa.uNeve.value = v.manto; s.festa.uNebbia.value = v.nebbiaD
+    for (const l of s.luminosi) l.mat.emissiveIntensity = THREE.MathUtils.lerp(l.giorno, l.notte, v.notte)
 
-    // pioggia o neve
+    // pioggia o neve: quante gocce e quanto fitte; fra pioggia e neve (nevischio, durante un cambio) si passa a metà,
+    // quando le gocce sono quasi trasparenti
     const pm = this.pioggia.mat.uniforms
-    this.pioggia.mesh.visible = a.pioggia || a.neve
-    pm.uNeve.value = a.neve ? 1 : 0
-    pm.uVel.value = a.neve ? 1.3 : 10
-    pm.uVento.value.set(a.neve ? 0.4 : 1.4 * a.vento, a.neve ? 0.2 : 0.7 * a.vento)
-    pm.uLargh.value = a.neve ? 0.06 : 0.022
-    pm.uLungh.value = a.neve ? 0.06 : 0.6
-    pm.uColore.value.set(a.neve ? '#f4f7fb' : '#c4ccd6').multiplyScalar(a.notte > 0.5 ? (a.neve ? 0.65 : 0.6) : 1)
-    pm.uAlfa.value = a.neve ? 0.85 : 0.45
+    const k = Math.max(v.pioggia, v.neve), quota = v.pioggia + v.neve > 0 ? v.neve / (v.pioggia + v.neve) : 0, nev = quota > 0.5
+    const buio = rampa(v.notte, 0.45, 0.55)
+    this.pioggia.mesh.visible = k > 0.02
+    ;(this.pioggia.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = Math.max(1, Math.round(this.nGocce * fra(0.15 + 0.85 * k, 0, 1)))
+    pm.uNeve.value = nev ? 1 : 0
+    pm.uVel.value = nev ? 1.3 : 10
+    pm.uVento.value.copy(v.deriva)
+    pm.uLargh.value = nev ? 0.06 : 0.022
+    pm.uLungh.value = nev ? 0.06 : 0.6
+    pm.uColore.value.copy(nev ? FIOCCHI_C : GOCCE_C).multiplyScalar(THREE.MathUtils.lerp(1, nev ? 0.65 : 0.6, buio))
+    pm.uAlfa.value = (nev ? 0.85 : 0.45) * Math.min(1.15, 0.45 + 0.55 * k) * rampa(Math.abs(quota - 0.5), 0, 0.25)
 
-    s.particelle.luce = a.notte > 0.5 ? 0.22 : 1
+    s.particelle.luce = THREE.MathUtils.lerp(1, 0.22, buio)
     // segni delle gomme: chiari sulla neve
-    s.coloreSegni(a.neve ? 0.55 : 0.045, a.neve ? 0.59 : 0.042, a.neve ? 0.64 : 0.04)
+    s.coloreSegni(THREE.MathUtils.lerp(0.045, 0.55, v.manto), THREE.MathUtils.lerp(0.042, 0.59, v.manto), THREE.MathUtils.lerp(0.04, 0.64, v.manto))
 
-    if (this.bloom) {
-      const b = this.bloom
-      if (a.bloom[1] > 0) { b.luminanceMaterial.threshold = a.bloom[0]; b.intensity = a.bloom[1] * (this.scena.q.nome === 'bassa' ? 0.8 : 1) }
-      else { b.luminanceMaterial.threshold = 1; b.intensity = this.scena.q.nome === 'bassa' ? 0.5 : 0.65 }
-    }
-    this.lampo = 0; this.prossimoLampo = 4 + Math.random() * 8; this.tuoni = []
-    if (!(a.pioggia && !this.leggero && this.scena.q.nome === 'alta')) this.togliGocce()
+    if (this.bloom) { this.bloom.luminanceMaterial.threshold = v.soglia; this.bloom.intensity = v.bloomI }
+    if (!(v.pioggia >= 0.3 && !this.leggero && this.scena.q.nome === 'alta')) this.togliGocce()
+
+    // i suoni (main.ts): solo quando cambiano davvero
+    const suono = { pioggia: Math.min(1, v.pioggia), neve: Math.min(1, v.neve), bagnato: Math.max(Math.min(1, v.pioggia), v.bagnato * 0.86), ovatta: Math.max(0.55 * v.manto, 0.2 * rampa(v.nebbiaD, 0.001, 0.0065)) }
+    const firma = `${suono.pioggia.toFixed(2)}|${suono.neve.toFixed(2)}|${suono.bagnato.toFixed(2)}|${suono.ovatta.toFixed(2)}`
+    if (firma !== this.suonoPrima) { this.suonoPrima = firma; this.suSuono?.(suono) }
+  }
+
+  /** Durante un cambio previsto: compila in anticipo la condizione d'arrivo (ambiente dei riflessi diverso), così in
+   *  corsa three.js trova i programmi già pronti. Nel menu e alla partenza (sono arrivati gli avversari). */
+  private precompila(camera: THREE.Camera) {
+    const p = this.piano
+    if (!p) return
+    const c = this.cambio < 0.5 ? this.condizioneInizio : p.c
+    this.applica(p.verso, p.c)
+    this.renderer.compile(this.sc, camera)
+    this.applica(this.ora, c)
+  }
+
+  /** Il tempo che cambia un po' anche senza un cambio previsto: le nuvole si aprono e si chiudono, il vento va a
+   *  raffiche, la pioggia o la neve crescono e calano, la nebbia fa banchi. Periodi di 20–60 s. */
+  private varia(v: Vivo, dt: number) {
+    const t = (this.tVar += dt), f = this.fasi
+    const lento = (a: number, b: number, ph: number) => Math.sin(t * a + ph) * 0.6 + Math.sin(t * b + ph * 1.7) * 0.4
+    const r1 = lento(0.11, 0.29, f[0]), r2 = lento(0.13, 0.37, f[1]), r3 = lento(0.09, 0.23, f[2])
+    v.nuvole = fra(v.nuvole + 0.1 * r1, 0, 1)
+    if (v.disco > 0) v.soleI *= 1 - 0.12 * r1 // schiarita: più sole
+    const raffica = Math.max(0, Math.sin(t * 0.8 + f[3]) * Math.sin(t * 0.31 + f[0])) ** 2
+    const g = 1 + (this.raffiche - 1) * raffica
+    v.vento *= g; v.deriva.multiplyScalar(g)
+    if (v.pioggia > 0.02) v.pioggia *= 1 + 0.3 * r2
+    if (v.neve > 0.02) v.neve *= 1 + 0.3 * r2
+    v.nebbiaD *= 1 + 0.2 * r3
   }
 
   /** Ambiente per i riflessi, generato dal cielo disegnato (più qualche luce calda di città, di notte). */
@@ -681,7 +906,7 @@ export class Meteo {
     m.depthTest = true
     const cielo = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), m)
     sc.add(cielo)
-    if (this.a.notte > 0.5) {
+    if (this.v.notte > 0.5) {
       // finestre e lampioni lontani: puntini caldi bassi sull'orizzonte, per i riflessi sulle carrozzerie
       const caldo = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.9, 0.9) })
       const g = new THREE.SphereGeometry(1.2, 8, 6)
@@ -700,7 +925,21 @@ export class Meteo {
 
   /** Ogni fotogramma, dopo che le auto sono al loro posto. */
   aggiorna(dt: number, camera: THREE.PerspectiveCamera, auto: InPista[], vista: string, inGara: boolean) {
-    const a = this.a
+    // il tempo che cambia durante la corsa: verso la condizione prevista, più la variabilità di una giornata vera
+    if (inGara && dt > 0 && (this.piano || this.variabile)) {
+      let c = this.condizioneInizio
+      const p = this.piano
+      if (p) {
+        p.t += dt
+        const k = THREE.MathUtils.smoothstep((p.t - p.dopo) / p.durata, 0, 1)
+        mescolaVivo(this.ora, this.inizio, p.verso, k)
+        this.cambio = k
+        if (k >= 0.5) { c = p.c; this.condizione = p.c }
+      } else copiaVivo(this.ora, this.inizio)
+      if (this.variabile) this.varia(this.ora, dt)
+      this.applica(this.ora, c)
+    }
+    const a = this.v
     this.U.uTempo.value += dt
     this.matCielo.uniforms.uTempo.value += dt
 
@@ -716,7 +955,8 @@ export class Meteo {
       pm.uTempo.value += dt
       const io = auto.find((c) => c.mio)?.modello.gruppo.position
       const alto = vista === 'alto' && inGara
-      const box = alto ? (a.neve ? [44, 40, 44] : [40, 40, 40]) : (a.neve ? [26, 16, 26] : [24, 16, 24])
+      const nev = a.neve > a.pioggia
+      const box = alto ? (nev ? [44, 40, 44] : [40, 40, 40]) : (nev ? [26, 16, 26] : [24, 16, 24])
       pm.uBox.value.set(box[0], box[1], box[2])
       const avanti = new THREE.Vector3(); camera.getWorldDirection(avanti)
       if (alto && io) pm.uCentro.value.copy(camera.position).lerp(io, 0.55)
@@ -745,7 +985,7 @@ export class Meteo {
         if (!v) { luce.intensity = 0; return }
         luce.position.copy(v.l.luce).y -= 0.25
         luce.color.copy(v.l.colore); luce.distance = v.l.forza > 1 ? 34 : 24
-        luce.intensity = (v.l.forza > 1 ? 95 : 50) * a.notte * THREE.MathUtils.clamp((limite - v.d) / 8, 0, 1)
+        luce.intensity = (v.l.forza > 1 ? 95 : 50) * a.notte * rampa(a.notte, 0.3, 0.5) * THREE.MathUtils.clamp((limite - v.d) / 8, 0, 1)
       })
     }
 
@@ -762,7 +1002,7 @@ export class Meteo {
       this.lampo = Math.max(0, this.lampo - dt * 3.2)
       const f = this.lampo * (0.6 + 0.4 * Math.sin(this.lampo * 40))
       this.matCielo.uniforms.uLampo.value = f
-      if (this.emi) this.emi.intensity = this.luceCielo() + f * 2.5
+      if (this.emi) this.emi.intensity = a.emiI + f * 2.5
     } else this.matCielo.uniforms.uLampo.value = 0
     for (let i = this.tuoni.length - 1; i >= 0; i--) {
       this.tuoni[i] -= dt
@@ -770,16 +1010,23 @@ export class Meteo {
     }
 
     // gocce sullo schermo, solo da dietro, in qualità alta
-    if (a.pioggia && vista === 'dietro' && inGara && !this.leggero && this.scena.q.nome === 'alta') this.goccia(dt)
+    if (a.pioggia >= 0.3 && vista === 'dietro' && inGara && !this.leggero && this.scena.q.nome === 'alta') this.goccia(dt)
     else if (this.gocce) this.gocce.style.opacity = '0'
+
+    // a fine fotogramma, con le luci delle auto già al loro posto: i programmi della condizione prevista
+    if (this.piano && (this.daCompilare.menu || (inGara && this.daCompilare.gara))) {
+      this.daCompilare.menu = false
+      if (inGara) this.daCompilare.gara = false
+      this.precompila(camera)
+    }
   }
 
   private auto(c: InPista, dt: number, inGara: boolean) {
-    const a = this.a, m = c.modello
+    const a = this.v, m = c.modello
     let k = this.agganciate.get(m)
     if (!k) k = this.aggancia(m, c.mio)
     const accesi = a.fari
-    if (k.spot) { k.spot.visible = accesi > 0; k.spot.intensity = (a.notte > 0.5 ? 260 : 90) * accesi }
+    if (k.spot) { k.spot.visible = accesi > 0 || this.unione.fari; k.spot.intensity = (90 + 170 * rampa(a.notte, 0.45, 0.55)) * accesi }
     if (k.cono) {
       const voce = this.coni.find((x) => x.cono === k!.cono)
       k.cono.visible = !!voce && a.notte > 0.5 && m.gruppo.visible
@@ -791,7 +1038,7 @@ export class Meteo {
 
     // spruzzi d'acqua o di neve dalle ruote posteriori, più fitti quando si va forte
     const au = c.auto, v = Math.abs(au.vx)
-    if (!inGara || v < 5 || (a.bagnato < 0.3 && !a.neve)) return
+    if (!inGara || v < 5 || (a.bagnato < 0.3 && a.manto < 0.5)) return
     const s = Math.sin(au.θ), co = Math.cos(au.θ), d = k.dietro
     const prob = Math.min(1, v / 22) * (this.leggero ? 0.35 : 0.8) * (c.mio ? 1 : 0.6)
     for (const lato of [-1, 1]) {
@@ -799,10 +1046,10 @@ export class Meteo {
       const x = au.x + s * d.z + co * d.x * lato, z = au.z + co * d.z - s * d.x * lato
       // ogni tanto una pozzanghera: uno schizzo più grosso
       const n = Math.random() < 0.025 * (v / 15) ? 7 : 1
-      for (let i = 0; i < n; i++) this.scena.particelle.spruzzo(x, au.y, z, -s * v * 0.12 + co * lato * (n > 1 ? 1.5 : 0.3), -co * v * 0.12 - s * lato * (n > 1 ? 1.5 : 0.3), a.neve)
+      for (let i = 0; i < n; i++) this.scena.particelle.spruzzo(x, au.y, z, -s * v * 0.12 + co * lato * (n > 1 ? 1.5 : 0.3), -co * v * 0.12 - s * lato * (n > 1 ? 1.5 : 0.3), a.manto > 0.5)
     }
     // tracce chiare nella neve ai bordi della strada (solo per il giocatore: il buffer dei segni è uno solo)
-    if (a.neve && c.mio) {
+    if (a.manto > 0.5 && c.mio) {
       const p = au.pos
       for (const [r, lato] of [[0, -1], [1, 1]] as const) {
         const x = au.x + s * d.z + co * d.x * lato, z = au.z + co * d.z - s * d.x * lato
@@ -911,11 +1158,29 @@ export class Meteo {
 }
 
 // ---------------------------------------------------------------- la riga del menu
-/** I bottoni del meteo per il menu (stile proprio, così non tocca stile.css). */
-export function menuMeteo(scelta: SceltaMeteo) {
+const escMeteo = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+/** Il francobollo «Adesso a Lecco»: icona e «Laorca adesso: 3 °C, neve leggera». */
+export interface FrancobolloVero { icona: string; testo: string }
+
+/** I bottoni del meteo per il menu: per primo «Adesso a Lecco» con il tempo vero della frazione, sotto
+ *  l'attribuzione di Open-Meteo (CC BY 4.0, obbligatoria). */
+export function menuMeteo(scelta: SceltaMeteo, vero?: FrancobolloVero | null) {
   const tutte: SceltaMeteo[] = [...CONDIZIONI, 'caso']
-  return `<div class="meteo-scelta" role="radiogroup" aria-label="Meteo e ora">${tutte.map((c) =>
-    `<button class="meteo-b ${c === scelta ? 'scelta' : ''}" data-meteo="${c}" role="radio" aria-checked="${c === scelta}" title="${NOMI_METEO[c]}">${NOMI_METEO[c].replace('Temporale di notte', 'Temporale').replace('Notte con neve', 'Notte neve')}</button>`).join('')}</div>`
+  const v = vero ?? { icona: '📍', testo: 'Lecco adesso…' }
+  return `<div class="meteo-scelta" role="radiogroup" aria-label="Meteo e ora">` +
+    `<button class="meteo-b meteo-vero ${scelta === 'vero' ? 'scelta' : ''}" data-meteo="vero" role="radio" aria-checked="${scelta === 'vero'}" title="${NOMI_METEO.vero}: il tempo vero di adesso">` +
+    `<span class="mv-nome">${NOMI_METEO.vero}</span><span class="mv-dato"><i aria-hidden="true">${escMeteo(v.icona)}</i> <span class="mv-testo">${escMeteo(v.testo)}</span></span></button>` +
+    `${tutte.map((c) =>
+    `<button class="meteo-b ${c === scelta ? 'scelta' : ''}" data-meteo="${c}" role="radio" aria-checked="${c === scelta}" title="${NOMI_METEO[c]}">${NOMI_METEO[c].replace('Temporale di notte', 'Temporale').replace('Notte con neve', 'Notte neve')}</button>`).join('')}</div>` +
+    `<a class="meteo-fonte" href="https://open-meteo.com/" target="_blank" rel="noopener">Meteo: Open-Meteo.com</a>`
+}
+/** Aggiorna il francobollo quando arriva il dato vero (il menu è già disegnato). */
+export function aggiornaFrancobollo(radice: ParentNode, vero: FrancobolloVero) {
+  const b = radice.querySelector('.meteo-vero')
+  if (!b) return
+  const i = b.querySelector('.mv-dato i'), t = b.querySelector('.mv-testo')
+  if (i) i.textContent = vero.icona
+  if (t) t.textContent = vero.testo
 }
 /** Collega i bottoni: `scelto` riceve la scelta (salvata in memoria). */
 export function collegaMenuMeteo(radice: ParentNode, scelto: (s: SceltaMeteo) => void) {

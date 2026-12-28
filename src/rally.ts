@@ -7,7 +7,7 @@ import { AIUTI, type Livello } from './assistenza'
 import { curveStrette } from './curve'
 import { Auto, caratteristicheDi, PASSO } from './fisica'
 import { memoria } from './memoria'
-import type { Condizione } from './meteo'
+import type { Condizione, Sfumature } from './meteo'
 import { Pilota, PILOTI, type Carattere } from './pilota'
 import { INIZIO_SETTORE, type Pista } from './pista'
 import elenco from './rally.json'
@@ -84,7 +84,8 @@ export class Simulazione {
 }
 
 // ---------------------------------------------------------------- il rally in corso (resta in memoria: si può smettere e riprendere)
-export interface InCorso { rally: string; forma: Forma; colore: string; meteo: Condizione; livello: Livello; miei: Passaggi[]; loro: Passaggi[][] }
+/** `sfumature`: il tempo vero della partenza («Adesso a Lecco»), fisso per tutto il rally */
+export interface InCorso { rally: string; forma: Forma; colore: string; meteo: Condizione; sfumature?: Sfumature; livello: Livello; miei: Passaggi[]; loro: Passaggi[][] }
 const CHIAVE = 'giro.rally'
 export function leggiInCorso(id: string): InCorso | null {
   try { const r = JSON.parse(memoria.leggi(`${CHIAVE}.${id}`) || 'null'); return r && Array.isArray(r.miei) && Array.isArray(r.loro) ? r : null } catch { return null }

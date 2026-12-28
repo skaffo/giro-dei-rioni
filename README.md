@@ -22,7 +22,7 @@ Dalla presentazione si entra da due porte separate; ogni menu mostra solo le sue
 
 - **40 auto** inventate, ognuna con guida e motore suoi, otto colori: dalle auto da rally alle italiane di ogni epoca, fino al trattore, alla spiaggina e al furgoncino dei gelati
   (Innominato, Don Rodrigo, Fra Cristoforo).
-- **Meteo e ora:** sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
+- **Meteo e ora:** di serie il **tempo vero di adesso** nella frazione della tappa (Open-Meteo), che può cambiare durante la corsa; oppure sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
 - **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
 - **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
@@ -451,9 +451,50 @@ per le prove anche `?livello=facile|normale|esperto`):
 
 ### Meteo e ora (`src/meteo.ts`)
 
-Nel menu si sceglie (e si ricorda) il tempo della tappa: ☀️ Sole, 🌇 Tramonto, 🌫️ Nebbia, 🌧️ Pioggia (con
-qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Notte con neve, oppure 🎲 A caso. Per le prove:
-`?meteo=notte` (o `pioggia`, `nottePioggia`, `neve`, `notteNeve`, `tramonto`, `nebbia`, `caso`).
+Nel menu si sceglie (e si ricorda) il tempo della tappa: 📍 **Adesso a Lecco** (di serie, il tempo vero), ☀️ Sole,
+🌇 Tramonto, 🌫️ Nebbia, 🌧️ Pioggia (con qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Notte con neve,
+oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePioggia`, `neve`, `notteNeve`, `tramonto`,
+`nebbia`, `caso`).
+- **Adesso a Lecco (`src/meteo-vero.ts`):** per ogni tappa il meteo di adesso da [Open-Meteo](https://open-meteo.com/)
+  (gratuito, senza chiave, CC BY 4.0: «Meteo: Open-Meteo.com» sotto i pulsanti del meteo e nei crediti) nel punto di
+  partenza, con latitudine, longitudine e quota (da `origine` e dal primo punto di `percorso` in `public/piste/*.json`):
+  dai 200 m del Centro e di Pescarenico ai 350 e più di Rancio e Laorca. A Open-Meteo vanno solo coordinate e variabili.
+  - **Traduzione:** codici WMO (nebbia 45/48, pioviggine e pioggia, neve, temporale da 95); pioggia o neve le decide la
+    temperatura alla quota della partenza (sotto 1 °C neve, sopra 3 °C pioggia, in mezzo quanta acqua arriva come neve):
+    con lo zero termico basso nevica a Laorca e piove in Centro. Notte prima dell'alba e dopo il tramonto veri (più un
+    quarto d'ora di crepuscolo), tramonto nell'ora prima del tramonto vero. Cielo coperto di giorno = la «nebbia» con la
+    foschia della visibilità vera; di notte nuvole che coprono stelle e luna, nebbia notturna grigia.
+  - **Sfumature** (`Sfumature` in `meteo.ts`, nessuna condizione nuova): foschia dalla visibilità (densità = 1,98 / metri),
+    gocce e fiocchi da mm/h (quanti, quanto fitti, cielo più scuro con l'acquazzone), vento da velocità e direzione
+    (bandierine, chiome, lago, pioggia di traverso), nuvole dalla copertura, asfalto bagnato e meno aderente se ha piovuto
+    nell'ultima ora, lampi del temporale. `meteo.imposta(c, sfumature?, opzioni?)`; senza le ultime due è come prima.
+  - **Cambia in corsa:** si chiede anche l'orario delle prossime ore. Se fra 20 e 90 minuti il tempo cambia davvero
+    (smette di piovere, arriva la nebbia, viene buio), dopo 12 s di corsa sfuma piano in 45 s verso la condizione
+    seguente: un'ora vera accelerata. Se non cambia niente, la giornata resta viva lo stesso: schiarite, raffiche (dal
+    dato delle raffiche), pioggia che cresce e cala, banchi di nebbia. Il cambio è una miscela continua degli aspetti
+    (`mescolaVivo`): solo uniformi e colori. Le luci che serviranno restano accese a zero dall'inizio e la condizione
+    d'arrivo si compila nel menu e alla partenza (`renderer.compile`), quindi in corsa nessuno shader nuovo.
+  - **Senza rete** (o con un errore, o nell'artifact dove la CSP blocca le richieste): in silenzio una condizione
+    plausibile per l'ora e il mese veri (notte d'inverno dopo il tramonto, mattine d'inverno grigie). Il menu non aspetta
+    mai: si disegna con la cache o la stima e si aggiorna quando arriva la risposta (chi aspetta, al più 3 s). Cache di
+    10 minuti per frazione in `localStorage` (`giro.meteoVero.<tappa>`); il service worker non tocca Open-Meteo.
+  - **Sfide e rally:** nella «sfida un amico» vale il meteo del link; nel rally il tempo della partenza (con le sue
+    sfumature, salvate nella prova in corso) resta fisso fino alla fine, senza cambi; la sfida del giorno ha il suo.
+  - **Per gli altri moduli** (per esempio la sfida del giorno):
+
+    ```ts
+    import { meteoVero } from './meteo-vero'
+    const m = await meteoVero('laorca') // non fallisce mai, risponde entro 3 s circa
+    m.condizione   // 'neve' | 'pioggia' | … (Condizione di meteo.ts)
+    m.sfumature    // { visibilita, precipitazione, vento, ventoDa, raffiche, nuvole, bagnato, lampi } per meteo.imposta
+    m.temperatura  // °C alla quota della partenza, null nella stima
+    m.descrizione  // «neve leggera»; m.icona '🌨️'; testoMeteoVero(m) → «Laorca adesso: 1 °C, neve leggera»
+    m.poi          // { condizione, sfumature, descrizione, traMinuti } se nella prossima ora cambia, altrimenti null
+    m.fonte        // 'open-meteo' (anche dalla cache) o 'stima' (senza rete: ora e mese veri)
+    ```
+
+    Anche `meteoVeroSubito(id)` (solo cache o stima, senza aspettare) e `meteoVeroInArrivo(id)` (aspetta la rete fino a
+    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori del rally (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`).
 - **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
   (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
   l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.

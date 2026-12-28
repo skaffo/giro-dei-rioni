@@ -26,7 +26,8 @@ import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
 import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
 import { Scena, type Qualità } from './scena'
-import { collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, risolviMeteo, sceltaMeteo, type SceltaMeteo } from './meteo'
+import { aggiornaFrancobollo, collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, risolviMeteo, sceltaMeteo, type FrancobolloVero, type SceltaMeteo } from './meteo'
+import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type MeteoVero } from './meteo-vero'
 import { SuonoPioggia } from './pioggia-audio'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
@@ -87,6 +88,8 @@ class Gioco {
   private meteo!: Meteo
   private sceltaMeteo: SceltaMeteo = sceltaMeteo()
   private condizione = risolviMeteo(this.sceltaMeteo)
+  /** «Adesso a Lecco» (meteo-vero.ts): il tempo vero della frazione, con le sfumature e il cambio previsto */
+  private vero: MeteoVero | null = null
   private suonoMeteo = new SuonoPioggia()
   private io!: Concorrente
   private rivali: Concorrente[] = []
@@ -209,6 +212,7 @@ class Gioco {
     }
     // la sfida vale solo sulla sua tappa: cambiata tappa (o scelto il rally) si torna al proprio fantasma
     if (this.sfida && (r || id !== this.sfida.tappa)) this.lasciaSfida(false)
+    this.veroSubito(this.prova ? this.prova.settori[0].id : id) // ogni frazione il suo tempo vero (non nel rally già partito)
     if (this.sfida) { this.condizione = this.sfida.meteo; this.modo = 'crono' }
     this.renderer.setAnimationLoop(null)
     this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: this.nProva + 1, colore: r.colore } : this.indice.find((t) => t.id === id))
@@ -264,6 +268,11 @@ class Gioco {
     this.renderer.shadowMap.enabled = this.q.ombre > 0
     this.renderer.shadowMap.autoUpdate = this.q.nome !== 'media'
     this.meteo.suTuono = (f) => this.suonoMeteo.tuono(f)
+    // i suoni seguono il tempo anche mentre cambia in corsa
+    this.meteo.suSuono = (s) => {
+      this.audio.bagnato(s.bagnato); this.audio.ovatta(s.ovatta)
+      this.suonoMeteo.avvia(s.pioggia > 0.08 ? 'pioggia' : s.neve > 0.08 ? 'neve' : 'niente')
+    }
     this.applicaMeteo()
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.rivali = []
@@ -330,11 +339,52 @@ class Gioco {
   /** Pioggia, notte, neve…: la scena, l'aderenza e i suoni (meteo.ts, pioggia-audio.ts). */
   private applicaMeteo() {
     const a = this.landing ? 'sole' : this.condizione // la presentazione è sempre di giorno
-    this.meteo.imposta(a)
-    const piove = a === 'pioggia' || a === 'nottePioggia', neve = a === 'neve' || a === 'notteNeve'
-    this.audio.bagnato(piove ? 1 : neve ? 0.6 : a === 'nebbia' ? 0.3 : 0)
-    this.audio.ovatta(neve ? 0.55 : a === 'nebbia' ? 0.2 : 0)
-    this.suonoMeteo.avvia(piove ? 'pioggia' : neve ? 'neve' : 'niente')
+    // le sfumature del tempo vero valgono finché la condizione è la sua (sfide e prove fisse la cambiano); nel rally
+    // quelle della partenza, salvate con la prova. Il cambio previsto e le raffiche solo nel Giro libero
+    const vero = !this.landing && this.vuoleVero() && this.vero?.condizione === a ? this.vero : null
+    const sf = vero ? vero.sfumature : !this.landing && this.corso?.meteo === a ? this.corso.sfumature ?? null : null
+    this.meteo.imposta(a, sf, vero && !this.rally ? { poi: vero.poi, variabile: true } : {})
+  }
+
+  /** «Adesso a Lecco» è scelto e il meteo non è fissato da altro: sfida di un amico, sfida del giorno (giorno.ts),
+   *  rally già partito (il meteo resta quello della partenza fino alla fine). */
+  private vuoleVero() {
+    return this.sceltaMeteo === 'vero' && !this.sfida && !this.corso && !(this as unknown as { giorno?: unknown }).giorno
+  }
+  /** Il tempo vero subito, dalla cache di 10 minuti o dalla stima per l'ora e il mese: c'è già al primo disegno. */
+  private veroSubito(id: string) {
+    if (!this.vuoleVero()) return
+    this.vero = meteoVeroSubito(id)
+    this.condizione = this.vero.condizione
+    void meteoVeroInArrivo(id) // la richiesta parte già adesso, mentre si monta la città
+  }
+  /** Poi quello dalla rete (al più 3 s, il menu non aspetta): se è cambiato si applica e si aggiorna il francobollo. */
+  private chiediMeteoVero() {
+    if (!this.vuoleVero() || !this.pista) return
+    const id = this.pista.dati.id
+    const usa = (m: MeteoVero | null) => {
+      if (!m || this.pista?.dati.id !== id || !this.vuoleVero() || this.stato !== 'menu') return
+      const firma = (x: MeteoVero | null) => x && JSON.stringify([x.fonte, x.condizione, x.sfumature, x.poi?.condizione, x.poi?.sfumature])
+      const uguale = firma(this.vero) === firma(m)
+      this.vero = m
+      aggiornaFrancobollo(this.ui, this.francobollo()!)
+      if (uguale) return
+      this.condizione = m.condizione
+      this.applicaMeteo()
+    }
+    // dopo 3 s al più si sa qualcosa (anche solo la stima); se la risposta arriva dopo, si aggiorna allora
+    void meteoVero(id).then((m) => { usa(m); if (m.fonte === 'stima') void meteoVeroInArrivo(id).then(usa) })
+  }
+  private francobollo(): FrancobolloVero | null {
+    const m = this.vero ?? (this.pista ? meteoVeroSubito(this.pista.dati.id) : null)
+    return m && { icona: m.icona, testo: testoMeteoVero(m) }
+  }
+  private sceltoMeteo(s: SceltaMeteo) {
+    this.sceltaMeteo = s
+    this.vero = null
+    this.condizione = risolviMeteo(s)
+    if (s === 'vero' && this.pista) { this.veroSubito(this.pista.dati.id); this.chiediMeteoVero() }
+    this.applicaMeteo()
   }
 
   private libera() {
@@ -523,7 +573,7 @@ class Gioco {
     this.preparaCorsa()
     if (this.rally) {
       if (this.corso?.livello !== undefined && this.corso.livello !== this.livello) this.sim = null
-      this.corso ??= { rally: this.rally.id, forma: this.forma, colore: this.colore, meteo: this.condizione, livello: this.livello, miei: [], loro: [] }
+      this.corso ??= { rally: this.rally.id, forma: this.forma, colore: this.colore, meteo: this.condizione, sfumature: this.vero?.condizione === this.condizione ? this.vero.sfumature : undefined, livello: this.livello, miei: [], loro: [] }
       this.corso.livello = this.livello
       const prova = this.prova!
       if (!this.sim) void Promise.all(prova.settori.map((s) => caricaTappa(s.id))).then((d) => { if (this.prova === prova && !this.sim) this.sim = new Simulazione(d.map((x) => trattoDi(new Pista(x))), this.livello, 11, equipaggi(this.corso?.forma ?? this.forma)) }).catch(() => {})
@@ -537,6 +587,7 @@ class Gioco {
     for (const r of this.rivali) r.modello.gruppo.visible = true
     this.stato = 'via'
     this.scena.sfondoPanorama(false)
+    this.meteo.riarma() // il tempo torna quello della partenza; il cambio previsto ricomincia
     this.attesa = 3.2
     this.audio.sospendi(false)
     this.fluidità.azzera()
@@ -994,13 +1045,14 @@ class Gioco {
   private menu() {
     this.stato = 'menu'
     this.scena.sfondoPanorama(false)
+    this.chiediMeteoVero()
     const d = this.pista.dati
     this.camDist = 0; this.orbita = 0
     this.vetrina = disegnaMenu(this.ui, {
       indice: this.indice, inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
       vittorie: Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0),
-      meteo: { html: menuMeteo(this.sceltaMeteo), collega: (r) => collegaMenuMeteo(r, (s) => { this.sceltaMeteo = s; this.condizione = risolviMeteo(s); this.applicaMeteo() }) },
+      meteo: { html: menuMeteo(this.sceltaMeteo, this.francobollo()), collega: (r) => collegaMenuMeteo(r, (s) => this.sceltoMeteo(s)) },
     }, {
       tappa: (id) => void this.avvia(id),
       azzeraRally: () => { if (this.rally) { chiudiInCorso(this.rally.id); void this.avvia(this.rally.prove[0].id) } },

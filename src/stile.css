@@ -290,6 +290,14 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .menu .meteo-b.scelta { background: #fff; color: var(--nero); font-weight: 800 !important; }
 .menu .modo:not(.scelto):hover, .menu .meteo-b:not(.scelta):hover { background: var(--nero); }
 .meteo-posto { min-width: 0; }
+/* «Adesso a Lecco» (meteo-vero.ts): il francobollo col tempo vero della frazione, sopra gli altri; sotto la fonte */
+.menu .meteo-vero { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 5px 10px; text-align: left; }
+.menu .meteo-vero .mv-nome { font: 800 15px/1 var(--testo); text-transform: uppercase; letter-spacing: 0.03em; }
+.menu .meteo-vero .mv-dato { font: 600 15px/1.1 var(--testo); opacity: 0.92; white-space: normal; }
+.menu .meteo-vero .mv-dato i { font-style: normal; }
+.menu .meteo-fonte { display: block; margin-top: 2px; font: 500 12px/1.2 var(--testo); color: rgba(255, 255, 255, 0.78); text-decoration: none; }
+.menu .meteo-fonte:hover { text-decoration: underline; }
+@media (max-width: 760px), (max-height: 540px) and (orientation: landscape) { .menu .meteo-vero { flex: 0 0 auto; padding: 3px 10px; } .menu .meteo-vero .mv-dato { white-space: nowrap; font-size: 13px; } .menu .meteo-vero .mv-nome { font-size: 13px; } .menu .meteo-fonte { font-size: 11px; } }
 
 /* le dodici tappe */
 .tappe { grid-area: tappe; align-self: end; display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }

@@ -12,6 +12,7 @@ Le risorse di terzi qui sotto restano dei rispettivi autori, ognuna con la sua l
 | Rilievo (terreno e montagne) | Tessere Terrarium, Mapzen / AWS Open Data (elevation-tiles-prod) | uso libero con attribuzione |
 | Montagne (`public/piste/monti-quote.png`, `monti-normali.webp`) | tessere Terrarium z13, Mapzen / AWS Open Data, elaborate con `scripts/monti.mjs` | uso libero con attribuzione |
 | Motore 3D | three.js | MIT |
+| Meteo «Adesso a Lecco» (`src/meteo-vero.ts`): tempo di adesso e delle prossime ore nel punto di partenza di ogni tappa | [Open-Meteo.com](https://open-meteo.com/) (modelli meteo dei servizi nazionali), richiesto dal browser del giocatore; «Meteo: Open-Meteo.com» nel menu e nei crediti del gioco | CC BY 4.0 |
 | Colori del territorio (`public/piste/territorio-*.jpg`) | Copernicus Sentinel-2 L2A, scena S2B_32TNR_20250609 (9 giugno 2025), dai COG pubblici di Element 84 / AWS Open Data (`sentinel-cogs`), elaborati con `scripts/territorio-sentinel.py`. **Contiene dati Copernicus Sentinel modificati 2025** | dati Copernicus: uso libero, con questa attribuzione |
 | Onde del lago (`public/trame/acqua-normali.jpg`) | `waternormals.jpg` dagli esempi di [three.js](https://github.com/mrdoob/three.js/tree/r170/examples/textures), ridotta a 512 px | MIT |
 | Ombreggiatura ambientale | [n8ao](https://github.com/N8python/n8ao) (N8python) | CC0 |
