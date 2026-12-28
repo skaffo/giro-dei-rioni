@@ -270,6 +270,57 @@ def smussa_vincolato(asse, larg, margine=1.5, giri=3000):
     return p, lim
 
 
+LARGHEZZA_TORNANTE = 7.0   # nelle curve raccordate la carreggiata è almeno così
+MARGINE_CURVA = 3.0        # controllo: raggio dell'asse >= mezza carreggiata + questo
+RAGGIO_INTERNO = 6.0       # nelle curve raccordate: raggio del bordo interno
+
+
+def raccorda_tornanti(p, larg, giri=4000):
+    """Controllo dei tornanti impossibili. Dove il raggio dell'asse è minore di mezza carreggiata più
+    MARGINE_CURVA (spigoli di 90° negli incroci, tornanti in un solo nodo OSM, inversioni secche) la curva
+    si raccorda davvero: si liscia solo lì intorno, allargando la finestra finché il raggio dell'asse non
+    arriva a LARGHEZZA_TORNANTE/2 + RAGGIO_INTERNO. Qui si accetta di uscire dall'asse OSM quanto serve
+    (le case che restano sotto la carreggiata si tagliano dopo). Restituisce la linea e la maschera dei
+    punti raccordati (dove la carreggiata va portata ad almeno LARGHEZZA_TORNANTE)."""
+    p = p.copy()
+    n = len(p)
+    raccordo = np.zeros(n, bool)
+    soglia = larg / 2 + MARGINE_CURVA
+    obiettivo = LARGHEZZA_TORNANTE / 2 + RAGGIO_INTERNO
+    r = raggi(p)
+    cattive = np.flatnonzero(r < soglia)
+    cattive = cattive[(cattive > 3) & (cattive < n - 4)]
+    if not len(cattive):
+        return p, raccordo, []
+    # gruppi di punti vicini: una curva ciascuno
+    gruppi, g = [], [cattive[0]]
+    for i in cattive[1:]:
+        if i - g[-1] <= 15:
+            g.append(i)
+        else:
+            gruppi.append(g); g = [i]
+    gruppi.append(g)
+    rapporto = []
+    for g in gruppi:
+        a, b = g[0], g[-1]
+        r0 = r[a:b + 1].min()
+        w = 8
+        for k in range(giri):
+            i0, i1 = max(1, a - w), min(n - 2, b + w)
+            r = raggi(p)
+            if r[max(0, a - 5):min(n, b + 6)].min() >= obiettivo:
+                break
+            q = p.copy()
+            q[i0:i1 + 1] = 0.5 * p[i0:i1 + 1] + 0.25 * (p[i0 - 1:i1] + p[i0 + 1:i1 + 2])
+            p = q
+            if k % 60 == 59:
+                w = min(w + 4, 80)
+        i0, i1 = max(1, a - w), min(n - 2, b + w)
+        raccordo[i0:i1 + 1] = True
+        rapporto.append((a, r0, raggi(p)[max(0, a - 5):min(n, b + 6)].min(), w))
+    return p, raccordo, rapporto
+
+
 def profilo_quote(dem, passo, scala=40.0, serie=(), peso_dem=0.01):
     """Profilo della strada. Il DEM (30 m circa) sulle strade a mezza costa e nei tornanti vede il pendio
     e fa gobbe finte; le quote delle foto Mapillary (computed_altitude, o altitude se manca) seguono invece la strada ma hanno
@@ -537,6 +588,16 @@ def costruisci(tappa, cache):
     gioco_a = np.clip(vera_a, LARGHEZZA_MIN, LARGHEZZA_MAX)
     gioco_a = liscia(minimo_mobile(gioco_a, 6), 13)
     smussata, lim = smussa_vincolato(asse, gioco_a)
+    smussata, raccordo_a, tornanti = raccorda_tornanti(smussata, gioco_a)
+    for i, r0, r1, w in tornanti:
+        if r1 >= LARGHEZZA_TORNANTE / 2 + MARGINE_CURVA:
+            print(f'  curva impossibile a {i:.0f} m (raggio {r0:.1f} m): raccordata, ora raggio {r1:.1f} m, '
+                  f'su ±{w} m, carreggiata almeno {LARGHEZZA_TORNANTE:.0f} m')
+        else:
+            print(f'  ERRORE: inversione secca a {i:.0f} m (raggio {r0:.1f} m) che non si può raccordare: '
+                  f'cambiare i punti di passaggio')
+    if any(r1 < LARGHEZZA_TORNANTE / 2 + MARGINE_CURVA for _, _, r1, _ in tornanti) and not os.environ.get('PROVA'):
+        raise SystemExit('percorso con inversioni secche')
     passo = 2.0
     pts = ricampiona(smussata, passo)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
@@ -544,6 +605,8 @@ def costruisci(tappa, cache):
     vera = np.interp(s * f, s_nodo, larg_nodo)
     larg = np.interp(s * f, sa, gioco_a)
     ponte = np.interp(s * f, s_nodo, ponte_nodo) > 0.5
+    sm = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(smussata, axis=0), axis=1))])
+    raccordo = np.interp(s * sm[-1] / s[-1], sm, raccordo_a.astype(float)) > 0.5
     # scarto dall'asse vero
     scarto, _ = distanza_da_polilinea(pts, asse)
     print(f'  scarto dall\'asse OSM: medio {scarto.mean():.2f} m, massimo {scarto.max():.2f} m'
@@ -565,7 +628,17 @@ def costruisci(tappa, cache):
     # il raggio delle curve deve bastare alla mezza carreggiata
     r = raggi(pts)
     larg = np.maximum(4.8, np.minimum(larg, 2 * (r - 0.8)))
+    # nelle curve raccordate la carreggiata resta larga: sono le case a essere tagliate
+    larg[raccordo] = np.maximum(larg[raccordo], LARGHEZZA_TORNANTE)
     larg = liscia(minimo_mobile(larg, 4), 7)
+    larg[raccordo] = np.maximum(larg[raccordo], LARGHEZZA_TORNANTE)
+    # controllo finale: nessuna curva più stretta di mezza carreggiata + MARGINE_CURVA
+    r = raggi(pts)
+    strette = (r < larg / 2 + MARGINE_CURVA)
+    strette[:3] = strette[-3:] = False
+    if strette.any():
+        print(f'  ATTENZIONE: restano {strette.sum()} punti con raggio < metà carreggiata + {MARGINE_CURVA:.0f} m, '
+              f'minimo {r[strette].min():.1f} m a {s[strette][np.argmin(r[strette])]:.0f} m')
     print(f'  larghezza: vera {vera.min():.1f}–{vera.max():.1f} m, in gioco {larg.min():.1f}–{larg.max():.1f} m, '
           f'ristretta per le case su {(larg < np.clip(vera, LARGHEZZA_MIN, LARGHEZZA_MAX) - 0.2).sum() * passo:.0f} m')
 

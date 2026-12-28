@@ -383,7 +383,7 @@
   "nome": "Rancio",
   "colore": "#8a5a8c",
   "citazione": null,
-  "sottotitolo": "Dalla chiesa di Rancio su per via Mazzucconi fino al corso, poi via Quarto e su al santuario di Santa Maria Gloriosa",
+  "sottotitolo": "Dalla chiesa di Rancio per via Pio Galli e via San Giovanni Bosco, poi su per via Padre Domenico Mazzucconi fino al corso",
   "passaggi": [
    [
     45.8694,
@@ -403,27 +403,18 @@
    ],
    [
     45.87124,
-    9.40157
+    9.40157,
+    "Via Padre Domenico Mazzucconi"
    ],
    [
     45.87233,
-    9.40255
+    9.40255,
+    "Via Padre Domenico Mazzucconi"
    ],
    [
-    45.873,
-    9.40178
-   ],
-   [
-    45.87211,
-    9.40013
-   ],
-   [
-    45.87103,
-    9.39961
-   ],
-   [
-    45.87016,
-    9.39909
+    45.87443,
+    9.40404,
+    "Corso Monte San Gabriele"
    ]
   ],
   "porte": [
@@ -440,20 +431,6 @@
     "fonte": "OpenStreetMap",
     "lat": 45.87124,
     "lon": 9.40157
-   },
-   {
-    "nome": "Via Quarto",
-    "riga": "",
-    "fonte": "OpenStreetMap",
-    "lat": 45.87211,
-    "lon": 9.40013
-   },
-   {
-    "nome": "Santuario di Santa Maria Gloriosa",
-    "riga": "",
-    "fonte": "OpenStreetMap",
-    "lat": 45.87075,
-    "lon": 9.39824
    }
   ]
  },
@@ -675,41 +652,16 @@
   "nome": "Belledo",
   "colore": "#3f6f8f",
   "citazione": null,
-  "sottotitolo": "Da via Masaccio per via Giotto, via Turbada e via Risorgimento, poi via Santa Barbara davanti a Sant'Alessandro e su per via Fiocchi fino alla chiesa dei Santi Sisinio, Martirio e Alessandro",
+  "sottotitolo": "Da viale Valsugana per via Santa Barbara davanti a Sant'Alessandro, su per via Fiocchi ai Santi Sisinio, Martirio e Alessandro, la rotonda di via dell'Eremo e giù per via Risorgimento, via Turbada e via Giotto",
   "passaggi": [
    [
-    45.84566,
-    9.40748,
-    "Via Masaccio"
+    45.84567,
+    9.41035,
+    "Viale Valsugana"
    ],
    [
-    45.84648,
-    9.40903,
-    "Via Giotto"
-   ],
-   [
-    45.84743,
-    9.40942,
-    "Via Giotto"
-   ],
-   [
-    45.84811,
-    9.40916,
-    "Via Turbada"
-   ],
-   [
-    45.84911,
-    9.40929,
-    "Via Monsignor Giuseppe Polvara"
-   ],
-   [
-    45.84865,
-    9.41045,
-    "Via Risorgimento"
-   ],
-   [
-    45.84666,
-    9.41028,
+    45.8463,
+    9.41034,
     "Via Tonio da Belledo"
    ],
    [
@@ -728,14 +680,43 @@
     "Via Giulio Fiocchi"
    ],
    [
-    45.84929,
-    9.41303,
+    45.85102,
+    9.41448
+   ],
+   [
+    45.84839,
+    9.41188,
     "Via Tonio da Belledo"
    ],
    [
-    45.85033,
-    9.41387,
-    "Via Tonio da Belledo"
+    45.84865,
+    9.41045,
+    "Via Risorgimento"
+   ],
+   [
+    45.84911,
+    9.40929,
+    "Via Monsignor Giuseppe Polvara"
+   ],
+   [
+    45.84811,
+    9.40916,
+    "Via Turbada"
+   ],
+   [
+    45.84743,
+    9.40942,
+    "Via Giotto"
+   ],
+   [
+    45.84648,
+    9.40903,
+    "Via Giotto"
+   ],
+   [
+    45.84566,
+    9.40748,
+    "Via Masaccio"
    ]
   ],
   "porte": [
@@ -759,6 +740,309 @@
     "fonte": "OpenStreetMap",
     "lat": 45.84891,
     "lon": 9.41317
+   }
+  ]
+ },
+ {
+  "id": "maggianico",
+  "numero": 9,
+  "nome": "Maggianico",
+  "colore": "#7a6a3a",
+  "citazione": null,
+  "sottotitolo": "Giù per la via vecchia del paese, via Ponchielli, via Paisiello davanti a Sant'Andrea, via Zelioli e via San Rocco, poi su per il corso Emanuele Filiberto",
+  "passaggi": [
+   [
+    45.83829,
+    9.41202,
+    "Via Amilcare Ponchielli"
+   ],
+   [
+    45.83608,
+    9.41338,
+    "Via Amilcare Ponchielli"
+   ],
+   [
+    45.83467,
+    9.41424,
+    "Via Paisiello"
+   ],
+   [
+    45.83266,
+    9.41545,
+    "Via Giuseppe Zelioli"
+   ],
+   [
+    45.83096,
+    9.4163,
+    "Via San Rocco"
+   ],
+   [
+    45.83055,
+    9.41588,
+    "Via Mario Martelli"
+   ],
+   [
+    45.83196,
+    9.4146,
+    "Corso Emanuele Filiberto"
+   ],
+   [
+    45.83859,
+    9.4109,
+    "Corso Emanuele Filiberto"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di Sant'Andrea",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.83387,
+    "lon": 9.41545
+   },
+   {
+    "nome": "Via San Rocco",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.83093,
+    "lon": 9.41632
+   },
+   {
+    "nome": "Corso Emanuele Filiberto",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.834,
+    "lon": 9.412
+   }
+  ]
+ },
+ {
+  "id": "chiuso",
+  "numero": 11,
+  "nome": "Chiuso",
+  "colore": "#5f7f6a",
+  "citazione": null,
+  "sottotitolo": "Giù per corso Bergamo fino a Santa Maria Assunta, su per via ai Molini, via Paolo Laini e giù per via Don Serafino Morazzone attorno a San Giovanni Battista",
+  "passaggi": [
+   [
+    45.82905,
+    9.4171,
+    "Corso Bergamo"
+   ],
+   [
+    45.8253,
+    9.41773,
+    "Corso Bergamo"
+   ],
+   [
+    45.82284,
+    9.41859,
+    "Corso Bergamo"
+   ],
+   [
+    45.8227,
+    9.41909,
+    "Via Don Carlo Gottifredi"
+   ],
+   [
+    45.82188,
+    9.42031,
+    "Via ai Molini"
+   ],
+   [
+    45.81937,
+    9.42123,
+    "Via Paolo Laini"
+   ],
+   [
+    45.81802,
+    9.4206,
+    "Via Don Serafino Morazzone"
+   ],
+   [
+    45.81917,
+    9.4199,
+    "Via Don Serafino Morazzone"
+   ],
+   [
+    45.82148,
+    9.41967,
+    "Via Don Serafino Morazzone"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di Santa Maria Assunta",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.82302,
+    "lon": 9.41953
+   },
+   {
+    "nome": "Via ai Molini",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8219,
+    "lon": 9.4205
+   },
+   {
+    "nome": "Chiesa di San Giovanni Battista",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.81817,
+    "lon": 9.41913
+   }
+  ]
+ },
+ {
+  "id": "bonacina",
+  "numero": 12,
+  "nome": "Bonacina",
+  "colore": "#6a5a8a",
+  "citazione": null,
+  "sottotitolo": "Su per via Galileo Galilei, dentro il paese per via Piloni e poi la salita di via Sant'Egidio fino alla chiesa",
+  "passaggi": [
+   [
+    45.86386,
+    9.40877,
+    "Via Galileo Galilei"
+   ],
+   [
+    45.86612,
+    9.41316,
+    "Via Galileo Galilei"
+   ],
+   [
+    45.86719,
+    9.41639,
+    "Via Antonio Piloni"
+   ],
+   [
+    45.86793,
+    9.41897,
+    "Via Sant'Egidio"
+   ],
+   [
+    45.87064,
+    9.42284,
+    "Via Sant'Egidio"
+   ],
+   [
+    45.8715,
+    9.4252,
+    "Via Sant'Egidio"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Antonio Piloni",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86745,
+    "lon": 9.4164
+   },
+   {
+    "nome": "Via Sant'Egidio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8682,
+    "lon": 9.42
+   },
+   {
+    "nome": "Chiesa di Sant'Egidio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87177,
+    "lon": 9.42541
+   }
+  ]
+ },
+ {
+  "id": "castello",
+  "numero": 1,
+  "nome": "Castello",
+  "colore": "#a0522d",
+  "citazione": null,
+  "pedonali": true,
+  "sottotitolo": "Su per corso Matteotti e via Papa Giovanni XXIII, via Montanara, via Pasubio e via Calatafimi, poi il tratto pedonale di via Galandra fino ai Santi Gervasio e Protasio",
+  "passaggi": [
+   [
+    45.85716,
+    9.39299,
+    "Corso Giacomo Matteotti"
+   ],
+   [
+    45.85948,
+    9.3955,
+    "Via Papa Giovanni Ventitreesimo"
+   ],
+   [
+    45.8605,
+    9.39405,
+    "Via Montanara"
+   ],
+   [
+    45.86151,
+    9.39268,
+    "Via Pasubio"
+   ],
+   [
+    45.8623,
+    9.39187,
+    "Via Pasubio"
+   ],
+   [
+    45.86258,
+    9.39243,
+    "Via Calatafimi"
+   ],
+   [
+    45.8623,
+    9.39336,
+    "Via Calatafimi"
+   ],
+   [
+    45.86233,
+    9.3936,
+    "Via Galandra"
+   ],
+   [
+    45.86205,
+    9.39469,
+    "Via Galandra"
+   ],
+   [
+    45.86126,
+    9.39606,
+    "Via Galandra"
+   ],
+   [
+    45.86129,
+    9.39695,
+    "Via Moneta"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Montanara",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8604,
+    "lon": 9.3943
+   },
+   {
+    "nome": "Via Galandra",
+    "riga": "Tratto pedonale",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86155,
+    "lon": 9.3956
+   },
+   {
+    "nome": "Chiesa dei Santi Gervasio e Protasio",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.86085,
+    "lon": 9.39668
    }
   ]
  }

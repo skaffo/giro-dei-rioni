@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
+import { segnaCurve, type Curva } from './curve'
 import type { Pista } from './pista'
 import { conDettaglio, type Territorio } from './territorio'
 import * as T from './trame'
@@ -31,6 +32,8 @@ export class Scena {
   readonly sole: THREE.DirectionalLight
   readonly dirSole = new THREE.Vector3()
   readonly porte: { gruppo: THREE.Group; s: number }[] = []
+  /** curve strette segnate con frecce e cartelli (curve.ts) */
+  readonly curve: Curva[]
   private segni: Segni
   readonly particelle: Particelle
   private cielo: Sky
@@ -70,7 +73,9 @@ export class Scena {
       sc.environmentIntensity = 0.7
       this.panorama = panorama
     }
-    sc.environmentIntensity = 0.55
+    // il cielo disegnato ha il disco del sole molto più forte della foto vera: senza foto si abbassa,
+    // altrimenti le tappe senza panoramica vengono slavate dalla luce
+    sc.environmentIntensity = panorama ? 0.55 : 0.28
 
     // foschia sul lago: prospettiva aerea azzurrina, le montagne lontane sfumano nel cielo
     sc.fog = new THREE.FogExp2('#bfcbd3', 0.00015)
@@ -90,6 +95,7 @@ export class Scena {
     this.montagne()
     this.terreno()
     this.strada(colore)
+    this.curve = segnaCurve(sc, pista)
     this.altreStrade()
     this.case(facciate)
     this.alberi()
@@ -129,23 +135,30 @@ export class Scena {
   // ---------------------------------------------------------------- montagne lontane e lago
   private montagne() {
     const L = this.pista.dati.lontano
-    const n = L.n
-    const geo = new THREE.PlaneGeometry((n - 1) * L.cella, (n - 1) * L.cella, n - 1, n - 1)
+    // in qualità leggera un punto sì e uno no (280 m invece di 140): da lontano non si vede, i triangoli scendono a un quarto
+    const passo = this.q.nome === 'bassa' ? 2 : 1
+    const n = L.n, mm = Math.floor((n - 1) / passo) + 1
+    const lato0 = (mm - 1) * passo * L.cella
+    const geo = new THREE.PlaneGeometry(lato0, lato0, mm - 1, mm - 1)
     geo.rotateX(-Math.PI / 2)
-    geo.translate(L.x0 + ((n - 1) * L.cella) / 2, 0, L.z0 + ((n - 1) * L.cella) / 2)
+    geo.translate(L.x0 + lato0 / 2, 0, L.z0 + lato0 / 2)
     const pos = geo.attributes.position as THREE.BufferAttribute
     const col = new Float32Array(pos.count * 3)
     const c = new THREE.Color()
     const r = casuale(7)
-    for (let i = 0; i < pos.count; i++) {
-      // PlaneGeometry ruotata: le righe vanno da z0 a z1 come la griglia
-      const h = L.h[i]
-      pos.setY(i, h)
+    // PlaneGeometry ruotata: le righe vanno da z0 a z1 come la griglia
+    const quota = (i: number) => L.h[Math.floor(i / mm) * passo * n + (i % mm) * passo]
+    for (let i = 0; i < pos.count; i++) pos.setY(i, quota(i))
+    if (passo > 1) {
+      // la foto del satellite copre tutta la griglia: le uv restano quelle della griglia piena
+      const uv = geo.attributes.uv as THREE.BufferAttribute
+      const k = ((mm - 1) * passo) / (n - 1)
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, 1 - (1 - uv.getY(i)) * k)
     }
     geo.computeVertexNormals()
     const nor = geo.attributes.normal as THREE.BufferAttribute
     for (let i = 0; i < pos.count; i++) {
-      const h = L.h[i], ripido = 1 - nor.getY(i)
+      const h = quota(i), ripido = 1 - nor.getY(i)
       if (h < 205) c.set('#3f5a4e')
       else if (h < 1250) c.set('#3e5532').lerp(new THREE.Color('#556b3a'), r() * 0.5)
       else if (h < 1650) c.set('#6d7350')

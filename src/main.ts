@@ -1,11 +1,12 @@
 // Il Giro dei Rioni: avvio, ciclo di gioco a passo fisso, avversari, telecamere e interfaccia.
 
 import * as THREE from 'three'
+import { AIUTI, Assistenza, Ritorno } from './assistenza'
 import { Audio } from './audio'
 import { COLORI_AUTO, creaAuto, FORME, formaValida, pulisci, vivi, type Forma, type ModelloAuto } from './auto'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
-import { apriImpostazioni, condividi, menoMovimento, qualitàScelta } from './impostazioni'
+import { apriImpostazioni, condividi, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento, qualitàScelta } from './impostazioni'
 import { leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
@@ -13,7 +14,7 @@ import { autoriFacciate, caricaFacciate, caricaPanorama } from './facciate'
 import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './diario'
 import { memoria } from './memoria'
 import { disegnaMenu, htmlCaricamento, type Modo, type VoceIndice } from './menu'
-import { Pilota, PILOTI } from './pilota'
+import { elastico, Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista } from './pista'
 import { Scena, type Qualità } from './scena'
 import { collegaMenuMeteo, menuMeteo, Meteo, risolviMeteo, sceltaMeteo, type SceltaMeteo } from './meteo'
@@ -49,12 +50,15 @@ const virgola = (n: number, c = 1) => n.toFixed(c).replace('.', ',')
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const BONUS_PORTA = 0.5
 
-// qualità: da ?q=, dalle impostazioni o automatica (telefono e tablet media, computer alta; poi si abbassa da sola se serve)
+// qualità: da ?q=, dalle impostazioni o automatica (telefono leggera, tablet media, computer alta;
+// poi si abbassa da sola se serve)
 const QUALITÀ_DATA = ['bassa', 'media', 'alta'].find((n) => n === (new URLSearchParams(location.search).get('q') || qualitàScelta()))
 function sceltaQualità(): Qualità {
-  const telefono = matchMedia('(pointer: coarse)').matches
-  const nome = (QUALITÀ_DATA as Qualità['nome']) || (telefono ? 'media' : 'alta')
-  if (nome === 'bassa') return { nome, ombre: 0, alberi: 600, pixel: 1 }
+  const tocco = matchMedia('(pointer: coarse)').matches, telefono = èTelefono()
+  const nome = (QUALITÀ_DATA as Qualità['nome']) || (telefono ? 'bassa' : tocco ? 'media' : 'alta')
+  // leggera: niente ombre in tempo reale (restano quelle morbide sotto le auto), niente composer;
+  // sui telefoni un filo sopra la risoluzione 1 perché gli schermi sono fitti
+  if (nome === 'bassa') return { nome, ombre: 0, alberi: telefono ? 450 : 600, pixel: telefono ? Math.min(devicePixelRatio, 1.25) : 1 }
   if (nome === 'media') return { nome, ombre: 1024, alberi: 1400, pixel: Math.min(devicePixelRatio, 1.5) }
   return { nome: 'alta', ombre: 2048, alberi: 2800, pixel: Math.min(devicePixelRatio, 2) }
 }
@@ -99,6 +103,8 @@ class Gioco {
   private camPos = new THREE.Vector3()
   private camGuarda = new THREE.Vector3()
   private camθ = 0
+  /** 0 … 1: quanto è tortuosa la strada davanti (la camera dall'alto sale un poco) */
+  private camStretto = 0
   private ui = $('#interfaccia')
   private ultimoT = performance.now()
   private orbita = 0
@@ -110,7 +116,15 @@ class Gioco {
   private statoPrimaPausa: Stato = 'corsa'
   private caricando = false
   private fluidità = new Fluidità()
+  private contaFotogrammi = 0
   private pausaDisegnata = false
+  /** livello di difficoltà e guida assistita del giocatore (assistenza.ts) */
+  private livello = livelloScelto()
+  private assistenza = new Assistenza(AIUTI[this.livello])
+  private ritorno = new Ritorno(AIUTI[this.livello].ritorno)
+  /** dissolvenza del ritorno in strada: quando scende a metà l'auto viene rimessa */
+  private dissolvenza = 0
+  private gasAuto = gasAutomatico()
 
   constructor() {
     const canvas = $<HTMLCanvasElement>('#scena')
@@ -147,7 +161,7 @@ class Gioco {
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!this.indice.some((t) => t.id === id)) id = this.indice[0].id
     const [dati, diario, arredo, facciate, panorama, territorio] = await Promise.all([passo(caricaTappa(id), 'le strade'), passo(caricaDiario(id), 'le foto delle vie'), passo(caricaArredo(id), 'lampioni e panchine'),
-      passo(caricaFacciate(id), 'le facciate'), passo(caricaPanorama(id), 'il cielo'), passo(caricaTerritorio(id), 'le montagne')])
+      passo(caricaFacciate(id, this.q.nome === 'bassa' ? 2048 : Infinity), 'le facciate'), passo(caricaPanorama(id, this.q.nome === 'bassa' ? 1024 : Infinity), 'il cielo'), passo(caricaTerritorio(id), 'le montagne')])
     this.diario = diario
     this.autoriFoto = [...new Set([...await autoriFacciate(id), ...(panorama ? [panorama.autore] : [])])]
     memoria.scrivi('giro.tappa', id)
@@ -156,7 +170,11 @@ class Gioco {
     await new Promise((r) => setTimeout(r, 30))
     this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio)
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q))
-    this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti)
+    this.effetti.minimoPixel = èTelefono() ? 0.8 : 1
+    this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti.composer ? { composer: this.effetti.composer } : null)
+    // ombre: in media si ridisegnano un fotogramma sì e uno no (la luce segue l'auto, la differenza non si vede)
+    this.renderer.shadowMap.enabled = this.q.ombre > 0
+    this.renderer.shadowMap.autoUpdate = this.q.nome !== 'media'
     this.meteo.suTuono = (f) => this.suonoMeteo.tuono(f)
     this.applicaMeteo()
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
@@ -198,10 +216,36 @@ class Gioco {
   }
 
   private nuovoConcorrente(nome: string, colore: string, pilota: Pilota | null, numero: number, forma: Forma, tetto?: string): Concorrente {
-    const auto = pilota ? pilota.auto : new Auto(caratteristicheDi(forma))
+    const auto = pilota ? pilota.auto : this.autoGiocatore(forma)
     const modello = creaAuto(colore, numero, false, forma, tetto)
     this.scena.scena.add(modello.gruppo)
     return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, cmd: fermo, forma }
+  }
+
+  /** Gradino della qualità automatica dopo quelli degli effetti: via le ombre in tempo reale. */
+  private senzaOmbre(): string | null {
+    if (!this.renderer.shadowMap.enabled) return null
+    this.renderer.shadowMap.enabled = false
+    this.scena.sole.castShadow = false
+    return 'senza ombre in tempo reale'
+  }
+
+  /** L'auto del giocatore: le caratteristiche della forma con il controllo di stabilità del livello. */
+  private autoGiocatore(forma: string) {
+    return new Auto({ ...caratteristicheDi(forma), aiuto: AIUTI[this.livello].stabilità })
+  }
+
+  /** Rilegge livello e aiuti dalle impostazioni (all'avvio di ogni corsa). */
+  private applicaLivello() {
+    const nuovo = livelloScelto()
+    if (nuovo !== this.livello) {
+      this.livello = nuovo
+      if (this.io) this.io.auto = this.autoGiocatore(this.forma)
+    }
+    const A = AIUTI[this.livello]
+    this.assistenza.aiuti = A
+    this.assistenza.frenataAccesa = frenataAutomatica()
+    this.ritorno.dopo = A.ritorno
   }
 
   private dimensioni() {
@@ -222,6 +266,8 @@ class Gioco {
 
   // ---------------------------------------------------------------- stati
   private preparaCorsa() {
+    this.applicaLivello()
+    this.gasAuto = gasAutomatico()
     // avversari solo in gara
     for (const r of this.rivali) this.scena.scena.remove(r.modello.gruppo)
     this.rivali = []
@@ -232,7 +278,10 @@ class Gioco {
       scelti.forEach((c, i) => {
         const forma = c.forma === this.forma ? libere.shift() ?? c.forma : c.forma
         const auto = new Auto(caratteristicheDi(forma))
-        this.rivali.push(this.nuovoConcorrente(c.nome, c.colore, new Pilota({ ...c, forma }, auto, i + 1), i + 2, forma, TETTI_RIVALI[i]))
+        const pilota = new Pilota({ ...c, forma }, auto, i + 1)
+        pilota.ritmo = AIUTI[this.livello].ritmo
+        pilota.cedi = this.livello === 'facile' ? this.io.auto : null
+        this.rivali.push(this.nuovoConcorrente(c.nome, c.colore, pilota, i + 2, forma, TETTI_RIVALI[i]))
       })
     }
     // griglia: il giocatore parte ultimo, a destra
@@ -246,6 +295,9 @@ class Gioco {
       c.cmd = fermo
       this.copiaPrec(c)
     })
+    this.assistenza.prepara(this.auto)
+    this.ritorno.azzera()
+    this.dissolvenza = 0
     this.passi = 0; this.bonus = 0; this.ultimoUrto = -99
     this.porteFatte = []; this.prossimaPorta = 0; this.viaMostrata = null
     this.registratore = new Registratore()
@@ -264,6 +316,8 @@ class Gioco {
   private via() {
     this.audio.avvia()
     this.preparaCorsa()
+    // nel menu (vetrina) gli avversari vengono nascosti: in gara devono tornare visibili
+    for (const r of this.rivali) r.modello.gruppo.visible = true
     this.stato = 'via'
     this.scena.sfondoPanorama(false)
     this.attesa = 3.2
@@ -272,7 +326,8 @@ class Gioco {
     this.hud()
   }
 
-  private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio') {
+  private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada') {
+    if (a === 'strada' && this.stato === 'corsa' && this.io.arrivo === null && this.dissolvenza === 0) this.dissolvenza = 1
     if (a === 'vista') { this.vista = this.vista === 'dietro' ? 'alto' : 'dietro'; memoria.scrivi('giro.vista', this.vista) }
     if (a === 'audio') { this.audio.alterna(); this.aggiornaPulsanti() }
     if (a === 'ricomincia' && this.stato !== 'menu') this.via()
@@ -304,6 +359,8 @@ class Gioco {
     const inCorsa = this.stato === 'corsa' || this.stato === 'arrivo'
     if (this.stato !== 'pausa') {
       this.io.cmd = this.ingressi.leggi(dt)
+      // gas automatico (impostazioni): si sterza soltanto, il freno toglie il gas
+      if (this.gasAuto && this.stato === 'corsa') this.io.cmd = { ...this.io.cmd, gas: this.io.cmd.freno > 0 ? 0 : 1 }
       this.accumulo += dt
       while (this.accumulo >= PASSO) {
         this.accumulo -= PASSO
@@ -319,13 +376,14 @@ class Gioco {
     this.scena.particelle.aggiorna(this.stato === 'pausa' ? 0 : dt)
     this.scena.aggiorna(this.stato === 'pausa' ? 0 : dt)
     this.suoni(dt)
-    if (inCorsa || this.stato === 'via') this.aggiornaHud(this.audio.marcia)
+    if (inCorsa || this.stato === 'via') this.aggiornaHud(this.audio.marcia, dt)
     this.meteo.aggiorna(this.stato === 'pausa' ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
+    if (this.q.nome === 'media' && this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
     this.effetti.disegna(dt)
     this.pausaDisegnata = this.stato === 'pausa'
     // qualità automatica: se in corsa si resta sotto i 45 fotogrammi al secondo, un gradino in meno
-    if (!QUALITÀ_DATA && this.stato === 'corsa' && this.fluidità.campiona(dt)) {
-      const r = this.effetti.alleggerisci()
+    if (!QUALITÀ_DATA && (this.stato === 'corsa' || this.stato === 'via') && this.fluidità.campiona(dt)) {
+      const r = this.effetti.alleggerisci() ?? this.senzaOmbre()
       if (r) console.info('Qualità automatica:', r)
     }
   }
@@ -361,8 +419,7 @@ class Gioco {
     // la gara resta combattuta: chi è molto dietro spinge un po' di più, chi è molto avanti rallenta
     for (const r of this.rivali) {
       if (!r.pilota) continue
-      const distacco = r.auto.pos.s - this.auto.pos.s
-      r.pilota.elastico = giàArrivato ? 1 : distacco < -60 ? 1.07 : distacco > 90 ? 0.92 : distacco > 40 ? 0.97 : 1
+      r.pilota.elastico = giàArrivato ? 1 : elastico(r.auto.pos.s - this.auto.pos.s, this.livello)
     }
 
     for (const c of this.tutti) {
@@ -370,7 +427,7 @@ class Gioco {
       let cmd: Comandi
       if (arrivata) cmd = { sterzo: c.pilota ? c.cmd.sterzo : c.cmd.sterzo * 0.5, gas: 0, freno: 0.5, frenoAMano: false }
       else if (c.pilota) cmd = c.pilota.guida(this.pista, tutte, PASSO)
-      else cmd = c.cmd
+      else cmd = this.assistenza.guida(c.cmd, c.auto, this.pista, PASSO, tutte)
       if (c.pilota) c.cmd = cmd
       const sPrima = c.auto.pos.s
       c.auto.passo(cmd, this.pista)
@@ -387,6 +444,19 @@ class Gioco {
       this.colpo({ ...u }, vicino)
     }
     for (const a of tutte) a.pos = this.pista.trova(a.x, a.z, a.pos.i)
+
+    // ritorno in strada: fermi, incastrati o al contrario per un po' → dissolvenza e si riparte in strada
+    if (!giàArrivato && this.dissolvenza === 0 && this.ritorno.controlla(this.auto, PASSO, this.io.cmd.gas > 0 || this.io.cmd.freno > 0)) this.dissolvenza = 1
+    if (this.dissolvenza > 0) {
+      const prima = this.dissolvenza
+      this.dissolvenza = Math.max(0, this.dissolvenza - PASSO / 0.7)
+      if (prima > 0.5 && this.dissolvenza <= 0.5) {
+        this.ritorno.rimetti(this.auto, this.pista)
+        this.assistenza.azzera(this.auto)
+        this.scena.staccaSegni()
+        this.copiaPrec(this.io)
+      }
+    }
 
     if (!giàArrivato) {
       this.passi++
@@ -535,19 +605,34 @@ class Gioco {
     let dirMoto = θa
     if (v > 3 && this.auto.vx > 0) { const [wx, wz] = this.auto.velMondo(); dirMoto = Math.atan2(wx, wz) }
     const alto = this.vista === 'alto'
-    const obiettivo = θa + angolo(dirMoto - θa) * 0.5
-    this.camθ += angolo(obiettivo - this.camθ) * (subito ? 1 : 1 - Math.exp(-dt * (alto ? 1.6 : 5)))
+    // anticipa la curva: guarda anche dove va la strada più avanti (solo se si va nel verso giusto)
+    const s0 = this.auto.pos.s
+    const q = this.pista.a(s0 + (alto ? 10 + v * 0.8 : 7 + v * 0.5))
+    const versoStrada = angolo(Math.atan2(q.x - a.x, q.z - a.z) - θa)
+    const strada = Math.abs(versoStrada) < 1.2 ? versoStrada : 0
+    const obiettivo = θa + angolo(dirMoto - θa) * 0.5 + strada * (alto ? 0.55 : 0.3)
+    this.camθ += angolo(obiettivo - this.camθ) * (subito ? 1 : 1 - Math.exp(-dt * (alto ? 1.8 : 3.2)))
     const fx = Math.sin(this.camθ), fz = Math.cos(this.camθ)
+    // tratti stretti e tortuosi davanti: dall'alto la camera sale un poco per far vedere la curva intera
+    let kMax = 0
+    for (let d = 0; d <= 50; d += 10) kMax = Math.max(kMax, this.pista.curvatura(s0 + d))
+    const voluto = THREE.MathUtils.clamp((kMax - 0.02) / 0.07, 0, 1)
+    this.camStretto += (voluto - this.camStretto) * (subito ? 1 : 1 - Math.exp(-dt * 1.2))
     // dall'alto: quasi a picco, come guardare le macchinine sul tavolo; un po' più in alto quando si va forte
     const dist = alto ? 7 + v * 0.12 : 6.4 + v * 0.03
-    const alt = alto ? 24 + v * 0.35 : 2.3
+    const alt = alto ? 24 + v * 0.35 + this.camStretto * 7 : 2.3
     const pos = new THREE.Vector3(a.x - fx * dist, a.y + alt, a.z - fz * dist)
     const minY = this.pista.quotaTerreno(pos.x, pos.z) + 1.2
     if (pos.y < minY) pos.y = minY
     const avanti = alto ? 4 + v * 0.35 : 4
+    // il punto guardato sta a metà fra il muso dell'auto e la strada che arriva
     const guarda = new THREE.Vector3(a.x + fx * avanti, a.y + (alto ? 0 : 1.1), a.z + fz * avanti)
+    if (alto && Math.abs(versoStrada) < 1.2) {
+      const r = this.pista.a(s0 + avanti)
+      guarda.x += (r.x - guarda.x) * 0.4; guarda.z += (r.z - guarda.z) * 0.4
+    }
     if (subito) { this.camPos.copy(pos); this.camGuarda.copy(guarda) }
-    else { this.camPos.lerp(pos, 1 - Math.exp(-dt * (alto ? 5 : 9))); this.camGuarda.lerp(guarda, 1 - Math.exp(-dt * (alto ? 6 : 14))) }
+    else { this.camPos.lerp(pos, 1 - Math.exp(-dt * (alto ? 5 : 7))); this.camGuarda.lerp(guarda, 1 - Math.exp(-dt * (alto ? 6 : 10))) }
     this.camera.position.copy(this.camPos)
     // un tremolio leggero quando si va forte (sul pavé e sui rattoppi), più la scossa degli urti
     const tremolio = this.stato === 'corsa' && !document.documentElement.classList.contains('meno-movimento') ? Math.max(0, v - 16) * 0.0022 : 0
@@ -583,7 +668,7 @@ class Gioco {
       forma: (f) => {
         this.forma = f
         memoria.scrivi('giro.forma', f)
-        this.io.auto = new Auto(caratteristicheDi(f))
+        this.io.auto = this.autoGiocatore(f)
         this.scena.scena.remove(this.io.modello.gruppo)
         this.io.modello = creaAuto(this.io.colore, 7, false, f)
         this.scena.scena.add(this.io.modello.gruppo)
@@ -613,8 +698,10 @@ class Gioco {
             ${this.rivali.map((r, i) => `<b class="rivale" data-i="${i}" style="background:${r.colore}"></b>`).join('')}<b class="io"></b><b class="ombra"></b></div>
           ${this.modo === 'gara' ? `<div class="posizione"><b>4°</b><small>su ${this.tutti.length}</small></div><ol class="classifica"></ol>` : ''}
         </div>
-        <div class="tachimetro"><span class="kmh">0</span><small>km/h</small><span class="marcia">1</span></div>
+        <div class="tachimetro"><span class="kmh">0</span><small>km/h</small><span class="marcia">1</span><i class="spia-frena" title="Frenata automatica">curva</i></div>
+        <div class="dissolvenza"></div>
         <div class="pulsanti">
+          <button data-a="strada" aria-label="Torna in strada" title="Torna in strada">↺</button>
           <button data-a="vista" aria-label="Cambia vista">🎥</button>
           <button data-a="audio" aria-label="Audio">🔊</button>
           ${schermoInteroPossibile() ? '<button data-s="schermo" aria-label="Schermo intero">⛶</button>' : ''}
@@ -629,7 +716,11 @@ class Gioco {
       b.addEventListener('click', () => this.azione(b.dataset.a as 'vista')))
     $('[data-s="schermo"]', this.ui)?.addEventListener('click', () => void alternaSchermoIntero())
     this.aggiornaPulsanti()
-    if (telefono) this.ingressi.creaTouch($('.hud', this.ui))
+    const q = (sel: string) => this.ui.querySelector<HTMLElement>(sel)
+    this.hudEl = { tempo: q('.tempo'), kmh: q('.kmh'), marcia: q('.marcia'), spia: q('.spia-frena'), io: q('.percorso .io'), pos: q('.posizione b'),
+      classifica: q('.classifica'), ombra: q('.percorso .ombra'), confronto: q('.confronto'), dissolvenza: q('.dissolvenza') }
+    this.hudScritto.clear(); this.hudAttesa = 0
+    if (telefono) this.ingressi.creaTouch($('.hud', this.ui), this.gasAuto)
     this.ingressi.guida($('.hud', this.ui))
   }
 
@@ -646,26 +737,41 @@ class Gioco {
     if (n >= 4) setTimeout(() => s.classList.remove('acceso'), 900)
   }
 
-  private aggiornaHud(marcia: number) {
-    const tempo = $('.tempo', this.ui)
-    if (!tempo) return
+  /** Ultimi valori scritti nell'HUD: il DOM si tocca solo quando cambiano, e al più 15 volte al secondo. */
+  private hudScritto = new Map<string, string>()
+  private hudAttesa = 0
+  private hudEl: Record<string, HTMLElement | null> = {}
+
+  private scriviHud(chiave: string, el: HTMLElement | null, valore: string, come: 'testo' | 'left' | 'opacità' | 'html' = 'testo') {
+    if (!el || this.hudScritto.get(chiave) === valore) return
+    this.hudScritto.set(chiave, valore)
+    if (come === 'testo') el.textContent = valore
+    else if (come === 'left') el.style.left = valore
+    else if (come === 'opacità') el.style.opacity = valore
+    else el.innerHTML = valore
+  }
+
+  private aggiornaHud(marcia: number, dt: number) {
+    // la dissolvenza del ritorno in strada va seguita a ogni fotogramma
+    if (this.hudEl.dissolvenza?.isConnected) this.scriviHud('diss', this.hudEl.dissolvenza, (1 - Math.abs(this.dissolvenza * 2 - 1)).toFixed(2), 'opacità')
+    this.hudAttesa -= dt
+    if (this.hudAttesa > 0) return
+    this.hudAttesa = 1 / 15
+    const tempo = this.hudEl.tempo
+    if (!tempo?.isConnected) return
     const L = this.pista.lunghezza
     const t = (this.io.arrivo ?? this.passi * PASSO) - this.bonus
-    tempo.textContent = tempoTesto(Math.max(0, t))
-    $('.kmh', this.ui).textContent = String(Math.round(Math.abs(this.auto.vx) * 3.6))
-    $('.marcia', this.ui).textContent = this.auto.vx < -0.5 ? 'R' : String(marcia)
-    $('.io', this.ui).style.left = `${Math.min(1, this.auto.pos.s / L) * 100}%`
-    this.ui.querySelectorAll<HTMLElement>('.rivale').forEach((el) => {
-      const r = this.rivali[Number(el.dataset.i)]
-      if (r) el.style.left = `${Math.min(1, r.auto.pos.s / L) * 100}%`
-    })
+    this.scriviHud('tempo', tempo, tempoTesto(Math.max(0, t)))
+    this.scriviHud('kmh', this.hudEl.kmh, String(Math.round(Math.abs(this.auto.vx) * 3.6)))
+    this.scriviHud('marcia', this.hudEl.marcia, this.auto.vx < -0.5 ? 'R' : String(marcia))
+    this.hudEl.spia?.classList.toggle('accesa', this.assistenza.frena)
+    const perc = (s: number) => `${(Math.min(1, s / L) * 100).toFixed(1)}%`
+    this.scriviHud('io', this.hudEl.io, perc(this.auto.pos.s), 'left')
+    this.rivali.forEach((r, i) => this.scriviHud(`r${i}`, this.ui.querySelector<HTMLElement>(`.rivale[data-i="${i}"]`), perc(r.auto.pos.s), 'left'))
     if (this.modo === 'gara') {
       const cl = this.classifica()
-      const pos = cl.indexOf(this.io) + 1
-      $('.posizione b', this.ui).textContent = `${pos}°`
-      const ol = $('.classifica', this.ui)
-      const html = cl.map((c) => `<li class="${c === this.io ? 'tu' : ''}"><i style="background:${c.colore}"></i>${esc(c.nome)}</li>`).join('')
-      if (ol.innerHTML !== html) ol.innerHTML = html
+      this.scriviHud('pos', this.hudEl.pos, `${cl.indexOf(this.io) + 1}°`)
+      this.scriviHud('cl', this.hudEl.classifica, cl.map((c) => `<li class="${c === this.io ? 'tu' : ''}"><i style="background:${c.colore}"></i>${esc(c.nome)}</li>`).join(''), 'html')
     }
     // la targa della via in cui si corre, come quelle sui muri delle case
     const via = this.stato === 'corsa' ? viaA(this.diario, this.auto.pos.s)?.nome ?? null : null
@@ -675,17 +781,17 @@ class Gioco {
       t.textContent = via
       t.classList.remove('vista'); void t.offsetWidth; t.classList.add('vista')
     }
-    const om = $('.ombra', this.ui), conf = $('.confronto', this.ui)
+    const om = this.hudEl.ombra, conf = this.hudEl.confronto
     if (this.recFantasma && this.modo === 'crono' && this.stato === 'corsa') {
       const f = posaFantasma(this.recFantasma, this.passi)
-      if (f) {
+      if (f && om && conf) {
         const pf = this.pista.trova(f.x, f.z)
-        om.style.left = `${(pf.s / L) * 100}%`; om.style.display = 'block'
+        this.scriviHud('om', om, perc(pf.s), 'left'); om.style.display = 'block'
         const sec = (pf.s - this.auto.pos.s) / Math.max(8, this.auto.velocità)
-        conf.textContent = `${sec > 0 ? '+' : '−'}${virgola(Math.abs(sec))} sul record`
+        this.scriviHud('conf', conf, `${sec > 0 ? '+' : '−'}${virgola(Math.abs(sec))} sul record`)
         conf.className = `confronto ${sec > 0 ? 'dietro' : 'avanti'}`
       }
-    } else { om.style.display = 'none'; if (this.modo === 'gara') conf.textContent = '' }
+    } else if (om && conf) { om.style.display = 'none'; if (this.modo === 'gara') this.scriviHud('conf', conf, '') }
   }
 
   private cartiglio(nome: string, riga: string, pulita: boolean) {

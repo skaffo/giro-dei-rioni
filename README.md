@@ -53,6 +53,15 @@ per esempio `w437685865@3`), la stessa geometria, il tag `width`, i sensi unici,
    foto e sequenze incoerenti scartate, curvatura penalizzata su ~40 m): il DEM da solo inventa gobbe
    sui tornanti e sulle strade a mezza costa.
 
+6. **controllo delle curve impossibili**: dove il raggio dell'asse è minore di mezza carreggiata + 3 m
+   (spigoli degli incroci, tornanti chiusi in un nodo OSM) la curva si raccorda davvero, fino a un raggio
+   interno di 6 m con carreggiata di almeno 7 m, uscendo dall'asse quanto serve (fino a 13 m sui tornanti
+   più chiusi di via Monte Sabotino) e tagliando le case che restano sotto. Un'inversione secca che non si
+   può raccordare (la strada torna indietro su sé stessa) ferma lo script: vanno cambiati i passaggi.
+
+Un punto di passaggio può essere `[lat, lon]` oppure `[lat, lon, "nome della via"]`: con il nome si
+aggancia solo a quella strada (serve sulle carreggiate doppie e negli incroci fitti).
+
 Le foto Mapillary servono anche a controllare l'asse: su Laorca 365 foto stanno in media a 4,4 m
 dall'asse OSM, con segno che cambia di continuo (rumore GPS, nessun errore sistematico), quindi si
 tiene l'asse OSM. Le quote Mapillary si salvano nella cache (`quote-mapillary-<tappa>.json`).
@@ -62,7 +71,8 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 `diario-strade.py`, `strade-mapillary.py`, `facciate-mapillary.py`, `cielo-mapillary.py`,
 `territorio-sentinel.py`, `fondo-strade.py`.
 
-Tappe fatte così: Centro (2), Laorca (4), Pescarenico (8), San Giovanni (10). Il menu le prende da
+Tappe fatte così: Castello (1), Centro (2), Rancio (3), Laorca (4), Acquate (5), Germanedo (6), Belledo (7),
+Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12). Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
 
 Diario di viaggio (nomi delle vie percorse e foto di strada vere da Mapillary):
@@ -219,13 +229,18 @@ src/auto.ts                le sei auto d'epoca (Pulcina, Berlinetta, Giardinetta
                            legno, tela, luci vere, nessun marchio; in gara si impolverano, si ammaccano e molleggiano
 src/territorio.ts          trame Sentinel-2 del territorio, onde del lago, dettaglio dell'erba sopra le foto
 src/trame.ts               trame disegnate al volo (asfalto e porfido con normal map, marciapiede, facciate, coppi…)
-src/effetti.ts             N8AO (media e alta, caricato a parte), bloom, SMAA, tonemapping AgX, colore, vignettatura
+src/effetti.ts             N8AO (media e alta, caricato a parte), bloom, SMAA, tonemapping AgX, colore, vignettatura;
+                           in leggera niente composer (si disegna diretto); qualità automatica (`Fluidità`)
 src/audio.ts               mix e suoni: motori (anche degli avversari, spazializzati), gomme, vento, urti, ambienza
 src/motore.ts              un motore per forma d'auto (cilindri, giri, timbro) e il cambio automatico a 4 marce
 src/motore.worklet.js      sintesi del motore campione per campione (AudioWorklet, caricato da un blob)
 src/comandi.ts             tastiera, gamepad, pulsanti touch
 src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
-src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati
+src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati,
+                           ritmo ed elastico secondo il livello, in «Facile» lasciano passare
+src/assistenza.ts          livelli di difficoltà e guida assistita: sterzo che segue la strada, frenata
+                           automatica, ritorno in strada (lo usano anche le simulazioni)
+src/curve.ts               curve strette segnalate: frecce sull'asfalto e cartelli a chevron sulle transenne
 src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso)
 public/trame/              onde del lago (normal map di three.js, MIT)
 prove/vetrina.html         le quattro auto in fila, per provarle (solo con npm run dev)
@@ -248,10 +263,49 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
 - **Auto disegnate nel codice** invece che modelli glTF: nessun modello libero (CC0/CC-BY) era insieme
   credibile, leggero e senza loghi (CarConcept di Khronos ha i loghi Khronos; i pacchetti Kenney e Quaternius
   sono giocattolosi). Una carrozzeria «a sezioni» costa ~5 000 triangoli e nessun download.
-- **Qualità**: in bassa niente N8AO, niente nuvole, niente ombre in tempo reale (resta l'ombra morbida sotto
-  le auto); in media N8AO a mezza risoluzione e alberi più leggeri; in alta tutto. Numeri misurati con
-  SwiftShader sulle due tappe (chiamate di disegno / triangoli, ombre comprese): alta ~130 / ~1,0 M,
-  media ~130 / ~0,55 M, bassa ~80 / ~0,35 M.
+- **Qualità**: in bassa («Leggera», quella dei telefoni) niente composer (niente N8AO, bloom, SMAA: si
+  disegna diretto col tonemapping AgX di three.js), niente nuvole, niente ombre in tempo reale (resta l'ombra
+  morbida sotto le auto), montagne lontane a un quarto dei triangoli; in media N8AO a mezza risoluzione
+  (non sui telefoni), alberi più leggeri, ombre ridisegnate un fotogramma sì e uno no; in alta tutto.
+  Numeri misurati con SwiftShader (chiamate di disegno / triangoli, ombre comprese, iPhone 13 emulato):
+  media ~85 / ~0,35 M, leggera ~65–75 / ~0,23–0,25 M (prima del lavoro sui telefoni: ~125 / ~0,49 M).
+
+### Difficoltà e guida assistita (`src/assistenza.ts`)
+
+Le strade sono larghe come quelle vere (6–7 m) e le curve a gomito sono vere: senza aiuti un principiante
+sul telefono sbatte di continuo. Tre livelli nelle ⚙ Impostazioni (valgono dalla partenza successiva;
+per le prove anche `?livello=facile|normale|esperto`):
+
+| | Facile (predefinito) | Normale | Esperto |
+|---|---|---|---|
+| Sterzo che segue la strada | forte (0,85) | medio (0,55) | no |
+| Frenata automatica prima delle curve | piena | parziale | no |
+| Transenne | morbide: si struscia senza rimbalzi né testacoda | quasi morbide | dure, si rimbalza |
+| Urti tra auto | gentili, il giocatore pesa 2,5 volte | un po' gentili | veri |
+| Controllo di stabilità | pieno | pieno | ridotto (0,6) |
+| Ritorno in strada da solo | dopo 2 s fermo | dopo 2,5 s | dopo 3,5 s |
+| Avversari | al 86 % del passo, elastico dolce, lasciano passare | al 95 % | al 102 %, quasi senza elastico |
+
+- **Sterzo che segue la strada:** il dito (o la tastiera) non gira il volante ma sposta la «corsia voluta»;
+  la corsia la tiene l'assistenza puntando un punto della strada più avanti, come fanno i piloti del computer.
+  Lasciato il dito l'auto resta dov'è e fa la curva da sola; dietro a un'auto lenta sceglie il lato libero.
+- **Frenata automatica:** stesso calcolo dei piloti (curvatura nei 70 m davanti, aderenza del meteo); sul
+  cruscotto si accende la spia «curva». Si spegne nelle impostazioni («Frenata automatica: No»).
+- **Gas automatico:** acceso di serie sui telefoni e sui tablet: si sterza soltanto, il pulsante del gas
+  sparisce e il freno (più grande) toglie il gas. Si spegne nelle impostazioni.
+- **Ritorno in strada:** se l'auto non avanza (ferma, incastrata, al contrario) l'auto torna in mezzo alla
+  strada con una dissolvenza; se si torna due volte nello stesso punto la si mette 10 m più avanti (tornanti
+  impossibili nei dati). Sempre a mano col pulsante ↺ in alto o col tasto T.
+- **Curve segnalate (`src/curve.ts`):** prima delle curve con raggio sotto i 17 m tre frecce dipinte
+  sull'asfalto (si leggono dalla camera dall'alto) e cartelli rossi a chevron sulle transenne all'esterno
+  (si leggono da dietro); gialle le curve da rallentare, rosse sotto gli 11 m.
+- **Camera:** dall'alto guarda anche dove va la strada più avanti (anticipa la curva) e sale fino a 7 m in
+  più nei tratti tortuosi; da dietro segue più calma.
+- **Misure** (bot «principiante»: riflessi di 250–350 ms, sterzo a scatti come col dito, gas sempre a fondo,
+  mai freno; 12 tappe, sole/pioggia/neve, le due viste): prima in media 190 urti a tappa, +229 % di tempo,
+  incastrato in 14 gare su 24, mai sul podio. In Facile 0,2–0,5 urti a tappa (massimo 5), tempo uguale
+  agli avversari di Facile (circa +10 % su quelli di Esperto), mai incastrato, podio in 60 gare su 72.
+  In Esperto lo stesso bot resta indietro di oltre il doppio: la sfida c'è ancora.
 
 ### Fisica di guida (proposta iniziale; vedi sopra cosa si è fatto)
 
@@ -296,7 +350,6 @@ qualche lampo), 🌙 Notte, ⛈️ Temporale di notte, 🌨️ Neve, ❄️ Nott
   tutte le auto arrivano in fondo a tutte le tappe (prove `gara` e `goffo` con le tre aderenze).
 - **Telefono e qualità bassa:** niente luci vere oltre il faro del giocatore, pioggia e neve più rade
   (1600 gocce invece di 4200–7000), niente gocce sullo schermo.
-
 
 ### Auto
 
@@ -351,7 +404,8 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
 - **Computer:** frecce o WASD, spazio per il freno a mano, gamepad con la Gamepad API.
 - **Telefono:** pedali e sterzo a schermo lontani dai bordi (vedi il problema dei gesti di sistema
   risolto nel Crapun 3D), oppure sterzo inclinando il telefono (DeviceOrientation, con permesso).
-  Acceleratore automatico come opzione.
+  Acceleratore automatico come opzione (impostazioni: «Gas automatico», acceso di serie col touch).
+- **Torna in strada:** pulsante ↺ nell'HUD, tasto T (o Backspace).
 
 ### Schermata d'ingresso (`src/menu.ts`, `src/stile.css`)
 
@@ -387,6 +441,8 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   sceglie tra **pulsanti**, **trascina il dito** e **inclina il telefono** (DeviceOrientation, con il permesso
   iOS chiesto al tocco; spento di default), e poi la sensibilità, i pulsanti grandi, il testo grande, il
   movimento ridotto (segue anche `prefers-reduced-motion`), la vibrazione negli urti e la grafica.
+  In cima alle impostazioni: **Difficoltà** (Facile, Normale, Esperto), **Frenata automatica** e
+  **Gas automatico** (vedi «Difficoltà e guida assistita»).
 - **Niente gesti del browser:** `touch-action`, `user-select` e listener `passive: false` tolgono zoom,
   doppio tocco, menu del tasto lungo e scroll della pagina. Scorrono solo il menu, i pannelli e le impostazioni.
 - **Layout:** in verticale la testata va su due righe e la classifica lunga sparisce. La camera allarga il
@@ -394,10 +450,13 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   In orizzontale l'HUD è compatto e il tachimetro sta accanto allo sterzo. I pannelli non escono mai dallo
   schermo, con i pulsanti sempre in vista. Il pulsante ⛶ compare solo dove c'è la Fullscreen API (non su
   iPhone e di solito non negli iframe).
-- **Prestazioni:** sui telefoni la qualità di partenza è «media» senza N8AO, con pixel ratio ≤ 1,5 (alta ≤ 2).
-  Se in corsa si resta sotto i 45 fps per 3 s, `Effetti.alleggerisci()` toglie un gradino alla volta:
-  N8AO, poi la risoluzione fino a 1, poi l'SMAA. Con `?q=` o la grafica scelta nelle impostazioni la qualità
-  resta fissa. Con la pagina nascosta il gioco va in pausa, e in pausa l'AudioContext si sospende e la scena
+- **Prestazioni:** sui telefoni la qualità di partenza è «leggera» (pixel ratio ≤ 1,25, niente composer né
+  ombre in tempo reale, atlante delle facciate a 2048 px e foto a 360° a 1024 px); sui tablet «media» senza
+  N8AO (pixel ratio ≤ 1,5); sui computer alta (≤ 2). Dopo 1,5 s (anche durante il semaforo), se si resta
+  sotto i 45 fps per 2 s, `Effetti.alleggerisci()` toglie un gradino alla volta: N8AO, la risoluzione fino
+  a 1, l'SMAA, poi le ombre in tempo reale e infine (solo telefoni) la risoluzione fino a ×0,8. L'HUD tocca
+  il DOM al più 15 volte al secondo e solo quando un valore cambia. Con `?q=` o la grafica scelta nelle
+  impostazioni la qualità resta fissa. Con la pagina nascosta il gioco va in pausa, e in pausa l'AudioContext si sospende e la scena
   non si ridisegna.
 - **Avvio:** barra di caricamento con il progresso reale. Il primo tocco sblocca l'audio. La guida delle prime
   due partenze si chiude con «Ho capito», da sola, o con `?tutorial=0` (per le prove automatiche).

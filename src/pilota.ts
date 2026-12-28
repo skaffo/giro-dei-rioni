@@ -4,6 +4,7 @@
 
 import { fondoStrada, type Auto, type Comandi } from './fisica'
 import type { Pista } from './pista'
+import type { Livello } from './assistenza'
 import type { Forma } from './auto'
 
 export interface Carattere {
@@ -30,6 +31,11 @@ export class Pilota {
   private ondeggio: number
   /** spinta in più o in meno per tenere la gara combattuta (la decide la gara) */
   elastico = 1
+  /** passo secondo il livello di difficoltà (assistenza.ts): in «Facile» vanno un po' più piano */
+  ritmo = 1
+  /** in «Facile» gli avversari lasciano passare il giocatore quando arriva da dietro */
+  cedi: Auto | null = null
+  private cedendo = false
 
   constructor(readonly c: Carattere, readonly auto: Auto, seme: number) {
     this.corsia = c.corsia
@@ -58,6 +64,16 @@ export class Pilota {
         if (Math.abs(lato) < 0.45) voluta = b.pos.d > 0 ? -0.45 : 0.45
       }
     }
+    // il giocatore arriva da dietro (livello facile): ci si sposta dall'altra parte e si alza un po' il piede
+    const io = this.cedi
+    this.cedendo = false
+    if (io && io !== a) {
+      const ds = p.s - io.pos.s
+      if (ds > 0 && ds < 16 && io.velocità > v - 1.5) {
+        voluta = io.pos.d > 0 ? -0.6 : 0.6
+        this.cedendo = ds < 10
+      }
+    }
     this.corsia += (voluta - this.corsia) * Math.min(1, dt * 1.5)
 
     // punto da inseguire, più lontano quando va forte
@@ -76,23 +92,36 @@ export class Pilota {
     const fondo = fondoStrada.aderenza
     let vMax = 40
     for (let d = 4; d < 70; d += 4) {
-      const k = curvatura(pista, p.s + d)
+      const k = pista.curvatura(p.s + d)
       if (k < 1e-4) continue
-      const vc = Math.sqrt((1.05 * g * this.c.coraggio * fondo) / k)
+      const vc = Math.sqrt((1.05 * g * this.c.coraggio * this.ritmo * fondo) / k)
       // spazio per frenare fino a lì
       const vArrivo = Math.sqrt(vc * vc + 2 * 7.5 * fondo * Math.max(0, d - 3))
       vMax = Math.min(vMax, vArrivo)
     }
-    vMax *= this.elastico
+    vMax = Math.min(vMax, 40 * this.ritmo) * this.elastico * (this.cedendo ? 0.9 : 1)
+    // non tamponare: con un'auto appena davanti nella stessa striscia di strada ci si accoda
+    for (const b of altre) {
+      if (b === a) continue
+      const ds = b.pos.s - p.s
+      if (ds > 0 && ds < 5 + v * 0.35 && Math.abs(b.pos.d - p.d) < 1.7) vMax = Math.min(vMax, b.velocità + (ds - 4) * 0.6)
+    }
     const gas = v < vMax - 0.5 ? 1 : v < vMax ? 0.4 : 0
     const freno = v > vMax + 1.5 ? Math.min(1, (v - vMax) / 4) : 0
     return { sterzo, gas, freno, frenoAMano: false }
   }
 }
 
-/** Curvatura della strada (1/raggio) alla distanza s, su una finestra di 8 m. */
-function curvatura(p: Pista, s: number) {
-  const a = p.a(s - 4), b = p.a(s + 4)
-  const ang = Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)
-  return Math.abs(ang) / 8
+/**
+ * Elastico: la gara resta combattuta. Chi è molto dietro al giocatore spinge un po' di più, chi è molto
+ * avanti rallenta. In «Facile» è più dolce ma tiene gli avversari a portata di vista; in «Esperto» quasi non c'è.
+ * `distacco` = metri del rivale davanti al giocatore (negativo se è dietro).
+ */
+export function elastico(distacco: number, livello: Livello) {
+  if (livello === 'facile') {
+    if (distacco > 0) return Math.max(0.7, 1 - Math.max(0, distacco - 6) * 0.008)
+    return distacco < -45 ? 1.05 : 1
+  }
+  if (livello === 'esperto') return distacco < -80 ? 1.04 : distacco > 120 ? 0.96 : 1
+  return distacco < -60 ? 1.07 : distacco > 90 ? 0.92 : distacco > 40 ? 0.97 : 1
 }
