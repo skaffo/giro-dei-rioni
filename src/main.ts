@@ -163,7 +163,8 @@ class Gioco {
   constructor() {
     trameLeggere(this.q.nome === 'bassa' || èTelefono())
     const canvas = $<HTMLCanvasElement>('#scena')
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: true })
+    // sui telefoni si disegna senza composer: l'MSAA del framebuffer costa poco e toglie i bordi che strisciano
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: èTelefono(), powerPreference: 'high-performance', stencil: false, depth: true })
     this.renderer.setPixelRatio(this.q.pixel)
     this.renderer.shadowMap.enabled = this.q.ombre > 0
     this.renderer.shadowMap.type = THREE.PCFShadowMap
