@@ -1128,6 +1128,8 @@ class Gioco {
     this.ui.querySelectorAll<HTMLButtonElement>('.pulsanti button[data-a]').forEach((b) =>
       b.addEventListener('click', () => this.azione(b.dataset.a as 'vista')))
     $('[data-s="schermo"]', this.ui)?.addEventListener('click', () => void alternaSchermoIntero())
+    // il promemoria della sfida del giorno, svanito, esce anche dalla pagina (non sposta più la targa della via)
+    $('.avviso-giorno', this.ui)?.addEventListener('animationend', (e) => (e.currentTarget as HTMLElement).remove())
     $('.avviso-q button', this.ui)?.addEventListener('click', () => { this.inQualifica = false; this.griglia = null; void this.via() })
     this.aggiornaPulsanti()
     const q = (sel: string) => this.ui.querySelector<HTMLElement>(sel)

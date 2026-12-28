@@ -611,7 +611,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .hud .avviso-q { left: auto; right: max(12px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); transform: none; gap: 6px; padding: 2px 2px 2px 8px; font-size: 12px; animation: avviso-tel 8s ease-in forwards; }
   /* #interfaccia button eredita il carattere: qui il pulsante tiene il suo anche quando il testo accanto sparisce */
   #interfaccia .hud .avviso-q button { min-height: 28px; padding: 0 10px; font: 800 13px var(--testo); }
-  .hud .avviso-giorno { padding-right: 8px; }
+  .hud .avviso-giorno { padding-right: 8px; animation: avviso-giorno 9s ease-in both; } /* senza pulsante: sparisce tutto */
   .cartigli { top: calc(max(8px, env(safe-area-inset-top)) + 140px); left: max(12px, env(safe-area-inset-left)); transform: none; }
   .cartiglio { width: min(220px, 30vw); padding: 3px 8px 5px; border-top-width: 4px; } .cartiglio small { font-size: 11px; } .cartiglio b { font-size: 16px; } .cartiglio p { font-size: 12px; } .cartiglio .bonus { font-size: 12px; }
 }
@@ -722,7 +722,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 @media (max-height: 540px) and (orientation: landscape) { .giorno-capo b { font-size: 19px; } .giorno-capo span { font-size: 22px; } .giorno-scheda p { margin: 3px 10px 2px; font-size: 14px; } .giorno-scheda li b { font-size: 17px; } .giorno-scheda li small { font-size: 12px; } .giorno-esci { min-height: 30px; margin-top: 2px; font-size: 14px !important; } }
 
 /* in corsa: un promemoria per qualche secondo */
-.avviso-giorno { padding: 4px 14px 5px; border-left: 6px solid var(--rione); animation: avviso-giorno 6s ease-in both; }
+.avviso-giorno { padding: 4px 14px 5px; border-left: 6px solid var(--rione); animation: avviso-giorno 9s ease-in both; }
 @keyframes avviso-giorno { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* i settori: colore e simbolo insieme (✓ sotto, ≈ vicino, ✕ lontano), leggibili anche senza distinguere i colori */
