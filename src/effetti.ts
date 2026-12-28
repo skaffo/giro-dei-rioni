@@ -11,6 +11,7 @@ import {
   BloomEffect, BrightnessContrastEffect, EffectComposer, EffectPass, HueSaturationEffect, Pass,
   RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect,
 } from 'postprocessing'
+import { telefono } from './comandi'
 import type { Qualità } from './scena'
 
 /** Un pixel infinito o «non numero» (capita coi riflessi) basta al bloom per riempire mezzo schermo di bianco o di nero, per un
@@ -35,6 +36,10 @@ export class Effetti {
   minimoPixel = 1
   constructor(private renderer: THREE.WebGLRenderer, private scena: THREE.Scene, private camera: THREE.Camera, q: Qualità, ao = q.nome !== 'bassa') {
     this.aoVoluta = ao && q.nome !== 'bassa'
+    // sui telefoni il depth buffer può avere 16 o 24 bit: il piano vicino a 30 cm sprecava metà della precisione nei
+    // primi metri e lontano strisce, scritte e pozze di luce facevano z-fighting. La camera non scende mai sotto il
+    // metro e venti da terra né va più vicina di qualche metro all'auto: mezzo metro basta
+    if (telefono() && camera instanceof THREE.PerspectiveCamera && camera.near < 0.5) { camera.near = 0.5; camera.updateProjectionMatrix() }
     if (q.nome === 'bassa') {
       renderer.toneMapping = THREE.NeutralToneMapping
       renderer.toneMappingExposure = 1
@@ -87,6 +92,9 @@ export class Effetti {
       if (fps > 36) return 'senza ombreggiatura ambientale'
     }
     const pr = this.renderer.getPixelRatio()
+    // sui telefoni la risoluzione non cambia a metà gara: ogni cambio svuota la tela e la ridisegna più sgranata, e si
+    // vede come un lampo. Ci pensa qualita.ts (impara), che con la corsa andata a scatti parte un gradino sotto la volta dopo
+    if (telefono()) return this.smaa?.enabled ? ((this.smaa.enabled = false), 'senza SMAA') : null
     if (pr > 1.01) {
       const nuovo = Math.max(1, Math.floor(Math.min(pr - 0.2, pr * Math.sqrt(fps / 55)) * 4) / 4)
       this.pixel(nuovo)

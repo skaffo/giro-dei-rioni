@@ -227,6 +227,14 @@ ${neve}
             mPiatta = normalize(mPiatta + vec3(mF.x, 0.0, mF.y) * mOnda * 0.14 * uPioggia * mAa);
           }
           normal = normalize(mix(normal, mPiatta, mPozza));
+        }
+        // antialiasing del riflesso: dove la normale cambia più in fretta dei pixel (trama dell'asfalto lontana, cerchi
+        // della pioggia) l'acqua lucida farebbe puntini che si accendono e spengono, soprattutto col faro di notte
+        // e senza SMAA (telefoni). Lì la superficie si fa un po' meno liscia (Kaplanyan e Hoffman, 2016)
+        {
+          vec3 mDu = dFdx(normal), mDv = dFdy(normal);
+          float mVar = 0.25 * (dot(mDu, mDu) + dot(mDv, mDv));
+          roughnessFactor = sqrt(clamp(roughnessFactor * roughnessFactor + min(2.0 * mVar, 0.18), 0.0, 1.0));
         }`)
     } else if (neve) {
       f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.8, mNeve);')
@@ -241,6 +249,14 @@ ${neve}
           float mFin = smoothstep(1.7, 2.3, facciata.b / (facciata.r + 0.004));
           float mAcc = step(1.0 - 0.42 * uNotte, mHash(mCel * 0.37));
           vec3 mCalda = mix(vec3(1.0, 0.55, 0.22), vec3(1.0, 0.8, 0.5), mHash(mCel + 3.1));
+          // da lontano una finestra è più piccola di un paio di pixel e, senza antialiasing (telefoni), a ogni passo
+          // si accende e si spegne: man mano che le celle (un piano per una finestra) rimpiccioliscono sullo schermo
+          // il vetro diventa la sua media e poi anche l'accesa o spenta diventa la media. La media è un po' più bassa del
+          // vero vetro (un ottavo della cella): così da lontano non si vede un muro acceso piatto ma una luce calda leggera
+          float mPx = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))); // celle per pixel
+          mFin = mix(mFin, 0.07, smoothstep(0.14, 0.4, mPx));
+          float mMedia = smoothstep(0.4, 1.0, mPx);
+          mAcc = mix(mAcc, 0.42 * uNotte, mMedia); mCalda = mix(mCalda, vec3(1.0, 0.68, 0.36), mMedia);
           totalEmissiveRadiance += mCalda * mFin * mAcc * uNotte * 2.2;
         }
         #endif`)
@@ -250,8 +266,16 @@ ${neve}
         #ifdef USE_MAP
         if (uNotte > 0.0) {
           float mLum = dot(texture2D(map, vMapUv).rgb, vec3(0.3, 0.59, 0.11));
-          float mAcc = step(1.0 - 0.35 * uNotte, mHash3(floor(vMeteoP / vec3(2.4, 2.9, 2.4))));
-          totalEmissiveRadiance += vec3(1.0, 0.66, 0.34) * mAcc * (1.0 - smoothstep(0.08, 0.22, mLum)) * uNotte * 1.6;
+          // le stanze sono celle del mondo: si cerca la cella un po' dentro al muro, non sulla sua superficie, che
+          // altrimenti (muri allineati agli assi) cade proprio sul confine e si accende e spegne a puntini
+          vec3 mStanza = (vMeteoP - vMeteoN * 0.6) / vec3(2.4, 2.9, 2.4);
+          float mAcc = step(1.0 - 0.35 * uNotte, mHash3(floor(mStanza)));
+          float mScura = 1.0 - smoothstep(0.08, 0.22, mLum);
+          // da lontano (stanze di un paio di pixel) la media, come per i muri disegnati
+          float mPx = length(fwidth(mStanza));
+          mAcc = mix(mAcc, 0.35 * uNotte, smoothstep(0.4, 1.0, mPx));
+          mScura = mix(mScura, 0.08, smoothstep(0.2, 0.6, mPx));
+          totalEmissiveRadiance += vec3(1.0, 0.66, 0.34) * mAcc * mScura * uNotte * 1.6;
         }
         #endif`)
     }
@@ -301,8 +325,11 @@ function materialeCielo() {
         } else c = mix(c, nuvola, copre * (0.45 + 0.55 * smoothstep(0.3, 0.7, n)));
         // stelle che tremolano, sopra l'orizzonte e dove non ci sono nuvole
         if (uStelle > 0.0) {
-          vec3 g = d * 260.0; vec3 id = floor(g); float r = h1(id);
-          float s = step(0.988, r) * smoothstep(0.42, 0.0, length(fract(g) - 0.5));
+          // ogni stella è larga un pixel e mezzo, qualunque sia lo schermo: più piccola, a ogni minimo movimento della
+          // camera cadrebbe tra un pixel e l'altro e sfarfallerebbe (sui telefoni non c'è antialiasing)
+          vec3 g = d * 130.0; vec3 id = floor(g); float r = h1(id);
+          float raggio = clamp(length(fwidth(g)), 0.05, 0.45);
+          float s = step(0.952, r) * smoothstep(raggio, 0.0, length(d - normalize((id + 0.5) / 130.0)) * 130.0);
           s *= 0.55 + 0.45 * sin(uTempo * (1.5 + r * 3.0) + r * 60.0);
           c += vec3(0.9, 0.95, 1.0) * s * uStelle * smoothstep(0.03, 0.3, h) * (1.0 - copre * smoothstep(0.35, 0.6, n)) * 1.8;
         }
@@ -378,7 +405,6 @@ class Precipitazione {
 // ---------------------------------------------------------------- pozze di luce finte (lampioni, fari delle altre auto)
 const materialeLuce = (colore: string, intensità: number) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-  polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
   uniforms: { uColore: { value: new THREE.Color(colore) }, uIntens: { value: intensità }, uNebbia: { value: 0 } },
   vertexShader: /* glsl */`varying vec2 vUv; varying float vDist; varying vec3 vTinta;
     #ifdef TINTA
@@ -388,7 +414,12 @@ const materialeLuce = (colore: string, intensità: number) => new THREE.ShaderMa
       #ifdef TINTA
       vTinta = tinta;
       #endif
-      vec4 w = modelMatrix * vec4(position, 1.0); vDist = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      vec4 w = modelMatrix * vec4(position, 1.0); vec3 aCam = cameraPosition - w.xyz; vDist = length(aCam);
+      // come una decalcomania: il vertice si avvicina alla camera lungo la sua linea di vista, così sullo schermo resta
+      // dov'è ma passa sempre davanti all'asfalto. Il margine cresce con la distanza, come l'errore del depth buffer
+      // (a 16 o 24 bit sui telefoni): niente z-fighting, che il polygonOffset non bastava a togliere
+      w.xyz += aCam / max(vDist, 0.001) * min(vDist * 0.5, 0.05 + vDist * 0.004);
+      gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: /* glsl */`uniform vec3 uColore; uniform float uIntens, uNebbia; varying vec2 vUv; varying float vDist; varying vec3 vTinta;
     void main() {
       #ifdef CONO
@@ -403,6 +434,8 @@ const materialeLuce = (colore: string, intensità: number) => new THREE.ShaderMa
 })
 
 interface Lampione { luce: THREE.Vector3; colore: THREE.Color; forza: number }
+/** Il cono dei fari delle altre auto: lungo sedici metri, in sei file posate sulla strada. */
+const FILE_CONO = 6, LUNGO_CONO = 16
 
 export class Meteo {
   condizione: Condizione = 'sole'
@@ -421,6 +454,7 @@ export class Meteo {
   private luciLampioni: THREE.PointLight[] = []
   private lampioni: Lampione[] = []
   private conoMat = materialeLuce('#fff1d6', 0.55)
+  private coni: { cono: THREE.Mesh; modello: ModelloAuto; z0: number; visto: boolean }[] = []
   private agganciate = new WeakMap<ModelloAuto, { spot: THREE.SpotLight | null; cono: THREE.Mesh | null; faro: THREE.MeshStandardMaterial | null; dietro: THREE.Vector3 }>()
   private envCache = new Map<string, THREE.Texture>()
   private pmrem: THREE.PMREMGenerator
@@ -498,11 +532,15 @@ export class Meteo {
   private preparaLampioni(im: THREE.InstancedMesh | null) {
     if (!im) return
     const p = this.scena.pista, m4 = new THREE.Matrix4()
-    const quota = (x: number, z: number) => {
-      const q = p.trova(x, z)
-      if (Math.abs(q.d) < q.larghezza / 2 + 1.4 && q.s > 0 && q.s < p.lunghezza) return q.y + (Math.abs(q.d) > q.larghezza / 2 ? 0.2 : 0.04)
+    const quota1 = (x: number, z: number, vicino: number) => {
+      const q = p.trova(x, z, vicino)
+      if (Math.abs(q.d) < q.larghezza / 2 + 1.4 && q.s > 0 && q.s < p.lunghezza) return q.y + (Math.abs(q.d) > q.larghezza / 2 ? 0.2 : 0.07)
       return p.quotaTerreno(x, z) + 0.08
     }
+    // la griglia ha maglie di due metri e passa: sui dossi il triangolo, dritto, scenderebbe sotto l'asfalto. Ogni vertice
+    // prende la quota più alta fra sé e i punti a mezza maglia, così la pozza sta sempre sopra la strada
+    const quota = (x: number, z: number, vicino: number, m: number) =>
+      Math.max(quota1(x, z, vicino), quota1(x + m, z, vicino), quota1(x - m, z, vicino), quota1(x, z + m, vicino), quota1(x, z - m, vicino))
     const P: number[] = [], UV: number[] = [], C: number[] = [], I: number[] = []
     const N = 6
     // i lampioni della città sono ambrati, le torri della gara bianche, più alte e più forti
@@ -510,11 +548,11 @@ export class Meteo {
     for (const t of this.scena.torri) fonti.push({ luce: new THREE.Vector3(t.x + t.tx * 5, t.y, t.z + t.tz * 5), colore: new THREE.Color('#e6efff'), forza: 1.7, R: 13 })
     for (const { luce, colore, forza, R } of fonti) {
       this.lampioni.push({ luce, colore, forza })
-      const base = P.length / 3
+      const base = P.length / 3, vicino = p.trova(luce.x, luce.z).i
       for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
         const u = i / N, v = j / N
         const x = luce.x + (u * 2 - 1) * R, z = luce.z + (v * 2 - 1) * R
-        P.push(x, quota(x, z), z); UV.push(u, v); C.push(colore.r * forza, colore.g * forza, colore.b * forza)
+        P.push(x, quota(x, z, vicino, R / N), z); UV.push(u, v); C.push(colore.r * forza, colore.g * forza, colore.b * forza)
       }
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const a = base + j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1
@@ -686,7 +724,16 @@ export class Meteo {
     }
 
     // fari, stop più accesi, spruzzi dalle ruote
+    for (const x of this.coni) x.visto = false
     for (const c of auto) this.auto(c, dt, inGara)
+    // i coni delle auto che non ci sono più (gara nuova, altri avversari): via dalla scena
+    this.coni = this.coni.filter((x) => {
+      if (x.visto) return true
+      x.cono.visible = false
+      if (x.modello.gruppo.parent) return true
+      this.sc.remove(x.cono); x.cono.geometry.dispose(); this.agganciate.delete(x.modello)
+      return false
+    })
 
     // luci vere ai lampioni più vicini al giocatore: chi esce dalla lista si spegne piano
     const io = auto.find((c) => c.mio)?.modello.gruppo.position
@@ -733,7 +780,11 @@ export class Meteo {
     if (!k) k = this.aggancia(m, c.mio)
     const accesi = a.fari
     if (k.spot) { k.spot.visible = accesi > 0; k.spot.intensity = (a.notte > 0.5 ? 260 : 90) * accesi }
-    if (k.cono) { k.cono.visible = a.notte > 0.5 }
+    if (k.cono) {
+      const voce = this.coni.find((x) => x.cono === k!.cono)
+      k.cono.visible = !!voce && a.notte > 0.5 && m.gruppo.visible
+      if (voce) { voce.visto = true; if (k.cono.visible) this.posaCono(voce, c.auto) }
+    }
     if (k.faro) k.faro.emissiveIntensity = accesi > 0 ? 0.3 + accesi * 5 : 0.3
     // luci di posizione dietro: sempre un po' accese, se è buio o piove
     if (accesi > 0) m.stop.emissiveIntensity = Math.max(m.stop.emissiveIntensity, 0.35 + accesi * 1.5)
@@ -763,6 +814,26 @@ export class Meteo {
     void dt
   }
 
+  /** Il cono finto posato sulla strada davanti all'auto: girato come l'auto ma non inclinato, ogni fila alla quota
+   *  dell'asfalto sotto di lei (più un dito), così non affonda nei cambi di pendenza e non galleggia sui dossi. */
+  private posaCono(voce: { cono: THREE.Mesh; modello: ModelloAuto; z0: number }, au: Auto) {
+    const cono = voce.cono, m = voce.modello
+    const p = this.scena.pista, g = m.gruppo.position, θ = m.gruppo.rotation.y, sθ = Math.sin(θ), cθ = Math.cos(θ)
+    const pos = cono.geometry.attributes.position as THREE.BufferAttribute
+    const vicino = au.pos?.i ?? -1
+    for (let r = 0; r < FILE_CONO; r++) {
+      const t = r / (FILE_CONO - 1), z = voce.z0 + t * LUNGO_CONO, w = 0.7 + (4.2 - 0.7) * t
+      const cx = g.x + z * sθ, cz = g.z + z * cθ
+      const q = p.trova(cx, cz, vicino)
+      const y = Math.abs(q.d) < q.larghezza / 2 + 0.5 ? q.y : p.quotaTerreno(cx, cz)
+      // in fondo la strada può salire più dell'auto: si tiene il più alto fra asfalto e auto, così non ci finisce sotto
+      const quota = Math.max(y, r === 0 ? g.y : -Infinity) + 0.07
+      pos.setXYZ(r * 2, cx - w * cθ, quota, cz + w * sθ)
+      pos.setXYZ(r * 2 + 1, cx + w * cθ, quota, cz - w * sθ)
+    }
+    pos.needsUpdate = true
+  }
+
   /** Fari sulle auto già create: luce vera per il giocatore, cono finto sull'asfalto per le altre. */
   private aggancia(m: ModelloAuto, mio: boolean) {
     const g = m.gruppo
@@ -780,15 +851,23 @@ export class Meteo {
       spot.visible = false
       g.add(spot, spot.target)
     } else {
-      const z0 = fronte.z + 0.1, z1 = z0 + 16
+      // il cono non sta più nel gruppo dell'auto, che beccheggia con la pendenza: sedici metri più avanti bastava un
+      // grado per affondarlo nell'asfalto (e farlo sfarfallare dove lo incrociava). Ora sta nella scena e a ogni
+      // fotogramma si posa sulla strada, fila per fila (vedi posaCono)
       const geo = new THREE.BufferGeometry()
-      geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.7, 0.07, z0, 0.7, 0.07, z0, -4.2, 0.07, z1, 4.2, 0.07, z1], 3))
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2))
-      geo.setIndex([0, 2, 1, 1, 2, 3])
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(FILE_CONO * 2 * 3), 3))
+      const uv: number[] = [], ind: number[] = []
+      for (let r = 0; r < FILE_CONO; r++) {
+        uv.push(0, r / (FILE_CONO - 1), 1, r / (FILE_CONO - 1))
+        if (r) ind.push(r * 2 - 2, r * 2, r * 2 - 1, r * 2 - 1, r * 2, r * 2 + 1)
+      }
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+      geo.setIndex(ind)
       if (!this.conoMat.defines?.CONO) { this.conoMat.defines = { CONO: '' }; this.conoMat.needsUpdate = true }
       cono = new THREE.Mesh(geo, this.conoMat)
-      cono.renderOrder = 6; cono.visible = false
-      g.add(cono)
+      cono.renderOrder = 6; cono.visible = false; cono.frustumCulled = false
+      this.sc.add(cono)
+      this.coni.push({ cono, modello: m, z0: fronte.z + 0.1, visto: false })
     }
     const k = { spot, cono, faro, dietro: new THREE.Vector3(m.dietro.x, 0, m.dietro.z) }
     this.agganciate.set(m, k)

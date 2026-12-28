@@ -180,8 +180,11 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
 function materialeMuri() {
   const mat = new THREE.MeshStandardMaterial({ map: T.facciate(), vertexColors: true, roughness: 0.92 })
   mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float stile;\nvarying float vStile;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvStile = stile;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vStile;\nvec3 facciata; vec2 cella;')
+    // «flat»: lo stile e il seme della casa sono uguali in tutti i vertici, ma interpolati arrivavano al pixel con
+    // qualche milionesimo di differenza, e il caso (un seno moltiplicato per 43758) cambiava da un pixel all'altro:
+    // finestre accese a puntini, che di notte sfarfallavano a ogni movimento (sui telefoni ancora di più)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float stile;\nflat varying float vStile;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvStile = stile;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vStile;\nvec3 facciata; vec2 cella;')
       .replace('#include <map_fragment>', `
         {
           vec2 fU = vMapUv, dx = dFdx(vMapUv) * vec2(0.125, 0.25), dy = dFdy(vMapUv) * vec2(0.125, 0.25);
@@ -194,6 +197,6 @@ function materialeMuri() {
           diffuseColor.rgb *= facciata;
         }`)
   }
-  mat.customProgramCacheKey = () => 'muri-stili'
+  mat.customProgramCacheKey = () => 'muri-stili-flat'
   return mat
 }
