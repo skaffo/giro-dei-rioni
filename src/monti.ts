@@ -5,17 +5,22 @@ import * as THREE from 'three'
 import { tinteggia, type Tavolozza } from './evento'
 import type { Pista } from './pista'
 
-const CENTRO = [45.852, 9.405], LATO = 34000, M = 1024 // gli stessi di scripts/monti.mjs
+// gli stessi di scripts/monti.mjs: Lecco e, per le prove del rally lassù, la Valsassina (campo «monti» della pista)
+const ZONE: Record<string, number[]> = { '': [45.852, 9.405], valsassina: [45.99, 9.41] }, LATO = 34000, M = 1024
 
-export interface Monti { quote: Float32Array; normali: THREE.Texture }
-let pronti: Promise<Monti | null> | null = null
+export interface Monti { quote: Float32Array; normali: THREE.Texture; centro: number[] }
+const pronti = new Map<string, Promise<Monti | null>>()
 
-/** Si scarica una volta; se manca, la scena usa la griglia larga della tappa. */
-export function caricaMonti() {
-  return (pronti ??= (async () => {
+/** Si scarica una volta per zona; se manca, la scena usa la griglia larga della tappa. */
+export function caricaMonti(zona = '') {
+  if (!ZONE[zona]) zona = ''
+  const già = pronti.get(zona)
+  if (già) return già
+  const nome = zona ? `monti-${zona}` : 'monti'
+  const p = (async () => {
     const [blob, normali] = await Promise.all([
-      fetch('./piste/monti-quote.webp').then((r) => { if (!r.ok) throw new Error('monti'); return r.blob() }),
-      new THREE.TextureLoader().loadAsync('./piste/monti-normali.webp'),
+      fetch(`./piste/${nome}-quote.webp`).then((r) => { if (!r.ok) throw new Error('monti'); return r.blob() }),
+      new THREE.TextureLoader().loadAsync(`./piste/${nome}-normali.webp`),
     ])
     const im = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
     const tela = document.createElement('canvas'); tela.width = tela.height = M
@@ -23,13 +28,15 @@ export function caricaMonti() {
     const d = c.getImageData(0, 0, M, M).data, quote = new Float32Array(M * M)
     for (let i = 0; i < quote.length; i++) quote[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 4
     normali.flipY = false; normali.anisotropy = 4; normali.needsUpdate = true
-    return { quote, normali }
-  })().catch(() => { pronti = null; return null }))
+    return { quote, normali, centro: ZONE[zona] }
+  })().catch(() => { pronti.delete(zona); return null })
+  pronti.set(zona, p)
+  return p
 }
 
 /** Le montagne della tappa, o null se il rilievo non è arrivato. */
 export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null, macchie: THREE.Texture, t: Tavolozza, qualita: string) {
-  const { origine, lontano: L, terreno: T, acqua } = pista.dati, lago = acqua ?? 198
+  const { origine, lontano: L, terreno: T, acqua } = pista.dati, lago = acqua ?? 198, CENTRO = monti.centro
   const ox = (origine[1] - CENTRO[1]) * 111320 * Math.cos((CENTRO[0] * Math.PI) / 180), oz = -(origine[0] - CENTRO[0]) * 110574
   const quota = (x: number, z: number) => {
     const gx = Math.min(M - 1.001, Math.max(0, ((x + ox) / LATO + 0.5) * (M - 1))), gz = Math.min(M - 1.001, Math.max(0, ((z + oz) / LATO + 0.5) * (M - 1)))

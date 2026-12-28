@@ -52,7 +52,8 @@ def nome_a(seg, t):
         a, b = r.get('between') or (0, 1)
         if a <= t <= b and r.get('value'):
             return r['value']
-    return nomi.get('primary')
+    # le provinciali fuori dai paesi non hanno nome di via: vale quello della strada
+    return nomi.get('primary') or next((r['name'] for r in seg.get('routes') or [] if r.get('name')), None)
 
 
 def nomi_vie(dati, segmenti, pr):
@@ -63,7 +64,7 @@ def nomi_vie(dati, segmenti, pr):
     migliore = np.full(len(P), 12.0)  # oltre 12 m dalla strada il nome non vale
     nomi = [None] * len(P)
     for sg in segmenti:
-        if sg.get('subtype') != 'road' or not (sg.get('names') or {}).get('primary'):
+        if sg.get('subtype') != 'road' or not nome_a(sg, 0.5):
             continue
         Q = np.array([pr.xy(*c[:2]) for c in sg['geometry']['coordinates']])
         if Q[:, 0].max() < x0 or Q[:, 0].min() > x1 or Q[:, 1].max() < z0 or Q[:, 1].min() > z1:

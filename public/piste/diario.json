@@ -1347,5 +1347,360 @@
    }
   ],
   "porte": {}
+ },
+ "valsassina-1": {
+  "vie": [
+   {
+    "nome": "Via Alessandro Volta",
+    "s0": 0.0,
+    "s1": 130.0,
+    "foto": null
+   },
+   {
+    "nome": "Via Giuseppe Mazzini",
+    "s0": 132.0,
+    "s1": 456.0,
+    "foto": null
+   },
+   {
+    "nome": "Strada provinciale 62 della Valsassina",
+    "s0": 490.0,
+    "s1": 3715.8,
+    "foto": {
+     "id": "305581027824425",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Ballabio": {
+    "id": "564502519478680",
+    "autore": "jrachi",
+    "data": "2024-10-04",
+    "pano": false
+   },
+   "Colle di Balisio": {
+    "id": "286571823101662",
+    "autore": "kaitu",
+    "data": "2019-08-25",
+    "pano": false
+   }
+  }
+ },
+ "valsassina-2": {
+  "vie": [
+   {
+    "nome": "Strada provinciale 62 della Valsassina",
+    "s0": 0.0,
+    "s1": 2995.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 2997.7,
+    "s1": 3585.7,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Pasturo": {
+    "id": "4257546224338847",
+    "autore": "kaitu",
+    "data": "2021-07-18",
+    "pano": false
+   }
+  }
+ },
+ "valsassina-3": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 244.0,
+    "foto": null
+   },
+   {
+    "nome": "Viale Trieste",
+    "s0": 246.0,
+    "s1": 947.9,
+    "foto": {
+     "id": "3127401740784262",
+     "autore": "cortix",
+     "data": "2026-09-10",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via per Introbio",
+    "s0": 949.9,
+    "s1": 1331.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Nisella",
+    "s0": 1333.9,
+    "s1": 1571.9,
+    "foto": null
+   },
+   {
+    "nome": "Strada provinciale 62 della Valsassina",
+    "s0": 1573.9,
+    "s1": 1637.9,
+    "foto": {
+     "id": "504158867484611",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Vittorio Veneto",
+    "s0": 1639.9,
+    "s1": 2437.8,
+    "foto": {
+     "id": "979541399535576",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada provinciale 62 della Valsassina",
+    "s0": 2439.8,
+    "s1": 2507.8,
+    "foto": {
+     "id": "3619366394829559",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Vittorio Veneto",
+    "s0": 2509.8,
+    "s1": 3033.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Umberto I",
+    "s0": 3075.7,
+    "s1": 3221.7,
+    "foto": null
+   },
+   {
+    "nome": "Piazza del Sagrato",
+    "s0": 3223.7,
+    "s1": 3273.7,
+    "foto": null
+   },
+   {
+    "nome": "Viale Della Vittoria",
+    "s0": 3275.7,
+    "s1": 3629.7,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Sant'Eusebio": {
+    "id": "954178180348406",
+    "autore": "cortix",
+    "data": "2026-09-10",
+    "pano": false
+   }
+  }
+ },
+ "valsassina-4": {
+  "vie": [
+   {
+    "nome": "Viale Della Vittoria",
+    "s0": 0.0,
+    "s1": 366.0,
+    "foto": null
+   },
+   {
+    "nome": "Strada provinciale 62 della Valsassina",
+    "s0": 368.0,
+    "s1": 700.0,
+    "foto": {
+     "id": "826115888031920",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Provinciale",
+    "s0": 702.0,
+    "s1": 3181.9,
+    "foto": {
+     "id": "353752416157563",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {}
+ },
+ "valsassina-5": {
+  "vie": [
+   {
+    "nome": "Via Provinciale Nord",
+    "s0": 0.0,
+    "s1": 1281.7,
+    "foto": {
+     "id": "146979310845303",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada Provinciale 67 Alta Valsassina e Valvarrone",
+    "s0": 1283.7,
+    "s1": 2767.4,
+    "foto": {
+     "id": "349631916683878",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Vittorio Veneto",
+    "s0": 2769.4,
+    "s1": 3289.3,
+    "foto": {
+     "id": "534864067756892",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 3291.3,
+    "s1": 3565.2,
+    "foto": {
+     "id": "200106915379397",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Taceno": {
+    "id": "127277289556012",
+    "autore": "kaitu",
+    "data": "2021-07-18",
+    "pano": false
+   },
+   "Margno": {
+    "id": "181421837363882",
+    "autore": "kaitu",
+    "data": "2021-07-18",
+    "pano": false
+   }
+  }
+ },
+ "valsassina-6": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 444.0,
+    "foto": {
+     "id": "284663956747144",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via per Narro",
+    "s0": 446.0,
+    "s1": 723.9,
+    "foto": {
+     "id": "147033087510790",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Alta",
+    "s0": 725.9,
+    "s1": 2127.8,
+    "foto": {
+     "id": "342222637402104",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Località Santa Margherita",
+    "s0": 2129.8,
+    "s1": 2847.7,
+    "foto": {
+     "id": "365362688578257",
+     "autore": "kaitu",
+     "data": "2021-07-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada Provinciale 67 Alta Valsassina e Valvarrone",
+    "s0": 2849.7,
+    "s1": 3405.7,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Casargo": {
+    "id": "144434737797782",
+    "autore": "kaitu",
+    "data": "2021-07-18",
+    "pano": false
+   },
+   "Santa Margherita": {
+    "id": "575045837008886",
+    "autore": "kaitu",
+    "data": "2021-07-18",
+    "pano": false
+   }
+  }
+ },
+ "valsassina-7": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 67 Alta Valsassina e Valvarrone",
+    "s0": 0.0,
+    "s1": 2679.5,
+    "foto": null
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 2681.5,
+    "s1": 4083.3,
+    "foto": {
+     "id": "1068353970356029",
+     "autore": "kaitu",
+     "data": "2014-07-27",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Premana": {
+    "id": "147610447367532",
+    "autore": "kaitu",
+    "data": "2014-08-16",
+    "pano": false
+   }
+  }
  }
 }

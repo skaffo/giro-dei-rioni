@@ -4,6 +4,11 @@
 
 import * as THREE from 'three'
 import { caricaMonti, type Monti } from './monti'
+import rally from './rally.json'
+
+/** Le montagne della zona della tappa: le prove del rally in Valsassina hanno le loro (campo «monti»). */
+const zonaDi = (tappa: string) => (rally as { prove: { monti?: string; settori: { id: string }[] }[] }[])
+  .flatMap((r) => r.prove).find((p) => p.settori.some((s) => s.id === tappa))?.monti ?? ''
 
 export interface Territorio {
   /** griglia «lontano»: montagne e lago fino a 14 km */
@@ -29,7 +34,7 @@ export async function caricaTerritorio(tappa: string): Promise<Territorio> {
     carica(`./piste/territorio-${tappa}-lontano.jpg`, true),
     carica(`./piste/territorio-${tappa}-vicino.jpg`, true),
     carica('./trame/acqua-normali.jpg', false),
-    caricaMonti(),
+    caricaMonti(zonaDi(tappa)),
   ])
   return { lontano, vicino, onde, monti }
 }

@@ -30,6 +30,10 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 PISTE = os.path.join(QUI, '..', 'public', 'piste')
 # 9 giugno 2025, 10:26 UTC: nessuna nuvola sopra Lecco, prati ancora verdi
 SCENA = 'sentinel-s2-l2a-cogs/32/T/NR/2025/6/S2B_32TNR_20250609_0_L2A'
+# la stessa ripresa (stesso passaggio, 8 secondi dopo) sulla tessera a nord: serve oltre il bordo di NR
+# (nord UTM 5 100 000, all'altezza di Premana) per le prove del rally in alta Valsassina
+SCENA_NORD = 'sentinel-s2-l2a-cogs/32/T/NS/2025/6/S2B_32TNS_20250609_1_L2A'
+NORD_NR = 5100000
 BASE = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
 SOLE_AZ, SOLE_EL = 150.4, 65.0  # sole al momento della foto (dai metadati della scena)
 ANNO = 2025
@@ -54,14 +58,29 @@ def leggi_bande(e0, n0, e1, n1, risoluzione):
     """Riflettanza B04, B03, B02, B08 (0…1) nella finestra UTM, alla risoluzione chiesta (metri)."""
     bande = []
     trasf = None
-    for b in ('B04', 'B03', 'B02', 'B08'):
+    forma = (max(2, int(round((n1 - n0) / risoluzione))), max(2, int(round((e1 - e0) / risoluzione))))
+    trasf = (e0, n1, (e1 - e0) / forma[1], (n1 - n0) / forma[0])
+    # oltre il bordo nord della tessera si prende la stessa ripresa dalla tessera di sopra (dove la prima non ha dati)
+    scene = [SCENA] + ([SCENA_NORD] if n1 > NORD_NR - 1000 else [])
+    def finestra(scena, b, e0, n0, e1, n1, forma):
         with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', GDAL_HTTP_MAX_RETRY='4'):
-            with rasterio.open(f'/vsicurl/{BASE}{SCENA}/{b}.tif') as d:
+            with rasterio.open(f'/vsicurl/{BASE}{scena}/{b}.tif') as d:
                 w = from_bounds(e0, n0, e1, n1, d.transform)
-                forma = (max(2, int(round((n1 - n0) / risoluzione))), max(2, int(round((e1 - e0) / risoluzione))))
-                a = d.read(1, window=w, out_shape=forma, boundless=True, fill_value=0,
-                           resampling=rasterio.enums.Resampling.average).astype(np.float32)
-                trasf = (e0, n1, (e1 - e0) / forma[1], (n1 - n0) / forma[0])
+                return d.read(1, window=w, out_shape=forma, boundless=True, fill_value=0,
+                              resampling=rasterio.enums.Resampling.average).astype(np.float32)
+
+    for b in ('B04', 'B03', 'B02', 'B08'):
+        a = finestra(SCENA, b, e0, n0, e1, n1, forma)
+        if len(scene) > 1:
+            q = finestra(SCENA_NORD, b, e0, n0, e1, n1, forma)
+            # sulla tessera nord c'è un velo di foschia (più luce, soprattutto nel blu): si toglie la differenza
+            # mediana misurata pixel per pixel nella striscia dove le due tessere si sovrappongono (3 km sotto il bordo)
+            fs = (int(3000 / 20), max(2, int((e1 - e0) / 20)))
+            m1 = finestra(SCENA, b, e0, NORD_NR - 3000, e1, NORD_NR - 20, fs)
+            m2 = finestra(SCENA_NORD, b, e0, NORD_NR - 3000, e1, NORD_NR - 20, fs)
+            ok = (m1 > 0) & (m2 > 0)
+            velo = float(np.median(m2[ok] - m1[ok])) if ok.sum() > 100 else 0.0
+            a = np.where(a > 0, a, np.where(q > 0, np.maximum(1, q - velo), 0))
         # i COG di Element 84 hanno già l'offset di -0,1 applicato (earthsearch:boa_offset_applied)
         bande.append(np.where(a > 0, a * 1e-4, np.nan))
     return np.stack(bande, -1), trasf

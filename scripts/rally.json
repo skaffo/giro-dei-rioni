@@ -25,6 +25,34 @@
           { "id": "lario-5", "nome": "Mandello e la salita di Maggiana", "percorso": 1, "tratto": [2950, null], "pendenza": 0.13,
             "porte": [{ "nome": "Mandello", "riga": "", "fonte": "OpenStreetMap", "lat": 45.9177, "lon": 9.3234 }, { "nome": "Metà salita", "riga": "", "fonte": "OpenStreetMap", "lat": 45.9208, "lon": 9.3277 }] }
         ]
+      },
+      {
+        "id": "ballabio-premana",
+        "nome": "Ballabio – Premana",
+        "sottotitolo": "In Valsassina sulla provinciale vera: da Ballabio al Colle di Balisio, giù per Pasturo, Introbio e Primaluna; poi da Taceno su per i tornanti di Margno e Casargo fino a Premana. Fra Primaluna e Taceno, nel fondovalle di Cortenova, il cronometro si ferma.",
+        "monti": "valsassina",
+        "solo_lago": true,
+        "profilo_unico": true,
+        "percorsi": [
+          [[45.8932, 9.4241], [45.915, 9.436], [45.949, 9.4452, "Viale Trieste"], [45.954, 9.4457], [45.9705, 9.4533], [45.9787, 9.4485], [45.9875, 9.42]],
+          [[46.02305, 9.36447, "Via Provinciale Nord"], [46.03, 9.3805], [46.0372, 9.3842, "Via Alta"], [46.042, 9.389, "Via Alta"], [46.0535, 9.42]]
+        ],
+        "settori": [
+          { "id": "valsassina-1", "nome": "Ballabio e il Colle di Balisio", "percorso": 0, "tratto": [0, 3550], "pendenza": 0.08,
+            "porte": [{ "nome": "Ballabio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.89601, "lon": 9.42416 }, { "nome": "Colle di Balisio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.92093, "lon": 9.43923 }] },
+          { "id": "valsassina-2", "nome": "Discesa su Pasturo", "percorso": 0, "tratto": [3550, 6900], "pendenza": 0.08,
+            "porte": [{ "nome": "Pasturo", "riga": "", "fonte": "OpenStreetMap", "lat": 45.94386, "lon": 9.45044 }] },
+          { "id": "valsassina-3", "nome": "Pasturo e Introbio", "percorso": 0, "tratto": [6900, 10300], "pendenza": 0.08,
+            "porte": [{ "nome": "Sant'Eusebio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.95171, "lon": 9.44228 }, { "nome": "Introbio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.97242, "lon": 9.45279 }] },
+          { "id": "valsassina-4", "nome": "Primaluna", "percorso": 0, "tratto": [10300, null], "pendenza": 0.07,
+            "porte": [{ "nome": "Primaluna", "riga": "", "fonte": "OpenStreetMap", "lat": 45.98705, "lon": 9.4301 }] },
+          { "id": "valsassina-5", "nome": "Taceno e i tornanti di Margno", "percorso": 1, "tratto": [0, 3401], "pendenza": 0.12,
+            "porte": [{ "nome": "Taceno", "riga": "", "fonte": "OpenStreetMap", "lat": 46.02298, "lon": 9.36356 }, { "nome": "Margno", "riga": "", "fonte": "OpenStreetMap", "lat": 46.03059, "lon": 9.38076 }] },
+          { "id": "valsassina-6", "nome": "Casargo e Santa Margherita", "percorso": 1, "tratto": [3401, 6601], "pendenza": 0.12,
+            "porte": [{ "nome": "Casargo", "riga": "", "fonte": "OpenStreetMap", "lat": 46.03924, "lon": 9.38787 }, { "nome": "Santa Margherita", "riga": "", "fonte": "OpenStreetMap", "lat": 46.04714, "lon": 9.39423 }] },
+          { "id": "valsassina-7", "nome": "Val Varrone e Premana", "percorso": 1, "tratto": [6601, null], "pendenza": 0.12,
+            "porte": [{ "nome": "Val Varrone", "riga": "", "fonte": "OpenStreetMap", "lat": 46.0495, "lon": 9.4166 }, { "nome": "Premana", "riga": "", "fonte": "OpenStreetMap", "lat": 46.05269, "lon": 9.42142 }] }
+        ]
       }
     ]
   }

@@ -22,7 +22,7 @@ const rally = JSON.parse(fs.readFileSync(new URL('rally.json', import.meta.url))
     const settori = p.settori.map((s, i) => ({ id: s.id, nome: s.nome, metri: Math.round(T[i].lunghezza - (i ? 40 : 0) - (i < ultimo ? 200 : 80)) }))
     const percorso = T.flatMap((t) => t.percorso.map(([x, y, z]) => [x + (t.origine[1] - lon0) * 111320 * Math.cos((lat0 * Math.PI) / 180), y, z - (t.origine[0] - lat0) * 110574]))
     const { km, salita, luoghi, w, h, d } = disegna({}, { percorso, lunghezza: settori.reduce((a, s) => a + s.metri, 0), porte: T.flatMap((t) => t.porte) })
-    return { id: p.id, nome: p.nome, sottotitolo: p.sottotitolo, settori, km, salita, luoghi, w, h, d }
+    return { id: p.id, nome: p.nome, sottotitolo: p.sottotitolo, ...(p.monti ? { monti: p.monti } : {}), settori, km, salita, luoghi, w, h, d }
   })
   return { ...r, prove, km: +prove.reduce((s, x) => s + x.km, 0).toFixed(1) }
 })

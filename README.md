@@ -112,6 +112,37 @@ i nomi delle vie senza toccare le altre tappe.
 Somasca – Maggiana ha due percorsi perché fra Pradello e Abbadia non c'è una strada aperta: solo le gallerie della SS36.
 Quel tratto non si guida e il cronometro lì si ferma.
 
+**Ballabio – Premana** (PS 2, in Valsassina) ha due percorsi anche lei, per scelta: la strada vera è lunga circa 31 km
+(Ballabio, Colle di Balisio, Pasturo, Introbio, Primaluna, Cortenova, Taceno, Margno, Casargo, Premana), troppi per una
+prova da giocare (più di 20 minuti e dieci settori da scaricare). Si corrono i due tratti più belli, 23,6 km in sette
+settori: la SP62 da Ballabio al Colle di Balisio e giù per Pasturo, Introbio e Primaluna (13,4 km, quasi in piano), e la
+SP67 da Taceno su per i tornanti di Margno, Casargo e Santa Margherita, giù al ponte sul Varrone e su fino a Premana
+(10,7 km, da 478 a 962 m). Il fondovalle fra Primaluna e Taceno (Cortenova, con la galleria della variante) è un
+trasferimento a cronometro fermo, come fra due prove di un rally vero. La Valsassina è fuori dalla cache di Lecco: ha la sua.
+
+```bash
+python3 scripts/piste-rioni.py --scarica --riquadro 9.33,45.875,9.47,46.075 --cache ~/.cache/giro-valsassina __nessuna__
+python3 scripts/piste-rioni.py --cache ~/.cache/giro-valsassina valsassina-1 … valsassina-7
+python3 scripts/diario-strade.py --cache ~/.cache/giro-valsassina --solo valsassina-1 … valsassina-7
+python3 scripts/territorio-sentinel.py valsassina-1 … valsassina-7      # Premana è oltre il bordo nord della tessera: vedi SCENA_NORD
+python3 scripts/fondo-strade.py ~/.cache/giro-valsassina valsassina-1 … valsassina-7
+node scripts/monti.mjs ~/.cache/giro-valsassina valsassina               # public/piste/monti-valsassina-*.webp
+node scripts/tracciati.mjs                                               # src/rally.json
+```
+
+Campi della prova in `scripts/rally.json` che servono in montagna (le altre prove non li hanno e non cambiano):
+- `monti: "valsassina"`: le montagne lontane vengono da un secondo rilievo centrato sulla valle (Grigne, Pizzo dei Tre
+  Signori, Legnone), scelto da `src/territorio.ts`;
+- `solo_lago: true`: dell'acqua di Overture si tiene solo quella alla quota del Lario (torrenti e pozze a 600 m
+  scaverebbero buche fino a 198 m);
+- `profilo_unico: true`: le quote si calcolano una volta per tutto il percorso (DEM e foto Mapillary, ogni 6 m, con la
+  pendenza massima di ogni settore) e i settori le prendono da lì, così nel cambio di settore la strada non fa scalini
+  (con un profilo per settore, fra Taceno e Margno c'erano 20 m di differenza).
+
+I tornanti veri della SP67 sono più stretti di quanto la lisciatura semplice sappia raccordare (l'ansa si chiude su sé stessa):
+lì `raccorda_tornanti` ripiega su una curva di Dubins di raggio 10 m fra i due rami (`tornante_dubins`), che resta al massimo
+8 m dall'asse OSM. Si usa solo dove prima lo script si sarebbe fermato con «inversione secca», quindi le altre piste non cambiano.
+
 ### Quanto sono veri i percorsi
 
 Tutte le tappe e il rally seguono vie vere, prese da OpenStreetMap. Cosa cambia rispetto alla realtà:
@@ -120,7 +151,10 @@ Tutte le tappe e il rally seguono vie vere, prese da OpenStreetMap. Cosa cambia 
 - **zona pedonale**: circa 352 m in Centro (piazze Garibaldi, XX Settembre e Cermenati);
 - carreggiata larga almeno 6 m, spigoli delle curve arrotondati di qualche metro, alcune case rifilate dove toccavano la strada;
 - quote da un modello del terreno, con un limite di pendenza dove il modello sbagliava;
-- nel rally le case sono disegnate: niente facciate dalle foto né arredo rilevato, che ci sono nelle dodici tappe.
+- nel rally le case sono disegnate: niente facciate dalle foto né arredo rilevato, che ci sono nelle dodici tappe;
+- in Valsassina altezze e usi delle case sono quelli di OpenStreetMap o stimati (il DBGT della Regione non è stato scaricato per
+  quei Comuni); nei tornanti della SP67 la strada taglia l'ansa dell'asse OSM fino a 8 m e lì la pendenza arriva al 14–16 %;
+  il tratto Primaluna – Taceno non si corre (trasferimento).
 
 Diario di viaggio (nomi delle vie percorse e foto di strada vere da Mapillary):
 
@@ -162,6 +196,7 @@ Le montagne sono un rilievo solo per tutte le tappe, dalle tessere Terrarium (qu
 ```bash
 npm i --no-save sharp
 node scripts/monti.mjs ~/.cache/giro     # public/piste/monti-quote.webp e monti-normali.webp
+node scripts/monti.mjs ~/.cache/giro valsassina   # il secondo rilievo, per le prove con «monti»: "valsassina"
 ```
 
 Un'auto da vicino: `npm run dev` e poi `http://localhost:5173/prove/vetrina.html?f=gerenzone&v=0`

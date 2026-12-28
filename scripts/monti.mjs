@@ -1,6 +1,9 @@
 // Le montagne intorno a Lecco, una volta sola per tutte le tappe, dalle quote vere (tessere Terrarium).
 //
-//   node scripts/monti.mjs <cartella cache>
+//   node scripts/monti.mjs <cartella cache> [zona]
+//
+// zona: niente per Lecco; «valsassina» per le prove del rally in Valsassina (Grigne, Pizzo dei Tre Signori, Legnone),
+// che scrive public/piste/monti-valsassina-quote.webp e -normali.webp. Le piste la scelgono col campo «monti».
 //
 // Scrive public/piste/monti-quote.webp (1024², 33 m: rosso·256 + verde, in quarti di metro; WebP senza perdita,
 // meno della metà del PNG) e
@@ -10,7 +13,9 @@
 import fs from 'node:fs'
 import sharp from 'sharp'
 
-const CENTRO = [45.852, 9.405], LATO = 34000, Z = 13, N = 2048
+const ZONE = { '': [45.852, 9.405], valsassina: [45.99, 9.41] }, zona = process.argv[3] || ''
+const CENTRO = ZONE[zona], LATO = 34000, Z = 13, N = 2048, nome = zona ? `monti-${zona}` : 'monti'
+if (!CENTRO) throw new Error(`zona sconosciuta: ${zona}`)
 const cache = process.argv[2] + '/terrarium'; fs.mkdirSync(cache, { recursive: true })
 const kx = 111320 * Math.cos(CENTRO[0] * Math.PI / 180), ky = 110574, n = 2 ** Z
 const px = (lon, lat) => [(lon + 180) / 360 * n * 256 - 0.5, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n * 256 - 0.5]
@@ -33,13 +38,13 @@ for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
   const x = Math.min(N - 2, Math.floor(i * k)), y = Math.min(N - 2, Math.floor(j * k)), a = i * k - x, b = j * k - y, o = y * N + x
   const v = Math.round(((H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + N] * (1 - a) + H[o + N + 1] * a) * b) * 4); q[(j * M + i) * 3] = v >> 8; q[(j * M + i) * 3 + 1] = v & 255
 }
-await sharp(q, { raw: { width: M, height: M, channels: 3 } }).webp({ lossless: true, effort: 6 }).toFile(new URL('../public/piste/monti-quote.webp', import.meta.url).pathname)
+await sharp(q, { raw: { width: M, height: M, channels: 3 } }).webp({ lossless: true, effort: 6 }).toFile(new URL(`../public/piste/${nome}-quote.webp`, import.meta.url).pathname)
 const nn = Buffer.alloc(N * N * 3); let ripido = 0
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const g = (x, y) => H[Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x))], dx = (g(i + 1, j) - g(i - 1, j)) / (2 * passo), dz = (g(i, j + 1) - g(i, j - 1)) / (2 * passo), l = Math.hypot(dx, dz, 1)
   if (1 / l < 0.7) ripido++
   ;[-dx / l, 1 / l, -dz / l].forEach((v, c) => { nn[(j * N + i) * 3 + c] = Math.round((v * 0.5 + 0.5) * 255) })
 }
-await sharp(nn, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 86, smartSubsample: true }).toFile(new URL('../public/piste/monti-normali.webp', import.meta.url).pathname)
+await sharp(nn, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 86, smartSubsample: true }).toFile(new URL(`../public/piste/${nome}-normali.webp`, import.meta.url).pathname)
 let mx = 0; for (const v of H) mx = Math.max(mx, v)
 console.log('quota massima', mx.toFixed(0), 'versanti oltre 45°', (ripido / N / N * 100).toFixed(1) + '%')
