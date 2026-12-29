@@ -585,9 +585,20 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .l-auto li { font: 500 16px/1.2 var(--testo); color: var(--grigio); }
 .l-auto img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
 .l-auto li b { display: block; font: 800 23px/1.05 var(--testo); color: var(--nero); }
-#landing footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; padding: 40px var(--lato) max(40px, env(safe-area-inset-bottom)); background: var(--nero); }
-#landing footer p { margin: 0; font: 500 17px/1.3 var(--testo); } #landing footer a { color: inherit; }
-#landing footer p button { padding: 6px 0; border: 0; background: none; color: inherit; text-decoration: underline; }
+/* il fondo: la salita ai Resinelli come orizzonte, poi logo, invito e voci, e una riga di note */
+#landing footer { background: var(--nero); }
+.l-profilo { display: block; width: 100%; height: clamp(64px, 11vw, 170px); background: linear-gradient(#e9ebee calc(100% - 2px), var(--nero) 0); fill: var(--nero); }
+.l-fondo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto; align-items: end; gap: 32px clamp(28px, 5vw, 90px); padding: clamp(20px, 3vw, 44px) var(--lato) clamp(30px, 4vw, 56px); }
+.l-firma svg { display: block; width: 100%; max-width: 400px; height: auto; }
+.l-via { display: grid; justify-items: start; gap: 18px; } .l-via p { margin: 0; text-wrap: balance; max-width: 15em; font: 800 clamp(25px, 2.3vw, 34px)/1.12 var(--testo); }
+.l-fondo nav { display: flex; gap: clamp(26px, 3.4vw, 60px); } .l-fondo ul { margin: 0; padding: 0; list-style: none; }
+#landing .l-fondo nav button { display: block; min-height: 40px; padding: 4px 0; border: 0; background: none; color: #fff; font: 600 20px/1.2 var(--testo); text-align: left; text-decoration: underline transparent 3px; text-underline-offset: 6px; transition: text-decoration-color 0.2s; }
+#landing .l-fondo nav button:is(:hover, :focus-visible) { text-decoration-color: var(--rione); }
+.l-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 36px; margin: 0 var(--lato); padding: 18px 0 max(24px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, 0.22); }
+.l-note p { margin: 0; font: 500 17px/1.35 var(--testo); } .l-note a { color: inherit; }
+@media (max-width: 1080px) { .l-fondo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .l-fondo nav { grid-column: 1 / -1; } }
+@media (min-width: 601px) and (max-width: 1080px) { .l-fondo nav { justify-content: space-between; } .l-fondo ul { display: flex; gap: 24px; } }
+@media (max-width: 600px) { .l-fondo { grid-template-columns: minmax(0, 1fr); } .l-firma svg { max-width: 250px; } .l-fondo nav { justify-content: space-between; padding-right: 12vw; } #landing .l-fondo .l-gioca { width: 100%; } #landing .l-fondo nav button { min-height: 44px; } .l-note { display: grid; } }
 @media (orientation: portrait) and (max-width: 900px) {
   .l-eroe { grid-template: auto 1fr auto / minmax(0, 1fr); gap: 20px; }
   .l-eroe h1 { width: min(74vw, 44vh); }
@@ -807,7 +818,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .l-barra > div { display: flex; align-items: stretch; gap: clamp(14px, 3vw, 44px); height: 58px; padding: 0 0 0 var(--lato); background: var(--nero); color: #fff; transform: translateY(-102%); visibility: hidden; transition: transform 0.25s cubic-bezier(.2,.8,.2,1), visibility 0s 0.25s; }
 .l-barra.giu > div { transform: none; visibility: visible; transition: transform 0.25s cubic-bezier(.2,.8,.2,1); }
 .l-barra button { border: 0; background: none; color: inherit; }
-.l-su { flex: 0 0 auto; display: grid; align-items: center; padding: 0; } .l-su svg { display: block; width: 150px; height: auto; }
+.l-barra .l-su { flex: 0 0 auto; display: grid; align-items: center; padding: 0; } .l-su svg { display: block; width: 150px; height: auto; }
 .l-barra nav { display: flex; margin-right: auto; }
 #landing .l-barra nav button { position: relative; padding: 0 clamp(11px, 1.6vw, 24px); font: 600 21px var(--testo); }
 .l-barra nav button::after { content: ''; position: absolute; left: clamp(11px, 1.6vw, 24px); right: clamp(11px, 1.6vw, 24px); bottom: 9px; height: 4px; background: var(--rione); transform: scaleX(0); transform-origin: left; transition: transform 0.2s; }
@@ -816,7 +827,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 #landing .l-barra .l-gioca { width: auto; padding: 0 clamp(18px, 3vw, 44px) 3px; font-size: 30px; clip-path: none; background: var(--rione); color: var(--su); }
 #landing .l-barra .l-gioca:is(:hover, :focus-visible) { background: #fff; color: var(--nero); }
 #landing .l-barra button:focus-visible { outline-offset: -4px; }
-@media (max-width: 600px) { .l-barra > div { height: 52px; gap: 8px; } .l-su { display: none; } .l-barra > div { padding-left: 8px; } .l-barra nav { min-width: 0; overflow-x: auto; scrollbar-width: none; } #landing .l-barra nav button { padding: 0 7px; font-size: 18px; } .l-barra nav button::after { left: 7px; right: 7px; bottom: 7px; } #landing .l-barra .l-gioca { font-size: 25px; padding: 0 16px 3px; } }
+@media (max-width: 600px) { .l-barra > div { height: 52px; gap: 8px; } .l-barra .l-su { display: none; } .l-barra > div { padding-left: 8px; } .l-barra nav { min-width: 0; overflow-x: auto; scrollbar-width: none; } #landing .l-barra nav button { padding: 0 7px; font-size: 18px; } .l-barra nav button::after { left: 7px; right: 7px; bottom: 7px; } #landing .l-barra .l-gioca { font-size: 25px; padding: 0 16px 3px; } }
 @media (max-height: 540px) and (orientation: landscape) { .l-barra > div { height: 46px; } #landing .l-barra .l-gioca { font-size: 25px; } }
 @media (prefers-reduced-motion: reduce) { .l-barra > div, .l-barra.giu > div, .l-barra nav button::after { transition: none; } }
 
@@ -866,3 +877,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 #interfaccia .cartolina button:hover { background: var(--nero); color: #fff; }
 @media (max-height: 540px) { #interfaccia .cartolina button { min-height: 42px; font-size: 19px; } .cartolina { padding: 8px; } .cartolina-foto canvas { max-height: calc(100dvh - 72px); } }
 @media (prefers-reduced-motion: reduce) { .cartolina-foto canvas, .intro .fascia, .intro-nome, .intro-dati { animation: none; } }
+
+/* il nome della telecamera, per un attimo, quando si cambia */
+.nome-vista { position: absolute; left: 50%; bottom: 17%; translate: -50% 0; padding: 6px 24px 9px; background: var(--nero); color: #fff; font: 800 26px/1.1 var(--testo); --taglio: 10px; clip-path: var(--tabella); pointer-events: none; animation: nome-vista 1.5s ease-out forwards; }
+@keyframes nome-vista { 0% { opacity: 0; } 10%, 75% { opacity: 1; } 100% { opacity: 0; } }

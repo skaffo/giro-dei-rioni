@@ -159,6 +159,26 @@ function sfoltisci() {
   }
 }
 
+/** Manda una trama alla scheda grafica a strisce, una per fotogramma: una 2048 intera ferma la pagina anche 40 ms. */
+export async function trameAStrisce(r: THREE.WebGLRenderer, t: THREE.Texture, quadro: () => Promise<unknown>) {
+  const im = t.image as ImageBitmap | undefined, alta = 256
+  if (!im || typeof ImageBitmap === 'undefined' || !(im instanceof ImageBitmap) || im.height <= alta || t.flipY || (r.properties.get(t) as { __webglTexture?: unknown }).__webglTexture) { r.initTexture(t); return }
+  const strisce = await Promise.all(Array.from({ length: Math.ceil(im.height / alta) }, (_, i) => createImageBitmap(im, 0, i * alta, im.width, Math.min(alta, im.height - i * alta), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })))
+  await quadro()
+  // solo lo spazio, senza i dati; i livelli piccoli si rifanno una volta sola, all'ultima striscia
+  const mip = t.generateMipmaps
+  t.source.dataReady = false
+  try { r.initTexture(t) } finally { t.source.dataReady = true }
+  for (const [i, s] of strisce.entries()) {
+    const x = new THREE.Texture(s as unknown as HTMLImageElement)
+    t.generateMipmaps = mip && i === strisce.length - 1
+    r.copyTextureToTexture(x, t, null, new THREE.Vector2(0, i * alta))
+    s.close()
+    await quadro()
+  }
+  t.generateMipmaps = mip
+}
+
 /** L'auto esce di scena: il suo modello può essere buttato. Si guarda dopo, non subito: chi congeda un'auto e ne
  *  crea un'altra uguale (una nuova griglia con le stesse auto) non deve scaricarla di nuovo. */
 export function congeda(m: ModelloAuto) {

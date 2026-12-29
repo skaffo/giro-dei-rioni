@@ -14,7 +14,7 @@ export type Scheda = 'gioco' | 'crediti'
 function gioco() {
   const tasti = `<h3>Tastiera</h3>${tabella([
     ['Gas e freno', `${k('↑', '↓')} o ${k('W', 'S')}`], ['Sterzo', `${k('←', '→')} o ${k('A', 'D')}`], ['Freno a mano', k('Spazio')],
-    ['Cambia vista', k('C')], ['Torna in strada', k('T')], ['Ricomincia', k('R')], ['Pausa', k('P')], ['Audio', k('M')]])}
+    ['Cambia vista: dall’alto, drone, da dietro', k('C')], ['Torna in strada', k('T')], ['Ricomincia', k('R')], ['Pausa', k('P')], ['Audio', k('M')]])}
     <h3>Gamepad</h3>${tabella([['Sterzo', 'levetta sinistra o croce'], ['Gas e freno', 'grilletti'], ['Freno a mano', 'X o dorsale destro'], ['Cambia vista', 'Select'], ['Pausa', 'Start']])}`
   const dita = `<h3>Sul telefono</h3>${tabella([['Sterzo', 'frecce a sinistra'], ['Gas, freno e freno a mano', 'pulsanti a destra'], ['Cambia vista, pausa, torna in strada', 'in alto a destra']])}
     <p>Nelle impostazioni si può sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico.</p>`

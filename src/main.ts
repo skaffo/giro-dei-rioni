@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { AIUTI, Assistenza, Ritorno } from './assistenza'
 import { Audio } from './audio'
-import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, formaValida, pulisci, trameLeggere, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
+import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, formaValida, pulisci, trameLeggere, trameAStrisce, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
 import { FORME } from './auto-dati'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
@@ -38,7 +38,8 @@ import { caricaTerritorio } from './territorio'
 import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENTO, PASSO_RIFERIMENTO, PILOTI_RIFERIMENTO, provaDiOggi, registraTentativo, riferimentoDi, salvaRiferimento, SCELTA_GIORNO, schedaMenu, type ProvaGiorno } from './giorno'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore' | 'replay'
-type Vista = 'dietro' | 'alto'
+type Vista = 'alto' | 'drone' | 'dietro'
+const VISTE: [Vista, string][] = [['alto', 'Dall’alto'], ['drone', 'Drone'], ['dietro', 'Da dietro']]
 
 /** Un'auto in pista, del giocatore o del computer. */
 interface Concorrente {
@@ -120,7 +121,7 @@ class Gioco {
   private passaggiGiorno: number[] = []
   private etichetta: THREE.Sprite | null = null
   private stato: Stato = 'menu'
-  private vista: Vista = (memoria.leggi('giro.vista') as Vista) || 'alto'
+  private vista: Vista = VISTE.find(([v]) => v === memoria.leggi('giro.vista'))?.[0] ?? 'alto'
   private modo: Modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
   private colore = memoria.leggi('giro.colore') || 'rosso'
   private forma: Forma = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'gerenzone'
@@ -754,7 +755,15 @@ class Gioco {
       if (a === 'ricomincia') this.fineReplay()
     }
     if (a === 'strada' && this.stato === 'corsa' && this.io.arrivo === null && this.dissolvenza === 0) this.dissolvenza = 1
-    if (a === 'vista') { this.vista = this.vista === 'dietro' ? 'alto' : 'dietro'; memoria.scrivi('giro.vista', this.vista) }
+    if (a === 'vista') {
+      const [v, nome] = VISTE[(VISTE.findIndex(([k]) => k === this.vista) + 1) % VISTE.length]
+      this.vista = v; memoria.scrivi('giro.vista', v)
+      if (this.stato === 'corsa' || this.stato === 'via') {
+        $('.nome-vista')?.remove()
+        const t = document.createElement('div'); t.className = 'nome-vista'; t.setAttribute('role', 'status'); t.textContent = nome
+        this.ui.appendChild(t); t.addEventListener('animationend', () => t.remove())
+      }
+    }
     if (a === 'audio') { this.audio.alterna(); this.aggiornaPulsanti() }
     if (a === 'ricomincia' && this.stato !== 'menu' && !(this.gioco === 'rally' && this.stato === 'arrivo')) this.via()
     if (a === 'pausa') {
@@ -1199,6 +1208,30 @@ class Gioco {
     if (this.pista) { this.audio.sospendi(true); void this.cambiaTempo() }
   }
 
+  /** Un avversario entra nel volo solo quando è tutto sulla scheda grafica: le trame a strisce, gli shader in parallelo.
+   *  Mandato intero al primo disegno, ogni auto fermerebbe il video per un attimo. */
+  private inVolo = new WeakSet<Concorrente>()
+  private async preparaVolo(c: Concorrente) {
+    const m = await caricaAuto(c.modello.forma), scena = this.scena, r = this.renderer, valido = () => !!this.landing && this.scena === scena && this.rivali.includes(c)
+    const quadro = () => new Promise((f) => requestAnimationFrame(f))
+    for (const t of Object.values(m.trame)) if (t && valido()) { await trameAStrisce(r, t, quadro); this.trameSu.set(t, t.version) }
+    if (!valido()) return
+    const programmi = new Set<{ isReady(): boolean; getUniforms(): unknown }>()
+    const compila = (o: THREE.Object3D, ombra: boolean) => {
+      const prima = r.getRenderTarget(), già = new Set(r.info.programs ?? []); r.setRenderTarget(this.effetti.composer?.inputBuffer ?? null)
+      const x = o as THREE.Mesh, suo = x.material as THREE.MeshStandardMaterial, nebbia = scena.scena.fog
+      if (ombra) { x.material = materialeOmbra(suo); scena.scena.fog = null }
+      try { r.compile(x, this.camera, scena.scena) } finally { x.material = suo; scena.scena.fog = nebbia; r.setRenderTarget(prima) }
+      for (const p of r.info.programs ?? []) if (!già.has(p)) programmi.add(p as unknown as { isReady(): boolean; getUniforms(): unknown })
+    }
+    const pezzi: THREE.Mesh[] = []
+    c.modello.gruppo.traverse((o) => { if ((o as THREE.Mesh).isMesh && !Array.isArray((o as THREE.Mesh).material)) pezzi.push(o as THREE.Mesh) })
+    for (const o of pezzi) { if (!valido()) return; compila(o, false); if (o.castShadow && r.shadowMap.enabled) compila(o, true); await quadro() }
+    while (valido() && ![...programmi].every((p) => p.isReady())) await quadro()
+    for (const p of programmi) { if (!valido()) return; p.getUniforms(); await quadro() }
+    if (valido()) this.inVolo.add(c)
+  }
+
   /** Sfondo della presentazione: riprese in volo lungo la tappa, una dopo l'altra, con uno stacco sulla foto. */
   private cameraVolo(dt: number) {
     if (this.camera.view?.enabled) this.camera.clearViewOffset()
@@ -1210,7 +1243,7 @@ class Gioco {
     // le auto già arrivate sfilano davanti alla camera e pian piano se ne vanno. Gli avversari
     // si scaricano uno alla volta, dopo la prima ripresa: tutti insieme il volo farebbe uno scatto
     const tocca = Math.floor((this.volo - DURATA) / 3.5)
-    if (tocca >= 0 && tocca !== this.voloAuto && !this.caricando && !fermo) { this.voloAuto = tocca; const f = this.rivali[tocca]?.forma; if (f) void caricaAuto(f as Forma).catch(() => {}) }
+    if (tocca >= 0 && tocca !== this.voloAuto && !this.caricando && !fermo) { this.voloAuto = tocca; const r = this.rivali[tocca]; if (r) void this.preparaVolo(r).catch(() => {}) }
     this.tutti.forEach((c, i) => {
       c.auto.metti(this.pista, s + avanti * 0.42 + i * 10 + t * (2.2 + (i % 3) * 0.35), (i % 2 ? 1 : -1) * a.w * (0.17 + Math.sin(t * 0.5 + i * 2) * 0.05))
       c.auto.vx = fermo ? 0 : vel + 2.5; this.copiaPrec(c)
@@ -1222,7 +1255,7 @@ class Gioco {
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camGuarda)
     const fov = this.camera.aspect < 1 ? 70 : 52
     if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix() }
-    for (const r of this.rivali) r.modello.gruppo.visible = r.modello.scocca.children.length > 0 // non ancora arrivata: niente ombra da sola
+    for (const r of this.rivali) r.modello.gruppo.visible = this.inVolo.has(r)
     this.landing?.copri(Math.max(0, 1 - t / 0.7, fermo ? 0 : 1 - (DURATA - t) / 0.7))
   }
 
@@ -1298,6 +1331,33 @@ class Gioco {
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = this.orbita > 1.1 ? fov : this.camera.fov; this.camera.updateProjectionMatrix() }
   }
 
+  /** Il drone: vola sopra la strada una quindicina di metri dietro l'auto e guarda dove si sta andando, come nella
+   *  presentazione. Segue la mezzeria e non l'auto, così non finisce mai dentro una casa e le sbandate si vedono bene. */
+  private cameraDrone(dt: number, subito: boolean) {
+    const a = this.io.modello.gruppo.position, v = this.auto.velocità, P = this.pista, s0 = this.auto.pos.s, stretto = this.camera.aspect < 1
+    const lungo = (s: number) => { const q = P.a(s), fuori = s - Math.max(0, Math.min(P.lunghezza, s)); return new THREE.Vector3(q.x + q.tx * fuori, q.y, q.z + q.tz * fuori) }
+    let kMax = 0
+    for (let d = -10; d <= 40; d += 10) kMax = Math.max(kMax, P.curvatura(s0 + d))
+    const voluto = THREE.MathUtils.clamp((kMax - 0.02) / 0.07, 0, 1)
+    this.camStretto += (voluto - this.camStretto) * (subito ? 1 : 1 - Math.exp(-dt * 1.5))
+    // nei tornanti si accosta e sale: la strada dietro è già dall'altra parte della curva
+    let dist = (13 + v * 0.1) * (1 - this.camStretto * 0.35)
+    if (P.primo) dist = Math.min(dist, Math.max(3.5, s0 - 7.2)) // al via sta davanti all'arco della partenza, che coprirebbe la griglia, e si allarga correndo
+    const pos = lungo(s0 - dist)
+    pos.x += (a.x - lungo(s0).x) * 0.35; pos.z += (a.z - lungo(s0).z) * 0.35
+    pos.y = Math.max(a.y + 8.5 + v * 0.06 + Math.max(this.camStretto * 5, (13 - dist) * 0.25), P.quotaTerreno(pos.x, pos.z) + 3)
+    // l'auto resta nel terzo basso, la strada che arriva riempie il resto
+    const guarda = new THREE.Vector3(a.x, a.y + 1, a.z).lerp(lungo(s0 + 16 + v * 0.5), (0.42 - this.camStretto * 0.17) * Math.min(1, 0.12 + dist / 15))
+    if (subito) { this.camPos.copy(pos); this.camGuarda.copy(guarda) }
+    else { this.camPos.lerp(pos, 1 - Math.exp(-dt * 4.5)); this.camGuarda.lerp(guarda, 1 - Math.exp(-dt * 5.5)) }
+    this.camera.position.copy(this.camPos)
+    if (this.scossa > 0) { const s = this.scossa * this.scossa * 0.5; this.camera.position.x += (Math.random() - 0.5) * s; this.camera.position.y += (Math.random() - 0.5) * s }
+    this.scena.particelle.auto.value = this.camPos.distanceTo(a)
+    this.camera.lookAt(this.camGuarda)
+    const fov = (stretto ? 72 : 52) + Math.min(9, v * 0.22)
+    if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov - this.camera.fov) * (subito ? 1 : Math.min(1, dt * 3)); this.camera.updateProjectionMatrix() }
+  }
+
   private posaCamera(dt: number, subito = false) {
     const a = this.io.modello.gruppo.position
     const θa = this.io.modello.gruppo.rotation.y
@@ -1324,6 +1384,7 @@ class Gioco {
       }
       this.togliIntro(); return
     }
+    if (this.vista === 'drone') { this.cameraDrone(dt, subito); return }
     // segue la direzione dell'auto con calma (e quella del movimento quando derapa)
     const v = this.auto.velocità
     let dirMoto = θa
