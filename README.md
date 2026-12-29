@@ -511,6 +511,8 @@ Tre livelli nelle ⚙ Impostazioni (valgono dalla partenza successiva; per le pr
 
 **Caratteri.** Un carattere solo, Barlow Condensed. Il corsivo nerissimo (900) è per titoli, numeri e pulsanti; elenchi, nomi e testi
 stanno a 600 o 800 diritto. La presentazione ha una barra in alto con le sezioni, che scende dopo la prima schermata.
+I pesi sono quattro: 900 corsivo; 800 per nomi e pulsanti secondari; 600 per elenchi, voci da toccare e scritte sopra la scena;
+500 per descrizioni e testi piccoli su fondo pieno.
 
 ### Meteo e ora (`src/meteo.ts`)
 
