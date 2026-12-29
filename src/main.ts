@@ -260,9 +260,6 @@ class Gioco {
     })
     // il primo tocco o tasto sblocca l'audio (i browser lo vogliono dentro un gesto)
     const sblocca = () => { void this.audio.avvia(); removeEventListener('pointerup', sblocca); removeEventListener('keydown', sblocca) }
-    // la radio lasciata accesa riparte al primo tocco nel gioco, non sulla presentazione
-    const riaccendi = () => { if (this.landing) return; radio.riprendi(); removeEventListener('pointerup', riaccendi); removeEventListener('keydown', riaccendi) }
-    addEventListener('pointerup', riaccendi); addEventListener('keydown', riaccendi)
     addEventListener('pointerup', sblocca)
     addEventListener('keydown', sblocca)
   }
@@ -788,6 +785,7 @@ class Gioco {
   private async via(inizio = false): Promise<void> {
     if (this.partendo) return
     this.partendo = true
+    radio.siSente(true)
     // «Riparti» a metà di una prova: si torna al primo settore
     if (this.rally && !this.pista.primo) { this.partendo = false; await this.avvia(this.prova!.id); return this.via() }
     if (inizio) { this.griglia = this.coppa ? grigliaCoppa(this.coppa) : null; this.inQualifica = this.modo === 'gara' && !this.rally && !this.coppa && !this.diretta && this.conQualifica }
@@ -808,7 +806,7 @@ class Gioco {
       this.corso = null; this.sim = null
       const prova = this.prova!
       try { if (this.piste.length !== prova.settori.length || this.piste[0].dati.id !== prova.settori[0].id) this.piste = (await Promise.all(prova.settori.map((s) => caricaTappa(s.id)))).map((x) => new Pista(x)) }
-      catch (e) { console.error(e); this.partendo = false; if (parti) { parti.textContent = 'La rete non risponde: riprova'; $('.parti').removeAttribute('aria-busy') } return }
+      catch (e) { console.error(e); this.partendo = false; if (parti) { radio.siSente(false); parti.textContent = 'La rete non risponde: riprova'; $('.parti').removeAttribute('aria-busy') } return }
       this.prenota()
     } else if (this.rally) {
       if (this.corso?.livello !== undefined && this.corso.livello !== this.livello) this.sim = null
@@ -1436,6 +1434,7 @@ class Gioco {
    *  L'auto finisce al centro di `.vetrina` (spostando il centro dell'immagine) e grande quanto il riquadro. */
   /** Apre la pagina di presentazione sopra il gioco (che intanto si carica o resta fermo nel menu). */
   presenta() {
+    radio.siSente(false)
     this.ui.inert = true
     this.volo = 0; this.voloAuto = this.voloRipresa = -1
     // una strada che con ogni probabilità si aprirà fra poco: si scarica mentre si guarda la presentazione
@@ -1784,6 +1783,7 @@ class Gioco {
 
   private menu() {
     this.stato = 'menu'
+    radio.siSente(false)
     this.scena.sfondoPanorama(false)
     this.chiediMeteoVero()
     const d = this.pista.dati

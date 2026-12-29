@@ -1,6 +1,6 @@
 // La radio dell'auto: stazioni italiane in diretta, prese dai flussi pubblici delle emittenti.
-// La prima volta la accende il giocatore. Poi si ricorda la stazione, e se era accesa riparte alla visita dopo.
-// Ci si collega all'emittente solo con la radio accesa. Il suo volume è staccato
+// Si sente in gara, e nel menu solo col suo pannello aperto: uscendo dalla gara tace. La prima volta la accende il
+// giocatore; poi si ricorda la stazione, e se era accesa riparte da sola alla gara dopo, anche in un'altra visita. Il suo volume è staccato
 // da quello del gioco: si può tenere solo l'una o solo l'altro. Con «La tua musica» si lascia suonare un'altra app (Spotify e simili).
 
 import { memoria } from './memoria'
@@ -58,13 +58,15 @@ class Radio {
   /** il brano in onda, se la stazione lo dice: solo artista e titolo, niente copertine né testi */
   brano = ''
   stato: Stato = 'spenta'
-  /** id della stazione accesa, «mia» o vuoto */
+  /** id della stazione accesa, «mia» o vuoto. Accesa non vuol dire che si sente: vedi `siSente` */
   accesa = ''
+  private qui = false
   private ascolta = new Set<() => void>()
 
   constructor() {
+    if (memoria.leggi('giro.radio.accesa') === '1') this.accesa = this.preferita
     // in un'altra app o a schermo spento la radio tace, e riprende quando si torna
-    document.addEventListener('visibilitychange', () => { if (this.stazione) document.hidden ? this.stacca() : this.collega() })
+    document.addEventListener('visibilitychange', () => { if (this.stazione && this.qui) document.hidden ? this.stacca() : this.collega() })
   }
   get stazione() { return STAZIONI.find((s) => s.id === this.accesa) }
   get volume() { const v = memoria.leggi('giro.radio.volume'); return v === null ? 0.6 : Math.min(1, Math.max(0, Number(v) || 0)) }
@@ -74,6 +76,14 @@ class Radio {
   get dice() {
     if (this.accesa === MIA) return 'Falla partire dalla tua app'
     return { spenta: '', arriva: 'Mi collego…', suona: this.brano || (this.stazione?.genere ?? ''), guasta: 'Non risponde: prova un’altra stazione' }[this.stato]
+  }
+  /** In gara e col pannello aperto si sente; nel menu e nella presentazione no. Da chiamare dentro il tocco, se no i browser la bloccano. */
+  siSente(sì: boolean) {
+    if (sì === this.qui) return
+    this.qui = sì
+    if (!sì) this.stacca()
+    else if (this.stazione) { this.riprove = 0; this.collega() }
+    this.avvisa()
   }
   /** Chiama `f` a ogni cambiamento; torna la funzione per smettere. */
   segui(f: () => void) { this.ascolta.add(f); return () => { this.ascolta.delete(f) } }
@@ -87,14 +97,12 @@ class Radio {
     // su iPhone: «ambient» lascia suonare le altre app insieme al gioco
     const sessione = (navigator as { audioSession?: { type: string } }).audioSession
     if (sessione) sessione.type = this.accesa === MIA ? 'ambient' : 'auto'
-    if (this.stazione) this.collega()
+    if (this.stazione && this.qui) this.collega()
     this.avvisa()
   }
   /** L'ultima ascoltata, o vuoto se non ce n'è ancora una. */
   get preferita() { const id = memoria.leggi('giro.radio') ?? ''; return id === MIA || STAZIONI.some((s) => s.id === id) ? id : '' }
   accendi() { this.metti(this.preferita || STAZIONI[0].id) }
-  /** Al primo tocco nel gioco: se l'ultima volta era accesa riparte sulla stessa stazione. */
-  riprendi() { if (!this.accesa && memoria.leggi('giro.radio.accesa') === '1') this.accendi() }
   /** Chiede che brano c'è, solo quando qualcuno guarda la radio e al più ogni 12 secondi: bastano pochi KB. */
   async chiediBrano() {
     const s = this.stazione
@@ -138,8 +146,13 @@ class Radio {
     a.addEventListener('error', rotta); a.addEventListener('ended', rotta)
     this.stato = 'arriva'; this.attesa = window.setTimeout(rotta, 15000)
     a.src = s.url
-    a.play().catch((e: DOMException) => { if (e.name === 'NotAllowedError' && this.a === a) { this.stacca(); this.accesa = ''; this.avvisa() } })
+    a.play().catch((e: DOMException) => { if (e.name === 'NotAllowedError' && this.a === a) { this.stacca(); this.alTocco() } })
     this.avvisa()
+  }
+  /** Il browser vuole un tocco prima di far suonare qualcosa: si riprova al prossimo. */
+  private alTocco() {
+    const vai = () => { removeEventListener('pointerup', vai); removeEventListener('keydown', vai); if (this.stazione && this.qui && !this.a) this.collega() }
+    addEventListener('pointerup', vai); addEventListener('keydown', vai)
   }
   private stacca() {
     clearTimeout(this.attesa)
@@ -166,7 +179,7 @@ export function apriRadio(ui: HTMLElement, gioco: { volume: number }, chiuso: ()
       <div class="rad-volumi">${VOLUME_QUI ? cursore('radio', 'Volume della radio') : ''}${cursore('gioco', 'Suoni del gioco')}</div>
       <div class="rad-elenco">${STAZIONI.map((s) => voce(s.id, s.nome, s.genere)).join('')}${voce(MIA, 'La tua musica', 'Spotify o un’altra app')}</div>
       <p class="rad-mia">Avvia la musica dalla tua app e torna qui: se il motore dà fastidio, abbassa i suoni del gioco qui sotto.</p>
-      <p class="nota-imp">Le stazioni sono in diretta dai siti delle emittenti e consumano dati, circa 60 MB l’ora. Il gioco ricorda la tua stazione: se lasci la radio accesa, la ritrovi la prossima volta.</p>
+      <p class="nota-imp">Le stazioni sono in diretta dai siti delle emittenti e consumano dati, circa 60 MB l’ora. Il gioco ricorda la tua stazione: se lasci la radio accesa, la ritrovi in gara, anche la prossima volta.</p>
     </div><button class="fatto">Fatto</button></div>`
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!
   const scrivi = () => {
@@ -185,7 +198,8 @@ export function apriRadio(ui: HTMLElement, gioco: { volume: number }, chiuso: ()
   const smetti = radio.segui(scrivi), ogni = setInterval(() => { if (el.isConnected) void radio.chiediBrano(); else clearInterval(ogni) }, 5000)
   void radio.chiediBrano()
   const tasti = (e: KeyboardEvent) => { if (!el.isConnected) return removeEventListener('keydown', tasti, true); e.stopPropagation(); if (e.key === 'Escape') fine() }
-  const fine = () => { smetti(); removeEventListener('keydown', tasti, true); el.remove(); prima?.focus({ preventScroll: true }); chiuso() }
+  radio.siSente(true)
+  const fine = () => { smetti(); radio.siSente(false); removeEventListener('keydown', tasti, true); el.remove(); prima?.focus({ preventScroll: true }); chiuso() }
   addEventListener('keydown', tasti, true)
   q('.chiudi').addEventListener('click', fine); q('.fatto').addEventListener('click', fine)
   ui.appendChild(el); scrivi()
