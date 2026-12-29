@@ -35,6 +35,7 @@ const AUTO = {
   prassede: { L: 4.25, vetri: 'tutti', ruote: [-0.279, 0.495, -0.53, 0.143] }, menico: { L: 3.25, vetri: 'tutti', ruote: [-0.274, 0.62, -0.674, 0.153] },
   abbondio: { L: 3.6, vetri: 'no', ruote: [-0.442, 0.612, -0.53, 0.212, -0.286, 0.37] }, // trattore: ruote dietro più grandi
   nibbio: { L: 3.9 }, attilio: { L: 3.9 }, ferrante: { L: 4.45 }, bettina: { L: 3.0, vetri: 'no' }, azzecca: { L: 3.35 }, ambrogio: { L: 3.7 }, egidio: { L: 4.25 },
+  bortolo: { L: 3.1, vetri: 'tutti', ruote: [-0.35, 0.61, -0.525, 0.168] }, ferrer: { L: 4.1, ruote: [-0.203, 0.63, -0.635, 0.158] }, // da auto-leggera.mjs
   tonio: { L: 3.34, H: 1.44, ruote: [-0.315, 0.6, -0.675, 0.142] }, // da auto-leggera.mjs
 }
 

@@ -7,7 +7,7 @@
 export const FORME = [
   'gerenzone', 'caldone', 'bione', 'griso', 'varrone', 'gertrude', 'tonio', 'adda', 'medale', 'tivano', 'breva', 'menaggino', 'erna', 'coltignone', 'barro', 'resegone',
   'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina', 'innominato', 'rodrigo', 'cristoforo', 'prassede', 'abbondio', 'menico',
-  'nibbio', 'attilio', 'ferrante', 'bettina', 'azzecca', 'ambrogio', 'egidio',
+  'nibbio', 'attilio', 'ferrante', 'bettina', 'azzecca', 'ambrogio', 'egidio', 'bortolo', 'ferrer',
 ] as const
 export type Forma = (typeof FORME)[number]
 
@@ -113,4 +113,8 @@ export const AUTO: Record<Forma, DatiAuto> = {
     luci: { davanti: [[0.71, 0.78, 0.13, 0.13]], dietro: [0.86, 0.67, 0.05, 0.08] }, tetto: [-0.4, 0.42], porta: [0.5, 0.78, 0.17] },
   egidio: { nome: 'Egidio', tipo: 'Coupé anni Novanta', tinta: '#e3b505', descrizione: 'tagliente e senza rimorsi: motore dietro, fari sottili e quattro luci tonde da vedere allontanarsi',
     luci: { davanti: [[0.62, 0.575, 0.17, 0.05]], dietro: [0.61, 0.78, 0.15, 0.065] }, tetto: [-0.35, 0.28], porta: [-0.05, 0.58, 0.19] },
+  bortolo: { nome: 'Bortolo', tipo: 'Raid anni Sessanta', tinta: '#d9a441', descrizione: 'il cugino che ha fatto fortuna lontano: due ruote di scorta, quattro fari e nessuna paura',
+    luci: { davanti: [[0.54, 0.63, 0.09, 0.09], [0.155, 0.65, 0.1, 0.1]], dietro: [0.54, 0.62, 0.06, 0.06] }, tetto: [-0.08, 0.26], porta: [0.15, 0.6, 0.17] },
+  ferrer: { nome: 'Ferrer', tipo: 'Rally anni Novanta', tinta: '#12318f', descrizione: '«adelante, con juicio»: larga, bassa e nervosa, il giudizio mettilo tu',
+    luci: { davanti: [[0.6, 0.64, 0.2, 0.1]], dietro: [0.68, 0.766, 0.2, 0.085] }, tetto: [-0.3, 0.28], porta: [0.1, 0.56, 0.18] },
 }

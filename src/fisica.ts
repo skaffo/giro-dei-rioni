@@ -98,6 +98,8 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
   azzecca: auto(    760, 48.5, 6.2,   1.24,  0.55,  0.65,  0.98, 0.76),
   ambrogio: auto(   960, 48,   5.7,   1.21,  0.64,  0.63,  0.99, 0.8),
   egidio: auto(     900, 58,   6.1,   1.3,   0.4,   0.61,  1.08, 0.84),
+  bortolo: auto(    630, 48.5, 6.1,   1.25,  0.52,  0.66,  1.03, 0.73),
+  ferrer: auto(     800, 54.5, 6.0,   1.32,  0.42,  0.64,  0.98, 0.83),
 }
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */

@@ -338,6 +338,12 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .al-logo { width: clamp(150px, 24vh, 200px); } .tracciato { height: 90px; }
   .garage { padding: 10px 14px 14px; } .desc-auto { margin: 4px 0 8px; } .apri-parco { margin-top: 12px; min-height: 42px; }
 }
+/* ---- finestra di un portatile col browser aperto: il garage si stringe, se no «Tutte le auto» finisce sotto Gara e Cronometro */
+@media (max-height: 730px) and (min-height: 541px) and (min-width: 861px) and (orientation: landscape) {
+  .garage { padding: 8px 14px 10px; } .garage .desc-auto { display: none; } .nome-auto b { font-size: 42px; }
+  .doti { gap: 5px; margin: 6px 0 10px; } .menu .colore { height: 30px; } .apri-parco { margin-top: 12px; min-height: 36px; font-size: 19px !important; }
+  .menu .modo { min-height: 50px; padding: 4px 12px; } .menu .meteo-b { min-height: 34px; }
+}
 /* ---- tablet: due colonne */
 @media (max-width: 860px) and (min-width: 601px) and (min-height: 541px), (max-width: 1060px) and (min-width: 601px) and (min-height: 541px) and (orientation: portrait) {
   .menu { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); grid-template-rows: max-content minmax(180px, 1fr) repeat(4, max-content);

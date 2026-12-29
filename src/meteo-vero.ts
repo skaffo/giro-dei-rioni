@@ -45,6 +45,10 @@ const POSTI: Record<string, [string, number, number, number]> = {
   'valsassina-5': ['Taceno', 46.0231, 9.3643, 478],
   'valsassina-6': ['Casargo', 46.0331, 9.3822, 739],
   'valsassina-7': ['Premana', 46.0517, 9.4005, 901],
+  // e quelli della salita ai Piani Resinelli
+  'resinelli-1': ['Ballabio', 45.8919, 9.4238, 651],
+  'resinelli-2': ['Ballabio Superiore', 45.9014, 9.4139, 862],
+  'resinelli-3': ['Piani Resinelli', 45.906, 9.3952, 1276],
 }
 
 /** Quello che restituisce `meteoVero`: la condizione del gioco, le sfumature e il cambio previsto. */

@@ -668,7 +668,7 @@ class Gioco {
     return piloti.map((c, i) => {
       // chi ha il colore scelto dal giocatore corre con una vernice di riserva
       if (c.colore === this.io.colore) c = { ...c, colore: '#4a5560' }
-      // ogni auto in gara è un modello diverso: prima il garage del pilota, poi una delle 40 a rotazione
+      // ogni auto in gara è un modello diverso: prima il garage del pilota, poi una delle 42 a rotazione
       const mie = c.garage.map((_, k) => c.garage[(giro + k) % c.garage.length])
       const altre = FORME.map((_, k) => FORME[(giro * 7 + i * 5 + k) % FORME.length])
       const forma = mie.find((f) => !prese.has(f)) ?? altre.find((f) => !prese.has(f))!

@@ -13,16 +13,16 @@ del Crapun 3D, con guida credibile, auto moderne inventate e luoghi riconoscibil
 
 ## Cosa c'è nel gioco
 
-Un campionato solo di diciotto gare nello stesso elenco e con un solo pulsante «Corri».
+Un campionato solo di diciannove gare nello stesso elenco e con un solo pulsante «Corri».
 
-| | Rioni (1–16) | Extra, fuori città (17–18) |
+| | Rioni (1–16) | Extra, fuori città (17–19) |
 |---|---|---|
-| Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette |
+| Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette; Ballabio – Piani Resinelli, 8,4 km in tre |
 | Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | **gara** con i 7 piloti, che corrono anche nei settori che non si vedono, o **cronometro** da soli con la loro classifica |
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, gara che si riprende dal settore raggiunto |
 
-- **40 auto** inventate, ognuna con guida e motore suoi, otto colori: dalle auto da rally alle italiane di ogni epoca, fino al trattore, alla spiaggina e al furgoncino dei gelati
+- **42 auto** inventate, ognuna con guida e motore suoi, otto colori: dalle auto da rally alle italiane di ogni epoca, fino al trattore, alla spiaggina e al furgoncino dei gelati
   (Innominato, Don Rodrigo, Fra Cristoforo).
 - **Meteo e ora:** di serie il **tempo vero di adesso** nella frazione della tappa (Open-Meteo), che può cambiare durante la corsa; oppure sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
 - **Sfida del giorno** (`src/giorno.ts`, link `#giorno`): ogni giorno, uguale per tutti, una tappa o un tratto di 30–60 s con auto e meteo
@@ -105,7 +105,7 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 `territorio-sentinel.py`, `fondo-strade.py`.
 
 Tappe fatte così: Castello (1), Centro (2), Rancio (3), Laorca (4), Acquate (5), Germanedo (6), Belledo (7),
-Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12), Santo Stefano (13), Olate (14), Malavedo (15), Caleotto (16); 17 e 18 sono le gare lunghe. Il menu le prende da
+Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12), Santo Stefano (13), Olate (14), Malavedo (15), Caleotto (16); dalla 17 alla 19 sono le gare lunghe. Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
 
 ### Il rally: aggiungere una prova
@@ -151,6 +151,21 @@ Campi della prova in `scripts/rally.json` che servono in montagna (le altre prov
 I tornanti veri della SP67 sono più stretti di quanto la lisciatura semplice sappia raccordare (l'ansa si chiude su sé stessa):
 lì `raccorda_tornanti` ripiega su una curva di Dubins di raggio 10 m fra i due rami (`tornante_dubins`), che resta al massimo
 8 m dall'asse OSM. Si usa solo dove prima lo script si sarebbe fermato con «inversione secca», quindi le altre piste non cambiano.
+
+**Ballabio – Piani Resinelli** (gara 19) è la salita vera ai piedi della Grignetta: la SP62, via Confalonieri e i quattordici
+tornanti di via Piani Resinelli, da 651 a 1.284 m in 8,4 km, in tre settori. Tre cose sono diverse dalle altre gare:
+- `quote_rilevate: true`: le quote della strada e del versante vengono dal DBGT della Regione (`scripts/rilievo_dbgt.py`: mezzeria della
+  viabilità, punti quotati, linee di rottura, curve di livello), non dal modello Terrarium, che qui sbagliava la strada fino a 30 m;
+- i tornanti non si lisciano (se ne perdeva la punta, 420 m in un solo settore): `tornante_vero` cerca la curva di raggio 7,6 m più vicina
+  alla strada. L'asse dista da quello vero al massimo 7 m, solo nelle punte;
+- la carreggiata vera è spesso di 4–5 m in OpenStreetMap e circa 7 nel rilievo: si usa quella del rilievo, mai sotto i 6 m.
+
+```bash
+python3 scripts/piste-rioni.py --scarica --riquadro 9.345,45.87,9.465,45.955 --cache ~/.cache/giro-resinelli __nessuna__
+python3 scripts/piste-rioni.py --cache ~/.cache/giro-resinelli --dbgt CARTELLA resinelli-1 resinelli-2 resinelli-3   # serve anche scipy; Isoipse.zip scompattato in <comune>/isoipse
+```
+
+Poi topografia, larghezze, diario, territorio, fondo e tracciati come per le altre.
 
 ### Quanto sono veri i percorsi
 
@@ -210,8 +225,8 @@ node scripts/monti.mjs ~/.cache/giro     # public/piste/monti-quote.webp e monti
 node scripts/monti.mjs ~/.cache/giro valsassina   # il secondo rilievo, per le prove con «monti»: "valsassina"
 ```
 
-Un'auto da vicino: `npm run dev` e poi `http://localhost:5173/prove/vetrina.html?f=gerenzone&v=0`
-(v = 0 davanti, 1 dietro, 2 dall'alto; `luci`, `notte`, `sterzo`, `sporco`, `colore` per provarne lo stato).
+Un'auto da vicino: `npm run dev` e poi `http://localhost:5173/prove/vetrina.html?f=gerenzone&v=davanti`
+(v = davanti, dietro, alto, fianco, muso, coda; `luci`, `notte`, `sterzo`, `sporco`, `colore` per provarne lo stato).
 
 Auto, pubblico, mezzi, dettagli delle case e oggetti di strada nascono con Meshy (image-to-3d, «smart topology», vernice e vestiti in magenta
 #E0109A, che il gioco sostituisce col colore scelto) e si preparano così:
@@ -237,7 +252,9 @@ Per le auto già fatte basta `node scripts/auto-compatta.mjs [nome,nome…]`; le
 
 Un GLB pesantissimo (milioni di triangoli, una trama sola) passa prima da `auto-leggera.mjs`: ne tiene circa 26 000,
 rifà la trama guardando l'originale e, con le misure scritte in `scripts/auto-ritocchi.json`, copre targhe e stemmi e
-porta la vernice al magenta. Tutto in locale, senza crediti Meshy.
+porta la vernice al magenta. Tutto in locale, senza crediti Meshy. Se l'auto nasce con una livrea di tanti colori e scritte
+(`"nata": "livrea"`) si rivernicia tutta la carrozzeria, tranne i neri e le zone in `salva`; una pezza può essere un poligono visto di
+fianco (`lato`) o di fronte.
 
 ```bash
 npm i --no-save three watlas three-mesh-bvh          # oltre ai pacchetti qui sopra
@@ -246,6 +263,7 @@ node scripts/auto-leggera.mjs <auto.glb> <cartella dei modelli>/<nome>/model.glb
 
 Per aggiungere un'auto: `scripts/auto-meshy.mjs` (lunghezza), `src/auto-dati.ts` (nome, fanali), `src/fisica.ts` (guida),
 `src/motore.ts` (suono), `src/pilota.ts` (chi la usa in gara) e la miniatura `public/auto/<nome>.webp`.
+La forma va in coda a `FORME`: così le sfide del giorno già uscite non cambiano auto (`PRIME_AUTO` in `src/giorno.ts`).
 
 Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
 Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
@@ -418,7 +436,7 @@ scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su
 scripts/larghezze.py       larghezza vera delle strade di gara dallo stesso rilievo
 scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
-scripts/rally.json         percorsi, settori e porte delle gare extra (17 e 18)
+scripts/rally.json         percorsi, settori e porte delle gare extra (17–19)
 public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
 
@@ -539,7 +557,7 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
     ```
 
     Anche `meteoVeroSubito(id)` (solo cache o stima, senza aspettare) e `meteoVeroInArrivo(id)` (aspetta la rete fino a
-    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`).
+    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`, `resinelli-1` … `resinelli-3`).
 - **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
   (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
   l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.
@@ -618,7 +636,7 @@ ricorrente, la tabella del numero di gara con due angoli tagliati (`--tabella`).
   All'ingresso la camera si avvicina; con «movimento ridotto» sta ferma. Gli avversari nel menu sono nascosti.
   Il cielo è quello del meteo scelto (non più la panoramica sfocata), così la scelta del tempo si vede subito.
 - **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata; trascinare la gira. Le doti sono barre a dieci
-  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 40 auto» apre il parco chiuso.
+  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 42 auto» apre il parco chiuso.
 - **Tappe:** una striscia che scorre (da `piste/indice.json`); la scelta mostra il tracciato vero. Classe `.tappa-b[data-t]`.
   Le extra sono in fondo alla stessa striscia, staccate; anche lì si sceglie fra gara e cronometro (senza qualifica).
 - **Modo e meteo:** interruttore Gara/Cronometro, qualifica sì o no (solo nelle gare in città) e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).

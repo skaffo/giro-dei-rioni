@@ -1702,5 +1702,56 @@
     "pano": false
    }
   }
+ },
+ "resinelli-1": {
+  "vie": [
+   {
+    "nome": "Strada provinciale 62 della Valsassina",
+    "s0": 0.0,
+    "s1": 513.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Ambrogio Confalonieri",
+    "s0": 515.9,
+    "s1": 1471.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Piani Resinelli",
+    "s0": 1473.7,
+    "s1": 2871.4,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "resinelli-2": {
+  "vie": [
+   {
+    "nome": "Via Piani Resinelli",
+    "s0": 0.0,
+    "s1": 2881.2,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "resinelli-3": {
+  "vie": [
+   {
+    "nome": "Via Piani Resinelli",
+    "s0": 0.0,
+    "s1": 3033.0,
+    "foto": null
+   },
+   {
+    "nome": "Piazzale Daniele Chiappa",
+    "s0": 3035.0,
+    "s1": 3167.0,
+    "foto": null
+   }
+  ],
+  "porte": {}
  }
 }

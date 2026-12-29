@@ -472,5 +472,124 @@
     ]
    }
   ]
+ },
+ {
+  "id": "ballabio-resinelli",
+  "numero": 19,
+  "nome": "Ballabio – Piani Resinelli",
+  "colore": "#e6002e",
+  "prove": [
+   {
+    "id": "ballabio-resinelli",
+    "nome": "Ballabio – Piani Resinelli",
+    "sottotitolo": "La salita vera ai piedi della Grignetta: da Ballabio per via Confalonieri e poi su per i quattordici tornanti di via Piani Resinelli, fino al piazzale a 1.280 metri.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "quote_rilevate": true,
+    "percorsi": [
+     [
+      [
+       45.8919,
+       9.42386
+      ],
+      [
+       45.89669,
+       9.42426,
+       "Via Ambrogio Confalonieri"
+      ],
+      [
+       45.90012,
+       9.42069,
+       "Via Ambrogio Confalonieri"
+      ],
+      [
+       45.90298,
+       9.4198
+      ],
+      [
+       45.90606,
+       9.39518
+      ],
+      [
+       45.90537,
+       9.39374
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "resinelli-1",
+      "nome": "Ballabio e i primi tornanti",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2700
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Ballabio Superiore",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.90012,
+        "lon": 9.42069
+       },
+       {
+        "nome": "Primo tornante",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9002,
+        "lon": 9.41573
+       }
+      ]
+     },
+     {
+      "id": "resinelli-2",
+      "nome": "La salita nel bosco",
+      "percorso": 0,
+      "tratto": [
+       2700,
+       5350
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Settimo tornante",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8943,
+        "lon": 9.40665
+       }
+      ]
+     },
+     {
+      "id": "resinelli-3",
+      "nome": "Gli ultimi tornanti e il piazzale",
+      "percorso": 0,
+      "tratto": [
+       5350,
+       null
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Ultimo tornante",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.89913,
+        "lon": 9.40563
+       },
+       {
+        "nome": "Piani Resinelli",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.90561,
+        "lon": 9.39916
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

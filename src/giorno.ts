@@ -146,6 +146,9 @@ const resto = (a: number, b: number) => ((a % b) + b) % b
 const TAPPE = programma.map((t) => t.id)
 /** Le auto della sfida: tutte, tranne i mezzi di servizio (soccorso e pattuglia), che in una gara non correrebbero. */
 export const AUTO_GIORNO: Forma[] = FORME.filter((f) => f !== 'pattuglia' && f !== 'sanmartino')
+/** Come per le tappe: il primo ciclo è partito con 38 auto, quelle aggiunte dopo (sempre in coda a FORME) entrano dal secondo. */
+const PRIME_AUTO = 38
+const elencoAuto = (c: number) => (c > 0 ? AUTO_GIORNO : AUTO_GIORNO.slice(0, PRIME_AUTO))
 /** Nessuna auto torna prima di tanti giorni. */
 const SETTIMANA = 7
 
@@ -165,9 +168,9 @@ const tappaDi = (n: number) => (n <= PRIME ? cicloTappe(0)[resto(n - 1, PRIME)] 
 /** Ordine delle auto nel ciclo `c`: i primi sei giorni non ripetono le ultime sei del ciclo prima. Gli scambi
  *  si fanno solo con la parte di mezzo, così la coda di ogni ciclo resta quella mescolata (e non serve risalire). */
 function cicloAuto(c: number): Forma[] {
-  const N = AUTO_GIORNO.length, k = SETTIMANA - 1
-  const v = mescola(AUTO_GIORNO, generatore(semeDi('auto', c)))
-  const coda = new Set(mescola(AUTO_GIORNO, generatore(semeDi('auto', c - 1))).slice(N - k))
+  const k = SETTIMANA - 1
+  const v = mescola(elencoAuto(c), generatore(semeDi('auto', c)))
+  const coda = new Set(mescola(elencoAuto(c - 1), generatore(semeDi('auto', c - 1))).slice(-k))
   let j = k
   for (let i = 0; i < k; i++) {
     if (!coda.has(v[i])) continue
@@ -207,7 +210,7 @@ export function provaDelGiorno(n: number): ProvaGiorno {
   if (giàFatta) return giàFatta
   const data = dataDi(n), mese = Number(data.slice(5, 7))
   const tappa = tappaDi(n)
-  const auto = cicloAuto(divInt(n - 1, AUTO_GIORNO.length))[resto(n - 1, AUTO_GIORNO.length)]
+  const auto = n <= PRIME_AUTO ? cicloAuto(0)[resto(n - 1, PRIME_AUTO)] : cicloAuto(1 + divInt(n - 1 - PRIME_AUTO, AUTO_GIORNO.length))[resto(n - 1 - PRIME_AUTO, AUTO_GIORNO.length)]
   const tratto = generatore(semeDi('tratto', n))() < PARTE_TRATTI
   const t = programma.find((x) => x.id === tappa)!
   const p: ProvaGiorno = { n, data, tappa, nome: t.nome, colore: t.colore, auto, meteo: meteoDi(n, mese), tratto, settori: tratto ? 3 : 5 }
