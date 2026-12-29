@@ -45,6 +45,9 @@ export class Ingressi {
   private dita = new Map<number, Tasto | 'trascina' | 'schermo'>()
   private trascina = { id: -1, x0: 0, valore: 0 }
   private inclinazione = 0
+  /** l'inclinazione appena letta: `leggi` ci arriva piano, sempre allo stesso modo, ogni quanto il sensore scriva */
+  private inclinata = 0
+  private pedali = { gas: 0, freno: 0 }
   /** l'inclinazione com'è letta e quella tenuta per «dritto» (calibra) */
   private grezza = 0
   private dritto = 0
@@ -199,9 +202,8 @@ export class Ingressi {
       const lato = ux * Math.cos(a) - uy * Math.sin(a)
       const g = -lato / Math.sin((24 * Math.PI) / 180)
       this.grezza = g
-      // la mano trema: si ammorbidisce appena, senza ritardo che si senta
       const h = g - this.dritto, morta = 0.06, v = Math.abs(h) < morta ? 0 : Math.max(-1, Math.min(1, (h - Math.sign(h) * morta) / (1 - morta)))
-      this.inclinazione += (v - this.inclinazione) * 0.45
+      this.inclinata = v
       if (!this.sensore) { this.sensore = true; this.calibra(); this.vesti() }
     })
   }
@@ -283,7 +285,10 @@ export class Ingressi {
     this.el?.querySelectorAll('.premuto').forEach((b) => b.classList.remove('premuto'))
   }
 
+  /** I comandi per un passo di fisica (`dt` è sempre quello): così l'auto risponde uguale a 30, 60 o 144 fotogrammi. */
   leggi(dt: number): Comandi {
+    // la mano trema: si ammorbidisce appena, senza ritardo che si senta
+    this.inclinazione += (this.inclinata - this.inclinazione) * (1 - Math.exp(-dt * 30))
     const t = this.tasti
     let sterzo = 0, gas = 0, freno = 0, mano = false
     const tastiera = t.has('ArrowLeft') || t.has('KeyA') || t.has('ArrowRight') || t.has('KeyD')
@@ -323,7 +328,12 @@ export class Ingressi {
       if (p.buttons[2]?.pressed || p.buttons[5]?.pressed) mano = true
       this.tastiGamepad(p)
     }
-    return { sterzo, gas, freno, frenoAMano: mano }
+    // dito, levetta e telefono: il volante non salta da una parte all'altra in un istante
+    if (sterzo !== this.sterzoLiscio) { const max = 14 * dt; this.sterzoLiscio += Math.max(-max, Math.min(max, sterzo - this.sterzoLiscio)) }
+    // i pedali affondano in un decimo di secondo, e si mollano ancora più in fretta
+    const pd = this.pedali, premi = (da: number, a: number) => da + Math.max(-16 * dt, Math.min(9 * dt, a - da))
+    pd.gas = premi(pd.gas, gas); pd.freno = premi(pd.freno, freno)
+    return { sterzo: this.sterzoLiscio, gas: pd.gas, freno: pd.freno, frenoAMano: mano }
   }
 
   /** Start = pausa, Select = cambia vista, Y = ricomincia: solo sul fronte di pressione. */

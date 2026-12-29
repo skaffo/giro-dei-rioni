@@ -39,6 +39,12 @@ export const AIUTI: Record<Livello, Aiuti> = {
   esperto: { strada: 0, sponda: 0, frenata: 0, margine: 1, morbido: 0.1, stabilità: 0.6, peso: 1, ritorno: 3.5, ritmo: 1.02 },
 }
 
+/** A cronometro i tempi vanno in classifica: l'auto è uguale per tutti (transenne, tenuta, ritorno in strada come in «Normale»).
+ *  Del livello scelto restano gli aiuti alla guida, che evitano errori ma non fanno andare più forte. */
+export const aiutiDi = (l: Livello, aTempo: boolean): Aiuti => aTempo
+  ? { ...AIUTI[l], morbido: AIUTI.normale.morbido, stabilità: AIUTI.normale.stabilità, ritorno: AIUTI.normale.ritorno }
+  : AIUTI[l]
+
 const g = 9.81
 const angolo = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a }
 
@@ -78,6 +84,7 @@ export class Assistenza {
   prepara(auto: Auto) {
     auto.morbido = this.aiuti.morbido
     auto.guidaSponda = this.aiuti.sponda
+    auto.volante = true
     auto.peso = this.aiuti.peso
     this.azzera(auto)
   }

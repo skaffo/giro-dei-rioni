@@ -5,6 +5,7 @@
 // Convenzioni: x a est, z a sud, y in alto. L'auto guarda verso (sin θ, cos θ); la sinistra è (cos θ, -sin θ).
 // Velocità locali: vx in avanti, vy verso sinistra; r = dθ/dt, positivo quando gira a sinistra.
 
+import MISURE from './auto-misure.json'
 import type { Pista, Posizione } from './pista'
 
 export const PASSO = 1 / 60
@@ -34,6 +35,8 @@ export interface Caratteristiche {
   resistenzaAria: number
   sterzoMax: number // rad
   mezzaLarghezza: number
+  /** mezza lunghezza e mezza larghezza vere della scocca (senza specchietti), per gli urti fra auto */
+  mezzaLunga: number; mezzoFianco: number
   aiuto: number // 0 … 1: controllo di stabilità e «sponda» morbida vicino alle transenne
 }
 
@@ -41,7 +44,7 @@ export const UTILITARIA: Caratteristiche = {
   massa: 760, a: 1.05, b: 0.95, hBaricentro: 0.5, inerzia: 820,
   rigidezzaAnt: 52000, rigidezzaPost: 66000, aderenza: 1.25,
   spintaMax: 4200, potenza: 52000, freno: 9500, resistenzaAria: 0.4,
-  sterzoMax: 0.6, mezzaLarghezza: 0.8, aiuto: 1,
+  sterzoMax: 0.6, mezzaLarghezza: 0.8, mezzaLunga: 1.95, mezzoFianco: 0.85, aiuto: 1,
 }
 
 /** Come va ogni auto (le chiavi sono le forme di auto-dati.ts). Tutte con l'aiuto pieno: cambia il
@@ -110,6 +113,7 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */
 export const caratteristicheDi = (forma: string) => CARATTERISTICHE[forma] ?? UTILITARIA
+for (const [f, m] of Object.entries(MISURE as Record<string, { L: number; W: number }>)) if (CARATTERISTICHE[f]) Object.assign(CARATTERISTICHE[f], { mezzaLunga: m.L / 2 - 0.04, mezzoFianco: m.W * 0.45 })
 
 /** Il fondo della giornata (lo imposta meteo.ts): sul bagnato e sulla neve le gomme tengono meno. */
 export const fondoStrada = { aderenza: 1 }
@@ -123,10 +127,14 @@ export interface Urto { forza: number; x: number; z: number; lato: number
 
 export interface Contatto { x: number; z: number; nx: number; nz: number; dentro: number; vt: number }
 
-/** Mezza lunghezza della scocca per gli urti: i modelli sono lunghi intorno ai quattro metri. */
+/** Mezza lunghezza della scocca contro le transenne: uguale per tutte, così in classifica conta la guida. */
 const MEZZA_LUNGA = 1.95
 /** Le transenne: a quanti metri dal bordo strada si toccano, di quanto possono cedere, e quanto sono rigide (1/s). */
 const OLTRE_BORDO = 0.2, CORSA = 0.5, RIGIDA = 20
+
+/** Il volante di chi gioca: quante volte la tenuta delle gomme può girare il muso, quanto la traiettoria segue il muso
+ *  (a ogni passo di fisica), angolo in più per far lavorare le gomme davanti, quanto si rallenta col volante in fondo (m/s²). */
+export const VOLANTE = { tiene: 2.2, segue: 0.15, oltre: 0.04, striscia: 7 }
 
 export class Auto {
   x = 0; z = 0; y = 0
@@ -147,9 +155,16 @@ export class Auto {
   morbido = 0
   /** Peso negli urti tra auto (il giocatore in «Facile» ne ha di più: gli avversari non lo spostano) */
   peso = 1
+  /** L'auto di chi gioca: il volante si adatta alla velocità (VOLANTE). I piloti del computer dosano già da soli. */
+  volante = false
   /** Dopo una botta da un'altra auto (1 → 0 in poco più di mezzo secondo) il controllo di stabilità molla la presa: l'auto
    *  scivola e gira per davvero, e chi guida la deve riprendere. */
   scosso = 0
+  /** Dopo la botta di un'altra auto (1 → 0 in un secondo) le gomme strisciano di lato e tengono meno. Solo fra auto: contro
+   *  il tempo non succede mai. */
+  sbandata = 0
+  /** Le auto con cui si è a contatto adesso: quanto manca a dimenticarle, quanto si rimbalza, la botta più forte contata */
+  readonly addosso = new Map<Auto, { t: number; torna: number; forza: number }>()
 
   constructor(readonly c: Caratteristiche = UTILITARIA) {}
 
@@ -157,7 +172,7 @@ export class Auto {
     const p = pista.a(s)
     this.x = p.x + -p.tz * d; this.z = p.z + p.tx * d
     this.θ = Math.atan2(p.tx, p.tz)
-    this.vx = this.vy = this.r = this.ax = this.ay = this.scosso = 0; this.tocca.fill(0); this.contatti.length = 0
+    this.vx = this.vy = this.r = this.ax = this.ay = this.scosso = this.sbandata = 0; this.addosso.clear(); this.tocca.fill(0); this.contatti.length = 0
     this.pos = pista.trova(this.x, this.z, p.i)
     this.y = this.pos.y
   }
@@ -182,7 +197,10 @@ export class Auto {
     const v = Math.abs(this.vx)
 
     // sterzo: più leggero alle alte velocità, e con un ritorno morbido
-    const max = c.sterzoMax / (1 + v / 16)
+    let max = c.sterzoMax / (1 + v / 16)
+    // chi gioca ha tutta la corsa del volante a ogni velocità: in fondo c'è la curva più stretta che l'auto può fare lì. Senza,
+    // sul dritto bastava un quinto della corsa, e ogni tocco era troppo
+    if (this.volante && !cmd.frenoAMano && v > 4) max = Math.min(max, Math.atan((L * VOLANTE.tiene * c.aderenza * fondoStrada.aderenza * g) / (v * v)) + VOLANTE.oltre)
     const voluto = -cmd.sterzo * max
     const rapido = voluto * this.sterzo < 0 || Math.abs(voluto) < Math.abs(this.sterzo) ? 6 : 3.6 // si raddrizza in fretta
     this.sterzo += Math.max(-dt * rapido, Math.min(dt * rapido, voluto - this.sterzo))
@@ -201,7 +219,7 @@ export class Auto {
       if (this.vx > 0.6) Fx -= cmd.freno * c.freno * Math.min(1, fondoStrada.aderenza) // sul bagnato si frena più lungo
       else Fx -= cmd.freno * (this.vx > -7 ? 2600 : 0) // retromarcia
     }
-    let μr = c.aderenza * fondoStrada.aderenza
+    let μr = c.aderenza * fondoStrada.aderenza * (1 - 0.34 * this.sbandata)
     if (cmd.frenoAMano) {
       μr *= 0.5
       if (Math.abs(this.vx) > 0.3) Fx -= Math.sign(this.vx) * 2400
@@ -224,7 +242,7 @@ export class Auto {
     const vxs = Math.max(Math.abs(this.vx), 3)
     const αf = Math.atan2(this.vy + c.a * this.r, vxs) - δ
     const αr = Math.atan2(this.vy - c.b * this.r, vxs)
-    const maxF = c.aderenza * fondoStrada.aderenza * Nf
+    const maxF = c.aderenza * fondoStrada.aderenza * (1 - 0.18 * this.sbandata) * Nf
     const Fyf = Math.max(-maxF, Math.min(maxF, -c.rigidezzaAnt * αf))
     const FxPost = Math.min(Math.abs(Fx), μr * Nr * 0.95)
     const maxR = Math.sqrt(Math.max(0, (μr * Nr) ** 2 - FxPost ** 2))
@@ -240,11 +258,20 @@ export class Auto {
     // controllo di stabilità: la coda segue il muso e l'auto non si mette di traverso da sola
     // (con il freno a mano si può ancora fare la sbandata apposta)
     if (c.aiuto > 0 && !cmd.frenoAMano && this.vx > 4) {
-      const rCin = (this.vx * Math.tan(δ)) / L, aiuto = c.aiuto * (1 - 0.85 * this.scosso)
+      // il muso gira quanto si può davvero curvare a questa velocità, non di più: tenendo lo sterzo premuto non ci si gira
+      const tiene = ((this.volante ? VOLANTE.tiene : 1.15) * c.aderenza * fondoStrada.aderenza * g) / this.vx, giro = (this.vx * Math.tan(δ)) / L
+      const rCin = Math.max(-tiene, Math.min(tiene, giro)), aiuto = c.aiuto * (1 - 0.85 * Math.max(this.scosso, this.sbandata))
       this.r += (rCin - this.r) * 0.1 * aiuto
-      this.vy *= 1 - 0.035 * aiuto
+      if (this.volante) {
+        // la traiettoria segue il muso: si va dove si sterza invece di scivolare in fuori
+        this.vy *= 1 - VOLANTE.segue * aiuto
+        // col volante in fondo le gomme davanti strisciano e l'auto rallenta: chi entra troppo forte in curva si salva
+        const fondo = Math.max(0, Math.abs(δ) / max - 0.55) / 0.45
+        this.vx -= VOLANTE.striscia * fondo * Math.min(1, this.vx / 14) * fondoStrada.aderenza * dt
+      } else this.vy *= 1 - 0.035 * aiuto
     }
-    this.scosso = Math.max(0, this.scosso - dt * 1.7)
+    this.scosso = Math.max(0, this.scosso - dt * 1.7); this.sbandata = Math.max(0, this.sbandata - dt)
+    for (const [o, q] of this.addosso) if ((q.t -= dt) <= 0) this.addosso.delete(o)
 
     // a passo d'uomo il modello delle gomme non vale: si guida come una bicicletta
     // (e anche in retromarcia)
@@ -387,8 +414,8 @@ export function urtiTraAuto(auto: Auto[]): Urto[] {
     const a = auto[i], b = auto[j]
     if (Math.abs(a.pos.s - b.pos.s) > 7) continue
     const dx = b.x - a.x, dz = b.z - a.z
-    if (dx * dx + dz * dz > 20) continue
-    const sa = Math.sin(a.θ), ca = Math.cos(a.θ), sb = Math.sin(b.θ), cb = Math.cos(b.θ), La = MEZZA_LUNGA, Wa = a.c.mezzaLarghezza, Lb = MEZZA_LUNGA, Wb = b.c.mezzaLarghezza
+    if (dx * dx + dz * dz > 28) continue
+    const sa = Math.sin(a.θ), ca = Math.cos(a.θ), sb = Math.sin(b.θ), cb = Math.cos(b.θ), La = a.c.mezzaLunga, Wa = a.c.mezzoFianco, Lb = b.c.mezzaLunga, Wb = b.c.mezzoFianco
     // assi separatori: i due di ogni scatola; vince quello dove entrano di meno
     let meno = Infinity, nx = 0, nz = 0
     for (const [ux, uz] of [[sa, ca], [ca, -sa], [sb, cb], [cb, -sb]]) {
@@ -411,30 +438,40 @@ export function urtiTraAuto(auto: Auto[]): Urto[] {
 
     // chi pesa di più si sposta di meno (il giocatore in «Facile» pesa più degli avversari)
     const ma = a.c.massa * a.peso, mb = b.c.massa * b.peso, qa = mb / (ma + mb), qb = ma / (ma + mb)
-    a.x -= nx * meno * qa; a.z -= nz * meno * qa
-    b.x += nx * meno * qb; b.z += nz * meno * qb
+    // le lamiere si schiacciano e si staccano in qualche passo: niente scatti. Oltre i 35 cm c'è il telaio, che non cede
+    const via = Math.max(meno - 0.35, Math.max(0, meno - 0.02) * 0.16)
+    a.x -= nx * via * qa; a.z -= nz * via * qa
+    b.x += nx * via * qb; b.z += nz * via * qb
     const rax = px - a.x, raz = pz - a.z, rbx = px - b.x, rbz = pz - b.z
     let [awx, awz] = a.velMondo(), [bwx, bwz] = b.velMondo()
     // velocità dei due punti che si toccano (r gira verso sinistra: il punto va a (z, −x))
     const vx = bwx + b.r * rbz - (awx + a.r * raz), vz = bwz - b.r * rbx - (awz - a.r * rax)
-    const vn = vx * nx + vz * nz
-    if (vn >= 0) continue
-    const gentile = Math.max(a.morbido, b.morbido), Ia = a.c.inerzia * a.peso, Ib = b.c.inerzia * b.peso
+    const vn = vx * nx + vz * nz, prima = a.addosso.get(b), nuovo = !prima
+    const gentile = Math.max(a.morbido, b.morbido)
+    // rimbalzo: un tocco piano è un po' elastico, una botta forte accartoccia e resta lì. Si decide al primo contatto
+    const c = prima ?? { t: 0, torna: 0, forza: 0 }
+    c.t = 0.2
+    if (nuovo) a.addosso.set(b, c)
+    c.torna = Math.max(c.torna, Math.max(0, -vn) * (0.24 - 0.18 * Math.min(1, -vn / 12)) * (1 - 0.6 * gentile))
+    if (vn >= c.torna) continue
+    const Ia = a.c.inerzia * a.peso, Ib = b.c.inerzia * b.peso
     const massa = (ux: number, uz: number) => 1 / (1 / ma + 1 / mb + (raz * ux - rax * uz) ** 2 / Ia + (rbz * ux - rbx * uz) ** 2 / Ib)
-    // rimbalzo: un tocco piano è un po' elastico, una botta forte accartoccia e resta lì
-    const rimbalzo = (0.3 - 0.22 * Math.min(1, -vn / 12)) * (1 - 0.6 * gentile)
-    const J = -(1 + rimbalzo) * vn * massa(nx, nz)
-    const tx = -nz, tz = nx, vt = vx * tx + vz * tz, freno = 0.32 * (1 - 0.6 * gentile)
+    // la spinta cresce mentre la lamiera si schiaccia: una botta vera dura un decimo di secondo, non un istante
+    const J = (c.torna - vn) * massa(nx, nz) * Math.min(1, 0.3 + meno * 2.2)
+    const tx = -nz, tz = nx, vt = vx * tx + vz * tz, freno = 0.34 * (1 - 0.6 * gentile)
     const Jt = Math.max(-freno * J, Math.min(freno * J, -vt * massa(tx, tz)))
     const Jx = nx * J + tx * Jt, Jz = nz * J + tz * Jt
     awx -= Jx / ma; awz -= Jz / ma; bwx += Jx / mb; bwz += Jz / mb
     a.impostaVelMondo(awx, awz); b.impostaVelMondo(bwx, bwz)
-    const giro = 1 - 0.7 * gentile, max = 2.6 * (1 - 0.5 * gentile), dentro = (x: number) => Math.max(-max, Math.min(max, x))
+    const giro = 1 - 0.5 * gentile, max = 2.8 * (1 - 0.4 * gentile), dentro = (x: number) => Math.max(-max, Math.min(max, x))
     a.r = dentro(a.r - ((raz * Jx - rax * Jz) / Ia) * giro); b.r = dentro(b.r + ((rbz * Jx - rbx * Jz) / Ib) * giro)
     const botta = Math.min(1, -vn / 11)
-    if (-vn > 1.3) {
-      const s = Math.min(1, botta * 1.5) * (1 - 0.55 * gentile)
-      a.scosso = Math.max(a.scosso, s * Math.min(1, 2 * qa)); b.scosso = Math.max(b.scosso, s * Math.min(1, 2 * qb))
+    // la botta si conta quando arriva (o se ne arriva una più forte mentre si è ancora a contatto): il resto è uno striscio
+    if (-vn > 1.3 && botta > c.forza + 0.12) {
+      c.forza = botta
+      const s = Math.min(1, botta * 1.6) * (1 - 0.4 * gentile), sa = s * Math.min(1, 2 * qa), sb = s * Math.min(1, 2 * qb)
+      a.scosso = Math.max(a.scosso, sa); b.scosso = Math.max(b.scosso, sb)
+      a.sbandata = Math.max(a.sbandata, a.volante ? sa * 0.5 : sa); b.sbandata = Math.max(b.sbandata, b.volante ? sb * 0.5 : sb) // chi gioca riprende l'auto prima
       urti.push({ forza: botta, x: px, z: pz, lato: 0, tra: [i, j], nx, nz })
     } else if (Math.abs(vt) > 5) urti.push({ forza: 0.06, x: px, z: pz, lato: 0, tra: [i, j], nx, nz, striscia: true })
   }

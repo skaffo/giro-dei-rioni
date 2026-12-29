@@ -1,4 +1,4 @@
-// Le gare extra (17–19): lunghe, su strade divise in settori, in gara o da soli a cronometro. Una gara può avere più prove
+// Le gare extra (17–26): lunghe, su strade divise in settori, in gara o da soli a cronometro. Una gara può avere più prove
 // (allora i tempi si sommano), ma oggi ognuna ne ha una.
 // In gara gli avversari corrono davvero, anche nei settori che non si vedono (main.ts). A cronometro non sono in strada: i loro tempi escono dalla stessa fisica del gioco, con lo stesso meteo e lo stesso
 // livello, simulati a pezzetti mentre si gioca. Il percorso è in rally.json (scripts/tracciati.mjs).

@@ -2,7 +2,11 @@
 
 import { tocco } from './comandi'
 import { conContatto, scrivi } from './contatti'
+import { COPPE } from './coppa'
+import { disegnoCoppa } from './coppe-disegni'
+import { frecciaNota, type Nota } from './rally'
 import { tuttiGliAutori } from './facciate'
+import { menoMovimento } from './impostazioni'
 import { creditiLuoghi } from './luoghi'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -12,16 +16,46 @@ const k = (...t: string[]) => t.map((x) => `<kbd>${x}</kbd>`).join('')
 
 export type Scheda = 'gioco' | 'crediti' | 'locali'
 
+/** I capitoli della guida: si salta dall'uno all'altro coi pulsanti in cima. */
+const CAPITOLI = ['Le corse', 'Guidare', 'Telecamere', 'Le curve', 'Il tempo', 'Coppe e auto', 'Classifica'] as const
+const VISTE: [string, string, string][] = [['drone', 'Drone', 'Alto dietro l’auto: si vedono le curve in arrivo e chi hai vicino.'], ['elicottero', 'Elicottero', 'Ti segue di fianco e gira con la strada, come in tivù.'],
+  ['alto', 'Dall’alto', 'A piombo sulla strada: la più facile per prendere le misure.'], ['dietro', 'Da dietro', 'Bassa, dietro al baule: la più veloce da vivere, la meno comoda in curva.']]
+const GRADI: [number, string][] = [[0, 'Tornante'], [1, 'Strettissima'], [2, 'Molto stretta'], [3, 'Stretta'], [4, 'Media'], [5, 'Larga'], [6, 'Quasi dritta']]
+
 function gioco() {
-  const tasti = `<h3>Tastiera</h3>${tabella([
+  const tasti = `${tabella([
     ['Gas e freno', `${k('↑', '↓')} o ${k('W', 'S')}`], ['Sterzo', `${k('←', '→')} o ${k('A', 'D')}`], ['Freno a mano', k('Spazio')],
-    ['Cambia vista: drone, dall’alto, da dietro', k('C')], ['Torna in strada', k('T')], ['Ricomincia', k('R')], ['Pausa', k('P')], ['Audio', k('M')]])}
-    <h3>Gamepad</h3>${tabella([['Sterzo', 'levetta sinistra o croce'], ['Gas e freno', 'grilletti'], ['Freno a mano', 'X o dorsale destro'], ['Cambia vista', 'Select'], ['Pausa', 'Start']])}`
-  const dita = `<h3>Sul telefono</h3>${tabella([['Sterzo', 'frecce a sinistra'], ['Gas, freno e freno a mano', 'pulsanti a destra'], ['Cambia vista, pausa, torna in strada', 'in alto a destra']])}
-    <p>Nelle impostazioni si può sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico.</p>`
-  return `<p>In <b>Gara</b> si corre in otto, contro sette piloti estratti fra quindici (ognuno con un'auto diversa): la qualifica, sui primi settecento metri circa, decide chi parte davanti. In <b>Cronometro</b> si corre contro il tuo record. Ogni arco di un luogo dà una cartolina; a cronometro, se ci passi senza aver appena urtato qualcosa, toglie anche mezzo secondo.</p>
-    <p>Le gare <b>dalla 17 alla 20</b> sono extra, le più lunghe: tre fuori città e la Manzoniana, il giro della Camminata Manzoniana. In Gara i sette piloti sono in strada con te, in Cronometro si parte da soli e vince il tempo più basso. Fra un settore e l’altro il gioco carica la strada seguente e il cronometro si ferma. In alto ci sono le note del navigatore: il numero dice quanto è stretta la curva, da 1 (strettissima) a 6 (quasi dritta), la T è un tornante.</p>
-    ${tocco() ? dita : tasti}
+    ['Cambia telecamera', k('C')], ['Torna in strada', k('T')], ['Ricomincia', k('R')], ['Pausa', `${k('P')} o ${k('Esc')}`], ['Audio', k('M')]])}
+    <h4>Col joypad</h4>${tabella([['Sterzo', 'levetta sinistra o croce'], ['Gas e freno', 'grilletti'], ['Freno a mano', 'X o dorsale destro'], ['Cambia telecamera', 'Select'], ['Pausa', 'Start']])}`
+  const dita = `${tabella([['Sterzo', 'frecce a sinistra'], ['Gas, freno e freno a mano', 'pulsanti a destra'], ['Torna in strada, telecamera, pausa', 'in alto a destra']])}
+    <p>Nelle impostazioni puoi sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico.</p>`
+  const testi: Record<typeof CAPITOLI[number], string> = {
+    'Le corse': `<dl class="g-modi">
+      <div><dt>Gara</dt><dd>In otto, contro sette piloti estratti fra quindici. La qualifica, i primi settecento metri circa, decide chi parte davanti. Uno ce l’ha con te: battilo tre volte e in carriera ti lascia la sua auto.</dd></div>
+      <div><dt>Cronometro</dt><dd>Da soli contro il tuo record, con la tua auto migliore che corre accanto come un fantasma. Qui i tempi vanno in classifica.</dd></div>
+      <div><dt>Coppa</dt><dd>Più gare di fila contro gli stessi avversari. Punti a ogni arrivo, chi è in testa parte in fondo e l’ultima gara vale doppio.</dd></div>
+      <div><dt>Sfida del giorno</dt><dd>Ogni giorno una strada, un’auto e un tempo uguali per tutti. A mezzanotte cambia.</dd></div>
+      <div><dt>Sfida un amico</dt><dd>Dopo un cronometro mandi un link: chi lo apre corre contro il tuo tempo, sulla stessa strada.</dd></div></dl>
+      <p>Le gare <b>dalla 17 in poi</b> sono extra, le più lunghe: escono dalla città e passano da un pezzo di strada all’altro. Mentre il gioco carica il pezzo seguente, e nelle gallerie che non si corrono, il cronometro si ferma.</p>
+      <p>Gli <b>archi dei luoghi</b> lungo la strada danno una cartolina. A cronometro tolgono anche mezzo secondo, se ci passi senza aver appena urtato qualcosa.</p>`,
+    Guidare: `${tocco() ? dita : tasti}
+      <h4>Per andare più forte</h4><ul><li>Frena prima della curva, a ruote dritte, e torna sul gas quando vedi l’uscita.</li><li>Entra largo, passa vicino all’interno ed esci largo: la curva diventa meno stretta.</li><li>Il freno a mano serve nei tornanti: un colpo breve mentre sterzi e l’auto gira su sé stessa.</li><li>Le transenne fermano. Strusciarle costa meno che prenderle di muso, evitarle costa zero.</li></ul>
+      <h4>Difficoltà</h4>${tabella([['Facile', 'l’auto frena da sola prima delle curve strette e ti aiuta vicino alle transenne; gli avversari vanno più piano'], ['Normale', 'guidi tu'], ['Esperto', 'l’auto scappa di coda, le transenne fanno male e gli avversari spingono']])}`,
+    Telecamere: `<p>Si cambia mentre corri, ${tocco() ? 'col pulsante in alto a destra' : `con ${k('C')} o col pulsante in alto a destra`}, oppure dalla pausa e dalle impostazioni.</p>
+      <div class="g-viste">${VISTE.map(([f, n, t]) => `<figure><img src="./guida/vista-${f}.webp" alt="La gara vista con la telecamera ${n}" width="560" height="350" loading="lazy" decoding="async"><figcaption><b>${n}</b>${t}</figcaption></figure>`).join('')}</div>`,
+    'Le curve': `<p>Nelle gare lunghe un navigatore ti dice in alto la prossima curva. La freccia mostra il verso, il numero quanto è stretta: più è basso, più devi frenare.</p>
+      <div class="g-curve">${GRADI.map(([g, n]) => `<div>${frecciaNota({ grado: g, verso: 1 } as Nota)}<b>${g || 'T'}</b><span>${n}</span></div>`).join('')}</div>`,
+    'Il tempo': `<p>Scegli tu che tempo fa, oppure <b>Adesso a Lecco</b>: il gioco prende il meteo vero di quel posto, in questo momento.</p>
+      ${tabella([['Sole, tramonto, notte', 'strada asciutta, tutta la tenuta'], ['Nebbia', 'asfalto umido: si perde poco, ma le curve arrivano all’improvviso'], ['Pioggia e temporale', 'le gomme tengono circa il 15% in meno: frena prima'], ['Neve', 'circa il 30% in meno: gas dolce e niente colpi di sterzo']])}`,
+    'Coppe e auto': `<p>In <b>carriera</b> parti con quattro auto e le altre le vinci: una da ogni gara fino alla 21, una da quattro delle coppe, una da ogni pilota battuto tre volte, le altre col numero di gare diverse vinte. In <b>libera</b> sono tutte aperte.</p>
+      <p>Ogni gara e ogni coppa vinta regala anche il suo disegno per la carrozzeria: i merli del castello, le onde del lago, i denti del Resegone. È solo bellezza, l’auto va uguale.</p>
+      <div class="g-coppe">${COPPE.map((c) => `<div>${disegnoCoppa(c.id)}<b>${esc(c.nome)}</b><span>${c.gare.length} gare</span></div>`).join('')}</div>`,
+    Classifica: `<p>Contano i <b>tempi a cronometro</b>: di ogni gara resta il tuo migliore. Le gare contro gli avversari e le coppe non danno punti online.</p>
+      ${tabella([['Generale', 'la media dei tuoi posti: più è bassa, meglio è. Si entra con un tempo in almeno cinque gare'], ['Gare', 'i più veloci di ogni strada'], ['Oggi', 'la sfida del giorno, a parte'], ['Tu', 'dove sei in testa, i tuoi record e chi hai davanti']])}
+      <p>È una sola per tutti i livelli: a cronometro l’auto tiene la strada allo stesso modo in Facile, Normale ed Esperto. Gli aiuti evitano errori, non fanno andare più forte.</p>`,
+  }
+  return `<nav class="g-indice" aria-label="Capitoli">${CAPITOLI.map((c, i) => `<button data-cap="${i}">${c}</button>`).join('')}</nav>
+    ${CAPITOLI.map((c, i) => `<section class="g-cap" id="guida-${i}"><h3 tabindex="-1">${c}</h3>${testi[c]}</section>`).join('')}
     <p class="avviso">Nel gioco le strade sono chiuse. In città si va piano.</p>`
 }
 
@@ -60,6 +94,11 @@ export function apriInfo(dove: HTMLElement, scheda: Scheda = 'gioco') {
       <div class="corpo" tabindex="-1">${scheda === 'gioco' ? gioco() : scheda === 'locali' ? locali() : crediti()}</div></div>`
     el.querySelectorAll<HTMLButtonElement>('[role=tab]').forEach((b) => b.addEventListener('click', () => { scheda = b.dataset.s as Scheda; disegna(); el.querySelector<HTMLElement>(`[data-s=${scheda}]`)!.focus() }))
     el.querySelector('.chiudi')!.addEventListener('click', chiudi)
+    el.querySelectorAll<HTMLElement>('[data-cap]').forEach((b) => b.addEventListener('click', () => {
+      const corpo = el.querySelector<HTMLElement>('.corpo')!, cap = el.querySelector<HTMLElement>(`#guida-${b.dataset.cap}`)!, indice = el.querySelector<HTMLElement>('.g-indice')!
+      corpo.scrollTo({ top: corpo.scrollTop + cap.getBoundingClientRect().top - corpo.getBoundingClientRect().top - indice.offsetHeight, behavior: menoMovimento() ? 'auto' : 'smooth' })
+      cap.querySelector<HTMLElement>('h3')!.focus({ preventScroll: true })
+    }))
     el.querySelector('.scrivi')?.addEventListener('click', () => { if (!scrivi()) el.querySelector('.scrivi-nota')!.textContent = 'Indirizzo ancora da mettere in src/contatti.ts: sul sito questa scheda non si vede.' })
     const autori = el.querySelector('.autori')
     if (autori) void tuttiGliAutori().then((a) => { if (a.length) autori.innerHTML = `. Foto di ${a.map(esc).join(', ')}` })

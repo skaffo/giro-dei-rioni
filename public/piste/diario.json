@@ -2328,5 +2328,615 @@
    }
   ],
   "porte": {}
+ },
+ "barro-1": {
+  "vie": [
+   {
+    "nome": "Via Nazario Sauro",
+    "s0": 0.0,
+    "s1": 68.0
+   },
+   {
+    "nome": "Lungolario Isonzo",
+    "s0": 110.0,
+    "s1": 348.0
+   },
+   {
+    "nome": "Viale della Costituzione",
+    "s0": 356.0,
+    "s1": 568.0
+   },
+   {
+    "nome": "Via Azzone Visconti",
+    "s0": 584.0,
+    "s1": 975.9
+   },
+   {
+    "nome": "Via Giovanni Amendola",
+    "s0": 979.9,
+    "s1": 1031.9
+   },
+   {
+    "nome": "Ponte Vecchio",
+    "s0": 1033.9,
+    "s1": 1161.9
+   },
+   {
+    "nome": "Via Ettore Monti",
+    "s0": 1205.9,
+    "s1": 1707.9
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 1709.9,
+    "s1": 2853.8
+   },
+   {
+    "nome": "Via Belvedere",
+    "s0": 2855.8,
+    "s1": 3817.7
+   },
+   {
+    "nome": "Via Lecco",
+    "s0": 3819.7,
+    "s1": 3985.7
+   }
+  ],
+  "porte": {}
+ },
+ "barro-2": {
+  "vie": [
+   {
+    "nome": "Via Belvedere",
+    "s0": 0.0,
+    "s1": 72.0
+   },
+   {
+    "nome": "Via Lecco",
+    "s0": 74.0,
+    "s1": 2115.7
+   },
+   {
+    "nome": "Largo Indipendenza",
+    "s0": 2119.7,
+    "s1": 2325.7
+   },
+   {
+    "nome": "Via Cavour",
+    "s0": 2335.7,
+    "s1": 2533.6
+   },
+   {
+    "nome": "Via Como",
+    "s0": 2547.6,
+    "s1": 3123.5
+   },
+   {
+    "nome": "Via Staurenghi",
+    "s0": 3125.5,
+    "s1": 3513.5
+   },
+   {
+    "nome": "Via della Busa",
+    "s0": 3515.5,
+    "s1": 3869.4
+   },
+   {
+    "nome": "Via Pedro Vasena",
+    "s0": 3871.4,
+    "s1": 4031.4
+   }
+  ],
+  "porte": {}
+ },
+ "barro-3": {
+  "vie": [
+   {
+    "nome": "Via della Busa",
+    "s0": 0.0,
+    "s1": 76.0
+   },
+   {
+    "nome": "Via Pedro Vasena",
+    "s0": 78.0,
+    "s1": 388.0
+   },
+   {
+    "nome": "Via Giuseppe Verdi",
+    "s0": 390.0,
+    "s1": 583.9
+   },
+   {
+    "nome": "SP51",
+    "s0": 585.9,
+    "s1": 1153.9
+   },
+   {
+    "nome": "Via Monte Oliveto",
+    "s0": 1155.9,
+    "s1": 1247.9
+   },
+   {
+    "nome": "Strada Statale 36 del lago di Como e dello Spluga",
+    "s0": 1269.9,
+    "s1": 1417.8
+   },
+   {
+    "nome": "Strada Provinciale 639 dei laghi di Pusiano e Garlate",
+    "s0": 1419.8,
+    "s1": 2689.7
+   },
+   {
+    "nome": "Via Fornaci",
+    "s0": 2691.7,
+    "s1": 2787.7
+   },
+   {
+    "nome": "Strada Provinciale 639 dei laghi di Pusiano e Garlate",
+    "s0": 2789.7,
+    "s1": 2985.7
+   },
+   {
+    "nome": "Viale Venticinque Aprile",
+    "s0": 2987.7,
+    "s1": 3757.6
+   }
+  ],
+  "porte": {}
+ },
+ "morterone-1": {
+  "vie": [
+   {
+    "nome": "Via Aldo Moro",
+    "s0": 22.0,
+    "s1": 181.9
+   },
+   {
+    "nome": "Via Sandro Pertini",
+    "s0": 183.9,
+    "s1": 653.8
+   },
+   {
+    "nome": "Via per Morterone",
+    "s0": 655.8,
+    "s1": 1467.5
+   },
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 1469.5,
+    "s1": 4072.6
+   }
+  ],
+  "porte": {}
+ },
+ "morterone-2": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 0.0,
+    "s1": 4056.4
+   }
+  ],
+  "porte": {}
+ },
+ "morterone-3": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 0.0,
+    "s1": 4042.0
+   }
+  ],
+  "porte": {}
+ },
+ "morterone-4": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 0.0,
+    "s1": 569.8
+   },
+   {
+    "nome": "Località Olino",
+    "s0": 571.8,
+    "s1": 715.7
+   },
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 717.7,
+    "s1": 1221.5
+   },
+   {
+    "nome": "Località Pradelli",
+    "s0": 1223.5,
+    "s1": 1395.5
+   },
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 1397.5,
+    "s1": 1659.4
+   },
+   {
+    "nome": "Località Piazzoli",
+    "s0": 1661.4,
+    "s1": 1843.3
+   },
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 1845.3,
+    "s1": 1963.2
+   },
+   {
+    "nome": "Località Bosco",
+    "s0": 1965.2,
+    "s1": 2193.2
+   },
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 2195.2,
+    "s1": 3278.7
+   },
+   {
+    "nome": "Località Medalunga",
+    "s0": 3280.7,
+    "s1": 3486.7
+   },
+   {
+    "nome": "Strada Provinciale 63 di Morterone",
+    "s0": 3488.7,
+    "s1": 3602.6
+   },
+   {
+    "nome": "Piazza Chiesa",
+    "s0": 3604.6,
+    "s1": 3884.5
+   }
+  ],
+  "porte": {}
+ },
+ "onno-1": {
+  "vie": [
+   {
+    "nome": "Piazza Giuseppe Garibaldi",
+    "s0": 32.0,
+    "s1": 138.0
+   },
+   {
+    "nome": "Via Giuseppe Parini",
+    "s0": 140.0,
+    "s1": 1295.9
+   },
+   {
+    "nome": "Viale Promessi Sposi",
+    "s0": 1297.9,
+    "s1": 1377.9
+   },
+   {
+    "nome": "Strada statale 583 Lariana",
+    "s0": 1411.9,
+    "s1": 1531.9
+   },
+   {
+    "nome": "Galleria Parè",
+    "s0": 1533.9,
+    "s1": 2191.8
+   }
+  ],
+  "porte": {}
+ },
+ "onno-2": {
+  "vie": [
+   {
+    "nome": "Via Statale per Lecco",
+    "s0": 0.0,
+    "s1": 3025.9
+   },
+   {
+    "nome": "Via Giuseppe Garibaldi",
+    "s0": 3027.9,
+    "s1": 4197.8
+   }
+  ],
+  "porte": {}
+ },
+ "onno-3": {
+  "vie": [
+   {
+    "nome": "Via Giuseppe Garibaldi",
+    "s0": 0.0,
+    "s1": 1927.9
+   },
+   {
+    "nome": "Via Luigi Cadorna",
+    "s0": 1929.9,
+    "s1": 4091.8
+   }
+  ],
+  "porte": {}
+ },
+ "carenno-1": {
+  "vie": [
+   {
+    "nome": "Via Montello",
+    "s0": 0.0,
+    "s1": 116.0
+   },
+   {
+    "nome": "Via Don Carlo Rosa",
+    "s0": 118.0,
+    "s1": 203.9
+   },
+   {
+    "nome": "Via Martiri della Libertà",
+    "s0": 229.9,
+    "s1": 323.9
+   },
+   {
+    "nome": "Via don Achille Bolis",
+    "s0": 325.9,
+    "s1": 1071.6
+   },
+   {
+    "nome": "Via Don Giovanni Minzoni",
+    "s0": 1073.6,
+    "s1": 2995.0
+   },
+   {
+    "nome": "Via Arienti",
+    "s0": 3005.0,
+    "s1": 3168.9
+   },
+   {
+    "nome": "Via Carenno",
+    "s0": 3170.9,
+    "s1": 3872.7
+   }
+  ],
+  "porte": {}
+ },
+ "carenno-2": {
+  "vie": [
+   {
+    "nome": "Via Carenno",
+    "s0": 0.0,
+    "s1": 1961.3
+   },
+   {
+    "nome": "Via Calolzio",
+    "s0": 1963.3,
+    "s1": 2675.1
+   },
+   {
+    "nome": "Viale Papa Giovanni XXIII",
+    "s0": 2683.1,
+    "s1": 3686.8
+   },
+   {
+    "nome": "Via Caduti del Sassolungo",
+    "s0": 3688.8,
+    "s1": 3874.7
+   }
+  ],
+  "porte": {}
+ },
+ "carenno-3": {
+  "vie": [
+   {
+    "nome": "Viale Papa Giovanni XXIII",
+    "s0": 0.0,
+    "s1": 50.0
+   },
+   {
+    "nome": "Via Caduti del Sassolungo",
+    "s0": 52.0,
+    "s1": 533.8
+   },
+   {
+    "nome": "Via Sopracornola Nuova",
+    "s0": 535.8,
+    "s1": 3149.1
+   },
+   {
+    "nome": "Via Favirano",
+    "s0": 3151.1,
+    "s1": 3868.9
+   }
+  ],
+  "porte": {}
+ },
+ "carenno-4": {
+  "vie": [
+   {
+    "nome": "Via Favirano",
+    "s0": 0.0,
+    "s1": 1219.8
+   },
+   {
+    "nome": "Via San Gottardo",
+    "s0": 1221.8,
+    "s1": 2159.7
+   },
+   {
+    "nome": "Via Mandamentale",
+    "s0": 2161.7,
+    "s1": 3163.6
+   },
+   {
+    "nome": "Via Mandamentale Nuova",
+    "s0": 3165.6,
+    "s1": 3317.5
+   },
+   {
+    "nome": "Via Santi Cosma e Damiano",
+    "s0": 3319.5,
+    "s1": 3505.5
+   },
+   {
+    "nome": "Via Fratelli Calvi",
+    "s0": 3507.5,
+    "s1": 3673.5
+   }
+  ],
+  "porte": {}
+ },
+ "annone-1": {
+  "vie": [
+   {
+    "nome": "Via Provinciale",
+    "s0": 0.0,
+    "s1": 62.0
+   },
+   {
+    "nome": "Via dei Sassi",
+    "s0": 64.0,
+    "s1": 216.0
+   },
+   {
+    "nome": "Via Alla Santa",
+    "s0": 258.0,
+    "s1": 497.9
+   },
+   {
+    "nome": "Via Alessandro Manzoni",
+    "s0": 499.9,
+    "s1": 853.9
+   },
+   {
+    "nome": "Via Dottor Egidio Coppola",
+    "s0": 855.9,
+    "s1": 1001.9
+   },
+   {
+    "nome": "Via Monsignor Edoardo Gilardi",
+    "s0": 1003.9,
+    "s1": 1279.9
+   },
+   {
+    "nome": "Via Roncaglio",
+    "s0": 1281.9,
+    "s1": 1963.8
+   },
+   {
+    "nome": "Via Cariolo",
+    "s0": 1965.8,
+    "s1": 2461.7
+   },
+   {
+    "nome": "Strada Provinciale 639 dei Laghi di Pusiano e Garlate",
+    "s0": 2463.7,
+    "s1": 3237.6
+   },
+   {
+    "nome": "Strada Provinciale 639 dei laghi di Pusiano e Garlate",
+    "s0": 3239.6,
+    "s1": 3359.6
+   },
+   {
+    "nome": "Strada Provinciale 639 dei Laghi di Pusiano e Garlate",
+    "s0": 3361.6,
+    "s1": 3625.6
+   }
+  ],
+  "porte": {}
+ },
+ "annone-2": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 639 dei Laghi di Pusiano e Garlate",
+    "s0": 0.0,
+    "s1": 655.9
+   },
+   {
+    "nome": "Via per Annone",
+    "s0": 683.9,
+    "s1": 969.9
+   },
+   {
+    "nome": "Via Marco d'Oggiono",
+    "s0": 971.9,
+    "s1": 1847.8
+   },
+   {
+    "nome": "Cavalcavia Claudio Bertini",
+    "s0": 1849.8,
+    "s1": 1901.8
+   },
+   {
+    "nome": "Via Provinciale",
+    "s0": 1903.8,
+    "s1": 3685.7
+   }
+  ],
+  "porte": {}
+ },
+ "annone-3": {
+  "vie": [
+   {
+    "nome": "Via Provinciale",
+    "s0": 0.0,
+    "s1": 569.9
+   },
+   {
+    "nome": "Via per Annone",
+    "s0": 571.9,
+    "s1": 1075.9
+   },
+   {
+    "nome": "Via Giuseppe Parini",
+    "s0": 1077.9,
+    "s1": 1263.9
+   },
+   {
+    "nome": "Viale Europa",
+    "s0": 1265.9,
+    "s1": 1399.8
+   },
+   {
+    "nome": "Via Guglielmo Marconi",
+    "s0": 1401.8,
+    "s1": 1761.8
+   },
+   {
+    "nome": "Via Milano",
+    "s0": 1763.8,
+    "s1": 1901.8
+   },
+   {
+    "nome": "Via Marco d'Oggiono",
+    "s0": 1903.8,
+    "s1": 2047.8
+   },
+   {
+    "nome": "Via Giacinto Longoni",
+    "s0": 2049.8,
+    "s1": 2263.8
+   },
+   {
+    "nome": "Via Dante Alighieri",
+    "s0": 2309.7,
+    "s1": 3669.6
+   }
+  ],
+  "porte": {}
+ },
+ "annone-4": {
+  "vie": [
+   {
+    "nome": "Via Dante Alighieri",
+    "s0": 0.0,
+    "s1": 546.0
+   },
+   {
+    "nome": "SP51",
+    "s0": 548.0,
+    "s1": 3297.7
+   },
+   {
+    "nome": "Via Monte Oliveto",
+    "s0": 3299.7,
+    "s1": 3469.7
+   }
+  ],
+  "porte": {}
  }
 }

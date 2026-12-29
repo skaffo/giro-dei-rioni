@@ -438,6 +438,27 @@ export function porfido() {
  * Marciapiede: u 0…0,1 la faccia del cordolo, 0,1…0,22 il cordolo di granito visto da sopra,
  * poi le lastre di cemento. v: 1 = 2 m lungo la strada.
  */
+/** Muro di sostegno in pietra grigia, come quelli delle strade di montagna: 4 × 4 metri, si ripete. */
+export function muroDiPietra() {
+  const [c, g] = canvas(512, 512)
+  g.fillStyle = '#625f58'; g.fillRect(0, 0, 512, 512)
+  for (let r = 0; r < 12; r++) {
+    const y = (r * 512) / 12, h = 512 / 12
+    let x = Math.random() * -40; const inizio = x
+    while (x < 512 + inizio) {
+      const l = Math.min(34 + Math.random() * 62, 512 + inizio - x), k = 128 + Math.random() * 46
+      const pietra = (x0: number) => {
+        g.fillStyle = `rgb(${k + 5},${k + 1},${k - 8})`; g.beginPath(); g.roundRect(x0 + 2, y + 2, Math.max(l - 4, 3), h - 4, 7); g.fill()
+        g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(x0 + 6, y + 4, Math.max(l - 12, 1), 5)
+        g.fillStyle = 'rgba(20,20,24,0.13)'; g.fillRect(x0 + 6, y + h - 10, Math.max(l - 12, 1), 6)
+      }
+      pietra(x); if (x < 0) pietra(x + 512); if (x + l > 512) pietra(x - 512)
+      x += l
+    }
+  }
+  return trama(c)
+}
+
 export function marciapiede() {
   const [c, g] = canvas(512, 256)
   const X = (u: number) => u * 512

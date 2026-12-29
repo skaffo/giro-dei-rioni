@@ -22,7 +22,7 @@ applica()
 /** Pannello delle impostazioni sopra a tutto; `chiudi` viene chiamata alla fine. */
 export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: () => void = () => {}) {
   const scelte: Scelta[] = [
-    { k: 'giro.difficolta', nome: 'Difficoltà', voci: LIVELLI.map((l) => [l, NOMI_LIVELLO[l]]), nota: 'Facile: frena da sola, aiuta vicino alle transenne e gli avversari sono più lenti · Normale: guidi tu · Esperto: l’auto scappa di coda' },
+    { k: 'giro.difficolta', nome: 'Difficoltà', voci: LIVELLI.map((l) => [l, NOMI_LIVELLO[l]]), nota: 'Facile: frena da sola, aiuta vicino alle transenne e gli avversari sono più lenti · Normale: guidi tu · Esperto: l’auto scappa di coda. A cronometro l’auto è uguale per tutti, perché i tempi vanno in classifica' },
     { k: 'giro.frenata', nome: 'Frenata automatica', voci: [['1', 'Sì'], ['0', 'No']], nota: 'l’auto rallenta da sola prima delle curve strette; di serie solo in Facile' },
     { k: 'giro.gas-auto', nome: 'Gas automatico', voci: [['1', 'Sì'], ['0', 'No']], nota: 'si sterza soltanto; il freno toglie il gas' },
     { k: 'giro.sterzo', nome: 'Sterzo', solo: 'tocco', voci: MODI_STERZO.map((m) => [m, NOMI_STERZO[m]]) },
@@ -31,6 +31,7 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
     { k: 'giro.mancino', nome: 'Comandi', solo: 'tocco', voci: [['0', 'Sterzo a sinistra'], ['1', 'Sterzo a destra']] },
     { k: 'giro.pulsanti-grandi', nome: 'Pulsanti', solo: 'tocco', voci: [['0', 'Normali'], ['1', 'Grandi']] },
     ...('vibrate' in navigator ? [{ k: 'giro.vibra', nome: 'Vibrazione negli urti', solo: 'tocco', voci: [['1', 'Sì'], ['0', 'No']] } as Scelta] : []),
+    { k: 'giro.vista', nome: 'Telecamera', voci: [['drone', 'Drone'], ['elicottero', 'Elicottero'], ['alto', 'Dall’alto'], ['dietro', 'Da dietro']], nota: 'da dove si guarda la gara; mentre corri si cambia dal pulsante in alto' },
     { k: 'giro.testo-grande', nome: 'Testo', voci: [['0', 'Normale'], ['1', 'Grande']] },
     { k: 'giro.meno-movimento', nome: 'Movimento', voci: [['0', 'Pieno'], ['1', 'Ridotto']], nota: 'meno scosse della telecamera e animazioni' },
     { k: 'giro.intro', nome: 'Presentazione', voci: [['1', 'Sì'], ['0', 'No']], nota: 'il volo sul percorso prima del via; si salta con un tasto' },
@@ -54,7 +55,7 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
       <div class="testa"><b>Impostazioni</b><button class="chiudi" aria-label="Chiudi">✕</button></div>
       <div class="corpo" tabindex="-1">${scelte.filter((s) => !s.solo || tocco()).map((s) => `<div class="riga"><span>${s.nome}${s.nota ? `<small>${s.nota}</small>` : ''}</span>
         <div class="voci">${s.voci.map(([v, n]) => `<button class="voce ${v === valore(s) ? 'scelta' : ''}" data-k="${s.k}" data-v="${v}" aria-pressed="${v === valore(s)}">${n}</button>`).join('')}</div></div>`).join('')}
-      <p class="nota-imp">Difficoltà, frenata e gas valgono dalla prossima partenza.${tocco() ? '' : ' Tastiera: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>T</kbd> torna in strada · gamepad: levetta, grilletti, Start pausa'}</p></div>
+      <p class="nota-imp">Difficoltà, frenata e gas valgono dalla prossima partenza.${tocco() ? '' : ' Tastiera: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>C</kbd> cambia telecamera, <kbd>T</kbd> torna in strada · gamepad: levetta, grilletti, Start pausa'}</p></div>
       <button class="fatto">Fatto</button></div>`
     el.querySelector('.corpo')!.scrollTop = su
     el.querySelectorAll<HTMLButtonElement>('.voce').forEach((b) => b.addEventListener('click', async () => {

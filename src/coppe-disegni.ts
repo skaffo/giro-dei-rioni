@@ -1,4 +1,4 @@
-// Le quattro coppe disegnate, a facce piatte come le auto e il logo: oro in quattro toni, uno smalto e la base scura.
+// Le sei coppe disegnate, a facce piatte come le auto e il logo: oro in quattro toni, uno smalto e la base scura.
 // Niente gradienti né ritagli con id: lo stesso disegno sta più volte nella pagina (presentazione, menu, arrivo).
 
 import programma from './tracciati.json'
@@ -49,5 +49,23 @@ const rioni = manici('M46 48C-2 34 2 104 34 112C52 116 66 112 70 122', 11) + man
   + p('M34 36H166V48H34Z', L) + p('M100 36H166V48H100Z', M)
   + p('M92 112L100 108L108 112L106 126L100 132L94 126Z', L) + base + p('M66 222H134V237H66Z', M) + p('M100 222H134V237H100Z', D)
 
-const DISEGNI: Record<string, string> = { 'coppa-lago': lago, 'coppa-ferro': ferro, 'coppa-monti': monti, 'coppa-rioni': rioni }
+// la cresta a denti del Resegone, accesa dal tramonto, sopra i prati di Bonacina e Acquate
+const DENTI = 'L48 62L56 36L62 50L70 24L78 42L86 14L93 36L101 10L109 34L117 18L124 42L133 26L140 48L148 38L156 64'
+const resegone = manici('M48 70C10 58 10 116 58 118', 10) + gambo(136)
+  + p(`M40 74${DENTI}L162 74C158 104 136 130 100 142C64 130 44 104 40 74Z`, '#c65a36') + p('M101 10L109 34L117 18L124 42L133 26L140 48L148 38L156 64L162 74L128 84L108 62Z', '#8e3722')
+  + p('M56 36L62 50L60 66L50 66ZM70 24L78 42L74 62L66 54ZM86 14L93 36L88 58L80 48Z', '#f0956a')
+  + p('M36 72H164C162 106 138 132 100 142C62 132 38 106 36 72Z', M) + p('M100 72H164C162 106 138 132 100 142Z', D) + p('M44 72H62C66 100 76 120 90 138C62 126 46 100 44 72Z', L)
+  + p('M44 88L64 80L84 90L104 80L126 90L157 82C152 104 142 118 126 128L74 128C58 118 48 104 44 88Z', '#2f6b45') + p('M100 82L104 80L126 90L157 82C152 104 142 118 126 128H100Z', '#1f4c31')
+  + p('M32 66H168V78H32Z', L) + p('M100 66H168V78H100Z', M) + base
+
+// una coppa larga e bassa col lago in mezzo ai monti e la strada che gira tutto intorno
+const territorio = manici('M40 58C-6 50 6 118 50 112', 11) + gambo(130, 12)
+  + p('M26 46H174C172 92 144 126 100 136C56 126 28 92 26 46Z', M) + p('M100 46H174C172 92 144 126 100 136Z', D) + p('M36 46H56C60 82 72 108 88 132C58 120 38 88 36 46Z', L)
+  + p('M36 60H164C158 90 138 114 100 124C62 114 42 90 36 60Z', '#8fc7e0') + p('M36 60L38 70L60 62L78 78L92 66L104 80L126 60L144 74L161 66L164 60Z', '#cfe6ef')
+  + p('M38 72L58 60L76 78L88 90L44 88Z', '#3f7d4f') + p('M58 60L76 78L88 90L64 88Z', '#2b5a39') + p('M160 74L128 58L108 82L100 92L154 88Z', '#3f7d4f') + p('M160 74L128 58L132 90L154 88Z', '#2b5a39')
+  + p('M44 87H156C146 106 128 117 100 124C72 117 54 106 44 87Z', '#1c7494') + p('M100 87H156C146 106 128 117 100 124Z', '#125570')
+  + tratto('M56 98Q100 84 144 98Q124 114 100 118Q76 114 56 98', '#f6ecd0', 4)
+  + p('M22 38H178V50H22Z', L) + p('M100 38H178V50H100Z', M) + base
+
+const DISEGNI: Record<string, string> = { 'coppa-resegone': resegone, 'coppa-territorio': territorio, 'coppa-lago': lago, 'coppa-ferro': ferro, 'coppa-monti': monti, 'coppa-rioni': rioni }
 export const disegnoCoppa = (id: string) => `<svg class="coppa-disegno" viewBox="0 -2 200 248" aria-hidden="true">${DISEGNI[id] ?? ''}</svg>`

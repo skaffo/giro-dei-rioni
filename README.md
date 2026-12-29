@@ -13,11 +13,11 @@ del Crapun 3D, con guida credibile, auto moderne inventate e luoghi riconoscibil
 
 ## Cosa c'è nel gioco
 
-Un campionato solo di ventuno gare nello stesso elenco e con un solo pulsante «Corri».
+Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante «Corri».
 
-| | Rioni (1–16) | Extra, le più lunghe (17–21) |
+| | Rioni (1–16) | Extra, le più lunghe (17–26) |
 |---|---|---|
-| Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette; Ballabio – Piani Resinelli, 8,4 km in tre; La Manzoniana, 12 km in quattro, tutta in città; Giro del lago di Garlate, 16,8 km in cinque |
+| Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette; Ballabio – Piani Resinelli, 8,4 km in tre; La Manzoniana, 12 km in quattro, tutta in città; Giro del lago di Garlate, 16,8 km in cinque; Lecco – Valmadrera per Galbiate, 11,2 km in tre; Ballabio – Morterone, 15,3 km in quattro; Malgrate – Oliveto Lario, 9,9 km in tre; Val San Martino, 14,5 km in quattro; Giro del lago di Annone, 13,7 km in quattro |
 | Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | **gara** con i 7 piloti, che corrono anche nei settori che non si vedono, o **cronometro** da soli con la loro classifica |
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, gara che si riprende dal settore raggiunto |
@@ -61,15 +61,15 @@ Un campionato solo di ventuno gare nello stesso elenco e con un solo pulsante «
   finché manca, sul sito la scheda non si vede.
 - **Classifica in rete** (`src/classifica.ts`, `supabase/schema.sql`): tempi e volti di tutti su Supabase; con «Entra in classifica da solo» i tempi partono a ogni arrivo; senza le due chiavi pubbliche il gioco va lo stesso, con i tempi solo nel browser.
 - **Cartelloni coi detti lecchesi** (`src/cartelli.ts`): su due pali, girati verso chi arriva, 64 detti con la traduzione (`src/detti.ts`); nella vista dall'alto si sdraiano per farsi leggere.
-- **Coppe** (`src/coppa.ts`): più gare di fila contro gli stessi sette piloti, con la stessa auto. Coppa del Lago, del Ferro e dei Monti
-  (quattro gare l'una) e Gran Giro dei Rioni (tutte e sedici). Punti 10-8-6-5-4-3-2-1, doppi all'ultima gara; ogni gara ha il suo
+- **Coppe** (`src/coppa.ts`): più gare di fila contro gli stessi sette piloti, con la stessa auto. Coppa del Lago (cinque gare), del Ferro, dei Monti,
+  del Resegone (quattro l'una), del Territorio (quattro gare lunghe) e Gran Giro dei Rioni (tutte e sedici). Punti 10-8-6-5-4-3-2-1, doppi all'ultima gara; ogni gara ha il suo
   tempo; dalla seconda si parte in ordine rovesciato di classifica, quindi chi è in testa parte in fondo. Niente qualifica. A pari
   punti conta chi ha vinto di più, poi l'ultima gara. I risultati si salvano a ogni arrivo (`giro.coppa.<id>`): si può smettere e
   riprendere. Chi vince ha un disegno d'oro. In una coppa il titolo del menu è la coppa, si vedono
-  solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le quattro coppe
+  solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le sei coppe
   sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
 - **Carriera e libera** (`src/carriera.ts`): in carriera si parte con quattro auto (Gerenzone, Varrone, Menico, Caldone) e le altre 44 si vincono: una
-  per ogni gara (21) e per ogni coppa (4), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 20.
+  per ognuna delle prime 21 gare e delle prime 4 coppe (le gare 22–26 e le coppe del Resegone e del Territorio danno solo il disegno: le 48 auto sono già tutte assegnate), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 20.
   Il menu dice che cosa c'è in palio, il parco chiuso mostra le auto da vincere in sagoma e come si aprono. In libera sono tutte aperte; si passa
   dall'una all'altra dal parco chiuso e le vittorie valgono in tutte e due. Chi arriva per la prima volta comincia in carriera, chi giocava già
   resta in libera (`giro.carriera`). Non c'è un salvataggio a parte: contano `giro.vittorie.*` e `giro.duelli`.
@@ -172,7 +172,7 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 `territorio-sentinel.py`, `fondo-strade.py`.
 
 Tappe fatte così: Centro (1), Santo Stefano (2), Castello (3), San Giovanni (4), Rancio (5), Laorca (6), Malavedo (7),
-Bonacina (8), Olate (9), Acquate (10), Germanedo (11), Belledo (12), Caleotto (13), Pescarenico (14), Maggianico (15), Chiuso (16), come un giro della città; dalla 17 alla 21 sono le gare lunghe. Il menu le prende da
+Bonacina (8), Olate (9), Acquate (10), Germanedo (11), Belledo (12), Caleotto (13), Pescarenico (14), Maggianico (15), Chiuso (16), come un giro della città; dalla 17 alla 26 sono le gare lunghe. Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
 
 ### Il rally: aggiungere una prova
@@ -253,6 +253,17 @@ vuole anche i pacchetti di Garlate, Olginate, Pescate, Calolziocorte e Vercurago
 python3 scripts/piste-rioni.py --cache ~/.cache/giro-garlate --dbgt CARTELLA garlate-1 garlate-2 garlate-3 garlate-4 garlate-5   # poi come sopra
 python3 scripts/togli-coni.py garlate-1 garlate-2 garlate-3 garlate-4 garlate-5   # toglie i punti quotati presi sui tetti, che facevano collinette a punta
 ```
+
+**Le cinque gare del territorio** (22–26) escono da Lecco: Pescate, Galbiate e Valmadrera (`barro-*`), Morterone (`morterone-*`, da 631 a 1157 m),
+la riva di Oliveto Lario (`onno-*`), la Val San Martino con Carenno e Sopracornola (`carenno-*`), il lago di Annone (`annone-*`). A Oliveto le gallerie di Parè
+e del Moregallo non si corrono: il cronometro si ferma e riparte dall'altra parte. Le quote vogliono i pacchetti DBGT di quei Comuni.
+
+```bash
+python3 scripts/piste-rioni.py --cache CARTELLA --dbgt CARTELLA barro-1 …   # poi topografia, togli-coni, larghezze, fondo, diario, territorio e tracciati
+```
+
+Dove i rami di un tornante passano a pochi metri l'uno dall'altro il terreno scende al ramo di sotto (`tra_rami` in `scripts/larghezze.py`) e la scena
+costruisce un **muro di sostegno in pietra** (`Scena.sostegni`): dove la strada è a mezza costa o sopra un altro suo ramo, mai sui ponti veri né sull'acqua.
 
 ### Quanto sono veri i percorsi
 
@@ -522,6 +533,7 @@ src/motore.ts              un motore per forma d'auto (cilindri, giri, timbro) e
 src/motore.worklet.js      sintesi del motore campione per campione (AudioWorklet, caricato da un blob)
 src/comandi.ts             tastiera, gamepad, pulsanti touch
 src/lago.ts                l'acqua (riflesso dei monti cercato sul rilievo, fondale), le luci delle sponde, le vele e il battello
+src/pausa.ts               schermata di pausa: comandi, telecamera, audio, mappa e posizione (anche da tastiera e gamepad)
 src/replay.ts              registrazione di tutte le auto, regia delle telecamere e comandi del replay
 src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
 src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati,
@@ -604,6 +616,16 @@ Tre livelli nelle ⚙ Impostazioni (valgono dalla partenza successiva; per le pr
 - **Misure** (29 dicembre 2026, solo gas e sterzo mai toccato): prima a Laorca si arrivava in 136 s contro i
   134 di chi guida bene. Ora in Normale ce ne vogliono 187, per più di metà del tempo contro le transenne.
 
+### Comandi e urti (`src/fisica.ts`, `src/comandi.ts`)
+
+- **I comandi si leggono a ogni passo di fisica** (60 al secondo), non a ogni fotogramma: l'auto risponde uguale a 30, 60, 120 e 144 Hz. Ruote, rollio e
+  beccheggio si disegnano fra un passo e l'altro come la posizione; la camera trema con un'onda continua, non a numeri casuali.
+- **Volante di chi gioca** (`VOLANTE`): la corsa intera dello sterzo vale a ogni velocità, la traiettoria segue il muso e col volante in fondo si rallenta.
+  Prima, a 80 km/h, tenere premuto mezzo secondo girava l'auto di 140 gradi. I piloti del computer guidano come prima, con gli stessi tempi.
+- **Urti fra auto**: scatole con la lunghezza e la larghezza vere di ogni modello; la lamiera si schiaccia in qualche passo invece di scattare, la spinta agisce sul
+  punto toccato, le gomme scivolano per un attimo (`sbandata`, a metà per chi gioca) e il pilota colpito alza il piede. Affiancati, i piloti si lasciano spazio.
+- A cronometro l'auto è uguale in tutti i livelli (`aiutiDi`), perché i tempi vanno nella stessa classifica.
+
 ### Fisica di guida (proposta iniziale; vedi sopra cosa si è fatto)
 
 - **Rapier** (`@dimforge/rapier3d-compat`, WebAssembly) con il suo
@@ -673,7 +695,7 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
     ```
 
     Anche `meteoVeroSubito(id)` (solo cache o stima, senza aspettare) e `meteoVeroInArrivo(id)` (aspetta la rete fino a
-    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`, `resinelli-1` … `resinelli-3`, `garlate-1` … `garlate-5`, `manzoniana-1` … `manzoniana-4`).
+    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`, `resinelli-1` … `resinelli-3`, `garlate-1` … `garlate-5`, `manzoniana-1` … `manzoniana-4`, `barro-1` … `barro-3`, `morterone-1` … `morterone-4`, `onno-1` … `onno-3`, `carenno-1` … `carenno-4`, `annone-1` … `annone-4`).
 - **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
   (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
   l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.
@@ -975,6 +997,7 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 ## Filmato della presentazione e motori di ricerca
 
 - `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
-  `src/film.json`. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
-- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 21 gare;
+  `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
+  continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 26 gare;
   la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.

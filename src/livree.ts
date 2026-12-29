@@ -10,8 +10,9 @@ const DISEGNI: Record<string, [number, string]> = {
   acquate: [5, 'La corrente del torrente'], germanedo: [6, 'Le strisce di sbieco'], belledo: [7, 'Gli scacchi'], pescarenico: [5, 'Le onde del lago'],
   maggianico: [8, 'I rombi'], sangiovanni: [9, 'Metà e metà'], chiuso: [10, 'Le punte di freccia'], bonacina: [7, 'Gli scacchi'],
   santostefano: [11, 'Le righe sottili'], olate: [6, 'Le strisce di sbieco'], malavedo: [12, 'Il traliccio delle ferriere'], caleotto: [12, 'Il traliccio dell’acciaieria'],
-  'coppa-lago': [5, 'Le onde, in oro'], 'coppa-ferro': [12, 'Il traliccio, in oro'], 'coppa-monti': [3, 'Il Resegone, in oro'], 'coppa-rioni': [9, 'Metà auto in oro'],
+  'coppa-lago': [5, 'Le onde, in oro'], 'coppa-ferro': [12, 'Il traliccio, in oro'], 'coppa-monti': [13, 'Le curve di livello, in oro'], 'coppa-resegone': [3, 'I denti del Resegone, in oro'], 'coppa-territorio': [2, 'La doppia striscia, in oro'], 'coppa-rioni': [9, 'Metà auto in oro'],
   'somasca-maggiana': [2, 'La doppia striscia'], 'ballabio-premana': [10, 'Le punte di freccia'], 'ballabio-resinelli': [13, 'Le curve di livello'], manzoniana: [11, 'Le righe del romanzo'], 'lago-garlate': [5, 'Le onde del lago'],
+  'lecco-valmadrera': [8, 'I rombi'], 'ballabio-morterone': [13, 'Le curve di livello'], 'malgrate-oliveto': [11, 'Le righe sottili'], 'val-san-martino': [6, 'Le strisce di sbieco'], 'lago-annone': [5, 'Le onde del lago'],
 }
 export interface Livrea { id: string; nome: string; idea: string; colore: string; disegno: number; vinta: boolean }
 

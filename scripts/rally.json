@@ -1229,5 +1229,613 @@
     ]
    }
   ]
+ },
+ {
+  "id": "lecco-valmadrera",
+  "numero": 22,
+  "nome": "Lecco – Valmadrera",
+  "colore": "#ff5a00",
+  "prove": [
+   {
+    "id": "lecco-valmadrera",
+    "nome": "Lecco – Valmadrera",
+    "sottotitolo": "Dal lungolago di Lecco al ponte Azzone Visconti e a Pescate, poi la salita sotto il Monte Barro fino a Galbiate. Giù a Sala al Barro e arrivo a Valmadrera, davanti ai Corni di Canzo.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8536,
+       9.39
+      ],
+      [
+       45.8476,
+       9.3927,
+       "Ponte Azzone Visconti"
+      ],
+      [
+       45.8165,
+       9.3767
+      ],
+      [
+       45.8267,
+       9.3553
+      ],
+      [
+       45.8466,
+       9.3612,
+       "Viale Venticinque Aprile"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "barro-1",
+      "nome": "Lecco e Pescate",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3800
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Ponte Azzone Visconti",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8478,
+        "lon": 9.393
+       },
+       {
+        "nome": "Pescate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8349,
+        "lon": 9.3937
+       }
+      ]
+     },
+     {
+      "id": "barro-2",
+      "nome": "La salita di Galbiate",
+      "percorso": 0,
+      "tratto": [
+       3800,
+       7600
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Galbiate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8176,
+        "lon": 9.375
+       }
+      ]
+     },
+     {
+      "id": "barro-3",
+      "nome": "Sala al Barro e Valmadrera",
+      "percorso": 0,
+      "tratto": [
+       7600,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Sala al Barro",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.827,
+        "lon": 9.3551
+       },
+       {
+        "nome": "Valmadrera",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8415,
+        "lon": 9.3574
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ballabio-morterone",
+  "numero": 23,
+  "nome": "Ballabio – Morterone",
+  "colore": "#00a84f",
+  "prove": [
+   {
+    "id": "ballabio-morterone",
+    "nome": "Ballabio – Morterone",
+    "sottotitolo": "La strada provinciale 63: quindici chilometri di curve nel bosco dietro il Resegone, da Ballabio a Morterone, uno dei Comuni più piccoli d’Italia.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8925,
+       9.4243
+      ],
+      [
+       45.8874,
+       9.4272
+      ],
+      [
+       45.8772,
+       9.4833
+      ],
+      [
+       45.8752,
+       9.4817
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "morterone-1",
+      "nome": "Ballabio e i primi tornanti",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3900
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Ballabio",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8893,
+        "lon": 9.4268
+       }
+      ]
+     },
+     {
+      "id": "morterone-2",
+      "nome": "Nel bosco",
+      "percorso": 0,
+      "tratto": [
+       3900,
+       7750
+      ],
+      "pendenza": 0.12,
+      "porte": []
+     },
+     {
+      "id": "morterone-3",
+      "nome": "Dietro il Resegone",
+      "percorso": 0,
+      "tratto": [
+       7750,
+       11600
+      ],
+      "pendenza": 0.12,
+      "porte": []
+     },
+     {
+      "id": "morterone-4",
+      "nome": "Morterone",
+      "percorso": 0,
+      "tratto": [
+       11600,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Morterone",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8785,
+        "lon": 9.4838
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "malgrate-oliveto",
+  "numero": 24,
+  "nome": "Malgrate – Oliveto Lario",
+  "colore": "#1f9bff",
+  "prove": [
+   {
+    "id": "malgrate-oliveto",
+    "nome": "Malgrate – Oliveto Lario",
+    "sottotitolo": "La sponda ovest del lago: da Malgrate a Parè e poi la statale a filo d’acqua fino a Onno, Vassena e Oliveto Lario. Nelle gallerie fra Parè e il Moregallo il cronometro si ferma.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8525,
+       9.3775
+      ],
+      [
+       45.858,
+       9.3661
+      ],
+      [
+       45.86497,
+       9.36495
+      ]
+     ],
+     [
+      [
+       45.8834,
+       9.332
+      ],
+      [
+       45.9034,
+       9.3011
+      ],
+      [
+       45.9143,
+       9.2915,
+       "Via Giuseppe Garibaldi"
+      ],
+      [
+       45.922,
+       9.287,
+       "Via Luigi Cadorna"
+      ],
+      [
+       45.94,
+       9.28,
+       "Via Luigi Cadorna"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "onno-1",
+      "nome": "Malgrate e Parè",
+      "percorso": 0,
+      "tratto": [
+       0,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Malgrate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8533,
+        "lon": 9.3748
+       }
+      ]
+     },
+     {
+      "id": "onno-2",
+      "nome": "Il lago verso Onno",
+      "percorso": 1,
+      "tratto": [
+       0,
+       4000
+      ],
+      "pendenza": 0.08,
+      "porte": []
+     },
+     {
+      "id": "onno-3",
+      "nome": "Onno, Vassena e Oliveto",
+      "percorso": 1,
+      "tratto": [
+       4000,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Onno",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9125,
+        "lon": 9.2935
+       },
+       {
+        "nome": "Vassena",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9258,
+        "lon": 9.2852
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "val-san-martino",
+  "numero": 25,
+  "nome": "Val San Martino",
+  "colore": "#e0447c",
+  "prove": [
+   {
+    "id": "val-san-martino",
+    "nome": "Val San Martino",
+    "sottotitolo": "Da Calolziocorte si sale a Carenno, si passa da Sopracornola con la pianura davanti e si torna giù a Calolziocorte: un anello sopra l’Adda.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.801,
+       9.433
+      ],
+      [
+       45.8035,
+       9.4345,
+       "Via don Achille Bolis"
+      ],
+      [
+       45.8062,
+       9.4385,
+       "Via Don Giovanni Minzoni"
+      ],
+      [
+       45.805,
+       9.443,
+       "Via Carenno"
+      ],
+      [
+       45.806,
+       9.4519,
+       "Via Calolzio"
+      ],
+      [
+       45.8016,
+       9.4607
+      ],
+      [
+       45.7936,
+       9.4593
+      ],
+      [
+       45.787,
+       9.452,
+       "Via Favirano"
+      ],
+      [
+       45.7934,
+       9.4434
+      ],
+      [
+       45.7961,
+       9.4398
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "carenno-1",
+      "nome": "Calolziocorte e la salita",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3700
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Calolziocorte",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.803,
+        "lon": 9.4332
+       }
+      ]
+     },
+     {
+      "id": "carenno-2",
+      "nome": "Carenno",
+      "percorso": 0,
+      "tratto": [
+       3700,
+       7350
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Carenno",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.802,
+        "lon": 9.4604
+       }
+      ]
+     },
+     {
+      "id": "carenno-3",
+      "nome": "Sopracornola",
+      "percorso": 0,
+      "tratto": [
+       7350,
+       11000
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Sopracornola",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.7917,
+        "lon": 9.449
+       }
+      ]
+     },
+     {
+      "id": "carenno-4",
+      "nome": "Il ritorno a Calolziocorte",
+      "percorso": 0,
+      "tratto": [
+       11000,
+       null
+      ],
+      "pendenza": 0.14,
+      "porte": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lago-annone",
+  "numero": 26,
+  "nome": "Giro del lago di Annone",
+  "colore": "#a62be0",
+  "prove": [
+   {
+    "id": "lago-annone",
+    "nome": "Giro del lago di Annone",
+    "sottotitolo": "Un anello intorno al lago di Annone, dall’altra parte del Monte Barro: Civate, Suello, Annone di Brianza, Oggiono, Sala al Barro e di nuovo Civate.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8312,
+       9.3516,
+       "Via Provinciale"
+      ],
+      [
+       45.8252,
+       9.3305
+      ],
+      [
+       45.8198,
+       9.3166
+      ],
+      [
+       45.816,
+       9.3081
+      ],
+      [
+       45.8081,
+       9.3152
+      ],
+      [
+       45.795,
+       9.3375,
+       "Via per Annone"
+      ],
+      [
+       45.7965,
+       9.354,
+       "Via Dante Alighieri"
+      ],
+      [
+       45.8042,
+       9.3587
+      ],
+      [
+       45.8236,
+       9.357
+      ],
+      [
+       45.827,
+       9.3551
+      ],
+      [
+       45.829,
+       9.3535
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "annone-1",
+      "nome": "Civate e Suello",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3450
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Civate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8291,
+        "lon": 9.3444
+       }
+      ]
+     },
+     {
+      "id": "annone-2",
+      "nome": "Annone di Brianza",
+      "percorso": 0,
+      "tratto": [
+       3450,
+       6900
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Annone di Brianza",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8064,
+        "lon": 9.3186
+       }
+      ]
+     },
+     {
+      "id": "annone-3",
+      "nome": "Oggiono",
+      "percorso": 0,
+      "tratto": [
+       6900,
+       10350
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Oggiono",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.79,
+        "lon": 9.3458
+       }
+      ]
+     },
+     {
+      "id": "annone-4",
+      "nome": "Sala al Barro",
+      "percorso": 0,
+      "tratto": [
+       10350,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Sala al Barro",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8236,
+        "lon": 9.357
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

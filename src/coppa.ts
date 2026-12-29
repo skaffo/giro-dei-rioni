@@ -17,12 +17,15 @@ export interface Coppa { id: string; numero: number; nome: string; gare: GaraCop
 const GARE = [...programma.map((t) => ({ id: t.id, nome: t.nome, numero: t.numero, km: t.km })), ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, km: r.km }))]
 const fai = (id: string, numero: number, nome: string, gare: [string, Condizione][]): Coppa => ({ id, numero, nome, gare: gare.map(([g, meteo]) => ({ ...GARE.find((x) => x.id === g)!, meteo })) })
 const CIELI: Condizione[] = ['sole', 'pioggia', 'tramonto', 'notte', 'nebbia']
-// dentro ogni coppa si segue l'ordine delle gare: un giro della città, dal centro su per il Gerenzone e giù fino a Chiuso
+// dentro ogni coppa si segue l'ordine delle gare: un giro della città, dal centro su per il Gerenzone e giù fino a Chiuso. Fra le coppe corte
+// ogni rione c'è una volta sola; quella del Territorio è fuori città e dura di più
 export const COPPE: Coppa[] = [
-  fai('coppa-lago', 1, 'Coppa del Lago', [['centro', 'sole'], ['pescarenico', 'pioggia'], ['maggianico', 'tramonto'], ['chiuso', 'notte']]),
+  fai('coppa-lago', 1, 'Coppa del Lago', [['centro', 'sole'], ['pescarenico', 'pioggia'], ['maggianico', 'tramonto'], ['chiuso', 'notte'], ['santostefano', 'nebbia']]),
   fai('coppa-ferro', 2, 'Coppa del Ferro', [['castello', 'sole'], ['malavedo', 'nebbia'], ['olate', 'pioggia'], ['caleotto', 'notte']]),
   fai('coppa-monti', 3, 'Coppa dei Monti', [['sangiovanni', 'sole'], ['rancio', 'pioggia'], ['laorca', 'tramonto'], ['ballabio-resinelli', 'nebbia']]),
-  fai('coppa-rioni', 4, 'Gran Giro dei Rioni', [...programma].sort((a, b) => a.numero - b.numero).map((t, i) => [t.id, CIELI[i % CIELI.length]] as [string, Condizione])),
+  fai('coppa-resegone', 4, 'Coppa del Resegone', [['bonacina', 'sole'], ['acquate', 'pioggia'], ['germanedo', 'tramonto'], ['belledo', 'notte']]),
+  fai('coppa-territorio', 5, 'Coppa del Territorio', [['lecco-valmadrera', 'sole'], ['malgrate-oliveto', 'tramonto'], ['val-san-martino', 'pioggia'], ['ballabio-morterone', 'nebbia']]),
+  fai('coppa-rioni', 6, 'Gran Giro dei Rioni', [...programma].sort((a, b) => a.numero - b.numero).map((t, i) => [t.id, CIELI[i % CIELI.length]] as [string, Condizione])),
 ]
 /** L'oro delle livree che si vincono con le coppe. */
 export const ORO = '#d9a21b'

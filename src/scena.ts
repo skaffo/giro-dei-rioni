@@ -205,7 +205,7 @@ export class Scena {
           if (pista.primo) this.gente.folla(4, 34, [-1, 1], 2, 0.45 * quanti)
           for (const c of [...this.curve].sort((a, b) => a.raggio - b.raggio).slice(0, q.nome === 'bassa' ? 5 : 12)) this.gente.folla(c.apice - 6, c.apice + 6, [-c.verso], 2, 0.42 * quanti)
           for (const o of this.porte) this.gente.folla(o.s - 7, o.s + 9, [-1, 1], 1, 0.4 * quanti)
-          this.gente.monta(sc, this.festa, q.ombre > 0, this.suolo, /valsassina|resinelli/.test(pista.dati.id), q.nome === 'bassa' ? 0.5 : 1)
+          this.gente.monta(sc, this.festa, q.ombre > 0, this.suolo, /valsassina|resinelli|morterone/.test(pista.dati.id), q.nome === 'bassa' ? 0.5 : 1)
         }
         this.uccelli = new Uccelli(sc, pista, this.festa, this.stagione, q.nome === 'bassa')
         this.segni = new Segni(sc, this.q.nome === 'bassa' ? 2400 : 6000)
@@ -340,7 +340,7 @@ export class Scena {
       // cortili e piazzali: asfalto chiaro con le giunte ogni 4 metri, qualche rattoppo
       vec2 giunta = abs(fract(vManP.xz / 4.0 + 0.5) - 0.5) * 4.0; float largaG = 0.03 + fwidth(vManP.x) + fwidth(vManP.z);
       vec3 cortile = vec3(0.36, 0.345, 0.325) * (0.88 + 0.24 * m1.r) * (0.95 + 0.1 * m3) * (1.0 - 0.12 * (1.0 - smoothstep(0.0, largaG, min(giunta.x, giunta.y))) * (1.0 - smoothstep(0.15, 0.6, largaG)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, cortile, smoothstep(0.42, 0.58, S.r + (m3 - 0.5) * 0.1));${monti ? BOSCO_LONTANO : ''}`,
+      diffuseColor.rgb = mix(diffuseColor.rgb, cortile, smoothstep(0.42, 0.58, S.r + (m3 - 0.5) * 0.1) * smoothstep(0.6, 0.76, vManN.y));${monti ? BOSCO_LONTANO : ''}`,
       { tSuolo: { value: this.suolo.trama }, uSuolo: { value: new THREE.Vector3(this.suolo.x0, 0, this.suolo.z0) }, uLati: { value: new THREE.Vector3(this.suolo.W, 1, this.suolo.H) },
         tMacchie: { value: this.macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uTerra: { value: t.terra }, uRoccia: { value: t.roccia }, ...(monti && { tColori: { value: monti.colori }, uDove: { value: new THREE.Vector3(ox, 0, oz) } }) })
     if (monti) {
@@ -417,6 +417,8 @@ export class Scena {
     teli.castShadow = true; teli.receiveShadow = true
     this.scena.add(marciapiede, teli)
 
+    this.sostegni()
+
     // righe a scacchi di partenza e d'arrivo
     for (const s of [...(p.primo ? [6] : []), ...(p.ultimo ? [p.traguardo] : [])]) {
       const a = p.a(s)
@@ -427,6 +429,47 @@ export class Scena {
       m.receiveShadow = true
       this.scena.add(m)
     }
+  }
+
+  /** Muri di sostegno in pietra, dalla strada giù fino al prato: a mezza costa e fra un tornante e
+   *  l'altro. I ponti veri (vuoto da tutt'e due le parti) e i tratti sull'acqua restano aperti. */
+  private sostegni() {
+    const p = this.pista, n = p.n, D = p.dati.terreno
+    const suolo = (x: number, z: number) => {
+      const u = Math.min(Math.max((x - D.x0) / D.cella, 0), D.nx - 1.001), v = Math.min(Math.max((z - D.z0) / D.cella, 0), D.nz - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * D.nx + i
+      return (D.h[k] * (1 - a) + D.h[k + 1] * a) * (1 - b) + (D.h[k + D.nx] * (1 - a) + D.h[k + D.nx + 1] * a) * b
+    }
+    const X = (i: number, l: number, d: number) => p.X[i] - p.TZ[i] * l * (p.W[i] / 2 + d), Z = (i: number, l: number, d: number) => p.Z[i] + p.TX[i] * l * (p.W[i] / 2 + d)
+    const serve = [-1, 1].map((l) => Array.from({ length: n }, (_, i) => {
+      const giu = suolo(X(i, l, 1.4), Z(i, l, 1.4)); if (p.Y[i] - giu < 0.9 || giu < (p.dati.acqua ?? -1e3) + 0.6) return false
+      if (p.Y[i] - suolo(X(i, -l, 1.4), Z(i, -l, 1.4)) < 2.2) return true
+      for (let k = 0; k < n; k += 2) if (Math.abs(p.S[k] - p.S[i]) > 40 && Math.hypot(p.X[k] - p.X[i], p.Z[k] - p.Z[i]) < 30) return true
+      return false
+    }))
+    // dove il ramo di sotto passa a pochi metri il muro rientra, per non finirgli sulla corsia
+    const rientro = (i: number, l: number) => {
+      const vicini: number[] = []
+      for (let k = 0; k < n; k++) if (p.Y[i] - p.Y[k] > 1.5 && Math.abs(p.S[k] - p.S[i]) > 30 && Math.hypot(p.X[k] - p.X[i], p.Z[k] - p.Z[i]) < 16) vicini.push(k)
+      let d = 1.38
+      while (d > -p.W[i] / 2 && vicini.some((k) => Math.hypot(p.X[k] - X(i, l, d), p.Z[k] - Z(i, l, d)) < p.W[k] / 2 + 0.7)) d -= 0.3
+      return d
+    }
+    const P: number[] = [], U: number[] = [], I: number[] = []
+    for (const [q, l] of [-1, 1].entries()) for (let i = 0; i < n - 1; i++) {
+      if (!serve[q][i] && !serve[q][i + 1]) continue
+      const b = P.length / 3
+      for (const k of [i, i + 1]) {
+        const d = rientro(k, l), x = X(k, l, d), z = Z(k, l, d), su = p.Y[k] - (d < 1.2 ? 0.1 : 0.6), giu = Math.min(su, suolo(x, z) - 0.6, suolo(X(k, l, d + 1.6), Z(k, l, d + 1.6)) - 0.3)
+        P.push(x, su, z, x, giu, z); U.push(p.S[k] / 4, su / 4, p.S[k] / 4, giu / 4)
+      }
+      I.push(...(l > 0 ? [b, b + 1, b + 2, b + 2, b + 1, b + 3] : [b, b + 2, b + 1, b + 2, b + 3, b + 1]))
+    }
+    if (!I.length) return
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals()
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: T.muroDiPietra(), roughness: 0.95, side: THREE.DoubleSide }))
+    m.name = 'sostegni'; m.castShadow = m.receiveShadow = true
+    this.scena.add(m)
   }
 
   private altreStrade() {

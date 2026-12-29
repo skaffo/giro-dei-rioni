@@ -94,7 +94,7 @@ export function avviaServiceWorker() {
 /** Si può disturbare: si vede la presentazione, il menu o un pannello, non la corsa. */
 function momentoBuono() {
   const l = document.getElementById('landing')
-  return (l && !l.hidden) || !!document.querySelector('#interfaccia .menu, #interfaccia .pannello')
+  return (l && !l.hidden) || !!document.querySelector('#interfaccia .menu, #interfaccia .pannello, #interfaccia .pausa-gioco')
 }
 
 /** L'avviso discreto in basso: «Nuova versione: tocca per aggiornare». Non blocca nulla e si può ignorare. */

@@ -120,6 +120,13 @@ export class Pilota {
       if (ds > 0 && ds < 22) voluta = suo > 0 ? -0.5 : 0.5
       else if (ds < -5 && ds > -18) voluta = Math.max(-0.32, Math.min(0.32, suo))
     }
+    // ruota a ruota: ognuno resta dalla sua parte, non si stringe chi è di fianco
+    const mezza = Math.max(0.5, p.larghezza / 2 - 1.2)
+    for (const b of altre) {
+      if (b === a || Math.abs(b.pos.s - p.s) > 4.6) continue
+      const spazio = a.c.mezzoFianco + b.c.mezzoFianco + 0.25, lato = p.d >= b.pos.d ? 1 : -1
+      if ((voluta * mezza - b.pos.d) * lato < spazio) voluta = Math.max(-1, Math.min(1, (b.pos.d + lato * spazio) / mezza))
+    }
     this.corsia += (voluta - this.corsia) * Math.min(1, dt * 1.5)
 
     // punto da inseguire, più lontano quando va forte
@@ -154,6 +161,11 @@ export class Pilota {
     }
     const gas = v < vMax - 0.5 ? 1 : v < vMax ? 0.4 : 0
     const freno = v > vMax + 1.5 ? Math.min(1, (v - vMax) / 4) : 0
+    // appena preso un colpo si alza il piede e si riprende l'auto; se è proprio di traverso si frena
+    if (a.sbandata > 0.25) {
+      let storta = a.θ - Math.atan2(p.tx, p.tz); storta = Math.abs(Math.atan2(Math.sin(storta), Math.cos(storta)))
+      return { sterzo, gas: storta > 0.35 ? 0 : Math.min(gas, 0.35), freno: Math.max(freno, storta > 0.6 ? 0.6 : 0), frenoAMano: false }
+    }
     return { sterzo, gas, freno, frenoAMano: false }
   }
 }

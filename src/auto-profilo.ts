@@ -81,3 +81,30 @@ export function autoViva(box: HTMLElement) {
     chiudi() { vivo = false; cancelAnimationFrame(giro); if (modello) congeda(modello); riflessi?.dispose(); r?.dispose(); r?.forceContextLoss() },
   }
 }
+
+const ritratti = new Map<string, Promise<string>>()
+/** La miniatura di un'auto nel colore scelto, col fondo trasparente e nella stessa posa delle foto in public/auto (che hanno
+ *  tutte la vernice di fabbrica). Si disegna una volta per auto e colore; se il 3D non c'è, chi chiama tiene la foto. */
+export function ritrattoAuto(f: Forma, colore: string): Promise<string> {
+  const k = f + colore, fatto = ritratti.get(k)
+  if (fatto) return fatto
+  const p = (async () => {
+    const auto = await caricaAuto(f).then(() => creaAuto(colore, 7, false, f)), r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+    try {
+      r.setSize(480, 300, false); r.toneMapping = THREE.NeutralToneMapping
+      const scena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1.6, 0.1, 60), sole = new THREE.DirectionalLight('#ffffff', 2.4)
+      try {
+        const t = await new THREE.TextureLoader().loadAsync('./profilo/riflessi.webp'); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace
+        const pm = new THREE.PMREMGenerator(r); scena.environment = pm.fromEquirectangular(t).texture; scena.environmentIntensity = 1.3; pm.dispose(); t.dispose()
+      } catch { scena.add(new THREE.HemisphereLight('#ffffff', '#8a8a90', 2.4)) }
+      const M = auto.misure, d = Math.max(M.L, 3.4) * 1.62
+      sole.position.set(-3, 6, 5); scena.add(sole, auto.gruppo)
+      auto.gruppo.rotation.y = -0.86; camera.position.set(0, d * 0.36, d * 0.93); camera.lookAt(0, M.H * 0.42, 0)
+      await r.compileAsync(scena, camera).catch(() => {})
+      r.render(scena, camera)
+      return r.domElement.toDataURL('image/webp', 0.9)
+    } finally { congeda(auto); r.dispose(); r.forceContextLoss() }
+  })()
+  ritratti.set(k, p); p.catch(() => ritratti.delete(k))
+  return p
+}

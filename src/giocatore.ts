@@ -358,7 +358,16 @@ export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classific
   const inEsa6 = (c: string) => c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c
   const tavolozza = (k: Parte) => !(LIBERI as readonly string[]).includes(k) ? '' : `<div class="crea-tavolozza">${(k === 'tuta' ? [['tuta', 'Un altro colore'], ['tuta2', 'Il secondo colore']] : [[k, 'Un altro colore']]).map(([l, n]) =>
     `<label class="${v.liberi?.[l as Libero] ? 'scelto' : ''}" style="--t:${valore(l as Libero)}"><input type="color" data-l="${l}" value="${inEsa6(valore(l as Libero))}"><i></i>${n}</label>`).join('')}</div>`
-  const mia = () => { q('.crea-mia').innerHTML = `<img src="./auto/${forma}.webp" alt="" width="480" height="300"><span>La tua auto<b>${AUTO[forma].nome}</b></span><i style="--t:${COLORI_AUTO[colore]}" title="${NOMI_COLORI[colore] ?? colore}"></i>` }
+  // la foto dell'auto è già del colore scelto: finché si disegna il posto resta vuoto, così non cambia tinta sotto gli occhi
+  let miaOra = ''
+  const mia = () => {
+    if (scheda) return
+    const k = forma + colore; if (k === miaOra) return
+    miaOra = k
+    q('.crea-mia').innerHTML = `<img src="./auto/${forma}.webp" alt="" width="480" height="300" style="opacity:0"><span>La tua auto<b>${AUTO[forma].nome}</b></span><i style="--t:${COLORI_AUTO[colore]}" title="${NOMI_COLORI[colore] ?? colore}"></i>`
+    const img = q<HTMLImageElement>('.crea-mia img')
+    void import('./auto-profilo').then((m) => m.ritrattoAuto(forma, COLORI_AUTO[colore])).then((u) => { img.src = u }).catch(() => {}).finally(() => { img.style.opacity = '' })
+  }
   const mostraViva = () => {
     const qui = scheda === AUTO_QUI, box = q('.crea-auto')
     volto.hidden = qui; box.hidden = !qui

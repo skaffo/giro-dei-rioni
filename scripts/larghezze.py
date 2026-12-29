@@ -45,6 +45,20 @@ def misura(X, T, U):
     return w
 
 
+def tra_rami(X, y, larg, G):
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; P = shapely.STRtree(shapely.points(X)); fuori = np.full(len(G), 1e9)
+    a, b = P.query(shapely.points(X), predicate='dwithin', distance=17.0)
+    ok = (np.abs(s[a] - s[b]) > 30) & (y[b] - y[a] > 2.5)  # a sotto, b sopra
+    sotto = np.unique(a[ok]); sopra = np.unique(b[ok])
+    if not len(sotto): return fuori
+    pg = shapely.points(G); i, k = shapely.STRtree(shapely.points(X[sotto])).query(pg, predicate='dwithin', distance=15.0)
+    vicino = shapely.STRtree(shapely.points(X[sopra])).query_nearest(pg, return_distance=True, all_matches=False)
+    D = np.full(len(G), 1e9); D[vicino[0][0]] = vicino[1]
+    k = sotto[k]; m = (D[i] < 13) & (np.linalg.norm(G[i] - X[k], axis=1) < larg[k] / 2 + 10.5)
+    np.minimum.at(fuori, i[m], y[k[m]] - 0.25)
+    return fuori
+
+
 def tappa(f, R, albero, prova):
     d = json.load(open(f)); lat0, lon0 = d['origine']; kx, ky = 111320 * math.cos(math.radians(lat0)), 110574
     P = np.array(d['percorso']); X, y, prima = P[:, [0, 2]], P[:, 1], P[:, 3].copy()
@@ -81,6 +95,9 @@ def tappa(f, R, albero, prova):
     # nei tornanti il ramo di sotto può non essere il più vicino: vale il più basso fra quelli a portata
     vic = shapely.STRtree(shapely.points(G)).query(shapely.points(X), predicate='dwithin', distance=larg / 2 + 3)
     np.minimum.at(nuovo, vic[1], y[vic[0]] - 0.25)
+    # fra due rami di un tornante a pochi metri l'uno dall'altro resterebbero punte di terra davanti al muro
+    # di sostegno (Scena.sostegni): lì il terreno sta alla quota del ramo di sotto
+    nuovo = np.minimum(nuovo, tra_rami(X, y, larg, G))
     # e se la maglia spunta ancora dall'asfalto si abbassano le quattro quote di quella cella
     nx, k = t['nx'], np.linspace(-0.5, 0.5, 7)[:, None]
     Q = np.concatenate([X + np.c_[-T[:, 1], T[:, 0]] * larg[:, None] * o for o in k]); qy = np.tile(y, 7)

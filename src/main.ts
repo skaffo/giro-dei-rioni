@@ -1,7 +1,7 @@
 // Quel Ramo: avvio, ciclo di gioco a passo fisso, avversari, telecamere e interfaccia.
 
 import * as THREE from 'three'
-import { AIUTI, Assistenza, Ritorno } from './assistenza'
+import { AIUTI, aiutiDi, Assistenza, Ritorno } from './assistenza'
 import { chiusura, Audio } from './audio'
 import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, pulisci, trameLeggere, trameAStrisce, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
@@ -18,6 +18,8 @@ import { memoria } from './memoria'
 import { apriCartolina, FOTO, momenti } from './cartolina'
 import { disegnoCoppa } from './coppe-disegni'
 import { Intro } from './intro'
+import { apriPausa } from './pausa'
+import programma from './tracciati.json'
 import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, aChePunto, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, titoloCoppa, TROFEO, ultimaCoppa, type CoppaInCorso, rivaleCoppa } from './coppa'
 import { apriLivree, livreaDi, livreaScelta, scegliLivrea } from './livree'
 import { RIONI, storiaDi } from './rioni'
@@ -61,6 +63,9 @@ const RIPRESE_HOME: Ripresa[] = [
 ]
 const VISTE: [Vista, string][] = [['drone', 'Drone'], ['elicottero', 'Elicottero'], ['alto', 'Dall’alto'], ['dietro', 'Da dietro']] // la prima è quella di partenza
 
+/** Un'auto com'era al passo di fisica prima: il fotogramma cade quasi sempre in mezzo fra due passi. */
+interface Posa { x: number; y: number; z: number; θ: number; sterzo: number; giri: number; ax: number; ay: number; salita: number; dz: number; dx: number }
+const salitaDi = (a: Auto) => -Math.atan(a.pos.pendenza * (Math.sin(a.θ) * a.pos.tx + Math.cos(a.θ) * a.pos.tz))
 /** Un'auto in pista, del giocatore o del computer. */
 interface Concorrente {
   nome: string
@@ -68,7 +73,9 @@ interface Concorrente {
   auto: Auto
   modello: ModelloAuto
   pilota: Pilota | null
-  prec: { x: number; y: number; z: number; θ: number }
+  prec: Posa
+  /** beccheggio del muso sulla salita, ammorbidito: la strada è fatta di pezzi dritti, l'auto no */
+  salita?: number
   arrivo: number | null // tempo d'arrivo
   posto: number // ordine d'arrivo, per il parco chiuso
   cmd: Comandi
@@ -489,7 +496,7 @@ class Gioco {
     const auto = pilota ? pilota.auto : this.autoGiocatore(forma)
     const modello = creaAuto(colore, numero, false, forma)
     this.scena.scena.add(modello.gruppo)
-    return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, posto: 0, cmd: fermo, forma, settore: this.quale }
+    return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0, sterzo: 0, giri: 0, ax: 0, ay: 0, salita: 0, dz: 0, dx: 0 }, arrivo: null, posto: 0, cmd: fermo, forma, settore: this.quale }
   }
 
   /** Gradini della qualità automatica dopo quelli degli effetti: ombre un fotogramma sì e uno no, poi via. Non si tocca
@@ -514,8 +521,9 @@ class Gioco {
       this.livello = nuovo
       if (this.io) this.io.auto = this.autoGiocatore(this.forma)
     }
-    const A = AIUTI[this.livello]
+    const A = aiutiDi(this.livello, this.modo !== 'gara')
     this.assistenza.aiuti = A
+    if (this.io) this.io.auto.c.aiuto = A.stabilità
     this.assistenza.frenataAccesa = this.giorno ? A.frenata > 0 : frenataAutomatica(this.livello)
     this.ritorno.dopo = A.ritorno
   }
@@ -821,10 +829,14 @@ class Gioco {
       const [v, nome] = VISTE[(VISTE.findIndex(([k]) => k === this.vista) + 1) % VISTE.length]
       this.vista = v; memoria.scrivi('giro.vista', v)
       if (this.stato === 'corsa' || this.stato === 'via') {
+        // tutte e quattro, con quella scelta accesa: si capisce che è un giro e cosa viene dopo
         $('.nome-vista')?.remove()
-        const t = document.createElement('div'); t.className = 'nome-vista'; t.setAttribute('role', 'status'); t.textContent = nome
+        const t = document.createElement('div'); t.className = 'nome-vista'; t.setAttribute('role', 'status'); t.setAttribute('aria-label', `Telecamera: ${nome}`)
+        t.innerHTML = `<small>Telecamera</small>${VISTE.map(([k, n]) => `<span class="${k === v ? 'scelta' : ''}">${n}</span>`).join('')}`
         this.ui.appendChild(t); t.addEventListener('animationend', () => t.remove())
       }
+      this.aggiornaPulsanti()
+      if (this.stato === 'pausa') { this.guardaDaFermo(); const t = $('.pausa-gioco [data-k=telecamera] em'); if (t) t.textContent = nome }
     }
     if (a === 'audio') { this.audio.alterna(); this.aggiornaPulsanti() }
     if (a === 'ricomincia' && this.stato !== 'menu' && !((this.gioco === 'rally' || this.coppa) && this.stato === 'arrivo')) this.via()
@@ -932,7 +944,7 @@ class Gioco {
     r.comandi.segna(r.t)
   }
 
-  private riprendi() { this.stato = this.statoPrimaPausa; $('.pannello')?.remove(); this.audio.sospendi(false); this.fluidità.azzera() }
+  private riprendi() { this.stato = this.statoPrimaPausa; $('.pausa-gioco')?.remove(); this.audio.sospendi(false); this.fluidità.azzera() }
 
   // ---------------------------------------------------------------- ciclo
   private coperto = false
@@ -962,12 +974,13 @@ class Gioco {
     const inCorsa = this.stato === 'corsa' || this.stato === 'arrivo'
     if (this.replay) this.passoReplay(dt)
     if (this.stato !== 'pausa' && this.stato !== 'replay') {
-      this.io.cmd = this.ingressi.leggi(dt)
-      // gas automatico (impostazioni): si sterza soltanto, il freno toglie il gas
-      if ((this.gasAuto || this.ingressi.senzaPulsanti) && this.stato === 'corsa') this.io.cmd = { ...this.io.cmd, gas: this.io.cmd.freno > 0 ? 0 : 1 }
       this.accumulo += dt
       while (this.accumulo >= PASSO) {
         this.accumulo -= PASSO
+        // i comandi si leggono a ogni passo di fisica, non a ogni fotogramma: l'auto risponde uguale su ogni schermo
+        this.io.cmd = this.ingressi.leggi(PASSO)
+        // gas automatico (impostazioni): si sterza soltanto, il freno toglie il gas
+        if ((this.gasAuto || this.ingressi.senzaPulsanti) && this.stato === 'corsa') this.io.cmd = { ...this.io.cmd, gas: this.io.cmd.freno > 0 ? 0 : 1 }
         for (const c of this.tutti) this.copiaPrec(c)
         if (this.stato === 'corsa' || this.stato === 'arrivo') this.passo()
       }
@@ -1039,7 +1052,12 @@ class Gioco {
     return Math.max(-1, Math.min(1, -angolo(Math.atan2(q.x - a.x, q.z - a.z) - a.θ) * 2.4 + a.r * 0.25))
   }
 
-  private copiaPrec(c: Concorrente) { const a = c.auto; c.prec = { x: a.x, y: a.y, z: a.z, θ: a.θ } }
+  private copiaPrec(c: Concorrente) {
+    const a = c.auto, d = c.modello.aspetto.dondola
+    if (Math.hypot(a.x - c.prec.x, a.z - c.prec.z) > 3) c.salita = undefined // spostata: niente ammorbidimento da dov'era
+    c.prec = { x: a.x, y: a.y, z: a.z, θ: a.θ, sterzo: a.sterzo, giri: a.giriRuote, ax: a.ax, ay: a.ay, salita: c.salita ?? salitaDi(a), dz: d.z, dx: d.x }
+    c.salita = c.prec.salita + (salitaDi(a) - c.prec.salita) * 0.2
+  }
 
   /** Gara lunga: passa un avversario al settore seguente, nello stesso punto della strada vera. */
   private avantiUnSettore(c: Concorrente) {
@@ -1246,6 +1264,11 @@ class Gioco {
       this.ultimoUrto = this.passi * PASSO
       this.scossa = Math.max(this.scossa, u.forza * (document.documentElement.classList.contains('meno-movimento') ? 0.25 : 1))
       this.ingressi.vibra(u.forza)
+      if (!document.documentElement.classList.contains('meno-movimento') && u.nx !== undefined) {
+        // verso opposto alla spinta che ha preso l'auto: chi guarda resta un attimo indietro
+        const v = (coppia[0] === this.io || solo ? 1 : -1) * u.forza * 3.2
+        this.rinculo.vx += u.nx * v; this.rinculo.vz += u.nz! * v
+      }
     }
     if (dist < 40 && !solo) this.audio.urto(u.forza * (mio ? 1 : 0.5), undefined, coppia.length > 0)
   }
@@ -1296,12 +1319,14 @@ class Gioco {
       m.gruppo.position.set(p.x + (a.x - p.x) * α, p.y + (a.y - p.y) * α, p.z + (a.z - p.z) * α)
       m.gruppo.rotation.order = 'YXZ'
       // beccheggio con la pendenza, rollio in curva, affondata in frenata
-      const lungo = Math.sin(a.θ) * a.pos.tx + Math.cos(a.θ) * a.pos.tz
-      m.gruppo.rotation.set(-Math.atan(a.pos.pendenza * lungo), p.θ + dθ * α, 0)
-      m.scocca.rotation.z = THREE.MathUtils.clamp(a.ay * 0.012, -0.07, 0.07) + m.aspetto.dondola.z
-      m.scocca.rotation.x = THREE.MathUtils.clamp(-a.ax * 0.006, -0.04, 0.04) + m.aspetto.dondola.x
-      for (const r of m.ruote) r.rotation.x = a.giriRuote
-      for (const f of m.anteriori) f.rotation.y = a.sterzo
+      // tutto a metà strada fra due passi di fisica, come la posizione: a 120 Hz ruote e scocca non vanno a scatti
+      const fra = (da: number, a: number) => da + (a - da) * α, dn = m.aspetto.dondola
+      m.gruppo.rotation.set(fra(p.salita, c.salita ?? p.salita), p.θ + dθ * α, 0)
+      m.scocca.rotation.z = THREE.MathUtils.clamp(fra(p.ay, a.ay) * 0.012, -0.07, 0.07) + fra(p.dz, dn.z)
+      m.scocca.rotation.x = THREE.MathUtils.clamp(-fra(p.ax, a.ax) * 0.006, -0.04, 0.04) + fra(p.dx, dn.x)
+      const giri = fra(p.giri, a.giriRuote), st = fra(p.sterzo, a.sterzo)
+      for (const r of m.ruote) r.rotation.x = giri
+      for (const f of m.anteriori) f.rotation.y = st
       // luci: stop in frenata, retromarcia, frecce lampeggianti (quattro frecce dopo l'arrivo)
       const indietro = a.vx < -0.3
       m.stop.emissiveIntensity = c.cmd.freno > 0 && !indietro ? 3.2 : 0.35
@@ -1433,7 +1458,7 @@ class Gioco {
       this.voloRipresa = n
       const metà = testa + (r.vel * r.dura) / 2, porta = p.dati.porte.reduce<(typeof p.dati.porte)[number] | null>((m, o) => (!m || Math.abs(p.sPorta(o) - metà) < Math.abs(p.sPorta(m) - metà) ? o : m), null)
       const posto = porta && Math.abs(p.sPorta(porta) - metà) < 400 ? porta.nome : p.dati.nome
-      this.landing?.dove(/^(lario|valsassina|resinelli)-/.test(p.dati.id) && !veduta ? 'Territorio di Lecco' : 'Lecco', veduta ? 'Il Matitone di San Nicolò e il lago' : `${posto}, ${corrono.length > 1 ? `gara a ${corrono.length} auto` : 'a cronometro'}`)
+      this.landing?.dove(/^(lario|valsassina|resinelli|morterone|onno|carenno|annone)-/.test(p.dati.id) && !veduta ? 'Territorio di Lecco' : 'Lecco', veduta ? 'Il Matitone di San Nicolò e il lago' : `${posto}, ${corrono.length > 1 ? `gara a ${corrono.length} auto` : 'a cronometro'}`)
     }
     // la prima volta la veduta dal vivo aspetta sotto la stessa veduta in foto: il primo disegno della città intera è lento
     const via = 0.7, foto = veduta && dalVivo ? (n ? 0 : 1 - (t - 2.4) / 0.9) : veduta ? (t > r.dura - via ? (r.dura - t) / via : n ? Math.min(1, t / via) : 1) : n ? 0 : 1 - t / via
@@ -1517,6 +1542,22 @@ class Gioco {
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = this.orbita > 1.1 ? fov : this.camera.fov; this.camera.updateProjectionMatrix() }
   }
 
+  /** La spinta di un urto sulla camera: va dalla parte del colpo e torna indietro come su una molla. */
+  private rinculo = { x: 0, z: 0, vx: 0, vz: 0 }
+  private tScossa = 0
+  /** La camera trema con un'onda continua, uguale a 30 e a 144 fotogrammi: a numeri casuali l'immagine vibrava. */
+  private scuoti(dt: number, s: number) {
+    const r = this.rinculo, p = this.camera.position
+    for (let resta = Math.min(dt, 0.1); resta > 0; resta -= 1 / 120) {
+      const h = Math.min(resta, 1 / 120)
+      r.vx += (-170 * r.x - 13 * r.vx) * h; r.vz += (-170 * r.z - 13 * r.vz) * h; r.x += r.vx * h; r.z += r.vz * h
+    }
+    const t = (this.tScossa = (this.tScossa + dt) % 1000)
+    p.x += r.x + s * 0.5 * (Math.sin(t * 47) * 0.6 + Math.sin(t * 71 + 1) * 0.4)
+    p.y += s * 0.5 * (Math.sin(t * 53 + 2) * 0.6 + Math.sin(t * 83 + 4) * 0.4)
+    p.z += r.z + s * 0.5 * (Math.sin(t * 43 + 3) * 0.6 + Math.sin(t * 67 + 5) * 0.4)
+  }
+
   /** Il drone: vola sopra la strada una quindicina di metri dietro l'auto e guarda dove si sta andando, come nella
    *  presentazione. Segue la mezzeria e non l'auto, così non finisce mai dentro una casa e le sbandate si vedono bene. */
   private cameraDrone(dt: number, subito: boolean) {
@@ -1537,7 +1578,7 @@ class Gioco {
     if (subito) { this.camPos.copy(pos); this.camGuarda.copy(guarda) }
     else { this.camPos.lerp(pos, 1 - Math.exp(-dt * 4.5)); this.camGuarda.lerp(guarda, 1 - Math.exp(-dt * 5.5)) }
     this.camera.position.copy(this.camPos)
-    if (this.scossa > 0) { const s = this.scossa * this.scossa * 0.5; this.camera.position.x += (Math.random() - 0.5) * s; this.camera.position.y += (Math.random() - 0.5) * s }
+    this.scuoti(dt, this.scossa * this.scossa * 0.5)
     this.scena.particelle.auto.value = this.camPos.distanceTo(a)
     this.camera.lookAt(this.camGuarda)
     const fov = (stretto ? 72 : 52) + Math.min(9, v * 0.22)
@@ -1641,12 +1682,7 @@ class Gioco {
     this.camera.position.copy(this.camPos)
     // un tremolio leggero quando si va forte (sul pavé e sui rattoppi), più la scossa degli urti
     const tremolio = this.stato === 'corsa' && !document.documentElement.classList.contains('meno-movimento') ? Math.max(0, v - 16) * 0.0022 : 0
-    if (this.scossa > 0 || tremolio > 0) {
-      const s = this.scossa * this.scossa * (alto ? 0.8 : 0.35) + tremolio * (alto ? 1.5 : 1)
-      this.camera.position.x += (Math.random() - 0.5) * s
-      this.camera.position.y += (Math.random() - 0.5) * s
-      this.camera.position.z += (Math.random() - 0.5) * s
-    }
+    this.scuoti(dt, this.scossa * this.scossa * (alto ? 0.8 : 0.35) + tremolio * 0.6)
     this.camera.lookAt(this.camGuarda)
     let fov = (alto ? 42 : 60) + Math.min(alto ? 6 : 14, v * 0.32)
     // schermo in verticale: il campo orizzontale sarebbe stretto, lo allargo (con un tetto) per vedere la strada ai lati
@@ -1706,7 +1742,7 @@ class Gioco {
       parti: () => scegliGuida(this.ui, this.ingressi, () => void this.via(true)),
       qualifica: (si) => { this.conQualifica = si; memoria.scrivi('giro.qualifica', si ? 'si' : 'no') },
       livrea: () => { const c = this.pista.dati.colore; apriLivree(this.ui, this.vociLivree(), this.io.colore, { rione: c, su: suColore(c) }, () => this.vestiIo()) },
-      impostazioni: () => apriImpostazioni(this.ui, this.ingressi),
+      impostazioni: () => apriImpostazioni(this.ui, this.ingressi, () => this.rileggiVista()),
       info: () => apriInfo(this.ui),
       giocatore: () => apriGiocatore(this.ui, { classifica: conClassifica }),
       presentazione: () => this.presenta(),
@@ -1735,7 +1771,7 @@ class Gioco {
         <div class="dissolvenza"></div>
         <div class="pulsanti">
           <button data-a="strada" aria-label="Torna in strada" title="Torna in strada">↺</button>
-          <button data-a="vista" aria-label="Cambia vista"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM16 11l5-3v8l-5-3z"/></svg></button>
+          <button data-a="vista" title="Cambia telecamera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM16 11l5-3v8l-5-3z"/></svg><span></span></button>
           <button data-a="audio" aria-label="Audio">${ICONA_AUDIO[0]}</button>
           ${schermoInteroPossibile() ? '<button data-s="schermo" aria-label="Schermo intero">⛶</button>' : ''}
           <button data-a="pausa" aria-label="Pausa">❚❚</button>
@@ -1763,7 +1799,11 @@ class Gioco {
   private aggiornaPulsanti() {
     const b = $('[data-a="audio"]', this.ui)
     if (b) b.innerHTML = ICONA_AUDIO[this.audio.muto ? 1 : 0]
+    const v = $('.pulsanti [data-a="vista"]', this.ui), nome = VISTE.find(([k]) => k === this.vista)![1]
+    if (v) { $('span', v).textContent = nome; v.setAttribute('aria-label', `Telecamera: ${nome}. Cambia`) }
   }
+  /** La telecamera scelta nelle impostazioni. */
+  private rileggiVista() { this.vista = VISTE.find(([v]) => v === memoria.leggi('giro.vista'))?.[0] ?? VISTE[0][0]; this.aggiornaPulsanti() }
 
   private semaforo(n: number) {
     const s = $('.semaforo', this.ui)
@@ -2302,19 +2342,36 @@ class Gioco {
   }
 
   private pausa() {
-    const el = document.createElement('div')
-    el.className = 'pannello'
-    el.style.setProperty('--rione', this.pista.dati.colore); el.style.setProperty('--su', suColore(this.pista.dati.colore))
-    el.innerHTML = `${this.coppa ? `<div class="coppa-targa">${this.targaCoppa()}</div>` : ''}<div class="grande piccolo">Pausa</div>
-      <div class="bottoni"><button class="continua">Continua</button><button class="riparti">Riparti</button><button class="menu-b">Menu</button></div>
-      <button class="imposta-b">⚙ Impostazioni</button>`
-    this.ui.appendChild(el)
+    const d = this.pista.dati, R = this.rally, P = this.prova, nome = (k: Vista) => VISTE.find(([v]) => v === k)![1]
+    const totale = P ? P.km * 1000 : this.pista.traguardo, fatti = Math.max(0, Math.min(totale, this.metri(this.io)))
+    const m = P ?? programma.find((t) => t.id === d.id)
+    const record = R ? undefined : leggiFantasma(d.id)?.tempo
     this.audio.sospendi(true)
-    $('.imposta-b', el).addEventListener('click', () => apriImpostazioni(this.ui, this.ingressi))
-    $('.continua', el).addEventListener('click', () => this.riprendi())
-    $('.riparti', el).addEventListener('click', () => void this.via())
-    $('.menu-b', el).addEventListener('click', () => { if (this.pista.primo) { this.preparaCorsa(); this.menu() } else void this.avvia(this.prova!.id) })
+    apriPausa(this.ui, {
+      colore: d.colore, su: suColore(d.colore), numero: String(R?.numero ?? d.numero ?? '').padStart(2, '0'), nome: esc(R?.nome ?? d.nome),
+      sopra: this.coppa ? this.targaCoppa() : this.giorno ? `Sfida del giorno #${this.giorno.n}` : this.gioco === 'qualifica' ? 'Qualifica' : this.modo === 'gara' ? 'Gara' : 'Cronometro',
+      mappa: m ? { d: m.d, w: m.w, h: m.h } : { d: 'M0 0', w: 1, h: 1 }, fatta: fatti / totale,
+      numeri: [...(this.gioco === 'gara' ? [['Posizione', `${this.classifica().indexOf(this.io) + 1}° su ${this.tutti.length}`] as [string, string]] : []),
+        ['Tempo', $('.tempo', this.ui)?.textContent ?? ''], ['Strada', `${virgola(fatti / 1000)} di ${virgola(totale / 1000)} km`],
+        ...(record && this.gioco !== 'gara' ? [['Il tuo record', tempoTesto(record)] as [string, string]] : [])],
+      esci: this.coppa ? 'La coppa resta aperta: questa gara si rifà.' : 'Si torna al menu.',
+    }, {
+      continua: () => this.riprendi(),
+      riparti: () => void this.via(),
+      esci: () => { if (this.pista.primo) { this.preparaCorsa(); this.menu() } else void this.avvia(this.prova!.id) },
+      impostazioni: (chiuse) => apriImpostazioni(this.ui, this.ingressi, () => { this.rileggiVista(); this.guardaDaFermo(); chiuse() }),
+      telecamera: (passo) => {
+        if (passo) {
+          this.vista = VISTE[(VISTE.findIndex(([v]) => v === this.vista) + passo + VISTE.length) % VISTE.length][0]
+          memoria.scrivi('giro.vista', this.vista); this.aggiornaPulsanti(); this.guardaDaFermo()
+        }
+        return nome(this.vista)
+      },
+      audio: (passo) => { if (passo) { this.audio.alterna(); this.audio.sospendi(true); this.aggiornaPulsanti() } return this.audio.muto ? 'No' : 'Sì' },
+    })
   }
+  /** In pausa la scena si ridisegna una volta, dalla telecamera appena scelta. */
+  private guardaDaFermo() { this.posaCamera(0, true); this.pausaDisegnata = false }
 }
 
 /** Il materiale con cui three.js disegna un oggetto nella mappa delle ombre (WebGLShadowMap, getDepthMaterial): stesse
