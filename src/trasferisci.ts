@@ -20,7 +20,8 @@ export async function linkProfilo(): Promise<string> {
 }
 
 export type Profilo = Record<string, string>
-export const frammentoProfilo = (h = location.hash) => (h.startsWith(PREFISSO) ? h.slice(PREFISSO.length) : null)
+/** Solo il codice: chi incolla il link con una frase attaccata («Il mio pilota, da aprire…») lo apre lo stesso. */
+export const frammentoProfilo = (h = location.hash) => (h.startsWith(PREFISSO) ? /^[\w-]*/.exec(h.slice(PREFISSO.length))![0] : null)
 /** Legge un link; null se è rovinato. Un link lo può scrivere chiunque: si tiene solo quello che il gioco si aspetta. */
 export async function leggiProfilo(codice: string): Promise<Profilo | null> {
   try {
