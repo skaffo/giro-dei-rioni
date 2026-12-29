@@ -13,11 +13,11 @@ del Crapun 3D, con guida credibile, auto moderne inventate e luoghi riconoscibil
 
 ## Cosa c'è nel gioco
 
-Un campionato solo di diciannove gare nello stesso elenco e con un solo pulsante «Corri».
+Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Corri».
 
-| | Rioni (1–16) | Extra, fuori città (17–19) |
+| | Rioni (1–16) | Extra, le più lunghe (17–20) |
 |---|---|---|
-| Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette; Ballabio – Piani Resinelli, 8,4 km in tre |
+| Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette; Ballabio – Piani Resinelli, 8,4 km in tre; La Manzoniana, 12 km in quattro, tutta in città |
 | Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | **gara** con i 7 piloti, che corrono anche nei settori che non si vedono, o **cronometro** da soli con la loro classifica |
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, gara che si riprende dal settore raggiunto |
@@ -33,6 +33,11 @@ Un campionato solo di diciannove gare nello stesso elenco e con un solo pulsante
 - **Cartolina della vittoria** (`src/cartolina.ts`): una foto presa dal replay, col risultato, da condividere o salvare.
 - **Urti veri** (`src/fisica.ts`): le auto si toccano per come sono fatte, con massa, punto d'urto e attrito: un tamponamento spinge, un colpo sullo spigolo fa girare. Bozzi dove si è preso il colpo, schegge, scintille e rumore di lamiera.
 - **Cartelloni coi detti lecchesi** (`src/cartelli.ts`): su due pali, girati verso chi arriva; nella vista dall'alto si sdraiano per farsi leggere.
+- **Coppe** (`src/coppa.ts`): più gare di fila contro gli stessi sette piloti, con la stessa auto. Coppa del Lago, del Ferro e dei Monti
+  (quattro gare l'una) e Gran Giro dei Rioni (tutte e sedici). Punti 10-8-6-5-4-3-2-1, doppi all'ultima gara; ogni gara ha il suo
+  tempo; dalla seconda si parte in ordine rovesciato di classifica, quindi chi è in testa parte in fondo. Niente qualifica. A pari
+  punti conta chi ha vinto di più, poi l'ultima gara. I risultati si salvano a ogni arrivo (`giro.coppa.<id>`): si può smettere e
+  riprendere. Chi vince ha una livrea d'oro. In una coppa il menu mostra solo le sue gare.
 - **Sfida del giorno** (`src/giorno.ts`, link `#giorno`): ogni giorno, uguale per tutti, una tappa o un tratto di 30–60 s con auto e meteo
   scelti dalla data di Lecco (meteo plausibile per il mese, mai il meteo vero). Cronometro a livello Normale, tentativi illimitati, conta il migliore;
   cinque settori colorati (✓ verde, ≈ giallo, ✕ nero) contro il miglior pilota del computer simulato, risultato da condividere, serie di giorni.
@@ -41,7 +46,7 @@ Un campionato solo di diciannove gare nello stesso elenco e con un solo pulsante
 - **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
 - **Il lago:** i monti si specchiano nell'acqua, la riva bassa è più chiara, di sera si accendono i paesi sull'altra sponda con la scia delle luci; vele, battello di linea e «lucie» all'ormeggio.
-- **Tre telecamere** in gara (tasto C, pulsante in alto o Select): dall'alto, **drone** (sopra la strada, dietro l'auto, guarda avanti come il volo della presentazione) e da dietro.
+- **Tre telecamere** in gara (tasto C, pulsante in alto o Select): **drone**, quella di partenza (sopra la strada, dietro l'auto, guarda avanti come il volo della presentazione), dall'alto e da dietro.
 - **Replay** a fine corsa, con tutte le auto: regia automatica (bordo strada con lo zoom, drone, da davanti, ruota, a bordo) o una telecamera a scelta, linea del tempo, ½×, 1×, 2×. Nelle gare a settori si rivede l'ultimo.
 - **Suono** tutto sintetizzato: motori, gomme, eco tra le case, pioggia e vento.
 - **Qualità proporzionata al telefono** e barre di caricamento con l'avanzamento vero.
@@ -114,7 +119,7 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 `territorio-sentinel.py`, `fondo-strade.py`.
 
 Tappe fatte così: Castello (1), Centro (2), Rancio (3), Laorca (4), Acquate (5), Germanedo (6), Belledo (7),
-Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12), Santo Stefano (13), Olate (14), Malavedo (15), Caleotto (16); dalla 17 alla 19 sono le gare lunghe. Il menu le prende da
+Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12), Santo Stefano (13), Olate (14), Malavedo (15), Caleotto (16); dalla 17 alla 20 sono le gare lunghe. Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
 
 ### Il rally: aggiungere una prova
@@ -175,6 +180,17 @@ python3 scripts/piste-rioni.py --cache ~/.cache/giro-resinelli --dbgt CARTELLA r
 ```
 
 Poi topografia, larghezze, diario, territorio, fondo e tracciati come per le altre.
+
+**La Manzoniana** (gara 20) segue il percorso arancione (11 km) della Camminata Manzoniana 2026, dalla mappa ufficiale di LTM
+(ltmlecco.it, camminatamanzoniana.it): Caleotto, piazza Manzoni, ponte Azzone Visconti, Pescarenico, Bione, Maggianico, Belledo,
+Germanedo, Acquate, Olate e ritorno. Le porte sono i luoghi del romanzo e le scene della camminata, più o meno dove stanno sulla
+mappa. Dove si va solo a piedi si passa dalla strada più vicina: via Amendola e via Digione invece di via Porta, corso Martiri
+invece del passaggio sotto la ferrovia, viale Ticozzi invece della riva al Bione, viale Montegrappa invece della scalinata di via
+Rovereto. Circa 1,5 km sono in contromano e un centinaio di metri in zona pedonale. Il campo `pedonali: true` sta nei settori.
+
+```bash
+python3 scripts/piste-rioni.py --cache ~/.cache/giro manzoniana-1 manzoniana-2 manzoniana-3 manzoniana-4   # poi topografia, larghezze, fondo, diario, territorio e tracciati
+```
 
 ### Quanto sono veri i percorsi
 
@@ -445,7 +461,7 @@ scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su
 scripts/larghezze.py       larghezza vera delle strade di gara dallo stesso rilievo
 scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
-scripts/rally.json         percorsi, settori e porte delle gare extra (17–19)
+scripts/rally.json         percorsi, settori e porte delle gare extra (17–20)
 public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
 
@@ -569,7 +585,7 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
     ```
 
     Anche `meteoVeroSubito(id)` (solo cache o stima, senza aspettare) e `meteoVeroInArrivo(id)` (aspetta la rete fino a
-    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`, `resinelli-1` … `resinelli-3`).
+    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`, `resinelli-1` … `resinelli-3`, `manzoniana-1` … `manzoniana-4`).
 - **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
   (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
   l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.

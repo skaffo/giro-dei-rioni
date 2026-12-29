@@ -1753,5 +1753,305 @@
    }
   ],
   "porte": {}
+ },
+ "manzoniana-1": {
+  "vie": [
+   {
+    "nome": "Via Giovanni Amendola",
+    "s0": 0.0,
+    "s1": 295.9
+   },
+   {
+    "nome": "Via Digione",
+    "s0": 297.9,
+    "s1": 471.9
+   },
+   {
+    "nome": "Via Dante Alighieri",
+    "s0": 495.9,
+    "s1": 747.8
+   },
+   {
+    "nome": "Piazza Alessandro Manzoni",
+    "s0": 755.8,
+    "s1": 827.8
+   },
+   {
+    "nome": "Viale della Costituzione",
+    "s0": 829.8,
+    "s1": 897.8
+   },
+   {
+    "nome": "Via Caprera",
+    "s0": 899.8,
+    "s1": 957.7
+   },
+   {
+    "nome": "Via Aspromonte",
+    "s0": 959.7,
+    "s1": 1349.6
+   },
+   {
+    "nome": "Via Azzone Visconti",
+    "s0": 1351.6,
+    "s1": 1417.6
+   },
+   {
+    "nome": "Via Giovanni Amendola",
+    "s0": 1439.6,
+    "s1": 1497.6
+   },
+   {
+    "nome": "Via dell'Isola",
+    "s0": 1499.6,
+    "s1": 1861.5
+   },
+   {
+    "nome": "Via Varese",
+    "s0": 1863.5,
+    "s1": 1919.5
+   },
+   {
+    "nome": "Corso Martiri della Liberazione",
+    "s0": 1921.5,
+    "s1": 2063.5
+   },
+   {
+    "nome": "Vicolo Stallo",
+    "s0": 2107.4,
+    "s1": 2147.4
+   },
+   {
+    "nome": "Via dei Pescatori",
+    "s0": 2149.4,
+    "s1": 2297.4
+   },
+   {
+    "nome": "Piazza Era",
+    "s0": 2325.4,
+    "s1": 2401.4
+   },
+   {
+    "nome": "Via dei Pescatori",
+    "s0": 2425.4,
+    "s1": 2567.3
+   },
+   {
+    "nome": "Via del Guado",
+    "s0": 2569.3,
+    "s1": 2629.3
+   },
+   {
+    "nome": "Via Battello",
+    "s0": 2631.3,
+    "s1": 2749.3
+   },
+   {
+    "nome": "Via Bruno Buozzi",
+    "s0": 2751.3,
+    "s1": 3051.2
+   }
+  ],
+  "porte": {}
+ },
+ "manzoniana-2": {
+  "vie": [
+   {
+    "nome": "Via Bruno Buozzi",
+    "s0": 0.0,
+    "s1": 613.9
+   },
+   {
+    "nome": "Viale Don Giovanni Ticozzi",
+    "s0": 615.9,
+    "s1": 1759.7
+   },
+   {
+    "nome": "Via Overijse",
+    "s0": 1761.7,
+    "s1": 1955.7
+   },
+   {
+    "nome": "Via al Lago",
+    "s0": 1957.7,
+    "s1": 2275.6
+   },
+   {
+    "nome": "Via Carlo Gomez",
+    "s0": 2277.6,
+    "s1": 2475.6
+   },
+   {
+    "nome": "Via Olivieri",
+    "s0": 2477.6,
+    "s1": 2589.6
+   },
+   {
+    "nome": "Via Giuseppe Zelioli",
+    "s0": 2591.6,
+    "s1": 2835.5
+   },
+   {
+    "nome": "Via Paisiello",
+    "s0": 2837.5,
+    "s1": 3075.5
+   }
+  ],
+  "porte": {}
+ },
+ "manzoniana-3": {
+  "vie": [
+   {
+    "nome": "Via Paisiello",
+    "s0": 0.0,
+    "s1": 202.0
+   },
+   {
+    "nome": "Via Amilcare Ponchielli",
+    "s0": 204.0,
+    "s1": 283.9
+   },
+   {
+    "nome": "Via Alle Fornaci",
+    "s0": 285.9,
+    "s1": 879.8
+   },
+   {
+    "nome": "Corso Emanuele Filiberto",
+    "s0": 881.8,
+    "s1": 925.8
+   },
+   {
+    "nome": "Viale Valsugana",
+    "s0": 937.8,
+    "s1": 1641.7
+   },
+   {
+    "nome": "Via Santa Barbara",
+    "s0": 1679.7,
+    "s1": 1959.6
+   },
+   {
+    "nome": "Via Giulio Fiocchi",
+    "s0": 1991.6,
+    "s1": 2153.6
+   },
+   {
+    "nome": "Via Tonio da Belledo",
+    "s0": 2155.6,
+    "s1": 2421.6
+   },
+   {
+    "nome": "Via Filanda",
+    "s0": 2423.6,
+    "s1": 2793.5
+   },
+   {
+    "nome": "Via al Ponte",
+    "s0": 2795.5,
+    "s1": 2877.5
+   },
+   {
+    "nome": "Via Capolino",
+    "s0": 2891.5,
+    "s1": 3067.4
+   },
+   {
+    "nome": "Via Oratorio",
+    "s0": 3069.4,
+    "s1": 3183.4
+   },
+   {
+    "nome": "Via Cesura",
+    "s0": 3185.4,
+    "s1": 3275.4
+   }
+  ],
+  "porte": {}
+ },
+ "manzoniana-4": {
+  "vie": [
+   {
+    "nome": "Via Oratorio",
+    "s0": 22.0,
+    "s1": 136.0
+   },
+   {
+    "nome": "Via Cesura",
+    "s0": 138.0,
+    "s1": 355.9
+   },
+   {
+    "nome": "Via Onorevole Celestino Ferrario",
+    "s0": 357.9,
+    "s1": 467.9
+   },
+   {
+    "nome": "Viale Montegrappa",
+    "s0": 469.9,
+    "s1": 821.8
+   },
+   {
+    "nome": "Corso Promessi Sposi",
+    "s0": 823.8,
+    "s1": 949.7
+   },
+   {
+    "nome": "Via Don Giovanni Minzoni",
+    "s0": 951.7,
+    "s1": 1005.7
+   },
+   {
+    "nome": "Via Maria Tramaglino",
+    "s0": 1007.7,
+    "s1": 1093.7
+   },
+   {
+    "nome": "Piazza della Vittoria",
+    "s0": 1095.7,
+    "s1": 1155.7
+   },
+   {
+    "nome": "Via Lucia",
+    "s0": 1157.7,
+    "s1": 1245.7
+   },
+   {
+    "nome": "Via Don Rodrigo",
+    "s0": 1247.7,
+    "s1": 1417.6
+   },
+   {
+    "nome": "Via Garabuso",
+    "s0": 1419.6,
+    "s1": 1715.5
+   },
+   {
+    "nome": "Via Cernaia",
+    "s0": 1717.5,
+    "s1": 1981.5
+   },
+   {
+    "nome": "Via Caldone",
+    "s0": 1983.5,
+    "s1": 2495.3
+   },
+   {
+    "nome": "Via Don Giuseppe Pozzi",
+    "s0": 2497.3,
+    "s1": 2689.3
+   },
+   {
+    "nome": "Via Giovanni Pascoli",
+    "s0": 2691.3,
+    "s1": 2849.2
+   },
+   {
+    "nome": "Via Graziano Tubi",
+    "s0": 2851.2,
+    "s1": 3337.1
+   }
+  ],
+  "porte": {}
  }
 }

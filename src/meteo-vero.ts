@@ -49,6 +49,11 @@ const POSTI: Record<string, [string, number, number, number]> = {
   'resinelli-1': ['Ballabio', 45.8919, 9.4238, 651],
   'resinelli-2': ['Ballabio Superiore', 45.9014, 9.4139, 862],
   'resinelli-3': ['Piani Resinelli', 45.906, 9.3952, 1276],
+  // il giro della Manzoniana, tutto in città
+  'manzoniana-1': ['Caleotto', 45.8532, 9.3994, 214],
+  'manzoniana-2': ['Bione', 45.8395, 9.4007, 200],
+  'manzoniana-3': ['Maggianico', 45.8345, 9.4142, 225],
+  'manzoniana-4': ['Acquate', 45.8603, 9.4103, 268],
 }
 
 /** Quello che restituisce `meteoVero`: la condizione del gioco, le sfumature e il cambio previsto. */

@@ -18,6 +18,7 @@ import { apriLanding, type Landing } from './landing'
 import { memoria } from './memoria'
 import { apriCartolina, FOTO, momenti } from './cartolina'
 import { Intro } from './intro'
+import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, ultimaCoppa, type CoppaInCorso } from './coppa'
 import { apriLivree, livreaDi, livreaScelta, scegliLivrea } from './livree'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
 import { elastico, Pilota, PILOTI } from './pilota'
@@ -39,7 +40,7 @@ import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENT
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore' | 'replay'
 type Vista = 'alto' | 'drone' | 'dietro'
-const VISTE: [Vista, string][] = [['alto', 'Dall’alto'], ['drone', 'Drone'], ['dietro', 'Da dietro']]
+const VISTE: [Vista, string][] = [['drone', 'Drone'], ['alto', 'Dall’alto'], ['dietro', 'Da dietro']] // la prima è quella di partenza
 
 /** Un'auto in pista, del giocatore o del computer. */
 interface Concorrente {
@@ -118,10 +119,14 @@ class Gioco {
   /** la sfida del giorno (giorno.ts): tappa, auto e meteo di oggi, uguali per tutti; i confini dei settori e i miei passaggi */
   private giorno: ProvaGiorno | null = null
   private confini: number[] = []
+  /** la coppa che si sta correndo (coppa.ts), e se la prossima gara parte da sola, senza passare dal menu */
+  private coppa: CoppaInCorso | null = null
+  private diFila = false
+  private get garaCoppa() { return this.coppa && coppaDi(this.coppa.id)!.gare[this.coppa.arrivi.length] }
   private passaggiGiorno: number[] = []
   private etichetta: THREE.Sprite | null = null
   private stato: Stato = 'menu'
-  private vista: Vista = VISTE.find(([v]) => v === memoria.leggi('giro.vista'))?.[0] ?? 'alto'
+  private vista: Vista = VISTE.find(([v]) => v === memoria.leggi('giro.vista'))?.[0] ?? VISTE[0][0]
   private modo: Modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
   private colore = memoria.leggi('giro.colore') || 'rosso'
   private forma: Forma = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'gerenzone'
@@ -231,10 +236,11 @@ class Gioco {
   private async carica(id: string) {
     this.caricando = true
     trattieniAuto(true) // gli avversari aspettano il menu (e la fine della presentazione): prima strade e case
+    if (this.coppa && id !== this.garaCoppa!.id) this.lasciaCoppa(false)
     // un rally si corre in ordine: si apre sempre la prima prova che manca, con l'auto e il tempo della partenza
     const trovato = rallyDi(id), r = trovato?.rally ?? null, prima = this.rally
     this.rally = r
-    this.corso = r ? leggiInCorso(r.id) : null
+    this.corso = r && !this.coppa ? leggiInCorso(r.id) : null
     this.sim = null
     this.prova = r ? r.prove[this.corso?.miei.length ?? 0] ?? r.prove[0] : null
     if (this.corso) { this.forma = this.corso.forma; this.colore = this.corso.colore; this.condizione = this.corso.meteo }
@@ -249,6 +255,7 @@ class Gioco {
     if (this.sfida) { this.condizione = this.sfida.meteo; this.modo = 'crono' }
     if (this.giorno && (r || id !== this.giorno.tappa)) this.lasciaGiorno(false)
     if (this.giorno) { this.condizione = this.giorno.meteo; this.modo = 'crono'; this.forma = this.giorno.auto }
+    if (this.coppa) { this.condizione = this.garaCoppa!.meteo; this.modo = 'gara'; if (this.coppa.arrivi.length) { this.forma = this.coppa.forma; this.colore = this.coppa.colore } }
     this.renderer.setAnimationLoop(null)
     this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: r.numero, colore: r.colore } : this.indice.find((t) => t.id === id))
     try {
@@ -260,7 +267,7 @@ class Gioco {
     if (this.sfida && id !== this.sfida.tappa) this.lasciaSfida(false)
     this.recFantasma = r ? null : this.sfida?.traccia ?? (this.giorno ? fantasmaDi(this.giorno.n) : leggiFantasma(id))
     this.preparaCorsa()
-    this.menu()
+    if (this.diFila) this.stato = 'menu'; else this.menu()
     // il primo disegno è il più lento di tutti: si fa sotto la foto (o sotto il caricamento) e si aspetta che sia finito
     this.ultimoT = performance.now()
     this.fotogramma()
@@ -395,7 +402,7 @@ class Gioco {
   /** «Adesso a Lecco» è scelto e il meteo non è fissato da altro: sfida di un amico, sfida del giorno (giorno.ts),
    *  rally già partito (il meteo resta quello della partenza fino alla fine). */
   private vuoleVero() {
-    return this.sceltaMeteo === 'vero' && !this.sfida && !this.corso && !(this as unknown as { giorno?: unknown }).giorno
+    return this.sceltaMeteo === 'vero' && !this.sfida && !this.corso && !this.coppa && !(this as unknown as { giorno?: unknown }).giorno
   }
   /** Il tempo vero subito, dalla cache di 10 minuti o dalla stima per l'ora e il mese: c'è già al primo disegno. */
   private veroSubito(id: string) {
@@ -670,7 +677,7 @@ class Gioco {
 
   /** I sette avversari della gara, ognuno con una delle sue auto: diversa a ogni tappa e mai due uguali in griglia. */
   private iscritti(): Iscritto[] {
-    const prese = new Set<Forma>([this.forma]), giro = this.rally?.numero ?? this.pista.dati.numero ?? 0
+    const prese = new Set<Forma>([this.forma]), giro = this.coppa ? coppaDi(this.coppa.id)!.numero : this.rally?.numero ?? this.pista.dati.numero ?? 0 // in una coppa sempre gli stessi, con la stessa auto
     // in gara si è in otto: il giocatore e sette piloti, che cambiano da una tappa all'altra
     const piloti = PILOTI.map((_, k) => PILOTI[(giro * 3 + k) % PILOTI.length]).slice(0, RIVALI)
     return piloti.map((c, i) => {
@@ -691,7 +698,7 @@ class Gioco {
     this.partendo = true
     // «Riparti» a metà di una prova: si torna al primo settore
     if (this.rally && !this.pista.primo) { this.partendo = false; await this.avvia(this.prova!.id); return this.via() }
-    if (inizio) { this.griglia = null; this.inQualifica = this.modo === 'gara' && !this.rally && this.conQualifica }
+    if (inizio) { this.griglia = this.coppa ? grigliaCoppa(this.coppa) : null; this.inQualifica = this.modo === 'gara' && !this.rally && !this.coppa && this.conQualifica }
     // il clic si vede subito, anche se le auto ci mettono un attimo
     const parti = $('.parti span') ?? $('.parti'); if (parti) { parti.textContent = 'In griglia'; $('.parti').setAttribute('aria-busy', 'true') }
     this.audio.avvia()
@@ -744,7 +751,7 @@ class Gioco {
     const v = this.giorno ? undefined : this.vociLivree().find((x) => x.id === livreaScelta()), l = v && livreaDi(v)
     vesti(this.io.modello, l?.vinta ? l : null, this.io.colore)
   }
-  private vociLivree(): VoceIndice[] { return [...this.indice, ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore }))].sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99)) }
+  private vociLivree(): VoceIndice[] { return [...this.indice, ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore })), ...COPPE.map((c) => ({ id: c.id, nome: c.nome, numero: 100 + c.numero, colore: ORO }))].sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99)) }
 
   private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada') {
     if (this.intro) { if (a !== 'pausa' || !document.hidden) { this.intro.finita = true; return } this.togliIntro() }
@@ -765,7 +772,7 @@ class Gioco {
       }
     }
     if (a === 'audio') { this.audio.alterna(); this.aggiornaPulsanti() }
-    if (a === 'ricomincia' && this.stato !== 'menu' && !(this.gioco === 'rally' && this.stato === 'arrivo')) this.via()
+    if (a === 'ricomincia' && this.stato !== 'menu' && !((this.gioco === 'rally' || this.coppa) && this.stato === 'arrivo')) this.via()
     if (a === 'pausa') {
       if (this.stato === 'corsa' || this.stato === 'via') { this.statoPrimaPausa = this.stato; this.stato = 'pausa'; this.pausa() }
       else if (this.stato === 'pausa') this.riprendi()
@@ -1192,14 +1199,14 @@ class Gioco {
     this.ui.inert = true
     this.volo = 0; this.voloAuto = -1
     this.landing = apriLanding((scelta) => {
-      const giorno = scelta === SCELTA_GIORNO, id = scelta && !giorno ? scelta : memoria.leggi('giro.tappa') ?? 'laorca'
+      const giorno = scelta === SCELTA_GIORNO, coppa = scelta?.startsWith(SCELTA_COPPA) ? scelta.slice(SCELTA_COPPA.length) : '', id = scelta && !giorno && !coppa ? scelta : memoria.leggi('giro.tappa') ?? 'laorca'
       this.landing?.chiudi()
       this.landing = null
       if (!this.caricando) { trattieniAuto(false); this.preparaCorsa(); void this.scaldaGriglia() } // le auto tornano in griglia
       this.ui.inert = false
       this.audio.sospendi(false)
       // scelta un'altra tappa mentre la prima si sta ancora caricando: si aspetta e poi si cambia
-      const cambia = () => { if (giorno) void this.entraGiorno(); else if (this.pista && id !== this.pista.dati.id && !(this.rally && rallyDi(id)?.rally === this.rally)) void this.avvia(id) }
+      const cambia = () => { if (giorno) void this.entraGiorno(); else if (coppa) void this.entraCoppa(coppa); else if (this.pista && id !== this.pista.dati.id && !(this.rally && rallyDi(id)?.rally === this.rally)) void this.avvia(id) }
       if (this.caricando) { void this.pronto.then(cambia); return }
       void this.cambiaTempo()
       this.camDist = 0; this.orbita = 0
@@ -1448,6 +1455,9 @@ class Gioco {
       indice: [...this.indice, ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, colore: r.colore, extra: true }))], inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
       vittorie: Number(memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) || 0),
+      coppa: this.coppa ? { html: schedaCoppa(this.coppa, (x) => this.colorePilota(x)), iniziata: this.coppa.arrivi.length > 0,
+        esci: () => { if (this.rally) { const id = this.prova!.id; this.lasciaCoppa(false); void this.avvia(id); return } this.lasciaCoppa(true); this.preparaCorsa(); this.menu() },
+        azzera: () => { const id = this.coppa!.id; chiudiCoppa(id); void this.entraCoppa(id) } } : undefined,
       giorno: this.giorno ? { html: schedaMenu(this.giorno, this.fineCorsa - 11), esci: () => { this.lasciaGiorno(true); this.preparaCorsa(); this.menu() } } : undefined,
       meteo: { html: menuMeteo(this.sceltaMeteo, this.francobollo()), collega: (r) => collegaMenuMeteo(r, (s) => this.sceltoMeteo(s)) },
     }, {
@@ -1468,6 +1478,7 @@ class Gioco {
         this.vestiIo()
         this.preparaCorsa()
       },
+      coppa: (id) => void this.entraCoppa(id ?? ultimaCoppa().id),
       parti: () => void this.via(true),
       qualifica: (si) => { this.conQualifica = si; memoria.scrivi('giro.qualifica', si ? 'si' : 'no') },
       livrea: () => { const c = this.pista.dati.colore; apriLivree(this.ui, this.vociLivree(), this.io.colore, { rione: c, su: suColore(c) }, () => this.vestiIo()) },
@@ -1722,6 +1733,8 @@ class Gioco {
     if (!this.rally) for (const p of this.porteFatte) if (!album.includes(`${d.id}:${p.nome}`)) album.push(`${d.id}:${p.nome}`)
     memoria.scrivi('giro.album', JSON.stringify(album))
 
+    if (this.coppa) { this.arrivoCoppa(tempo); return }
+
     const foto = this.diario.porte
     const vieConFoto = this.rally ? [] : this.diario.vie.filter((v) => v.foto) // in una gara lunga questo è solo l'ultimo settore
     setTimeout(() => {
@@ -1747,9 +1760,8 @@ class Gioco {
       if (corsa ? sotto.includes('class="nuovo"') : titolo === 'Primo!') this.offriCartolina(corsa ? 'Nuovo record' : 'Primo posto', tempo)
       if (!corsa && titolo === 'Primo!' && !this.giorno) {
         // la livrea del rione: si vince la prima volta, poi si ricorda solo
-        const l = livreaDi(this.vociLivree().find((x) => x.id === (this.rally?.id ?? d.id))!), prima = memoria.leggi(`giro.vittorie.${l.id}`) === '1'
-        if (prima) { const b = document.createElement('button'); b.className = 'premio'; b.innerHTML = `<b>Nuova livrea: ${esc(l.nome)}</b><small>Tocca per metterla sull’auto</small>`
-          b.addEventListener('click', () => { scegliLivrea(l.id); this.vestiIo(); b.innerHTML = `<b>Livrea ${esc(l.nome)}</b><small>Montata ✓</small>`; b.disabled = true }); $('.bottoni', el).before(b) }
+        const id = this.rally?.id ?? d.id
+        if (memoria.leggi(`giro.vittorie.${id}`) === '1') this.offriLivrea(id, el)
       }
       el.querySelectorAll<HTMLElement>('.con-foto').forEach((b) => b.addEventListener('click', () => {
         const p = d.porte.find((x) => x.nome === b.dataset.porta)!
@@ -1781,6 +1793,104 @@ class Gioco {
         aggiorna()
       }
     }, 1300)
+  }
+
+  // ---------------------------------------------------------------- le coppe (coppa.ts)
+  private colorePilota(chi: string) {
+    if (chi === 'io') return this.io.colore
+    return this.rivali.find((r) => r.nome === chi)?.colore ?? PILOTI.find((p) => p.nome === chi)?.colore ?? '#4a5560'
+  }
+  /** Si apre una coppa: la sua prossima gara, o la prima se è nuova. Se è già la strada di adesso non si ricarica. */
+  private entraCoppa(id: string): Promise<void> {
+    const vai = (): Promise<void> => {
+      const c = coppaDi(id)
+      if (!c) return Promise.resolve()
+      if (this.sfida) this.lasciaSfida(false)
+      if (this.giorno) this.lasciaGiorno(false)
+      if (this.coppa) this.lasciaCoppa(false)
+      memoria.scrivi('giro.coppa', id)
+      this.coppa = leggiCoppa(id) ?? { id, forma: this.forma, colore: this.colore, arrivi: [] }
+      const g = this.garaCoppa!, mio = this.coppa.arrivi.length ? this.coppa : { forma: this.forma, colore: this.colore }
+      if (this.rally || !this.pista || this.pista.dati.id !== g.id || this.stato !== 'menu' || mio.forma !== this.io.forma) return this.avvia(g.id)
+      this.modo = 'gara'; this.condizione = g.meteo; this.colore = mio.colore
+      this.io.colore = COLORI_AUTO[mio.colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.vestiIo()
+      void this.cambiaTempo()
+      this.preparaCorsa(); this.menu()
+      return Promise.resolve()
+    }
+    return this.caricando ? this.pronto.then(vai) : vai()
+  }
+  /** Fuori dalla coppa (che resta salvata): tornano auto, colore, modo e meteo scelti. `subito`: senza cambiare strada. */
+  private lasciaCoppa(subito: boolean) {
+    this.coppa = null; this.griglia = null
+    this.modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
+    this.colore = memoria.leggi('giro.colore') || 'rosso'
+    const f = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'gerenzone'
+    this.condizione = risolviMeteo(this.sceltaMeteo)
+    if (!subito || !this.pista) { this.forma = f; return }
+    this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore)
+    if (f !== this.forma) this.cambiaForma(f)
+    this.vestiIo()
+    this.recFantasma = leggiFantasma(this.pista.dati.id)
+    this.veroSubito(this.pista.dati.id)
+    void this.cambiaTempo()
+  }
+  /** Fine di una gara di coppa: i punti si segnano subito (chi chiude la pagina non li perde), poi si mostrano la gara e la
+   *  classifica. Chi è ancora per strada vale per dove si trova. */
+  private arrivoCoppa(tempo: number) {
+    const r = this.coppa!, c = coppaDi(r.id)!, n = r.arrivi.length, d = this.pista.dati, prima = classificaCoppa(r)
+    const chi = (x: Concorrente) => (x === this.io ? 'io' : x.pilota!.c.nome), nome = (x: string) => (x === 'io' ? 'Tu' : x), colore = (x: string) => this.colorePilota(x)
+    const ordine = this.classifica(), arrivi = ordine.map(chi), posto = arrivi.indexOf('io'), tempi = new Map(ordine.map((x) => [chi(x), x.arrivo]))
+    if (!n) { r.forma = this.forma; r.colore = this.colore }
+    const fatta: CoppaInCorso = { ...r, arrivi: [...r.arrivi, arrivi] }, righe = classificaCoppa(fatta), finita = fatta.arrivi.length === c.gare.length, mio = righe.findIndex((x) => x.chi === 'io') + 1
+    const v = `giro.vittorie.${c.id}`, vinta = finita && mio === 1
+    if (finita) { chiudiCoppa(c.id); if (vinta) memoria.scrivi(v, String(Number(memoria.leggi(v) || 0) + 1)) } else salvaCoppa(fatta)
+    const poi = finita ? null : c.gare[n + 1], vista = this.pista
+    // la prossima strada si scarica già mentre si guarda la classifica
+    if (poi) {
+      const id = rallyDi(poi.id)?.prova.settori[0].id ?? poi.id, risorse = this.risorse(id)
+      risorse.catch(() => { if (this.scorta?.id === id) this.scorta = null })
+      this.scorta = { id, r: risorse }
+    }
+    // da qui la coppa è alla gara dopo; finita, è pronta da rifare
+    const avanti = () => { this.coppa = finita ? { id: c.id, forma: this.forma, colore: this.colore, arrivi: [] } : fatta }
+    setTimeout(() => {
+      if (this.stato !== 'arrivo' || this.pista !== vista || this.coppa !== r) return
+      const el = document.createElement('div'), primo = nome(righe[0].chi)
+      el.className = 'pannello arrivo rally coppa'
+      el.style.setProperty('--rione', d.colore); el.style.setProperty('--su', suColore(d.colore))
+      el.innerHTML = `<div class="soprattitolo">${esc(c.nome)} · ${finita ? 'classifica finale' : `gara ${n + 1} di ${c.gare.length}, ${esc(c.gare[n].nome)}`}</div>
+        <div class="grande">${finita ? (vinta ? 'La coppa è tua!' : `${mio}° nella coppa`) : posto ? `${posto + 1}° posto` : 'Primo!'}</div>
+        <div class="${vinta || (!finita && !posto) ? 'nuovo' : 'vecchio'}">${esc(finita ? (vinta ? `${righe[0].punti} punti in ${c.gare.length} gare` : `La vince ${primo} con ${righe[0].punti} punti, tu ne hai ${righe[mio - 1].punti}`) : `+${puntiDi(c, n, posto)} punti. ${situazione(righe, nome)}`)}</div>
+        <div class="tabelle"><div><h3>Classifica</h3>${tabellaCoppa(righe, nome, colore, prima)}</div>
+          <div><h3>${finita ? 'L’ultima gara, punti doppi' : 'La gara'}</h3><ol class="ordine">${arrivi.map((x, i) => `<li class="${x === 'io' ? 'tu' : ''}"><i style="background:${colore(x)}"></i>${esc(nome(x))}<em>${tempi.get(x) != null ? tempoTesto(tempi.get(x)!) : ''}</em><span>+${puntiDi(c, n, i)}</span></li>`).join('')}</ol></div></div>
+        ${poi ? `<p class="nota">Adesso ${esc(poi.nome)}, ${virgola(poi.km)} km, ${esc(NOMI_METEO[poi.meteo].toLowerCase())}. ${n + 1 === c.gare.length - 1 ? 'È l’ultima: punti doppi.' : mio === 1 ? 'Sei in testa, quindi parti in fondo.' : `Parti ${righe.length - mio + 1}° in griglia.`}</p>` : ''}
+        <div class="bottoni"><button class="riparti">${poi ? 'Prossima gara' : 'Rifai la coppa'}</button><button class="menu-b">Menu</button>${finita ? '<button class="condividi">Condividi</button>' : ''}</div>`
+      this.ui.appendChild(el)
+      this.offriReplay()
+      if (vinta || (!finita && !posto)) this.offriCartolina(vinta ? c.nome : 'Primo posto', tempo)
+      const premi = [...(vinta && memoria.leggi(v) === '1' ? [c.id] : []), ...(!posto && memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) === '1' ? [this.rally?.id ?? d.id] : [])]
+      for (const id of premi) this.offriLivrea(id, el)
+      $('.riparti', el).addEventListener('click', async (e) => {
+        (e.currentTarget as HTMLButtonElement).disabled = true
+        avanti()
+        if (finita) { void this.avvia(this.garaCoppa!.id); return }
+        this.diFila = true
+        try { await this.avvia(this.garaCoppa!.id) } finally { this.diFila = false }
+        if (this.coppa) await this.via(true)
+      })
+      $('.menu-b', el).addEventListener('click', () => { avanti(); void this.avvia(this.garaCoppa!.id) })
+      const cond = $<HTMLButtonElement>('.condividi', el)
+      cond?.addEventListener('click', async () => { if (await condividi(`Quel Ramo · ${c.nome}: ${vinta ? 'vinta' : `${mio}° posto`} con ${righe[mio - 1].punti} punti in ${c.gare.length} gare`) === 'copiato') cond.textContent = 'Copiato ✓' })
+      $<HTMLButtonElement>('.riparti', el).focus({ preventScroll: true })
+    }, 1300)
+  }
+  /** Il premio sul pannello d'arrivo: la livrea appena vinta, da montare con un tocco. */
+  private offriLivrea(id: string, el: HTMLElement) {
+    const l = livreaDi(this.vociLivree().find((x) => x.id === id)!), b = document.createElement('button')
+    b.className = 'premio'; b.innerHTML = `<b>Nuova livrea: ${esc(l.nome)}</b><small>Tocca per metterla sull’auto</small>`
+    b.addEventListener('click', () => { scegliLivrea(l.id); this.vestiIo(); b.innerHTML = `<b>Livrea ${esc(l.nome)}</b><small>Montata ✓</small>`; b.disabled = true })
+    $('.bottoni', el).before(b)
   }
 
   /** Una sfida arrivata con un link: va impostata prima di caricare la tappa. */

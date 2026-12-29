@@ -284,6 +284,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* modo e meteo */
 .opzioni { grid-area: opzioni; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; animation: da-destra 0.4s cubic-bezier(.2,.8,.2,1) both 0.06s; }
 .menu .modi { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.menu .apri-coppa { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 6px 12px 8px; border: 0; background: var(--lastra); color: #fff; text-align: left; } .menu .apri-coppa b { font: 800 23px/1 var(--titoli); } .menu .apri-coppa small { font: 500 15px/1.1 var(--testo); opacity: 0.85; } .menu .apri-coppa:hover { background: #fff; color: var(--nero); }
 .menu .modo { min-height: 58px; padding: 6px 12px; border: 0; background: var(--lastra); color: #fff; text-align: left; }
 .menu .modo b { display: block; font: 800 23px/1 var(--titoli); }
 .menu .modo small { font: 500 15px/1.1 var(--testo); opacity: 0.85; }
@@ -881,3 +882,45 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* il nome della telecamera, per un attimo, quando si cambia */
 .nome-vista { position: absolute; left: 50%; bottom: 17%; translate: -50% 0; padding: 6px 24px 9px; background: var(--nero); color: #fff; font: 800 26px/1.1 var(--testo); --taglio: 10px; clip-path: var(--tabella); pointer-events: none; animation: nome-vista 1.5s ease-out forwards; }
 @keyframes nome-vista { 0% { opacity: 0; } 10%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ======================================================================= le coppe (coppa.ts) */
+.coppa-scheda { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; color: #fff; }
+.coppa-scelta { display: grid; grid-template-columns: repeat(4, auto); gap: 3px; }
+.coppa-scelta button { min-height: 40px; padding: 0 6px 2px; border: 0; background: var(--lastra); color: #fff; font: 600 17px var(--testo) !important; white-space: nowrap; }
+.coppa-scelta button[aria-checked=true] { background: #fff; color: var(--nero); font-weight: 800 !important; } .coppa-scelta button[aria-checked=false]:hover { background: var(--nero); }
+.coppa-capo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 3px 12px 6px; background: var(--rione); color: var(--su); }
+.coppa-capo b { font: italic 900 25px/1.1 var(--titoli); } .coppa-capo span { font: 600 17px var(--testo); white-space: nowrap; }
+.coppa-scheda p { margin: 0; padding: 8px 12px 9px; background: var(--lastra); font: 500 16px/1.3 var(--testo); }
+.coppa-scheda .generale { margin: 0; }
+.coppa-fondo { display: flex; gap: 3px; } .coppa-fondo > * { flex: 1; } .coppa-fondo span { display: grid; align-items: center; padding: 0 12px; background: var(--lastra); font: 500 16px var(--testo); }
+.coppa-fondo button { min-height: 38px; padding: 0 8px; border: 0; background: var(--lastra); color: #fff; font: 700 17px var(--testo) !important; } .coppa-fondo button:hover { background: #fff; color: var(--nero); }
+.pannello.coppa .nuovo, .pannello.coppa .vecchio { text-wrap: balance; }
+.pannello.coppa .ordine em { margin-left: 8px; font: 500 15px var(--testo); font-variant-numeric: tabular-nums; opacity: 0.8; } .pannello.coppa .ordine em + span { margin-left: auto; min-width: 26px; text-align: right; }
+.pannello.coppa .ordine em:not([class]) { margin-left: auto; } .pannello.coppa .ordine em:not([class]) + span { margin-left: 10px; }
+.pannello.coppa em.su { color: #0a7a3c; opacity: 1; } .pannello.coppa li.tu em.su { color: #7fe0a5; } .pannello.coppa .coppa-punti span { font-weight: 800; }
+@media (max-height: 540px) and (orientation: landscape) { .menu .apri-coppa { min-height: 32px; padding: 2px 8px; } .menu .apri-coppa b { font-size: 19px; } .menu .apri-coppa small, .coppa-scheda p { display: none; } .coppa-scelta button { min-height: 32px; font-size: 14px !important; padding: 0 3px; } .coppa-capo { padding: 1px 8px 3px; } .coppa-capo b { font-size: 18px; } .coppa-capo span { font-size: 14px; } .coppa-fondo button { min-height: 32px; font-size: 14px !important; } .coppa-fondo span { display: none; } }
+.l-coppe { padding: 0 0 clamp(30px, 6vh, 64px); background: #fff; color: var(--nero); }
+.l-coppe-testa { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0 48px; padding: 0 var(--lato) 20px; }
+#landing .l-coppe h2 { padding: clamp(28px, 5vh, 52px) 0 8px; } .l-coppe p { margin: 0 0 8px; max-width: 31em; font: 500 clamp(18px, 1.5vw, 21px)/1.3 var(--testo); }
+.l-coppe > div:last-child { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0 var(--lato); }
+#landing .l-coppe button { display: grid; grid-template-rows: auto 1fr auto; gap: 14px; padding: 20px 22px 20px; border: 0; background: var(--nero); color: #fff; text-align: left; --taglio: 20px; clip-path: var(--tabella); transition: background 0.2s; }
+#landing .l-coppe button:is(:hover, :focus-visible) { background: var(--rione); color: var(--su); } #landing .l-coppe button:focus-visible { outline-offset: -6px; }
+.l-coppe b { font: italic 900 clamp(28px, 2.5vw, 38px)/1 var(--titoli); } .l-coppe ol { margin: 0; padding: 0; list-style: none; counter-reset: g; font: 600 20px/1.35 var(--testo); }
+.l-coppe li:not(.ancora)::before { counter-increment: g; content: counter(g); display: inline-block; width: 1.1em; font: italic 900 20px/1 var(--titoli); } .l-coppe .ancora { font-weight: 500; }
+.l-coppe span { font: 500 17px/1.2 var(--testo); }
+@media (max-width: 1000px) { .l-coppe > div:last-child { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .l-coppe > div:last-child { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+/* in una coppa le gare sono già scelte: niente striscia con tutte le tappe */
+.menu.in-coppa .tappe { display: none; }
+@media (orientation: portrait) and (max-width: 600px) { .coppa-scheda p { font-size: 15px; padding: 6px 12px 7px; } .coppa-scheda .prove li { min-height: 0; } }
+.menu.in-coppa.in-corso :is(.colori, .apri-parco) { display: none; } .coppa-scheda .prove li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .coppa-scheda .prove li > i { white-space: nowrap; }
+@media (max-width: 1100px) and (min-width: 601px) { .menu.in-coppa .desc-auto { display: none; } }
+@media (max-height: 540px) and (orientation: landscape) { .menu.in-coppa .prove li { padding-top: 1px; padding-bottom: 2px; min-height: 0; font-size: 14px; } .menu.in-coppa .apri-parco { min-height: 32px; margin-top: 4px; padding: 0 8px; } .menu.in-coppa .nome-auto small { display: none; } }
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 740px) {
+  .menu.in-coppa { overflow-y: auto; row-gap: 5px; grid-template-rows: max-content max-content minmax(56px, 1fr) repeat(3, max-content); grid-template-areas: 'testata' 'scheda' 'vetrina' 'garage' 'opzioni' 'parti'; }
+  .menu.in-coppa :is(.scheda-tappa .dati, .coppa-scheda p, .coppa-scheda .generale, .nome-auto small) { display: none; }
+  .menu.in-coppa .prove li { padding-top: 3px; padding-bottom: 4px; } .menu.in-coppa .coppa-scelta button { min-height: 36px; } .menu.in-coppa .colore { height: 34px; } .menu.in-coppa .parti { height: 54px; } .menu.in-coppa .freccia { height: 46px; } .menu.in-coppa .nome-auto b { font-size: 30px; }
+}
+.coppa-scheda .prove { grid-template-columns: minmax(0, 1fr); } .coppa-scheda .prove li > span { flex: 1 1 0; min-width: 0; }
+/* col pulsante Coppa le scelte sono più alte: sugli schermi bassi la scheda dell'auto si accorcia */
+@media (max-height: 640px) and (min-height: 541px) and (min-width: 861px) and (orientation: landscape) { .menu .doti { display: none; } .menu .apri-coppa { min-height: 36px; padding: 2px 12px 4px; } }

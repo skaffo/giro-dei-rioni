@@ -591,5 +591,383 @@
     ]
    }
   ]
+ },
+ {
+  "id": "manzoniana",
+  "numero": 20,
+  "nome": "La Manzoniana",
+  "colore": "#f08a00",
+  "prove": [
+   {
+    "id": "manzoniana",
+    "nome": "La Manzoniana",
+    "sottotitolo": "Il giro della Camminata Manzoniana, sulle strade che si possono fare in auto: dal Caleotto al ponte vecchio, Pescarenico, il Bione, Maggianico, Germanedo, Acquate, Olate e ritorno",
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.85315,
+       9.39943,
+       "Largo Caleotto"
+      ],
+      [
+       45.85245,
+       9.39533,
+       "Via Dante Alighieri"
+      ],
+      [
+       45.85176,
+       9.3925,
+       "Via Dante Alighieri"
+      ],
+      [
+       45.85141,
+       9.3898,
+       "Via Aspromonte"
+      ],
+      [
+       45.84904,
+       9.3929,
+       "Via Aspromonte"
+      ],
+      [
+       45.84898,
+       9.39401,
+       "Via dell'Isola"
+      ],
+      [
+       45.84651,
+       9.39701,
+       "Via dell'Isola"
+      ],
+      [
+       45.84579,
+       9.39875,
+       "Via Antonio Corti"
+      ],
+      [
+       45.84374,
+       9.39883,
+       "Piazza Era"
+      ],
+      [
+       45.84312,
+       9.39944,
+       "Piazza Era"
+      ],
+      [
+       45.84207,
+       9.40069,
+       "Via Guado"
+      ],
+      [
+       45.83954,
+       9.40073,
+       "Via Bruno Buozzi"
+      ],
+      [
+       45.82975,
+       9.4091,
+       "Viale Don Giovanni Ticozzi"
+      ],
+      [
+       45.83001,
+       9.41125,
+       "Via al Lago"
+      ],
+      [
+       45.83155,
+       9.41279,
+       "Via Carlo Gomez"
+      ],
+      [
+       45.83141,
+       9.41466,
+       "Via Carlo Gomez"
+      ],
+      [
+       45.83373,
+       9.41471,
+       "Via Giuseppe Zelioli"
+      ],
+      [
+       45.83573,
+       9.41357,
+       "Via Paisiello"
+      ],
+      [
+       45.84,
+       9.41268,
+       "Via Alle Fornaci"
+      ],
+      [
+       45.83977,
+       9.41079,
+       "Viale Valsugana"
+      ],
+      [
+       45.84646,
+       9.41033,
+       "Via Santa Barbara"
+      ],
+      [
+       45.84752,
+       9.41352,
+       "Via Santa Barbara"
+      ],
+      [
+       45.8487,
+       9.41275,
+       "Via Giulio Fiocchi"
+      ],
+      [
+       45.85337,
+       9.41702,
+       "Via al Ponte"
+      ],
+      [
+       45.85555,
+       9.41628,
+       "Via Capolino"
+      ],
+      [
+       45.85645,
+       9.41552,
+       "Via Oratorio"
+      ],
+      [
+       45.85957,
+       9.41002,
+       "Via Maria Tramaglino"
+      ],
+      [
+       45.86034,
+       9.41031,
+       "Piazza della Vittoria"
+      ],
+      [
+       45.86095,
+       9.40977,
+       "Via Lucia"
+      ],
+      [
+       45.86204,
+       9.4102,
+       "Via Don Rodrigo"
+      ],
+      [
+       45.86356,
+       9.40822,
+       "Via Galileo Galilei"
+      ],
+      [
+       45.86279,
+       9.40541,
+       "Via Cernaia"
+      ],
+      [
+       45.86261,
+       9.40507,
+       "Via Caldone"
+      ],
+      [
+       45.8619,
+       9.40441,
+       "Via Caldone"
+      ],
+      [
+       45.86161,
+       9.40384,
+       "Via Caldone"
+      ],
+      [
+       45.86148,
+       9.40325,
+       "Via Caldone"
+      ],
+      [
+       45.86116,
+       9.40258,
+       "Via Caldone"
+      ],
+      [
+       45.86072,
+       9.4016,
+       "Via Caldone"
+      ],
+      [
+       45.86038,
+       9.40084,
+       "Via Caldone"
+      ],
+      [
+       45.85879,
+       9.39889,
+       "Via Giovanni Pascoli"
+      ],
+      [
+       45.8575,
+       9.39984,
+       "Via Giovanni Pascoli"
+      ],
+      [
+       45.85705,
+       9.40031,
+       "Via Graziano Tubi"
+      ],
+      [
+       45.85419,
+       9.39973,
+       "Via Graziano Tubi"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "manzoniana-1",
+      "nome": "Dal Caleotto a Pescarenico",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2985
+      ],
+      "pendenza": 0.06,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Piazza Manzoni",
+        "riga": "",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8517,
+        "lon": 9.3923
+       },
+       {
+        "nome": "Ponte Azzone Visconti",
+        "riga": "Quel ramo del lago di Como",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8485,
+        "lon": 9.3934
+       },
+       {
+        "nome": "Via dell'Isola",
+        "riga": "Questo matrimonio non s'ha da fare",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.84651,
+        "lon": 9.39701
+       },
+       {
+        "nome": "Piazza Era",
+        "riga": "Notte degli imbrogli",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.84374,
+        "lon": 9.39883
+       }
+      ]
+     },
+     {
+      "id": "manzoniana-2",
+      "nome": "Il Bione e Maggianico",
+      "percorso": 0,
+      "tratto": [
+       2985,
+       5900
+      ],
+      "pendenza": 0.06,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Lungo l'Adda",
+        "riga": "Addio monti",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8395,
+        "lon": 9.4007
+       },
+       {
+        "nome": "Bione",
+        "riga": "Storia di padre Cristoforo",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8328,
+        "lon": 9.4078
+       },
+       {
+        "nome": "Villa Gomes",
+        "riga": "Don Rodrigo va dall'Innominato",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.83155,
+        "lon": 9.41279
+       }
+      ]
+     },
+     {
+      "id": "manzoniana-3",
+      "nome": "Belledo e Germanedo",
+      "percorso": 0,
+      "tratto": [
+       5900,
+       9000
+      ],
+      "pendenza": 0.09,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Via alle Fornaci",
+        "riga": "Assalto ai forni",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8375,
+        "lon": 9.4133
+       },
+       {
+        "nome": "Belledo",
+        "riga": "Il tradimento di Gertrude",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.84752,
+        "lon": 9.41352
+       },
+       {
+        "nome": "Germanedo",
+        "riga": "Le comari parlano di Renzo",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8554,
+        "lon": 9.4163
+       }
+      ]
+     },
+     {
+      "id": "manzoniana-4",
+      "nome": "Acquate, Olate e il Caleotto",
+      "percorso": 0,
+      "tratto": [
+       9000,
+       null
+      ],
+      "pendenza": 0.1,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Acquate, piazza della Vittoria",
+        "riga": "Lucia e l'Innominato",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.86034,
+        "lon": 9.41031
+       },
+       {
+        "nome": "Sotto il palazzotto di don Rodrigo",
+        "riga": "",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8636,
+        "lon": 9.4082
+       },
+       {
+        "nome": "Olate",
+        "riga": "La peste",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8613,
+        "lon": 9.403
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

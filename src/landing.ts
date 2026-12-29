@@ -2,6 +2,7 @@
 // main.ts dietro la pagina), poi le gare sulla carta e il parco auto. Il gioco si carica mentre si legge.
 
 import { AUTO, FORME, type Forma } from './auto'
+import { COPPE, SCELTA_COPPA, vinteCoppa } from './coppa'
 import { condividi, mostraEsito } from './condividi'
 import { riquadroLanding } from './giorno'
 import { apriInfo, type Scheda } from './info'
@@ -36,7 +37,7 @@ export interface Landing {
 }
 
 /** Le sezioni della pagina, per la barra in alto. */
-const SEZIONI = [['l-programma', 'Gare'], ['l-luoghi', 'Luoghi'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
+const SEZIONI = [['l-programma', 'Gare'], ['l-coppe', 'Coppe'], ['l-luoghi', 'Luoghi'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
 /** Le foto dei luoghi: la gara, il file, cosa si vede. La prima è la grande. */
 const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti nel bosco d’autunno'], ['centro', 'centro', 'Il lungolago visto dall’alto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['somasca-maggiana', 'somasca', 'La strada in discesa verso il lago']]
 /** Le livree in mostra: il rione che le regala. */
@@ -68,14 +69,16 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
         <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
-          ${LUNGHE.map((t, i) => numero(posto(t), [[598, 1180], [590, 800], [408, 752]][i])).join('')}</svg>
+          ${LUNGHE.map((t, i) => numero(posto(t), [[598, 1180], [590, 800], [408, 752], [566, 1058]][i])).join('')}</svg>
       </div></div>
       <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
-        ${[false, true].map((extra) => `${extra ? '<h3>Extra, fuori città</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
+        ${[false, true].map((extra) => `${extra ? '<h3>Extra, le più lunghe</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
           <div class="dentro" id="gara-${t.id}" hidden>
             <svg viewBox="0 ${76 - alto(t)} 300 ${alto(t) + 2}" style="height:${Math.round(alto(t) * 1.35) + 3}px" preserveAspectRatio="none" role="img" aria-label="Altimetria: da ${t.quote[0]} a ${t.quote[1]} metri"><path d="${t.alt}L300 78L0 78Z"/></svg>
             <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : `a ${esc(t.nome)}`}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
+    <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Quattro coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
+      <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span></button>`).join('')}</div></section>
     <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
       <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
     <section class="l-premi"><div class="l-premi-testo"><h2>Chi vince si tiene i colori</h2><p>Ogni gara vinta regala alla tua auto la livrea di quel posto. E una cartolina, da mandare a chi è arrivato dietro.</p></div>
@@ -125,9 +128,11 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   // la barra: scende quando la prima schermata sta per finire e segna in che sezione si è
   const barra = el.querySelector<HTMLElement>('.l-barra')!, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
   const voci = SEZIONI.map(([s]) => ({ b: barra.querySelector<HTMLElement>(`[data-vai="${s}"]`)!, s: el.querySelector<HTMLElement>(`.${s}`)! }))
+  let ora: (typeof voci)[number] | undefined
   const segna = () => {
     const y = el.scrollTop, giù = y > eroe.offsetHeight * 0.6, qui = voci.filter((v) => v.s.offsetTop <= y + el.clientHeight * 0.4).pop()
     barra.classList.toggle('giu', giù); barra.inert = !giù
+    if (qui && qui !== ora) { ora = qui; const nav = qui.b.parentElement!; nav.scrollLeft = qui.b.offsetLeft - nav.offsetLeft - 60 } // sul telefono la voce accesa resta in vista
     for (const v of voci) if (v === qui) v.b.setAttribute('aria-current', 'true'); else v.b.removeAttribute('aria-current')
   }
   el.addEventListener('scroll', segna, { passive: true })

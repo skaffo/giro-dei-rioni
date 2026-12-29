@@ -47,7 +47,7 @@ export const LUOGHI: Luogo[] = [
   {
     // il «Matitone»: la base tonda è una torre delle antiche mura, sopra sale il campanile
     id: 'san-nicolo', nome: 'Campanile di San Nicolò', lat: 45.856970, lon: 9.389084, verso: 247, alto: 96, pianta: [19.5, 19.5], affonda: 1,
-    file: 'san-nicolo.glb', tappe: ['centro', 'pescarenico', 'castello', 'sangiovanni', 'lario-2', 'lario-3'],
+    file: 'san-nicolo.glb', tappe: ['centro', 'pescarenico', 'castello', 'sangiovanni', 'lario-2', 'lario-3', 'manzoniana-1', 'manzoniana-4'],
     togli: [[45.856970, 9.389084]], illuminato: true, chiaro: 1.45,
     fonte: 'Commons, «San Nicolò (Lecco) - Church tower»; pianta del DBGT (torre di 9 m su base tonda di 18 m)',
     foto: '«Basilica San Nicolo Matitone» di Maurizio Moro5153, CC BY-SA 4.0',
@@ -55,7 +55,7 @@ export const LUOGHI: Luogo[] = [
   {
     // Francesco Confalonieri, 1891: Manzoni seduto, in bronzo, sul piedistallo di granito coi bassorilievi
     id: 'manzoni', nome: 'Monumento ad Alessandro Manzoni', lat: 45.85191, lon: 9.39224, verso: 200, alto: 7.5, affonda: 0.3,
-    file: 'manzoni.glb', tappe: ['centro', 'lario-2', 'lario-3'], illuminato: true, chiaro: 1.1, radura: 5,
+    file: 'manzoni.glb', tappe: ['centro', 'lario-2', 'lario-3', 'manzoniana-1'], illuminato: true, chiaro: 1.1, radura: 5,
     fonte: 'Commons, «Monument to Alessandro Manzoni (Lecco)»; altezza stimata dalla foto ❓',
     foto: 'foto Mapillary di maxxer (2016), CC BY-SA 4.0',
   },
@@ -82,7 +82,7 @@ export interface Ormeggio {
 export const BARCHE: Ormeggio[] = [
   {
     // la «lucia», la barca a remi del lago coi tre archi per il telone: al porticciolo di Pescarenico e sul lungolago
-    id: 'lucie', file: 'lucia.glb', lungo: 7, tappe: ['pescarenico', 'centro', 'lario-2', 'lario-3'],
+    id: 'lucie', file: 'lucia.glb', lungo: 7, tappe: ['pescarenico', 'centro', 'lario-2', 'lario-3', 'manzoniana-1'],
     posti: [{ lat: 45.84550, lon: 9.39660, n: 6 }, { lat: 45.85497, lon: 9.38909, n: 4 }],
     foto: 'disegnata con Meshy dalla descrizione della barca tradizionale',
   },

@@ -32,10 +32,14 @@ export interface DatiMenu {
   meteo?: { html: string; collega: (radice: ParentNode) => void }
   /** la sfida del giorno (giorno.ts): al posto di modi e meteo la sua scheda, e l'auto non si cambia */
   giorno?: { html: string; esci(): void }
+  /** una coppa (coppa.ts): la sua scheda al posto di modi e meteo; `iniziata` = l'auto non si cambia più */
+  coppa?: { html: string; iniziata: boolean; esci(): void; azzera(): void }
 }
 export interface AzioniMenu {
   tappa(id: string): void
   modo(m: Modo): void
+  /** entra nelle coppe: in una precisa, o nell'ultima aperta */
+  coppa(id?: string): void
   forma(f: Forma): void
   colore(nome: string): void
   parti(): void
@@ -136,9 +140,9 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   const salita = Math.round(Math.max(...t.percorso.map((p) => p[1])) - Math.min(...t.percorso.map((p) => p[1])))
   const tappe = [...d.indice].sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99))
   let forma = d.forma, modo = d.modo
-  const R = d.inRally, P = R?.rally.prove[R.prova], bloccata = !!R?.generale.length
+  const R = d.inRally, P = R?.rally.prove[R.prova], bloccata = !!R?.generale.length, ferma = bloccata || !!d.coppa?.iniziata
   ui.innerHTML = `
-    <div class="menu ${R ? 'in-rally' : ''} ${bloccata ? 'in-corso' : ''} ${d.giorno ? 'in-giorno' : ''}" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
+    <div class="menu ${R ? 'in-rally' : ''} ${ferma ? 'in-corso' : ''} ${d.coppa ? 'in-coppa' : ''} ${d.giorno ? 'in-giorno' : ''}" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
       <div class="strumenti"><button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button><button class="aiuto" aria-label="Come si gioca e crediti" title="Come si gioca e crediti">?</button></div>
       <header class="testata"><h1><button class="al-logo" aria-label="Quel Ramo: torna alla presentazione">${logo()}</button></h1></header>
       <section class="scheda-tappa" aria-label="La tappa">
@@ -164,12 +168,13 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <button class="apri-parco">Tutte le ${FORME.length} auto</button>
       </section>
       <section class="opzioni">
-        ${bloccata ? foglioRally(R!) : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
+        ${bloccata ? foglioRally(R!) : d.coppa ? d.coppa.html : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
           <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 7 piloti</small></button>
           <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>${R ? 'da soli, vince il tempo' : 'contro il tuo record'}</small></button>
+          <button class="apri-coppa"><b>Coppa</b><small>più gare, una classifica</small></button>
         </div>
         ${R ? '' : `<button class="con-qualifica" role="switch" aria-checked="${d.qualifica}"><i></i>Qualifica prima della gara</button>`}`}
-        ${bloccata || d.giorno ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
+        ${bloccata || d.giorno || d.coppa ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
       </section>
       <nav class="tappe" aria-label="Le gare">${tappe.map((v) => `${v.extra && !tappe[tappe.indexOf(v) - 1]?.extra ? '<i class="stacco">Extra</i>' : ''}${bottoneTappa(v, v.id === (P?.id ?? t.id))}`).join('')}</nav>
       <button class="parti"><span>Parti</span></button>
@@ -191,7 +196,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     nome.classList.remove('cambia'); void nome.offsetWidth; nome.classList.add('cambia')
   }
   const scegliAuto = (f: Forma) => {
-    if (f === forma || bloccata || d.giorno) return
+    if (f === forma || ferma || d.giorno) return
     forma = f
     mostraAuto()
     az.forma(forma)
@@ -222,7 +227,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     })
     if (R) return
     if (d.giorno) { q('.primato').innerHTML = `<b>${esc(d.record)}</b> oggi`; return }
-    q<HTMLButtonElement>('.con-qualifica').disabled = modo !== 'gara'
+    const cq = radice.querySelector<HTMLButtonElement>('.con-qualifica'); if (cq) cq.disabled = modo !== 'gara'
     q('.primato').innerHTML = modo === 'gara' ? `<b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}` : `<b>${esc(d.record)}</b> record`
   }
   mostraAuto(); mostraModo()
@@ -242,7 +247,15 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   radice.querySelectorAll<HTMLButtonElement>('.tappa-b').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.t !== t.id && !b.classList.contains('scelto')) az.tappa(b.dataset.t!)
   }))
-  d.meteo?.collega(radice)
+  if (!d.coppa) d.meteo?.collega(radice)
+  radice.querySelector('.apri-coppa')?.addEventListener('click', () => az.coppa())
+  radice.querySelectorAll<HTMLElement>('[data-coppa]').forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-checked') !== 'true') az.coppa(b.dataset.coppa) }))
+  radice.querySelector('.coppa-esci')?.addEventListener('click', () => d.coppa?.esci())
+  radice.querySelector('.coppa-azzera')?.addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLElement
+    if (b.dataset.sicuro) d.coppa?.azzera()
+    else { b.dataset.sicuro = '1'; b.textContent = 'Sicuro? Perdi i punti' }
+  })
   radice.querySelector('.giorno-esci')?.addEventListener('click', () => d.giorno?.esci())
   radice.querySelector('.con-qualifica')?.addEventListener('click', (e) => {
     const b = e.currentTarget as HTMLElement, si = b.getAttribute('aria-checked') !== 'true'

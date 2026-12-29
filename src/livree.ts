@@ -10,7 +10,8 @@ const DISEGNI: Record<string, [number, string]> = {
   acquate: [5, 'La corrente del torrente'], germanedo: [6, 'Le strisce di sbieco'], belledo: [7, 'Gli scacchi'], pescarenico: [5, 'Le onde del lago'],
   maggianico: [8, 'I rombi'], sangiovanni: [9, 'Metà e metà'], chiuso: [10, 'Le punte di freccia'], bonacina: [7, 'Gli scacchi'],
   santostefano: [11, 'Le righe sottili'], olate: [6, 'Le strisce di sbieco'], malavedo: [12, 'Il traliccio delle ferriere'], caleotto: [12, 'Il traliccio dell’acciaieria'],
-  'somasca-maggiana': [2, 'La doppia striscia'], 'ballabio-premana': [10, 'Le punte di freccia'], 'ballabio-resinelli': [13, 'Le curve di livello'],
+  'coppa-lago': [5, 'Le onde, in oro'], 'coppa-ferro': [12, 'Il traliccio, in oro'], 'coppa-monti': [3, 'Il Resegone, in oro'], 'coppa-rioni': [9, 'Metà auto in oro'],
+  'somasca-maggiana': [2, 'La doppia striscia'], 'ballabio-premana': [10, 'Le punte di freccia'], 'ballabio-resinelli': [13, 'Le curve di livello'], manzoniana: [11, 'Le righe del romanzo'],
 }
 export interface Livrea { id: string; nome: string; idea: string; colore: string; disegno: number; vinta: boolean }
 
@@ -76,7 +77,7 @@ export function apriLivree(ui: HTMLElement, voci: VoceIndice[], vernice: string,
   el.style.cssText = `--rione:${colori.rione};--su:${colori.su}`
   el.innerHTML = `<div class="parco-testa"><h2>Livree</h2><span>${mie ? `${mie} di ${tutte.length} vinte` : 'Vinci una gara e la sua livrea è tua'}</span><button class="chiudi" aria-label="Chiudi">✕</button></div>
     <div class="parco-griglia"><button class="posto ${ora ? '' : 'scelto'}" data-l=""><i class="campione" style="background:${vernice}"></i><b>Tinta unita</b><small>Solo la vernice</small></button>
-    ${tutte.map((l) => `<button class="posto ${l.id === ora ? 'scelto' : ''} ${l.vinta ? '' : 'chiusa'}" data-l="${l.id}" ${l.vinta ? '' : 'aria-disabled="true"'}><i class="campione" style="background:${vernice};color:${colorDisegno(l.colore, vernice)}">${campione(l.disegno)}</i><b>${l.nome}</b><small>${l.vinta ? l.idea : 'Vinci la gara per averla'}</small></button>`).join('')}</div>`
+    ${tutte.map((l) => `<button class="posto ${l.id === ora ? 'scelto' : ''} ${l.vinta ? '' : 'chiusa'}" data-l="${l.id}" ${l.vinta ? '' : 'aria-disabled="true"'}><i class="campione" style="background:${vernice};color:${colorDisegno(l.colore, vernice)}">${campione(l.disegno)}</i><b>${l.nome}</b><small>${l.vinta ? l.idea : `Vinci la ${l.id.startsWith('coppa-') ? 'coppa' : 'gara'} per averla`}</small></button>`).join('')}</div>`
   const chiudi = () => { el.remove(); removeEventListener('keydown', esc); prima?.focus() }, esc = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi() }
   addEventListener('keydown', esc)
   el.querySelector('.chiudi')!.addEventListener('click', chiudi)
