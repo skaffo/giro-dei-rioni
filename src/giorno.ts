@@ -359,19 +359,20 @@ function htmlQuadretti(settori: number[], rif: number[], conDistacco = true) {
   }).join('')}</ol>`
 }
 
-/** Il riquadro della presentazione: il numero, dove si corre, il tempo e l'auto, e il pulsante. */
-export function riquadroLanding(su: (colore: string) => string): string {
+/** La fascia della presentazione: dove si corre oggi, con che tempo e con che auto, quanto manca alla prossima. */
+export function fasciaLanding(su: (colore: string) => string): string {
   const p = provaDiOggi(), voce = voceDi(p.n), serie = serieDi(p.n), rif = riferimentoDi(p.n), a = AUTO[p.auto]
   const t = programma.find((x) => x.id === p.tappa)!
   const stato = voce
-    ? `<span class="l-giorno-stato">Fatta: <b>${tempoTesto(voce.t)}</b> · ${tentativi(voce.k)}${serie > 1 ? ` · serie ${giorni(serie)}` : ''}</span>${rif ? htmlQuadretti(voce.s, rif, false) : ''}`
-    : `<span class="l-giorno-stato">Uguale per tutti, oggi${serie ? ` · serie ${giorni(serie)}: non perderla` : ''}</span>`
-  return `<div class="l-giorno" style="--c:${p.colore};--sc:${su(p.colore)}">
-    <div class="l-giorno-testa"><small>Sfida del giorno</small><b>#${p.n}</b></div>
-    <svg viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/></svg>
-    <div class="l-giorno-corpo"><strong>${esc(dove(p))}</strong><span>${esc(maiuscola(meteoTesto(p.meteo)))} · ${esc(a.nome)}, ${esc(a.tipo.charAt(0).toLowerCase() + a.tipo.slice(1))}</span>${stato}</div>
-    <button class="l-giorno-b" data-t="${SCELTA_GIORNO}" aria-label="Gioca la sfida del giorno numero ${p.n}: ${esc(dove(p))}">${voce ? 'Riprova' : 'Gioca'}</button>
-  </div>`
+    ? `<p class="l-sfida-stato">Il tuo tempo: <b>${tempoTesto(voce.t)}</b>, ${tentativi(voce.k)}${serie > 1 ? `. Serie di ${giorni(serie)}` : ''}</p>${rif ? htmlQuadretti(voce.s, rif, false) : ''}`
+    : `<p class="l-sfida-stato">Una prova sola, uguale per tutti. Si ritenta quanto si vuole e conta il tempo migliore.${serie ? ` Sei a ${giorni(serie)} di fila.` : ''}</p>`
+  return `<section class="l-sfida" style="--c:${p.colore};--sc:${su(p.colore)}">
+    <svg class="l-sfida-via" viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/><path class="corre" pathLength="1" d="${t.d}"/></svg>
+    <div class="l-sfida-testo"><h2>Sfida del giorno <span>#${p.n}</span></h2>
+      <p class="l-sfida-dove"><b>${esc(dove(p))}</b>${esc(maiuscola(meteoTesto(p.meteo)))}, con ${esc(a.nome)}</p>${stato}
+      <div class="l-sfida-vai"><button data-t="${SCELTA_GIORNO}" aria-label="Gioca la sfida del giorno numero ${p.n}: ${esc(dove(p))}">${voce ? 'Riprova' : 'Gioca'}</button><p>La prossima tra <b data-manca>${tempoMancante(msAllaProssima())}</b></p></div></div>
+    <img src="./auto/${p.auto}.webp" alt="${esc(a.nome)}" width="480" height="300" loading="lazy" decoding="async">
+  </section>`
 }
 
 /** Al posto dei modi e del meteo nel menu: che cosa si corre oggi e con quali regole. */

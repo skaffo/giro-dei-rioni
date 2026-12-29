@@ -64,6 +64,8 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
 - **Superfici vissute:** intonaci con colature, umido al piede e ombra di gronda, vetri che specchiano il cielo e tende diverse
   da finestra a finestra (`src/case.ts`); prati con zone verdi, paglia, terra nuda e macchie di rovi (`src/scena.ts`, `src/bosco.ts`);
   versanti con chiome, conifere, strati di roccia e canaloni (`src/monti.ts`); asfalto con rappezzi, crepe sigillate, olio e tombini.
+  I tetti hanno ognuno la sua tinta (cotto, bruno, pietra, cemento), coppi in rilievo, tegole cambiate, muschio e pannelli solari
+  su qualche falda a sud; quelli piani hanno la guaina a teli.
   Tutto calcolato negli shader, senza file in più. I dettagli fini dei muri ci sono solo in qualità alta; in leggera mancano anche
   crepe, rappezzi e tombini.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.

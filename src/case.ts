@@ -19,9 +19,9 @@ export const STILI = { verdi: 0, brune: 1, grigie: 2, tapparelle: 3, condominio:
 function casuale(seme: number) { return () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 } }
 
 export function creaCase(pista: Pista, facciate: Facciate | null, leggera = false) {
-  const r = casuale(11), c = new THREE.Color(), ct = new THREE.Color()
+  const r = casuale(11), rt = casuale(29), c = new THREE.Color(), ct = new THREE.Color()
   const M = { P: [] as number[], U: [] as number[], C: [] as number[], S: [] as number[], N: [] as number[] } // muri disegnati
-  const K = { P: [] as number[], U: [] as number[], C: [] as number[] } // coppi
+  const K = { P: [] as number[], U: [] as number[], C: [] as number[], T: [] as number[] } // coppi
   const L = { P: [] as number[], C: [] as number[] } // coperture piane
   const FP: number[] = [], FU: number[] = [] // i muri con la facciata vera
   const pareti: Parete[] = [], tetti: Tetto[] = [], impianti: THREE.BufferGeometry[] = []
@@ -124,14 +124,18 @@ export function creaCase(pista: Pista, facciate: Facciate | null, leggera = fals
 
     // ---- coppi: quattro falde che salgono al colmo, gronda sporgente col suo bordo
     const colmo = storta ? 0.5 : uso === 't' ? largo * 0.7 : Math.min(3.4, largo * 0.27), mezzo = storta ? 0 : Math.max(0, (lungo - largo) / 2) * 0.96
-    const am = (a0 + a1) / 2, bm = (b0 + b1) / 2, tono = 0.82 + r() * 0.3; ct.setRGB(tono, tono * (0.94 + r() * 0.1), tono * (0.9 + r() * 0.12))
+    const am = (a0 + a1) / 2, bm = (b0 + b1) / 2, tono = 0.8 + r() * 0.34, scelta = rt()
+    // manto: pietra grigia sulle case vecchie di sasso, poi coppi anneriti, marsigliesi rosse, cotto chiaro e ogni tanto il cemento grigio
+    const manto = stile === STILI.pietra && scelta < 0.45 ? 1 : scelta > 0.93 ? 2 : 0
+    ct.set(manto === 1 ? '#8b8780' : manto === 2 ? '#7d7671' : COTTO[Math.floor(rt() * COTTO.length)]).multiplyScalar(tono)
+    const ST = manto + 0.05 + rt() * 0.9; r(); r() // la sorte delle case resta quella di sempre
     const cima = (q: number[]) => { const a = THREE.MathUtils.clamp(q[0] * dx + q[1] * dz, am - mezzo, am + mezzo); return [a * dx - bm * dz, a * dz + bm * dx] }
     const gronda = pts.map((q, i) => { // in fuori lungo la bisettrice dei due muri
       const p = pts[(i + pts.length - 1) % pts.length], n = pts[(i + 1) % pts.length], l0 = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, l1 = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1
       let x = -(q[1] - p[1]) / l0 - (n[1] - q[1]) / l1, z = (q[0] - p[0]) / l0 + (n[0] - q[0]) / l1; const k = Math.hypot(x, z) || 1; x /= k; z /= k
       return [q[0] + x * 0.75, q[1] + z * 0.75]
     })
-    const falda = (v: number[][], uv: number[][], k = 1) => { for (let i = 0; i < v.length; i++) { K.P.push(...v[i]); K.U.push(...uv[i]); K.C.push(ct.r * k, ct.g * k, ct.b * k) } }
+    const falda = (v: number[][], uv: number[][], k = 1) => { for (let i = 0; i < v.length; i++) { K.P.push(...v[i]); K.U.push(...uv[i]); K.C.push(ct.r * k, ct.g * k, ct.b * k); K.T.push(ST) } }
     if (storta) for (const t of triangoli) falda(t.map((k) => [gronda[k][0], top + 0.12, gronda[k][1]]), t.map((k) => [(gronda[k][0] * dx + gronda[k][1] * dz) / 2.6, (gronda[k][1] * dx - gronda[k][0] * dz) / 2.6]))
     for (let i = 0; i < pts.length; i++) {
       const A = gronda[i], B = gronda[(i + 1) % pts.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ex = (B[0] - A[0]) / l, ez = (B[1] - A[1]) / l
@@ -143,6 +147,19 @@ export function creaCase(pista: Pista, facciate: Facciate | null, leggera = fals
       }
       const y = storta ? top + 0.12 : top - 0.12, uv = [[0.05, 0.4], [0.05, 0.4], [0.05, 0.4]] // bordo della gronda
       falda([[A[0], y - 0.2, A[1]], [B[0], y - 0.2, B[1]], [B[0], y, B[1]]], uv, 0.5); falda([[A[0], y - 0.2, A[1]], [B[0], y, B[1]], [A[0], y, A[1]]], uv, 0.5)
+    }
+    // pannelli solari su qualche falda verso sud (z cresce verso sud), solo dove la falda li contiene interi
+    if (!storta && !sacra && stile !== STILI.pietra && rt() < 0.22) for (let i = 0; i < pts.length; i++) {
+      const A = gronda[i], B = gronda[(i + 1) % pts.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ex = (B[0] - A[0]) / l, ez = (B[1] - A[1]) / l
+      const RA = cima(pts[i]), RB = cima(pts[(i + 1) % pts.length]), dA = (RA[0] - A[0]) * -ez + (RA[1] - A[1]) * ex, dB = (RB[0] - A[0]) * -ez + (RB[1] - A[1]) * ex
+      if (l < 6 || Math.abs(dA - dB) > 0.3 || Math.abs(dA) < 3 || -Math.sign(dA) * ex < 0.35) continue
+      const alto = colmo + 0.12, t0 = 0.24, t1 = Math.min(0.78, t0 + (Math.floor((Math.hypot(dA, alto) * 0.54) / 1.7) * 1.7) / Math.hypot(dA, alto)); if (t1 - t0 < 0.1) continue
+      const sA = ((RA[0] - A[0]) * ex + (RA[1] - A[1]) * ez) * t1 + 0.5, sB = l + ((RB[0] - A[0]) * ex + (RB[1] - A[1]) * ez - l) * t1 - 0.5, quanti = Math.min(8, Math.floor(sB - sA)); if (quanti < 3) continue
+      const s0 = sA + rt() * (sB - sA - quanti), file = Math.max(1, Math.round(((t1 - t0) * Math.hypot(dA, alto)) / 1.7))
+      const pt = (u: number, t: number) => [A[0] + ex * u - ez * dA * t, top - 0.12 + alto * t + 0.13, A[1] + ez * u + ex * dA * t]
+      const v = [pt(s0, t0), pt(s0 + quanti, t0), pt(s0 + quanti, t1), pt(s0, t1)], uv = [[0, 0], [quanti, 0], [quanti, file], [0, file]]
+      for (const j of [0, 1, 2, 0, 2, 3]) { K.P.push(...v[j]); K.U.push(...uv[j]); K.C.push(0.02, 0.028, 0.05); K.T.push(9.5) }
+      break
     }
     if (!storta) tetti.push({ pts, cime: pts.map(cima), top, colmo })
   }
@@ -170,10 +187,80 @@ export function creaCase(pista: Pista, facciate: Facciate | null, leggera = fals
     const m = new THREE.Mesh(g, mat); m.name = nome; m.castShadow = m.receiveShadow = true; out.push(m)
   }
   mesh('muri', materialeMuri(leggera), [['position', M.P, 3], ['uv', M.U, 2], ['color', M.C, 3], ['stile', M.S, 1], ['piani', M.N, 1]])
-  mesh('tetti', new THREE.MeshStandardMaterial({ map: T.coppi(), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), [['position', K.P, 3], ['uv', K.U, 2], ['color', K.C, 3]])
-  mesh('coperture', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), [['position', L.P, 3], ['color', L.C, 3]])
+  mesh('tetti', materialeTetti(leggera), [['position', K.P, 3], ['uv', K.U, 2], ['color', K.C, 3], ['tegola', K.T, 1]])
+  mesh('coperture', materialeGuaina(), [['position', L.P, 3], ['color', L.C, 3]])
   if (impianti.length) { const m = new THREE.Mesh(mergeGeometries(impianti)!, new THREE.MeshStandardMaterial({ color: '#b4b6b5', roughness: 0.6, metalness: 0.3 })); m.castShadow = true; m.name = 'impianti'; out.push(m) }
   return { mesh: out, pareti, tetti, FP, FU }
+}
+
+const COTTO = ['#b5654a', '#a65a40', '#92513c', '#7d4a3a', '#b87455', '#9c6a50', '#8a5a48', '#ab5038']
+const RUMORE = `
+float teH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 27183.27); }
+float teR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(teH(i), teH(i + vec2(1.0, 0.0)), f.x), mix(teH(i + vec2(0.0, 1.0)), teH(i + 1.0), f.x), f.y); }`
+
+/** Il manto dei tetti: la trama dà il disegno delle tegole, il colore è della casa. Muschio, colature, tegole cambiate, pannelli solari. */
+function materialeTetti(leggera: boolean) {
+  const mat = new THREE.MeshStandardMaterial({ map: T.coppi(), vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float tegola;\nflat varying float vTegola; varying vec3 vTettoP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvTegola = tegola; vTettoP = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nflat varying float vTegola; varying vec3 vTettoP; float pannello = 0.0;${RUMORE}`)
+      .replace('#include <map_fragment>', `
+        {
+          float seme = fract(vTegola), px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv)));
+          pannello = step(9.0, vTegola);
+          if (pannello < 0.5) {
+            float lum = dot(texture2D(map, vMapUv).rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.2;
+            diffuseColor.rgb *= mix(1.0, lum, vTegola > 1.0 ? 0.75 : 1.0);
+            // ogni tegola ha la sua cottura; qualcuna è stata cambiata ed è più chiara
+            vec2 tg = floor(vMapUv * vec2(8.0, 4.0)); float h = teH(tg + seme * 31.0);
+            diffuseColor.rgb *= 1.0 + ((h - 0.5) * 0.42 + step(0.965, h) * 0.3) * (1.0 - smoothstep(0.04, 0.16, px));
+            // chiazze larghe, nero dove l'acqua scende, muschio a nord e verso la gronda
+            float ch = teR(vTettoP.xz * 0.42 + seme * 53.0), fi = teR(vec2(vMapUv.x * 5.0 + seme * 17.0, vMapUv.y * 0.7));
+            diffuseColor.rgb *= 0.78 + 0.36 * ch;
+            diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.5, 0.85, fi);
+            float musco = smoothstep(0.5, 0.78, teR(vTettoP.xz * 0.95 + 9.0) * 0.6 + ch * 0.4) * smoothstep(0.45, 0.95, seme) * smoothstep(2.2, 0.1, vMapUv.y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.115, 0.125, 0.05), musco * 0.62);
+          } else {
+            // moduli da 1 × 1,7 m: telaio chiaro, celle sottili
+            vec2 q = fract(vMapUv), b = min(q, 1.0 - q) * vec2(1.0, 1.7), aa = fwidth(vMapUv) * vec2(1.0, 1.7) + 0.002;
+            float telaio = 1.0 - smoothstep(0.022, 0.022 + max(aa.x, aa.y), min(b.x, b.y));
+            vec2 c = abs(fract(vMapUv * vec2(6.0, 10.0)) - 0.5); float celle = smoothstep(0.44, 0.5, max(c.x, c.y)) * (1.0 - smoothstep(0.03, 0.1, px));
+            diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + 1.6 * celle), vec3(0.42), telaio);
+          }
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, pannello);')
+    // il rilievo dei coppi: la luce ne accende un fianco (solo da vicino, da lontano farebbe moiré)
+    if (!leggera) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          float pu = fwidth(vMapUv.x) * 8.0, vicino = (1.0 - smoothstep(0.12, 0.4, pu)) * (1.0 - pannello);
+          if (vicino > 0.0) {
+            vec3 X = dFdx(-vViewPosition), Y = dFdy(-vViewPosition); vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv);
+            vec3 tu = X * uy.y - Y * ux.y; tu *= sign(ux.x * uy.y - uy.x * ux.y); tu = normalize(tu + 1e-7);
+            normal = normalize(normal + tu * sin(vMapUv.x * 50.265) * 0.55 * vicino);
+          }
+        }`)
+  }
+  mat.customProgramCacheKey = () => `tetti-vissuti-${leggera}`
+  return mat
+}
+
+/** Tetti piani e cornicioni: guaina a teli con le giunte, pozze asciugate, ghiaia. */
+function materialeGuaina() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTettoP;').replace('#include <project_vertex>', '#include <project_vertex>\nvTettoP = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTettoP;${RUMORE}`)
+      .replace('#include <map_fragment>', `
+        {
+          float su = smoothstep(0.7, 0.9, abs(normalize(cross(dFdx(vTettoP), dFdy(vTettoP))).y)), px = fwidth(vTettoP.x) + fwidth(vTettoP.z);
+          float ch = teR(vTettoP.xz * 0.21), pz = teR(vTettoP.xz * 0.6 + 40.0);
+          float telo = abs(fract(vTettoP.x * 0.8 + vTettoP.z * 0.6) - 0.5);
+          diffuseColor.rgb *= mix(1.0, (0.78 + 0.4 * ch) * (1.0 - 0.2 * smoothstep(0.6, 0.75, pz)) * (1.0 - 0.22 * smoothstep(0.46, 0.49, telo) * (1.0 - smoothstep(0.04, 0.2, px))), su);
+        }`)
+  }
+  mat.customProgramCacheKey = () => 'guaina'
+  return mat
 }
 
 /** Una trama sola con 8 tipi di casa in colonna e 4 righe: due piani alti e due piani terra, scelti a caso cella per cella. */

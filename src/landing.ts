@@ -6,7 +6,7 @@ import { COPPE, SCELTA_COPPA, vinteCoppa } from './coppa'
 import { disegnoCoppa } from './coppe-disegni'
 import { NOMI, PERSONE, voltoDi } from './rivali'
 import { condividi, mostraEsito } from './condividi'
-import { riquadroLanding } from './giorno'
+import { fasciaLanding, msAllaProssima, tempoMancante } from './giorno'
 import { apriInfo, type Scheda } from './info'
 import { logo, scritta } from './marchio'
 import { memoria } from './memoria'
@@ -39,7 +39,7 @@ export interface Landing {
 }
 
 /** Le sezioni della pagina, per la barra in alto. */
-const SEZIONI = [['l-programma', 'Gare'], ['l-coppe', 'Coppe'], ['l-piloti', 'Piloti'], ['l-luoghi', 'Luoghi'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
+const SEZIONI = [['l-programma', 'Gare'], ['l-sfida', 'Sfida'], ['l-coppe', 'Coppe'], ['l-piloti', 'Piloti'], ['l-luoghi', 'Luoghi'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
 /** Le foto dei luoghi: la gara, il file, cosa si vede. La prima è la grande. */
 const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti nel bosco d’autunno'], ['centro', 'centro', 'Il lungolago visto dall’alto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['somasca-maggiana', 'somasca', 'La strada in discesa verso il lago']]
 /** Le livree in mostra: il rione che le regala. */
@@ -58,7 +58,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
       <nav><button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
       ${suggerisciIOS() ? '<p class="l-ios"><span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button></p>' : ''}
       <h1>${logo()}</h1>
-      <div class="l-invito"><p>Corse sulle strade vere di Lecco: ${GARE.length} gare tra i rioni, lungo il lago e su per le montagne.</p><button class="l-gioca">Corri</button>${riquadroLanding(suColore)}</div>
+      <div class="l-invito"><p>Corse sulle strade vere di Lecco: ${GARE.length} gare tra i rioni, lungo il lago e su per le montagne.</p><button class="l-gioca">Corri</button></div>
     </section>
     <section class="l-programma">
       <div class="l-carta"><div class="citta">
@@ -79,6 +79,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
             <svg viewBox="0 ${76 - alto(t)} 300 ${alto(t) + 2}" style="height:${Math.round(alto(t) * 1.35) + 3}px" preserveAspectRatio="none" role="img" aria-label="Altimetria: da ${t.quote[0]} a ${t.quote[1]} metri"><path d="${t.alt}L300 78L0 78Z"/></svg>
             <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : `a ${esc(t.nome)}`}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
+    ${fasciaLanding(suColore)}
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Quattro coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
     <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>In ogni gara uno ce l’ha con te, finché non lo batti.</p>
@@ -196,10 +197,11 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   if (ios) { suggerimentoVisto(); ios.querySelector('button')!.addEventListener('click', () => ios.remove()) }
   el.querySelectorAll<HTMLButtonElement>('.l-condividi').forEach((cond) => cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: tra i rioni, lungo il lago e su per le montagne. Si gioca nel browser, anche sul telefono.' }))))
   avviaServiceWorker()
+  const manca = el.querySelector<HTMLElement>('[data-manca]')!, orologio = setInterval(() => { manca.textContent = tempoMancante(msAllaProssima()) }, 1000)
   let scritto = ''
   return {
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
+    chiudi: () => { clearInterval(orologio); misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
   }
 }
