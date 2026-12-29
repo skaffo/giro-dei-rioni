@@ -12,7 +12,7 @@
 import { AUTO, COLORI_AUTO, FORME, type Forma } from './auto'
 import { caratteristicheDi } from './fisica'
 import { logo } from './marchio'
-import { siglaDi, type DatiTappa } from './pista'
+import type { DatiTappa } from './pista'
 import type { InCorso, Rally, Riga } from './rally'
 
 export type Modo = 'gara' | 'crono'
@@ -108,11 +108,11 @@ function foglioRally({ rally, prova, corso, generale, meteo }: NonNullable<DatiM
     return `<li class="${i === prova ? 'ora' : t ? 'fatta' : ''}"><b>${i + 1}</b><span>${esc(p.nome)}</span><i>${t ? tempo(t[t.length - 1]) : `${virgola(p.km)} km`}</i></li>`
   }).join('')}</ol>`}
   ${righe.length ? `<ol class="ordine generale">${righe.map((r) => `<li class="${r.io ? 'tu' : ''}" style="counter-set:pos ${generale.indexOf(r) + 1}"><i style="background:${r.io ? COLORI_AUTO[r.colore] : r.colore}"></i>${esc(r.nome)}<span>${r === generale[0] ? tempo(r.tempo) : `+${virgola(r.tempo - generale[0].tempo)}`}</span></li>`).join('')}</ol>
-    <div class="bloccato"><span>${esc(meteo)}, stessa auto fino alla fine</span><button class="azzera">Ricomincia il rally</button></div>` : ''}`
+    <div class="bloccato"><span>${esc(meteo)}, stessa auto fino alla fine</span><button class="azzera">Ricomincia la gara</button></div>` : ''}`
 }
 
 function bottoneTappa(t: VoceIndice, scelta: boolean) {
-  return `<button class="tappa-b ${scelta ? 'scelto' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)};--sc:${suColore(t.colore)}" aria-pressed="${scelta}" aria-label="Tappa ${t.numero ?? ''} ${esc(t.nome)}">
+  return `<button class="tappa-b ${scelta ? 'scelto' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)};--sc:${suColore(t.colore)}" aria-pressed="${scelta}" aria-label="Gara ${t.numero ?? ''} ${esc(t.nome)}">
     <b>${String(t.numero ?? '·').padStart(2, '0')}</b><span>${esc(t.nome)}</span></button>`
 }
 
@@ -138,15 +138,15 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   ui.innerHTML = `
     <div class="menu ${R ? 'in-rally' : ''} ${bloccata ? 'in-corso' : ''} ${d.giorno ? 'in-giorno' : ''}" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
       <div class="strumenti"><button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button><button class="aiuto" aria-label="Come si gioca e crediti" title="Come si gioca e crediti">?</button></div>
-      <header class="testata"><h1><button class="al-logo" aria-label="Il Giro dei Rioni di Lecco: torna alla presentazione">${logo()}</button></h1></header>
+      <header class="testata"><h1><button class="al-logo" aria-label="Quel Ramo: torna alla presentazione">${logo()}</button></h1></header>
       <section class="scheda-tappa" aria-label="La tappa">
-        <div class="capo"><b>${R ? siglaDi(t) : String(t.numero ?? '').padStart(2, '0')}</b><h2>${esc(t.nome)}</h2></div>
+        <div class="capo"><b>${String(R?.rally.numero ?? t.numero ?? '').padStart(2, '0')}</b><h2>${esc(t.nome)}</h2></div>
         ${tracciato(t, P)}
         <p class="sotto">${esc(P?.sottotitolo ?? t.sottotitolo)}</p>
         <ul class="dati">
           <li><b>${virgola(P?.km ?? t.lunghezza / 1000)}</b>km</li>
           <li><b>${P?.salita ?? salita}</b>m di ${P ? 'dislivello' : 'salita'}</li>
-          ${R ? `<li><b>${P!.settori.length}</b>settori</li>` : `<li><b>${t.porte.length}</b>luoghi</li>
+          ${R ? `<li class="primato"><b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}</li>` : `<li><b>${t.porte.length}</b>luoghi</li>
           <li class="primato"></li>`}
         </ul>
       </section>
@@ -162,14 +162,14 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <button class="apri-parco">Tutte le ${FORME.length} auto</button>
       </section>
       <section class="opzioni">
-        ${R ? foglioRally(R) : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
+        ${R ? `<p class="formato"><b>Da soli contro il cronometro</b>Gli altri 7 partono uno alla volta: vince il tempo più basso.</p>${foglioRally(R)}` : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
           <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 7 piloti</small></button>
           <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>contro il tuo record</small></button>
         </div>
         <button class="con-qualifica" role="switch" aria-checked="${d.qualifica}"><i></i>Qualifica prima della gara</button>`}
         ${bloccata || d.giorno ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
       </section>
-      <nav class="tappe" aria-label="${R ? 'Le prove' : 'Le tappe'}">${R ? R.rally.prove.map((p, i) => `<div class="tappa-b prova-b ${i === R.prova ? 'scelto' : ''}" style="--c:${esc(R.rally.colore)};--sc:${suColore(R.rally.colore)}"><b>PS ${i + 1}</b><span>${esc(p.nome)}</span></div>`).join('') : tappe.map((v) => bottoneTappa(v, v.id === t.id)).join('')}</nav>
+      <nav class="tappe" aria-label="Le gare">${tappe.map((v) => bottoneTappa(v, v.id === (P?.id ?? t.id))).join('')}</nav>
       <button class="parti"><span>Parti</span></button>
     </div>`
   const radice = ui.querySelector<HTMLElement>('.menu')!

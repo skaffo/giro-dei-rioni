@@ -1,4 +1,5 @@
-// I rally: un percorso lungo diviso in prove speciali. Si parte uno alla volta, vince chi somma il tempo più basso.
+// Le gare lunghe (13 e 14): da soli contro il cronometro, su strade divise in settori. Una gara può avere più prove
+// (allora i tempi si sommano), ma oggi ognuna ne ha una.
 // Gli avversari non sono in strada: i loro tempi escono dalla stessa fisica del gioco, con lo stesso meteo e lo stesso
 // livello, simulati a pezzetti mentre si gioca. Il percorso è in rally.json (scripts/tracciati.mjs).
 
@@ -13,8 +14,8 @@ import { INIZIO_SETTORE, type Pista } from './pista'
 import elenco from './rally.json'
 
 /** Una prova speciale. È lunga: la strada è in più file, i settori, e il cronometro è uno solo. */
-export interface Prova { id: string; nome: string; sottotitolo: string; settori: { id: string; nome: string; metri: number }[]; km: number; salita: number; luoghi: string[]; d: string; w: number; h: number }
-export interface Rally { id: string; nome: string; colore: string; prove: Prova[]; km: number }
+export interface Prova { id: string; alt: string; quote: number[]; nome: string; sottotitolo: string; settori: { id: string; nome: string; metri: number }[]; km: number; salita: number; luoghi: string[]; d: string; m: string; w: number; h: number }
+export interface Rally { id: string; numero: number; nome: string; colore: string; prove: Prova[]; km: number }
 export const RALLY = elenco as Rally[]
 /** Il rally e la prova di un id, che può essere della prova o di un suo settore. */
 export function rallyDi(id: string) {

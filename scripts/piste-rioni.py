@@ -1012,7 +1012,7 @@ def main():
               **({'profilo': f"{p['id']}-{s['percorso']}",
                   'pendenze': [[t['tratto'][0], t['tratto'][1], t['pendenza']] for t in p['settori'] if t['percorso'] == s['percorso']]}
                  if p.get('profilo_unico') else {}),
-              'colore': r['colore'], 'citazione': None, 'sigla': f'PS {i + 1}', 'gara': r['gara'],
+              'colore': r['colore'], 'citazione': None, 'sigla': f"Gara {r['numero']}",
               'settore': {'n': k + 1, 'di': len(p['settori']), 'nome': s['nome']}}
              for r in json.load(open(os.path.join(QUI, 'rally.json'))) for i, p in enumerate(r['prove']) for k, s in enumerate(p['settori'])]
     for t in tappe + prove:

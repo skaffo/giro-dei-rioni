@@ -235,7 +235,7 @@ export function testoSfida(tappa: string, meteo: Condizione, tempo: number, batt
   const dove = `${nomeTappa(tappa)} ${SOTTO[meteo]}`
   return battuto
     ? `Ho battuto ${battuto} a ${dove}: ${tempoCorto(tempo)}. Adesso tocca a te 😏🏁`
-    : `Ti sfido a ${dove}: ${tempoCorto(tempo)} nel Giro dei Rioni di Lecco. Riesci a battermi? 🏁`
+    : `Ti sfido a ${dove}: ${tempoCorto(tempo)} a Quel Ramo. Riesci a battermi? 🏁`
 }
 
 // ---------------------------------------------------------------- interfaccia
@@ -251,7 +251,7 @@ export function apriCartellino(dove: HTMLElement, s: Sfida, c: Colori, scelte: {
   el.className = 'pannello sfida-cartellino'
   el.style.setProperty('--rione', c.rione); el.style.setProperty('--su', c.su)
   const auto = AUTO[s.forma]
-  el.innerHTML = `<div class="soprattitolo">Sfida · Il Giro dei Rioni</div>
+  el.innerHTML = `<div class="soprattitolo">Sfida · Quel Ramo</div>
     <p class="sfida-frase"><b>${esc(chi(s))}</b> ti sfida a <b>${esc(nomeTappa(s.tappa))}</b> ${SOTTO[s.meteo]}:</p>
     <div class="grande sfida-tempo">${tempoCorto(s.tempo)}<span>battilo!</span></div>
     <p class="sfida-auto"><i style="background:${COLORI_AUTO[s.colore]}"></i><span>Corre con la <b>${esc(auto.nome)}</b>: la vedrai in trasparenza davanti a te.</span></p>
@@ -308,7 +308,7 @@ export function apriCreaSfida(dove: HTMLElement, c: Colori, dati: Omit<Sfida, 'n
     scriviNome(nome)
     const url = await pronto
     el.dataset.link = url
-    const r = await condividi({ titolo: 'Il Giro dei Rioni · sfida', testo: testoSfida(dati.tappa, dati.meteo, dati.tempo, battuto), url })
+    const r = await condividi({ titolo: 'Quel Ramo · sfida', testo: testoSfida(dati.tappa, dati.meteo, dati.tempo, battuto), url })
     esito.textContent = r === 'copiato' ? 'Link copiato: incollalo in chat ✓' : r === 'condiviso' ? 'Sfida mandata ✓' : ''
     // niente foglio né appunti: il link si mostra da copiare a mano
     if (r === 'no') { esito.innerHTML = 'Copia il link a mano:<input class="sfida-link" readonly>'; const i = esito.querySelector('input')!; i.value = url; i.select() }

@@ -19,15 +19,15 @@ function gioco() {
   const dita = `<h3>Sul telefono</h3>${tabella([['Sterzo', 'frecce a sinistra'], ['Gas, freno e freno a mano', 'pulsanti a destra'], ['Cambia vista, pausa, torna in strada', 'in alto a destra']])}
     <p>Nelle impostazioni si può sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico.</p>`
   return `<p>In <b>Gara</b> si corre in otto, contro sette piloti (ognuno con un'auto diversa): la qualifica, sui primi settecento metri circa, decide chi parte davanti. In <b>Cronometro</b> si corre contro il tuo record. Ogni arco di un luogo dà una cartolina; a cronometro, se ci passi senza aver appena urtato qualcosa, toglie anche mezzo secondo.</p>
-    <p>Nel <b>Rally</b> si parte da soli e vince chi ha il tempo più basso. La prova è lunga: fra un settore e l’altro il gioco carica la strada seguente e il cronometro si ferma. In alto ci sono le note del navigatore: il numero dice quanto è stretta la curva, da 1 (strettissima) a 6 (quasi dritta), la T è un tornante.</p>
+    <p>Le gare <b>13 e 14</b> sono lunghe: si parte da soli e vince chi ha il tempo più basso. Fra un settore e l’altro il gioco carica la strada seguente e il cronometro si ferma. In alto ci sono le note del navigatore: il numero dice quanto è stretta la curva, da 1 (strettissima) a 6 (quasi dritta), la T è un tornante.</p>
     ${tocco() ? dita : tasti}
     <p class="avviso">Nel gioco le strade sono chiuse. In città si va piano.</p>`
 }
 
 function crediti() {
-  return `<p><b>Il Giro dei Rioni di Lecco</b> è realizzato da Skaffo.<br>© 2026 Skaffo. Dati, foto e programmi elencati qui sotto restano dei loro autori, con le loro licenze.</p>${tabella([
+  return `<p><b>Quel Ramo</b> è realizzato da Skaffo.<br>© 2026 Skaffo. Dati, foto e programmi elencati qui sotto restano dei loro autori, con le loro licenze.</p>${tabella([
     ['Strade ed edifici', `© ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')}, ODbL, tramite Overture Maps`],
-    ['Altezze e usi delle case', `${link('https://www.geoportale.regione.lombardia.it', 'Regione Lombardia')}, Database Geo-Topografico, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}`],
+    ['Altezze e usi delle case, larghezza delle strade', `${link('https://www.geoportale.regione.lombardia.it', 'Regione Lombardia')}, Database Geo-Topografico, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}`],
     ['Rilievo e montagne', 'Terrarium, Mapzen / AWS Open Data'],
     ['Meteo «Adesso a Lecco»', `${link('https://open-meteo.com/', 'Meteo: Open-Meteo.com')}, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}`],
     ['Colori del territorio', 'contiene dati Copernicus Sentinel modificati 2025'],

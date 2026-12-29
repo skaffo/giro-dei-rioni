@@ -333,7 +333,7 @@ export function quadretti(settori: number[], rif: number[]): Colore[] {
 /** Il messaggio da mandare: corto, come quelli dei giochi delle parole. Il link lo aggiunge `condividi`. */
 export function testoCondiviso(p: ProvaGiorno, voce: Voce, rif: number[] | null): string {
   const righe = [
-    `Giro dei Rioni #${p.n} — ${dove(p)}, ${meteoTesto(p.meteo)}, ${AUTO[p.auto].nome}`,
+    `Quel Ramo #${p.n} — ${dove(p)}, ${meteoTesto(p.meteo)}, ${AUTO[p.auto].nome}`,
     `⏱ ${tempoTesto(voce.t)} · ${tentativi(voce.k)}`,
   ]
   if (rif) righe.push(quadretti(voce.s, rif).map((c) => EMOJI[c]).join(''))
@@ -421,7 +421,7 @@ export function apriArrivo(ui: HTMLElement, c: Colori, d: DatiArrivo, az: { ripr
   cond.addEventListener('click', async () => {
     const testo = testoCondiviso(p, e.voce, d.rif)
     el.dataset.testo = testo
-    mostraEsito(cond, await condividi({ titolo: `Il Giro dei Rioni · sfida del giorno #${p.n}`, testo, url: linkGiorno() }))
+    mostraEsito(cond, await condividi({ titolo: `Quel Ramo · sfida del giorno #${p.n}`, testo, url: linkGiorno() }))
   })
   el.querySelector<HTMLButtonElement>('.riparti')!.focus()
   return el

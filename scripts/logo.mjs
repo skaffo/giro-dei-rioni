@@ -5,7 +5,7 @@
 import fs from 'fs'
 import { createRequire } from 'module'
 const [ttf, moduli] = process.argv.slice(2), qui = new URL('..', import.meta.url).pathname
-const richiedi = createRequire(moduli.replace(/\/?$/, '/')), opentype = richiedi('opentype.js')
+const richiedi = createRequire(moduli.replace(/\/?$/, "/") + "x.js"), opentype = richiedi('opentype.js')
 const b = fs.readFileSync(ttf), font = opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
 const n = (v) => +v.toFixed(1)
 
@@ -35,15 +35,15 @@ function strada(P, passi = 8) {
 }
 
 // ---- il marchio completo, largo 1000
-const W = 1000, r1 = riga('IL GIRO', W, 0), r2 = riga('DEI RIONI', W, 0)
-const monte = 250, y1 = monte + 26 + r1.alto, y2 = y1 + 24 + r2.alto
-const A = riga('IL GIRO', W, y1).d, B = riga('DEI RIONI', W, y2).d
+const W = 1000, r1 = riga('QUEL RAMO', W, 0)
+const monte = 250, y2 = monte + 24 + r1.alto
+const A = riga('QUEL RAMO', W, y2).d
 // il Resegone da Lecco: i denti della sega, la punta più alta a destra del centro
 const denti = [[40, 250], [160, 178], [214, 186], [286, 118], [318, 136], [372, 74], [402, 100], [446, 52], [476, 84], [536, 14], [574, 62], [612, 40], [650, 92], [694, 70], [736, 130], [786, 116], [850, 182], [904, 180], [996, 250]]
 const cresta = 'M' + denti.map((p) => p.join(' ')).join('L') + 'Z'
 const via = strada([[296, 300, 92], [318, 252, 84], [440, 221, 62], [590, 197, 46], [588, 168, 34], [500, 152, 27], [455, 134, 21], [500, 116, 15], [556, 100, 11], [545, 80, 7], [538, 58, 3]])
-// la targhetta «DI LECCO», con gli angoli tagliati come i numeri di gara
-const lt = 372, ht = 118, yt = y2 + 26, C = riga('DI LECCO', lt - 76, yt + ht / 2 + 29.5, 38, 0.01).d
+// la targhetta «CORSE A LECCO», con gli angoli tagliati come i numeri di gara
+const lt = 560, ht = 112, yt = y2 + 24, C = riga('CORSE A LECCO', lt - 76, yt + ht / 2 + 29.5, 38, 0.01).d
 const targhetta = `M26 ${n(yt)}H${lt}V${n(yt + ht - 26)}L${lt - 26} ${n(yt + ht)}H0V${n(yt + 26)}Z`
 const H = Math.ceil(yt + ht)
 
@@ -54,11 +54,11 @@ const iVia = strada([[17, 72, 18], [22, 58, 15], [40, 50.5, 11.5], [47, 43.5, 8.
 const icona = (c = '#e6002e') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${c}" d="${targa}"/><path fill="#fff" d="${iCresta}"/><clipPath id="t"><path d="${targa}"/></clipPath><path clip-path="url(#t)" fill="${c}" d="${iVia}"/></svg>`
 
 const maschera = `<mask id="logo-via"><path fill="#fff" d="M0 0H1000V${monte + 1}H0Z"/><path fill="#000" d="${via}"/></mask>`
-const svg = (colore, rosso) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Il Giro dei Rioni di Lecco">${maschera}<g fill="${colore}"><path mask="url(#logo-via)" d="${cresta}"/><path d="${A}"/><path d="${B}"/></g><path fill="${rosso}" d="${targhetta}"/><path fill="#fff" d="${C}"/></svg>`
+const svg = (colore, rosso) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quel Ramo">${maschera}<g fill="${colore}"><path mask="url(#logo-via)" d="${cresta}"/><path d="${A}"/><path d=""/></g><path fill="${rosso}" d="${targhetta}"/><path fill="#fff" d="${C}"/></svg>`
 fs.writeFileSync(qui + 'public/logo.svg', svg('#0c0d10', '#e6002e'))
 fs.writeFileSync(qui + 'public/icona.svg', icona())
 fs.writeFileSync(qui + 'src/logo.ts', `// Generato da scripts/logo.mjs: non modificare a mano.
-export const LOGO = { w: ${W}, h: ${H}, cresta: '${cresta}', via: '${via}', monte: ${monte}, parole: '${A}${B}', targhetta: '${targhetta}', lecco: '${C}' }
+export const LOGO = { w: ${W}, h: ${H}, cresta: '${cresta}', via: '${via}', monte: ${monte}, parole: '${A}', targhetta: '${targhetta}', lecco: '${C}' }
 export const MARCHIO = { targa: '${targa}', cresta: '${iCresta}', via: '${iVia}' }
 `)
 const sharp = richiedi('sharp')

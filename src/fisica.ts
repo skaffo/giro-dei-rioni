@@ -113,6 +113,7 @@ export class Auto {
   θ = 0
   vx = 0; vy = 0; r = 0
   ax = 0; ay = 0 // accelerazioni locali (per il rollio della scocca e il suono)
+  guidaSponda = 1 // 0 … 1: vicino alle transenne il muso torna da solo verso la strada (il giocatore: assistenza.ts)
   sterzo = 0 // angolo reale delle ruote, segue il comando con un po' di ritardo
   slittamento = 0 // 0 … 1, per il suono delle gomme e i segni sull'asfalto
   giriRuote = 0
@@ -258,7 +259,7 @@ export class Auto {
 
   /** Vicino alle transenne, se l'auto punta verso fuori, il muso viene accompagnato verso la strada. */
   private sponda(pista: Pista) {
-    const p = this.pos, aiuto = this.c.aiuto
+    const p = this.pos, aiuto = this.c.aiuto * this.guidaSponda
     if (aiuto <= 0 || this.vx < 3 || p.s < 3 || p.s > pista.fine) return
     const fascia = 1.6 + 0.8 * this.morbido // con le transenne morbide il muso si accompagna da più lontano
     const vicino = Math.abs(p.d) - (p.larghezza / 2 - this.c.mezzaLarghezza - fascia)

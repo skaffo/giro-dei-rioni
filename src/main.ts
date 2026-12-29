@@ -1,4 +1,4 @@
-// Il Giro dei Rioni di Lecco: avvio, ciclo di gioco a passo fisso, avversari, telecamere e interfaccia.
+// Quel Ramo: avvio, ciclo di gioco a passo fisso, avversari, telecamere e interfaccia.
 
 import * as THREE from 'three'
 import { AIUTI, Assistenza, Ritorno } from './assistenza'
@@ -23,7 +23,7 @@ import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
 import { caricaLuoghi, mettiLuoghi } from './luoghi'
 import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
-import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
+import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, RALLY, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
 import { Scena, type Qualità } from './scena'
 import { aggiornaFrancobollo, collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, risolviMeteo, sceltaMeteo, type FrancobolloVero, type SceltaMeteo } from './meteo'
@@ -136,6 +136,7 @@ class Gioco {
   private misureAuto = { gruppo: null as THREE.Object3D | null, largo: 4.5, alto: 1.6 }
   private statoPrimaPausa: Stato = 'corsa'
   private caricando = false
+  private voluta = ''
   /** la pagina di presentazione, quando è aperta, e il volo sulla tappa che le fa da sfondo */
   private landing: Landing | null = null
   /** il rally scelto (null nel Giro), a che punto è, i tempi degli altri che si stanno simulando e i miei passaggi */
@@ -179,6 +180,7 @@ class Gioco {
     const canvas = $<HTMLCanvasElement>('#scena')
     // sui telefoni si disegna senza composer: l'MSAA del framebuffer costa poco e toglie i bordi che strisciano
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: èTelefono(), powerPreference: 'high-performance', stencil: false, depth: true })
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV // chiedere gli errori di ogni shader ferma la scheda grafica
     this.renderer.setPixelRatio(this.q.pixel)
     this.renderer.shadowMap.enabled = this.q.ombre > 0
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -225,18 +227,24 @@ class Gioco {
     if (this.giorno && (r || id !== this.giorno.tappa)) this.lasciaGiorno(false)
     if (this.giorno) { this.condizione = this.giorno.meteo; this.modo = 'crono'; this.forma = this.giorno.auto }
     this.renderer.setAnimationLoop(null)
-    this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: this.nProva + 1, colore: r.colore } : this.indice.find((t) => t.id === id))
+    this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: r.numero, colore: r.colore } : this.indice.find((t) => t.id === id))
     try {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
     if (!r && !this.indice.some((t) => t.id === id)) id = this.indice[0].id
-    if (!r) memoria.scrivi('giro.tappa', id) // il rally ha la sua porta: qui resta l'ultima tappa del Giro
+    memoria.scrivi('giro.tappa', this.prova?.id ?? id)
     await this.montaPista(this.prova ? this.prova.settori[0].id : id)
     if (this.sfida && id !== this.sfida.tappa) this.lasciaSfida(false)
     this.recFantasma = r ? null : this.sfida?.traccia ?? (this.giorno ? fantasmaDi(this.giorno.n) : leggiFantasma(id))
     this.preparaCorsa()
     this.menu()
-    if (!this.landing) trattieniAuto(false)
+    // il primo disegno è il più lento di tutti: si fa sotto la foto (o sotto il caricamento) e si aspetta che sia finito
+    this.ultimoT = performance.now()
+    this.fotogramma()
+    await this.digerita()
+    if (!this.landing) { trattieniAuto(false); void this.scaldaGriglia() }
+    // mentre si guarda la presentazione, sempre di giorno, si prepara il tempo che si troverà nel menu
+    else { const [c, sf, opzioni] = this.tempoDi(false); void this.scalda({ tempo: { c, sf, opzioni } }).catch(console.error) }
     if (this.sfida && !this.cartellinoVisto) this.mostraCartellino()
     this.caricando = false
     this.ultimoT = performance.now()
@@ -287,8 +295,9 @@ class Gioco {
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.rivali = []
     this.dimensioni()
-    this.progresso(0.96, 'Accendo le luci…')
+    this.progresso(0.94, 'Accendo le luci…')
     await new Promise((r) => setTimeout(r, 0))
+    await this.scalda({ anchEffetti: true })
   }
 
   /** Fine di un settore: lo schermo si copre, il cronometro si ferma, si monta il pezzo seguente e si riparte alla stessa velocità. */
@@ -347,13 +356,14 @@ class Gioco {
 
   /** Libera la memoria della scheda grafica prima di cambiare tappa. */
   /** Pioggia, notte, neve…: la scena, l'aderenza e i suoni (meteo.ts, pioggia-audio.ts). */
-  private applicaMeteo() {
-    const a = this.landing ? 'sole' : this.condizione // la presentazione è sempre di giorno
+  private applicaMeteo() { this.meteo.imposta(...this.tempoDi(!!this.landing)) }
+  private tempoDi(landing: boolean): Parameters<Meteo['imposta']> {
+    const a = landing ? 'sole' : this.condizione // la presentazione è sempre di giorno
     // le sfumature del tempo vero valgono finché la condizione è la sua (sfide e prove fisse la cambiano); nel rally
     // quelle della partenza, salvate con la prova. Il cambio previsto e le raffiche solo nel Giro libero
-    const vero = !this.landing && this.vuoleVero() && this.vero?.condizione === a ? this.vero : null
-    const sf = vero ? vero.sfumature : !this.landing && this.corso?.meteo === a ? this.corso.sfumature ?? null : null
-    this.meteo.imposta(a, sf, vero && !this.rally ? { poi: vero.poi, variabile: true } : {})
+    const vero = !landing && this.vuoleVero() && this.vero?.condizione === a ? this.vero : null
+    const sf = vero ? vero.sfumature : !landing && this.corso?.meteo === a ? this.corso.sfumature ?? null : null
+    return [a, sf, vero && !this.rally ? { poi: vero.poi, variabile: true } : {}]
   }
 
   /** «Adesso a Lecco» è scelto e il meteo non è fissato da altro: sfida di un amico, sfida del giorno (giorno.ts),
@@ -380,7 +390,7 @@ class Gioco {
       aggiornaFrancobollo(this.ui, this.francobollo()!)
       if (uguale) return
       this.condizione = m.condizione
-      this.applicaMeteo()
+      void this.cambiaTempo()
     }
     // dopo 3 s al più si sa qualcosa (anche solo la stima); se la risposta arriva dopo, si aggiorna allora
     void meteoVero(id).then((m) => { usa(m); if (m.fonte === 'stima') void meteoVeroInArrivo(id).then(usa) })
@@ -394,13 +404,15 @@ class Gioco {
     this.vero = null
     this.condizione = risolviMeteo(s)
     if (s === 'vero' && this.pista) { this.veroSubito(this.pista.dati.id); this.chiediMeteoVero() }
-    this.applicaMeteo()
+    void this.cambiaTempo()
   }
 
   private libera() {
     for (const c of this.tutti) congeda(c.modello)
     if (this.fantasma) congeda(this.fantasma)
     this.meteo.libera()
+    for (const m of OMBRE.values()) m.dispose()
+    OMBRE.clear()
     this.scena.scena.traverse((o) => {
       const m = o as THREE.Mesh
       m.geometry?.dispose()
@@ -447,7 +459,7 @@ class Gioco {
     }
     const A = AIUTI[this.livello]
     this.assistenza.aiuti = A
-    this.assistenza.frenataAccesa = this.giorno ? true : frenataAutomatica()
+    this.assistenza.frenataAccesa = this.giorno ? A.frenata > 0 : frenataAutomatica(this.livello)
     this.ritorno.dopo = A.ritorno
   }
 
@@ -529,27 +541,98 @@ class Gioco {
     const tutte = Promise.allSettled(forme.map((f) => caricaAuto(f).finally(() => { pronte++; mostra() })))
     const mostra = () => this.progresso(pronte / forme.length, `Le auto vanno in griglia: ${pronte} di ${forme.length}`)
     const subito = await Promise.race([tutte.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 120))])
-    if (subito) return this.preparaAuto()
+    const prepara = async () => { await this.tempoInArrivo; await this.scalda() }
+    if (subito) return prepara()
     const d = this.pista.dati
     this.ui.innerHTML = htmlCaricamento({ id: d.id, nome: d.nome, numero: d.numero ?? null, colore: d.colore })
     mostra()
     await Promise.race([tutte, new Promise((r) => setTimeout(r, 20000))])
-    await this.preparaAuto()
+    await prepara()
   }
 
-  /** Shader e trame delle auto pronti prima del semaforo: altrimenti il primo fotogramma in griglia si ferma mezzo secondo. */
-  private async preparaAuto() {
-    const { renderer: r, scena: { scena } } = this, prima = r.getRenderTarget()
-    r.setRenderTarget(this.effetti.composer?.inputBuffer ?? null) // stesso bersaglio della corsa, stessi shader
-    const pronti = r.compileAsync(scena, this.camera).catch(() => {})
-    r.setRenderTarget(prima)
-    await Promise.race([pronti, new Promise((f) => setTimeout(f, 3000))])
-    const trame = new Set<THREE.Texture>()
-    for (const c of this.rivali) c.modello.gruppo.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
-      for (const t of [m?.map, m?.normalMap, m?.roughnessMap]) if (t) trame.add(t)
+  /** Shader e trame pronti prima di farsi vedere. Senza, il primo fotogramma li compila tutti insieme e la pagina resta
+   *  ferma anche otto secondi: qui si mandano alla scheda grafica a fette di pochi millisecondi, si aspetta che li abbia
+   *  finiti in parallelo e solo allora si disegna. Quello che è già pronto non costa niente. */
+  private async scalda({ anchEffetti = false, tempo }: { anchEffetti?: boolean; tempo?: Parameters<Meteo['scenari']>[1] } = {}) {
+    const { renderer: r, camera, effetti } = this, scena = this.scena.scena
+    const valida = () => this.scena?.scena === scena // cambiata tappa a metà: si lascia perdere
+    const visti = new Set<string>(), oggetti: THREE.Mesh[] = [], trame = new Set<THREE.Texture>()
+    const trama = (v: unknown) => { const x = v as THREE.Texture | null; if (x?.isTexture && x.image && x.version > 0 && !x.isRenderTargetTexture && this.trameSu.get(x) !== x.version) trame.add(x) }
+    // fari e coni delle auto si agganciano al primo aggiornamento del meteo: prima di contare le luci
+    this.meteo.aggiorna(0, camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, false)
+    const scenari = this.meteo.scenari(this.io.modello, tempo)
+    scena.traverse((o) => {
+      const m = o as THREE.InstancedMesh
+      if (!m.material || !m.geometry) return
+      const materiali = [m.material].flat()
+      const k = materiali.map((x) => x.uuid).join() + Object.keys(m.geometry.attributes).join() + !!m.isInstancedMesh + !!m.instanceColor + !!(o as THREE.SkinnedMesh).isSkinnedMesh
+      if (visti.has(k)) return
+      visti.add(k); oggetti.push(m)
+      for (const x of materiali) {
+        for (const v of Object.values(x)) trama(v)
+        for (const u of Object.values((x as THREE.ShaderMaterial).uniforms ?? {})) trama(u?.value)
+      }
     })
-    for (const t of trame) { r.initTexture(t); await new Promise((f) => requestAnimationFrame(f)) }
+    this.scaldando++
+    let da = performance.now()
+    const respira = async () => { if (performance.now() - da > 7) { await new Promise((f) => setTimeout(f, 0)); da = performance.now() } }
+    const conBersaglio = (b: THREE.WebGLRenderTarget | null, fai: () => void) => { const prima = r.getRenderTarget(); r.setRenderTarget(b); fai(); r.setRenderTarget(prima) }
+    try {
+      for (const o of oggetti) {
+        if (!valida()) return
+        const prepara = () => conBersaglio(effetti.composer?.inputBuffer ?? null, () => { // stesso bersaglio della corsa, stessi shader
+          r.compile(o, camera, scena)
+          if (o.castShadow && r.shadowMap.enabled && !Array.isArray(o.material)) { // e quello delle ombre, che three.js sceglie da sé
+            const suo = o.material as THREE.MeshStandardMaterial, nebbia = scena.fog
+            o.material = materialeOmbra(suo); scena.fog = null
+            try { r.compile(o, camera, scena) } finally { o.material = suo; scena.fog = nebbia }
+          }
+        })
+        for (const s of scenari) { if (!valida()) return; s(prepara); await respira() }
+      }
+      if (anchEffetti) {
+        await effetti.pronti
+        for (const { materiale, schermo } of effetti.materiali()) {
+          if (!valida()) return
+          conBersaglio(schermo ? null : effetti.composer!.inputBuffer, () => r.compile(new THREE.Mesh(TELO, materiale), camera))
+          await respira()
+        }
+      }
+      const programmi = [...(r.info.programs ?? [])] as unknown as { isReady(): boolean; getUniforms(): unknown }[], fine = performance.now() + 25000
+      while (valida() && performance.now() < fine && !programmi.every((p) => p.isReady())) await new Promise((f) => setTimeout(f, 30))
+      for (const p of programmi) { if (!valida()) return; if (p.isReady()) p.getUniforms(); await respira() }
+      for (const x of trame) { if (!valida()) return; r.initTexture(x); this.trameSu.set(x, x.version); await respira() }
+      await this.digerita() // le trame viaggiano in coda: a fermarsi sarebbe il primo fotogramma
+    } finally { this.scaldando--; this.fluidità.azzera() }
+  }
+  /** Aspetta che la scheda grafica abbia finito quello che le si è mandato, senza fermare la pagina. */
+  private async digerita(alPiù = 8000) {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext, segno = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), fine = performance.now() + alPiù
+    if (!segno) return
+    gl.flush()
+    while (performance.now() < fine && !gl.isContextLost() && gl.getSyncParameter(segno, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((f) => setTimeout(f, 15))
+    gl.deleteSync(segno)
+  }
+  private scaldando = 0
+  private trameSu = new WeakMap<THREE.Texture, number>()
+
+  /** Cambia il tempo senza fermare il gioco: finché gli shader di quello nuovo non sono pronti resta quello di prima. */
+  private cambiaTempo() {
+    const turno = ++this.turnoTempo
+    return (this.tempoInArrivo = (async () => {
+      const [c, sf, opzioni] = this.tempoDi(!!this.landing)
+      await this.scalda({ tempo: { c, sf, opzioni } }).catch(console.error)
+      if (turno === this.turnoTempo) this.applicaMeteo()
+    })())
+  }
+  private turnoTempo = 0
+  private tempoInArrivo: Promise<void> = Promise.resolve()
+
+  /** Nel menu, appena gli avversari sono arrivati, li si prepara: così a PARTI il semaforo si accende subito. */
+  private async scaldaGriglia() {
+    const scena = this.scena
+    await Promise.allSettled([...new Set(this.tutti.map((c) => c.modello.forma))].map((f) => caricaAuto(f)))
+    if (this.stato === 'menu' && !this.landing && !this.partendo && this.scena === scena) await this.scalda()
   }
 
   /** I sette avversari della gara, ognuno con una delle sue auto: diversa a ogni tappa e mai due uguali in griglia. */
@@ -576,6 +659,8 @@ class Gioco {
     // «Riparti» a metà di una prova: si torna al primo settore
     if (this.rally && !this.pista.primo) { this.partendo = false; await this.avvia(this.prova!.id); return this.via() }
     if (inizio) { this.griglia = null; this.inQualifica = this.modo === 'gara' && !this.rally && this.conQualifica }
+    // il clic si vede subito, anche se le auto ci mettono un attimo
+    const parti = $('.parti span') ?? $('.parti'); if (parti) { parti.textContent = 'In griglia'; $('.parti').setAttribute('aria-busy', 'true') }
     this.audio.avvia()
     this.io.forma = this.forma
     if (this.io.modello.forma !== this.forma) {
@@ -629,7 +714,7 @@ class Gioco {
     // in pausa la scena è ferma: basta averla disegnata una volta
     if (this.stato === 'pausa' && this.pausaDisegnata) return
     if (this.landing && !this.landing.inVista()) return
-    if (this.stato !== 'menu' && this.stato !== 'pausa') this.sim?.avanza(this.stato === 'corsa' ? 2.5 : 8)
+    if (this.stato !== 'menu' && this.stato !== 'pausa') this.sim?.avanza(this.stato === 'arrivo' ? 8 : 2.5) // al semaforo non ruba il fotogramma
 
     if (this.stato === 'via') {
       const prima = Math.ceil(this.attesa)
@@ -669,7 +754,7 @@ class Gioco {
     if (this.stato === 'corsa') { this.conteggio.t += dtVero; this.conteggio.n++ }
     // già nel menu si misura (con più calma, perché si stanno scaricando le auto): così in gara si parte alla qualità giusta
     const inMenu = this.stato === 'menu' && !this.caricando && !document.hidden
-    const lenti = !QUALITÀ_DATA && (this.stato === 'corsa' || this.stato === 'via' || inMenu) ? this.fluidità.campiona(dt, inMenu ? 3 : 2) : 0
+    const lenti = !QUALITÀ_DATA && !this.scaldando && (this.stato === 'corsa' || this.stato === 'via' || inMenu) ? this.fluidità.campiona(dt, inMenu ? 3 : 2) : 0
     if (lenti) {
       const r = this.effetti.alleggerisci(lenti) ?? (inMenu ? null : this.senzaOmbre())
       if (!inMenu) this.tolti++
@@ -896,17 +981,17 @@ class Gioco {
       const giorno = scelta === SCELTA_GIORNO, id = scelta && !giorno ? scelta : memoria.leggi('giro.tappa') ?? 'laorca'
       this.landing?.chiudi()
       this.landing = null
-      if (!this.caricando) trattieniAuto(false)
+      if (!this.caricando) { trattieniAuto(false); void this.scaldaGriglia() }
       this.ui.inert = false
       this.audio.sospendi(false)
       // scelta un'altra tappa mentre la prima si sta ancora caricando: si aspetta e poi si cambia
       const cambia = () => { if (giorno) void this.entraGiorno(); else if (this.pista && id !== this.pista.dati.id && !(this.rally && rallyDi(id)?.rally === this.rally)) void this.avvia(id) }
       if (this.caricando) { void this.pronto.then(cambia); return }
-      this.applicaMeteo()
+      void this.cambiaTempo()
       this.camDist = 0; this.orbita = 0
       cambia()
     })
-    if (this.pista) { this.audio.sospendi(true); this.applicaMeteo() }
+    if (this.pista) { this.audio.sospendi(true); void this.cambiaTempo() }
   }
 
   /** Sfondo della presentazione: riprese in volo lungo la tappa, una dopo l'altra, con uno stacco sulla foto. */
@@ -1069,13 +1154,18 @@ class Gioco {
     const d = this.pista.dati
     this.camDist = 0; this.orbita = 0
     this.vetrina = disegnaMenu(this.ui, {
-      indice: this.indice, inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
+      indice: [...this.indice, ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, colore: r.colore }))], inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
-      vittorie: Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0),
+      vittorie: Number(memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) || 0),
       giorno: this.giorno ? { html: schedaMenu(this.giorno, this.fineCorsa - 11), esci: () => { this.lasciaGiorno(true); this.preparaCorsa(); this.menu() } } : undefined,
       meteo: { html: menuMeteo(this.sceltaMeteo, this.francobollo()), collega: (r) => collegaMenuMeteo(r, (s) => this.sceltoMeteo(s)) },
     }, {
-      tappa: (id) => void this.avvia(id),
+      // il menu si vede un attimo prima che il caricamento sia finito: la scelta fatta lì aspetta, e vale l'ultima
+      tappa: (id) => {
+        this.voluta = id
+        const vai = () => { if (this.voluta === id) { this.voluta = ''; void this.avvia(id) } }
+        if (this.caricando) void this.pronto.then(vai); else vai()
+      },
       azzeraRally: () => { if (this.rally) { chiudiInCorso(this.rally.id); void this.avvia(this.rally.prove[0].id) } },
       modo: (m) => { this.modo = m; memoria.scrivi('giro.modo', m); this.preparaCorsa() },
       forma: (f) => { memoria.scrivi('giro.forma', f); this.cambiaForma(f) },
@@ -1291,17 +1381,17 @@ class Gioco {
     const el = document.createElement('div')
     el.className = 'pannello arrivo rally'
     el.style.setProperty('--rione', r.colore); el.style.setProperty('--su', suColore(r.colore))
-    el.innerHTML = `<div class="soprattitolo">${finito ? `Fine del rally · ${esc(r.nome)}` : `Prova ${n + 1} di ${r.prove.length} · ${esc(r.prove[n].nome)}`}</div>
-      <div class="grande">${finito ? (mio === 1 ? 'Hai vinto!' : `${mio}° assoluto`) : tempoTesto(tempo)}</div>
-      ${finito ? `<div class="vecchio">${esc(r.prove.length > 1 ? `Tempo totale ${tempoTesto(totale)} in ${r.prove.length} prove` : `${r.prove[0].nome} in ${tempoTesto(totale)}`)}</div>` : ''}
-      <div class="tabelle ${n ? '' : 'una'}">${tabella('La prova', prova)}${n ? tabella('Generale', generale) : ''}</div>
+    el.innerHTML = `<div class="soprattitolo">${finito ? `Arrivo · Gara ${r.numero} · ${esc(r.nome)}` : `Prova ${n + 1} di ${r.prove.length} · ${esc(r.prove[n].nome)}`}</div>
+      <div class="grande">${finito ? (mio === 1 ? 'Primo!' : `${mio}° posto`) : tempoTesto(tempo)}</div>
+      ${finito ? `<div class="vecchio">${esc(r.prove.length > 1 ? `Tempo totale ${tempoTesto(totale)} in ${r.prove.length} prove` : `Il tuo tempo: ${tempoTesto(totale)}`)}</div>` : ''}
+      <div class="tabelle ${n ? '' : 'una'}">${tabella(r.prove.length > 1 ? 'La prova' : 'La classifica', prova)}${n ? tabella('Generale', generale) : ''}</div>
       <div class="bottoni">${finito ? '<button class="riparti ancora">Corri di nuovo</button>' : `<button class="riparti avanti">Prossima: ${esc(r.prove[n + 1].nome)}</button>`}<button class="menu-b">Menu</button>${finito ? '<button class="condividi">Condividi</button>' : ''}</div>`
     this.ui.appendChild(el)
     // la prossima prova (o il rally da capo) si apre nel menu, che fa da parco assistenza
     const apri = () => void this.avvia(r.prove[0].id)
     el.querySelectorAll('.riparti, .menu-b').forEach((b) => b.addEventListener('click', apri))
     const cond = $<HTMLButtonElement>('.condividi', el)
-    cond?.addEventListener('click', async () => { if (await condividi(`${r.nome}: ${mio}° assoluto in ${tempoTesto(totale)} · Il Giro dei Rioni di Lecco`) === 'copiato') cond.textContent = 'Copiato ✓' })
+    cond?.addEventListener('click', async () => { if (await condividi(`${r.nome}: ${mio}° posto in ${tempoTesto(totale)} · Quel Ramo`) === 'copiato') cond.textContent = 'Copiato ✓' })
   }
 
   private arrivo() {
@@ -1373,7 +1463,7 @@ class Gioco {
       const cond = $<HTMLButtonElement>('.condividi', el)
       cond.addEventListener('click', async () => {
         const pos = this.classifica().indexOf(this.io) + 1
-        const esito = await condividi(`Il Giro dei Rioni di Lecco · ${d.nome}: ${this.modo === 'crono' ? `${tempoTesto(tempo)} a cronometro` : `${pos}° posto in ${tempoTesto(tempo)}`}`)
+        const esito = await condividi(`Quel Ramo · ${d.nome}: ${this.modo === 'crono' ? `${tempoTesto(tempo)} a cronometro` : `${pos}° posto in ${tempoTesto(tempo)}`}`)
         if (esito === 'copiato') cond.textContent = 'Copiato ✓'
       })
       // l'ordine d'arrivo si completa man mano che arrivano gli altri
@@ -1523,6 +1613,22 @@ class Gioco {
     $('.menu-b', el).addEventListener('click', () => { if (this.pista.primo) { this.preparaCorsa(); this.menu() } else void this.avvia(this.prova!.id) })
   }
 }
+
+/** Il materiale con cui three.js disegna un oggetto nella mappa delle ombre (WebGLShadowMap, getDepthMaterial): stesse
+ *  scelte, stesso shader. */
+const OMBRE = new Map<string, THREE.MeshDepthMaterial>()
+function materialeOmbra(m: THREE.MeshStandardMaterial) {
+  const lato = m.shadowSide ?? (m.side === THREE.DoubleSide ? THREE.DoubleSide : m.side === THREE.FrontSide ? THREE.BackSide : THREE.FrontSide)
+  const taglio = m.alphaToCoverage ? 0.5 : m.alphaTest, k = `${lato}/${taglio > 0}/${m.map ? m.map.channel : ''}/${m.alphaMap ? m.alphaMap.channel : ''}`
+  let o = OMBRE.get(k)
+  if (!o) { o = new THREE.MeshDepthMaterial({ side: lato, alphaTest: taglio, map: m.map, alphaMap: m.alphaMap }); OMBRE.set(k, o) }
+  return o
+}
+
+/** Il triangolo su cui si compilano gli effetti d'immagine, come quello di postprocessing. */
+const TELO = new THREE.BufferGeometry()
+TELO.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
+TELO.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
 
 function angolo(a: number) {
   while (a > Math.PI) a -= 2 * Math.PI

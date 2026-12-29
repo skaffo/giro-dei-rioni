@@ -1,7 +1,8 @@
 // Guida assistita e livelli di difficoltà.
-// «Facile» (predefinito) è una guida da macchinine: lo sterzo segue la strada da solo (il dito dice solo
-// «più a destra» o «più a sinistra»), l'auto frena da sola prima delle curve strette, le transenne sono
-// morbide, gli avversari vanno un po' più piano. «Normale» aiuta meno, «Esperto» lascia fare tutto a te.
+// «Normale» (predefinito): si sterza e si frena da sé; resta solo il controllo di stabilità, che evita i testacoda.
+// «Facile»: vicino alle transenne lo sterzo dà una mano, prima delle curve strette l'auto frena da sola, gli avversari
+// vanno più piano. «Esperto»: anche la stabilità è ridotta e le transenne fanno male.
+// In nessun livello l'auto fa le curve da sola: a mani ferme si finisce contro le transenne.
 // Tutto qui è senza numeri casuali: lo usano il gioco e le simulazioni (stesse regole, stessi risultati).
 
 import { fondoStrada, type Auto, type Comandi } from './fisica'
@@ -12,8 +13,10 @@ export const LIVELLI: Livello[] = ['facile', 'normale', 'esperto']
 export const NOMI_LIVELLO: Record<Livello, string> = { facile: 'Facile', normale: 'Normale', esperto: 'Esperto' }
 
 export interface Aiuti {
-  /** 0 … 1: quanto lo sterzo segue la strada da solo */
+  /** 0 … 1: quanto lo sterzo aiuta a non toccare le transenne (solo lì vicino) */
   strada: number
+  /** 0 … 1: quanto le transenne accompagnano il muso verso la strada (Auto.guidaSponda) */
+  sponda: number
   /** 0 … 1: frenata automatica prima delle curve (0 = mai) */
   frenata: number
   /** frazione dell'aderenza che la frenata automatica considera sicura in curva */
@@ -31,9 +34,9 @@ export interface Aiuti {
 }
 
 export const AIUTI: Record<Livello, Aiuti> = {
-  facile: { strada: 0.75, frenata: 1, margine: 0.9, morbido: 1, stabilità: 1, peso: 2.5, ritorno: 2, ritmo: 0.86 },
-  normale: { strada: 0.4, frenata: 0.8, margine: 1.05, morbido: 0.7, stabilità: 1, peso: 1.4, ritorno: 2.5, ritmo: 0.95 },
-  esperto: { strada: 0, frenata: 0, margine: 1, morbido: 0.15, stabilità: 0.6, peso: 1, ritorno: 3.5, ritmo: 1.02 },
+  facile: { strada: 0.75, sponda: 0.1, frenata: 1, margine: 0.9, morbido: 0.45, stabilità: 1, peso: 2, ritorno: 2, ritmo: 0.74 },
+  normale: { strada: 0, sponda: 0, frenata: 0, margine: 1, morbido: 0.35, stabilità: 1, peso: 1.3, ritorno: 2.5, ritmo: 0.8 },
+  esperto: { strada: 0, sponda: 0, frenata: 0, margine: 1, morbido: 0.1, stabilità: 0.6, peso: 1, ritorno: 3.5, ritmo: 1.02 },
 }
 
 const g = 9.81
@@ -62,7 +65,7 @@ export function sterzoVerso(auto: Auto, pista: Pista, dLat: number, avanti = 4 +
 
 /** La guida assistita del giocatore: prende i comandi del dito (o della tastiera) e li aggiusta. */
 export class Assistenza {
-  /** la frenata automatica si può spegnere dalle impostazioni */
+  /** di serie solo in «Facile»; dalle impostazioni si accende o si spegne in ogni livello */
   frenataAccesa = true
   /** vero mentre la frenata automatica sta frenando (per la spia sul cruscotto) */
   frena = false
@@ -74,6 +77,7 @@ export class Assistenza {
   /** Imposta l'auto del giocatore per il livello (transenne, stabilità, peso). */
   prepara(auto: Auto) {
     auto.morbido = this.aiuti.morbido
+    auto.guidaSponda = this.aiuti.sponda
     auto.peso = this.aiuti.peso
     this.azzera(auto)
   }
@@ -91,7 +95,9 @@ export class Assistenza {
       const libero = Math.max(0.3, p.larghezza / 2 - auto.c.mezzaLarghezza)
       const versoFuori = Math.sign(p.d) * (Math.sin(auto.θ) * -p.tz + Math.cos(auto.θ) * p.tx) // >0 se punta verso il bordo vicino
       const vicino = Math.max(0, Math.min(1, (Math.abs(p.d) - (libero - 1.4)) / 1.4))
-      const peso = A.strada * Math.max(0.4, vicino * (versoFuori > -0.05 ? 1 : 0.3))
+      // aiuta chi sta sterzando; a mani ferme quasi niente, o l'auto farebbe le curve da sola
+      const guida = 0.2 + 0.8 * Math.min(1, Math.abs(cmd.sterzo) * 3)
+      const peso = A.strada * guida * vicino * (versoFuori > -0.05 ? 1 : 0.3)
       if (peso > 0) {
         const s = sterzoVerso(auto, pista, p.d * 0.5)
         out.sterzo = Math.max(-1, Math.min(1, cmd.sterzo * (1 - peso) + s * peso))
@@ -99,11 +105,11 @@ export class Assistenza {
     }
 
     // frenata automatica: si toglie il gas e, se serve, si frena prima delle curve strette
-    if (A.frenata > 0 && this.frenataAccesa && auto.vx > 3 && cmd.freno === 0) {
+    if (this.frenataAccesa && auto.vx > 3 && cmd.freno === 0) {
       const vMax = velocitàSicura(pista, p.s, 1.05 * A.margine, 7)
       if (v > vMax) out.gas = Math.min(out.gas, Math.max(0, 1 - (v - vMax) / 1.5))
       if (v > vMax + 1) {
-        out.freno = Math.min(1, (v - vMax - 1) / 3) * A.frenata
+        out.freno = Math.min(1, (v - vMax - 1) / 3) * (A.frenata || 0.8)
         this.frena = out.freno > 0.15
       }
     }

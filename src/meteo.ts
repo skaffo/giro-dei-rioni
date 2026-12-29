@@ -187,6 +187,8 @@ const vuotoVivo = (): Vivo => ({
   env: 0, sfondo: 1, nebbiaC: new THREE.Color(), nebbiaD: 0, lampade: 0, soglia: 1, bloomI: 0, lampi: 0, vento: 0, deriva: new THREE.Vector2(), fari: 0,
 })
 const fra = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+/** Le luci che devono restare in scena per tutta una corsa in cui il tempo cambia. */
+const unioneDi = (da: Vivo, a?: Vivo) => ({ lampioni: !!a && Math.max(da.notte, a.notte) > 0.3, fari: !!a && Math.max(da.fari, a.fari) > 0 })
 /** 0 sotto `a`, 1 sopra `b`: per accendere piano, durante un cambio, quello che prima si accendeva di colpo a una soglia */
 const rampa = (x: number, a: number, b: number) => fra((x - a) / (b - a), 0, 1)
 const NEBBIA_NOTTE = new THREE.Color('#3b434f')
@@ -533,8 +535,6 @@ export class Meteo {
   private raffiche = 1.6
   /** durante un cambio previsto le luci che serviranno restano accese (a zero) dall'inizio: niente shader nuovi in corsa */
   private unione = { lampioni: false, fari: false }
-  private daCompilare = { menu: false, gara: false }
-  private renderer: THREE.WebGLRenderer
   private acquaMat: THREE.MeshStandardMaterial | null
   private lampadeMat: THREE.MeshStandardMaterial | null
   private nGocce: number
@@ -578,7 +578,6 @@ export class Meteo {
   constructor(private scena: Scena, renderer: THREE.WebGLRenderer, q: Qualità, effetti: ConComposer | null = null) {
     this.sc = scena.scena
     this.leggero = q.nome === 'bassa' || matchMedia('(pointer: coarse)').matches
-    this.renderer = renderer
     this.pmrem = new THREE.PMREMGenerator(renderer)
     for (const p of effetti?.composer.passes ?? []) {
       const e = (p as { effects?: unknown[] }).effects
@@ -764,8 +763,7 @@ export class Meteo {
     this.tVar = 0
     this.raffiche = sfumature?.raffiche && sfumature.vento ? fra(sfumature.raffiche / Math.max(sfumature.vento, 3), 1.1, 2.6) : 1.6
     const p = this.piano
-    this.unione = { lampioni: !!p && Math.max(this.inizio.notte, p.verso.notte) > 0.3, fari: !!p && Math.max(this.inizio.fari, p.verso.fari) > 0 }
-    this.daCompilare = { menu: !!p, gara: !!p }
+    this.unione = unioneDi(this.inizio, p?.verso)
     copiaVivo(this.ora, this.inizio)
     this.applica(this.ora, c)
     this.lampo = 0; this.prossimoLampo = 4 + Math.random() * 8; this.tuoni = []
@@ -779,7 +777,6 @@ export class Meteo {
     this.condizione = this.condizioneInizio
     copiaVivo(this.ora, this.inizio)
     this.applica(this.ora, this.condizioneInizio)
-    this.daCompilare.gara = !!this.piano
   }
 
   /** Applica un aspetto a tutta la scena. Ogni fotogramma durante un cambio: solo numeri, colori e uniformi (nessun
@@ -862,22 +859,35 @@ export class Meteo {
     if (this.bloom) { this.bloom.luminanceMaterial.threshold = v.soglia; this.bloom.intensity = v.bloomI }
     if (!(v.pioggia >= 0.3 && !this.leggero && this.scena.q.nome === 'alta')) this.togliGocce()
 
+    if (this.muto) return
     // i suoni (main.ts): solo quando cambiano davvero
     const suono = { pioggia: Math.min(1, v.pioggia), neve: Math.min(1, v.neve), bagnato: Math.max(Math.min(1, v.pioggia), v.bagnato * 0.86), ovatta: Math.max(0.55 * v.manto, 0.2 * rampa(v.nebbiaD, 0.001, 0.0065)) }
     const firma = `${suono.pioggia.toFixed(2)}|${suono.neve.toFixed(2)}|${suono.bagnato.toFixed(2)}|${suono.ovatta.toFixed(2)}`
     if (firma !== this.suonoPrima) { this.suonoPrima = firma; this.suSuono?.(suono) }
   }
 
-  /** Durante un cambio previsto: compila in anticipo la condizione d'arrivo (ambiente dei riflessi diverso), così in
-   *  corsa three.js trova i programmi già pronti. Nel menu e alla partenza (sono arrivati gli avversari). */
-  private precompila(camera: THREE.Camera) {
-    const p = this.piano
-    if (!p) return
-    const c = this.cambio < 0.5 ? this.condizioneInizio : p.c
-    this.applica(p.verso, p.c)
-    this.renderer.compile(this.sc, camera)
-    this.applica(this.ora, c)
+  /** Per compilare gli shader prima che servano (main.ts, scalda): ogni voce esegue `fai` come se il tempo fosse già
+   *  quello, con le sue luci accese e i suoi riflessi, e rimette tutto a posto prima che si disegni. Senza argomento sono
+   *  il tempo di adesso e quello previsto in corsa; con l'argomento quelli di una condizione che sta per arrivare. */
+  scenari(io: ModelloAuto | null, altro?: { c: Condizione; sf?: Sfumature | null; opzioni?: OpzioniMeteo }): ((fai: () => void) => void)[] {
+    const poi = altro ? altro.opzioni?.poi && { v: this.vivo(altro.opzioni.poi.condizione, altro.opzioni.poi.sfumature), c: altro.opzioni.poi.condizione } : this.piano && { v: this.piano.verso, c: this.piano.c }
+    const primo = altro ? { v: this.vivo(altro.c, altro.sf), c: altro.c } : { v: this.inizio, c: this.condizioneInizio }
+    const unione = altro ? unioneDi(primo.v, poi ? poi.v : undefined) : null
+    return [primo, ...(poi ? [poi] : [])].map(({ v, c }) => (fai) => {
+      const prima = this.unione, u = unione ?? prima, adesso = this.cambio < 0.5 || !this.piano ? this.condizioneInizio : this.piano.c
+      const spot = io ? this.agganciate.get(io)?.spot ?? null : null, visto = spot?.visible
+      this.muto = true; this.unione = u
+      this.applica(v, c)
+      if (spot) spot.visible = v.fari > 0 || u.fari
+      try { fai() } finally {
+        this.unione = prima
+        this.applica(this.ora, adesso)
+        if (spot) spot.visible = !!visto
+        this.muto = false
+      }
+    })
   }
+  private muto = false
 
   /** Il tempo che cambia un po' anche senza un cambio previsto: le nuvole si aprono e si chiudono, il vento va a
    *  raffiche, la pioggia o la neve crescono e calano, la nebbia fa banchi. Periodi di 20–60 s. */
@@ -1012,13 +1022,6 @@ export class Meteo {
     // gocce sullo schermo, solo da dietro, in qualità alta
     if (a.pioggia >= 0.3 && vista === 'dietro' && inGara && !this.leggero && this.scena.q.nome === 'alta') this.goccia(dt)
     else if (this.gocce) this.gocce.style.opacity = '0'
-
-    // a fine fotogramma, con le luci delle auto già al loro posto: i programmi della condizione prevista
-    if (this.piano && (this.daCompilare.menu || (inGara && this.daCompilare.gara))) {
-      this.daCompilare.menu = false
-      if (inGara) this.daCompilare.gara = false
-      this.precompila(camera)
-    }
   }
 
   private auto(c: InPista, dt: number, inGara: boolean) {

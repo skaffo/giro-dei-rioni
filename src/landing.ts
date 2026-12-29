@@ -1,11 +1,12 @@
 // La pagina di presentazione, prima del gioco: la prima schermata è la città vera del gioco ripresa in volo (la disegna
-// main.ts dietro la pagina), poi il programma delle tappe e il parco auto. Il gioco si carica mentre si legge.
+// main.ts dietro la pagina), poi le gare sulla carta e il parco auto. Il gioco si carica mentre si legge.
 
 import { AUTO, FORME, type Forma } from './auto'
 import { condividi, mostraEsito } from './condividi'
 import { riquadroLanding } from './giorno'
 import { apriInfo, type Scheda } from './info'
 import { logo } from './marchio'
+import { memoria } from './memoria'
 import { suColore } from './menu'
 import { avviaServiceWorker, installa, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
 import { RALLY } from './rally'
@@ -13,6 +14,15 @@ import programma from './tracciati.json'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const elenco = (v: string[]) => v.map(esc).join(', ')
+/** Tutte le gare in un elenco solo: dodici in città e, dal 13, quelle lunghe (rally.ts). */
+const LUNGHE = RALLY.map((r) => ({ ...r.prove[0], numero: r.numero, lunga: true, luoghi: r.prove[0].luoghi.filter((l) => l !== 'Metà salita') }))
+const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE]
+/** I paesi scritti sulla carta grande: nome, dove, e se la scritta finisce lì invece di cominciare. */
+const PAESI: [string, number, number, boolean?][] = [['Lecco', 440, 1000, true], ['Vercurago', 520, 1232, true], ['Mandello', 246, 716], ['Ballabio', 520, 838, true], ['Introbio', 656, 482], ['Premana', 556, 118]]
+/** Quanto è alta l'altimetria nel suo disegno (un'unità ogni due metri, sette nelle gare lunghe): si mostra solo quella, senza vuoto sopra. */
+const alto = (t: { quote: number[]; lunga: boolean }) => (t.quote[1] - t.quote[0]) / (t.lunga ? 7 : 2) + 2
+const numero = (i: number, [x, y]: number[]) => `<g data-i="${i}" transform="translate(${x} ${y})"><path d="M-15 -19H19V13L13 19H-19V-13Z"/><text y="11">${GARE[i].numero}</text></g>`
+const vinte = (id: string) => { const n = Number(memoria.leggi(`giro.vittorie.${id}`) || 0); return n ? `. Vinta ${n === 1 ? 'una volta' : `${n} volte`}` : '' }
 
 export interface Landing {
   /** la prima schermata si vede ancora: altrimenti è inutile disegnare il 3D */
@@ -25,30 +35,38 @@ export interface Landing {
 export function apriLanding(entra: (tappa?: string) => void): Landing {
   const el = document.getElementById('landing')!
   el.hidden = false
-  const porteRally = RALLY.map((r) => `<button class="l-gioca l-gioca-rally" data-t="${r.prove[0].id}">Rally</button>`).join('')
   el.innerHTML = `
     <section class="l-eroe">
       <div class="l-foto"></div>
       <nav><button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
       ${suggerisciIOS() ? '<p class="l-ios"><span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button></p>' : ''}
       <h1>${logo()}</h1>
-      <div class="l-invito"><p>Dodici gare sulle strade vere di Lecco e un rally in due prove, lungo il lago e su per la Valsassina.</p><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div>${riquadroLanding(suColore)}</div>
+      <div class="l-invito"><p>Corse sulle strade vere di Lecco: ${GARE.length} gare tra i rioni, lungo il lago e su per la Valsassina.</p><button class="l-gioca">Corri</button>${riquadroLanding(suColore)}</div>
     </section>
-    <section class="l-tappe"><h2>Il programma</h2>
-      <ol>${programma.map((t) => `<li><button data-t="${t.id}" style="--c:${t.colore};--sc:${suColore(t.colore)}" aria-label="Corri la tappa ${t.numero}, ${esc(t.nome)}">
-        <b>${t.numero}</b><strong>${esc(t.nome)}</strong><span class="l-luoghi">${elenco(t.luoghi)}</span>
-        <svg viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/></svg>
-        <span class="l-misure">${String(t.km).replace('.', ',')} km<i>, </i><br>${t.salita} m di salita</span></button></li>`).join('')}</ol></section>
-    ${RALLY.map((r) => `<section class="l-tappe l-rally" style="--c:${r.colore};--sc:${suColore(r.colore)}"><h2>${esc(r.nome)}</h2><p>Un rally vero: si parte da soli, contro il cronometro, e vince chi ha il tempo più basso. ${esc(r.prove[0].sottotitolo)}</p>
-      <ol>${r.prove.map((t, i) => `<li><button data-t="${r.prove[0].id}" aria-label="Corri il rally ${esc(r.nome)}">
-        <b>${i + 1}</b><strong>${esc(t.nome)}</strong><span class="l-luoghi">${elenco(t.luoghi.filter((l) => l !== 'Metà salita'))}</span>
-        <svg viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/></svg>
-        <span class="l-misure">${String(t.km).replace('.', ',')} km<i>, </i><br>${t.salita} m di dislivello</span></button></li>`).join('')}</ol></section>`).join('')}
+    <section class="l-programma">
+      <div class="l-carta"><div class="citta">
+        <img src="./landing/mappa-giro.webp" alt="Carta in rilievo di Lecco, tra il lago e le montagne, con i percorsi delle gare in città" width="1500" height="1935" loading="lazy" decoding="async">
+        <svg viewBox="0 0 1000 1290" aria-hidden="true">${programma.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${programma.map((t, i) => `<path class="via" data-i="${i}" d="${t.m}"/>`).join('')}
+          <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
+          ${programma.map((t, i) => numero(i, t.n)).join('')}</svg>
+      </div><div class="territorio">
+        <img src="./landing/mappa-territorio.webp" alt="Carta in rilievo del ramo lecchese del lago e della Valsassina, con i percorsi delle gare lunghe" width="1200" height="1550" loading="lazy" decoding="async">
+        <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t, i) => `<path class="via" data-i="${programma.length + i}" d="${t.m}"/>`).join('')}
+          <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
+          ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
+          ${LUNGHE.map((t, i) => numero(programma.length + i, i ? [590, 800] : [598, 1180])).join('')}</svg>
+      </div></div>
+      <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
+        <ol>${GARE.map((t, i) => `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
+          <div class="dentro" id="gara-${t.id}" hidden>
+            <svg viewBox="0 ${76 - alto(t)} 300 ${alto(t) + 2}" style="height:${Math.round(alto(t) * 1.35) + 3}px" preserveAspectRatio="none" role="img" aria-label="Altimetria: da ${t.quote[0]} a ${t.quote[1]} metri"><path d="${t.alt}L300 78L0 78Z"/></svg>
+            <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. ${t.lunga ? 'Da soli, contro il cronometro' : 'Contro 7 avversari o a cronometro'}${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
+            <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : `a ${esc(t.nome)}`}</button></div></li>`).join('')}</ol></div></section>
     <section class="l-tempo"><h2>Si corre con ogni tempo</h2>
       <div>${[['sole', 'Sole'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']].map(([f, n]) => `<figure><img src="./landing/${f}.webp" alt="La stessa strada del gioco: ${n.toLowerCase()}" width="960" height="1080" loading="lazy" decoding="async"><figcaption>${n}</figcaption></figure>`).join('')}</div></section>
     <section class="l-auto"><h2>Le ${FORME.length} auto</h2>
       <ul>${FORME.map((f) => `<li><button data-auto="${f}" style="--c:${AUTO[f].tinta};--sc:${suColore(AUTO[f].tinta)}" aria-label="Guarda da vicino ${esc(AUTO[f].nome)}"><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b> ${AUTO[f].tipo}</button></li>`).join('')}</ul></section>
-    <footer><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div><p>Nel gioco le strade sono chiuse. In città si va piano.</p>
+    <footer><button class="l-gioca">Corri</button><p>Nel gioco le strade sono chiuse. In città si va piano.</p>
       <p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <button data-info="crediti">Tutti i crediti</button></p>
       <p>Realizzato da Skaffo. © 2026 Skaffo</p></footer>`
   el.scrollTop = 0
@@ -57,6 +75,20 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
+  // le gare: una aperta alla volta, la stessa accesa in rosso sulla carta. Per quelle lunghe la carta si allarga fino alla Valsassina
+  const prog = el.querySelector<HTMLElement>('.l-programma')!, carta = prog.querySelector<HTMLElement>('.l-carta')!
+  const apri = (i: number) => {
+    prog.querySelectorAll<HTMLElement>('.riga').forEach((b, k) => { b.setAttribute('aria-expanded', String(k === i)); (b.nextElementSibling as HTMLElement).hidden = k !== i })
+    prog.querySelectorAll('g[data-i]').forEach((g, k) => g.classList.toggle('accesa', k === i))
+    carta.classList.toggle('larga', GARE[i].lunga)
+    carta.querySelectorAll(`.${GARE[i].lunga ? 'territorio' : 'citta'} .scelta`).forEach((p) => { p.setAttribute('d', GARE[i].m); p.classList.remove('corre'); void p.getBoundingClientRect(); p.classList.add('corre') })
+  }
+  prog.querySelectorAll<HTMLElement | SVGElement>('[data-i]').forEach((b) => {
+    const i = Number(b.dataset.i), sopra = (sì: boolean) => prog.querySelectorAll(`[data-i="${i}"]`).forEach((x) => x.classList.toggle('sopra', sì))
+    b.addEventListener('click', () => apri(i))
+    b.addEventListener('pointerenter', () => sopra(true)); b.addEventListener('pointerleave', () => sopra(false))
+  })
+  apri(Math.max(0, GARE.findIndex((t) => t.id === (memoria.leggi('giro.tappa') ?? 'laorca'))))
   // gioco installabile: pulsante «Installa» quando il browser lo offre, suggerimento una volta sola su iPhone
   const inst = el.querySelector<HTMLButtonElement>('.l-installa')!
   const stacca = quandoInstallabile((si) => { inst.hidden = !si })
@@ -64,7 +96,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   const ios = el.querySelector<HTMLElement>('.l-ios')
   if (ios) { suggerimentoVisto(); ios.querySelector('button')!.addEventListener('click', () => ios.remove()) }
   const cond = el.querySelector<HTMLButtonElement>('.l-condividi')!
-  cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: dodici tappe tra i rioni e un rally lungo il lago. Si gioca nel browser, anche sul telefono.' })))
+  cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: tra i rioni, lungo il lago e su per la Valsassina. Si gioca nel browser, anche sul telefono.' })))
   avviaServiceWorker()
   let scritto = ''
   return {

@@ -135,5 +135,5 @@ export function elastico(distacco: number, livello: Livello) {
     return distacco < -45 ? 1.05 : 1
   }
   if (livello === 'esperto') return distacco < -80 ? 1.04 : distacco > 120 ? 0.96 : 1
-  return distacco < -60 ? 1.07 : distacco > 90 ? 0.92 : distacco > 40 ? 0.97 : 1
+  return distacco < -60 ? 1.07 : distacco > 20 ? Math.max(0.84, 1 - (distacco - 20) * 0.002) : 1
 }

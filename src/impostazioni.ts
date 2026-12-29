@@ -22,8 +22,8 @@ applica()
 /** Pannello delle impostazioni sopra a tutto; `chiudi` viene chiamata alla fine. */
 export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: () => void = () => {}) {
   const scelte: Scelta[] = [
-    { k: 'giro.difficolta', nome: 'Difficoltà', voci: LIVELLI.map((l) => [l, NOMI_LIVELLO[l]]), nota: 'Facile: lo sterzo segue la strada e gli avversari sono più lenti · Esperto: nessun aiuto' },
-    { k: 'giro.frenata', nome: 'Frenata automatica', voci: [['1', 'Sì'], ['0', 'No']], nota: 'prima delle curve strette (Facile e Normale)' },
+    { k: 'giro.difficolta', nome: 'Difficoltà', voci: LIVELLI.map((l) => [l, NOMI_LIVELLO[l]]), nota: 'Facile: frena da sola, aiuta vicino alle transenne e gli avversari sono più lenti · Normale: guidi tu · Esperto: l’auto scappa di coda' },
+    { k: 'giro.frenata', nome: 'Frenata automatica', voci: [['1', 'Sì'], ['0', 'No']], nota: 'l’auto rallenta da sola prima delle curve strette; di serie solo in Facile' },
     { k: 'giro.gas-auto', nome: 'Gas automatico', voci: [['1', 'Sì'], ['0', 'No']], nota: 'si sterza soltanto; il freno toglie il gas' },
     { k: 'giro.sterzo', nome: 'Sterzo', solo: 'tocco', voci: MODI_STERZO.map((m) => [m, NOMI_STERZO[m]]) },
     { k: 'giro.sensibilita', nome: 'Sensibilità dello sterzo', solo: 'tocco', voci: [['0.7', 'Dolce'], ['1', 'Normale'], ['1.35', 'Pronta']] },
@@ -39,6 +39,7 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
     if (s.k === 'giro.sensibilita') return String(ingressi.sensibilità)
     if (s.k === 'giro.meno-movimento') return menoMovimento() ? '1' : '0'
     if (s.k === 'giro.difficolta') return livelloScelto()
+    if (s.k === 'giro.frenata') return frenataAutomatica(livelloScelto()) ? '1' : '0'
     if (s.k === 'giro.gas-auto') return gasAutomatico() ? '1' : '0'
     return memoria.leggi(s.k) ?? s.voci[0][0]
   }
@@ -66,13 +67,13 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
   ui.appendChild(el)
 }
 
-/** Livello di difficoltà: «Facile» se non scelto. */
+/** Livello di difficoltà, se non scelto: «Normale» sul computer, «Facile» col dito, che è meno preciso. */
 export const livelloScelto = (): Livello => {
   const l = new URLSearchParams(location.search).get('livello') || memoria.leggi('giro.difficolta')
-  return LIVELLI.includes(l as Livello) ? (l as Livello) : 'facile'
+  return LIVELLI.includes(l as Livello) ? (l as Livello) : tocco() ? 'facile' : 'normale'
 }
-/** Frenata automatica prima delle curve (accesa se non spenta). */
-export const frenataAutomatica = () => memoria.leggi('giro.frenata') !== '0'
+/** Frenata automatica prima delle curve: se non scelta, solo in «Facile». */
+export const frenataAutomatica = (l: Livello) => { const s = memoria.leggi('giro.frenata'); return s ? s === '1' : l === 'facile' }
 /** Gas automatico: spento di serie (si accende nelle impostazioni). */
 export const gasAutomatico = () => memoria.leggi('giro.gas-auto') === '1'
 

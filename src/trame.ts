@@ -142,7 +142,7 @@ function centrato(g: CanvasRenderingContext2D, testo: string, x: number, y: numb
 }
 
 /** Teli delle transenne: bande e punte del colore dell'evento, nome del rione, numero di tappa. 2048 px = 16 m. */
-export function transenna(colore: string, rione: string, sigla: string, gara: [string, string] = ['Giro dei Rioni', 'di Lecco']) {
+export function transenna(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Corse a Lecco']) {
   const [c, g] = canvas(2048, 128)
   const SCURO = '#1a1e26', CHIARO = '#f4f4f2'
   const obliquo = (x0: number, x1: number, col: string, k = 40) => {
@@ -154,7 +154,7 @@ export function transenna(colore: string, rione: string, sigla: string, gara: [s
   obliquo(1052, 1070, CHIARO); obliquo(530, 546, CHIARO); obliquo(1712, 1730, SCURO); obliquo(1746, 1756, CHIARO)
   g.fillStyle = CHIARO; centrato(g, gara[0].toUpperCase(), 806, 48, 54, 400); centrato(g, gara[1].toUpperCase(), 786, 98, 36, 380)
   g.fillStyle = SCURO; centrato(g, rione.toUpperCase(), 1400, 66, 84, 480)
-  g.fillStyle = CHIARO; centrato(g, sigla.toUpperCase().replace(/ (\d)$/, sigla.startsWith('PS') ? ' $1' : ' 0$1'), 255, 66, 76, 420)
+  g.fillStyle = CHIARO; centrato(g, sigla.toUpperCase().replace(/ (\d)$/, ' 0$1'), 255, 66, 76, 420)
   // punte in fila, simmetriche: i teli si leggono da tutti e due i lati della strada
   g.fillStyle = CHIARO
   for (const x of [1830, 1885, 1940]) { g.beginPath(); g.moveTo(x, 26); g.lineTo(x + 24, 26); g.lineTo(x + 54, 64); g.lineTo(x + 24, 102); g.lineTo(x, 102); g.lineTo(x + 30, 64); g.fill() }
@@ -202,7 +202,7 @@ export function fronda() {
 }
 
 /** Fondale del podio: nome della gara, tappa e rione. */
-export function fondale(colore: string, rione: string, sigla: string, gara: [string, string] = ['Il Giro dei Rioni', 'di Lecco']) {
+export function fondale(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Corse a Lecco']) {
   const [c, g] = canvas(1024, 512)
   g.fillStyle = '#12151b'; g.fillRect(0, 0, 1024, 512)
   g.fillStyle = colore; g.beginPath(); g.moveTo(0, 0); g.lineTo(300, 0); g.lineTo(120, 512); g.lineTo(0, 512); g.fill()

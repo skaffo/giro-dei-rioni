@@ -27,10 +27,10 @@ const R = require('path').join(__dirname, '../public/')
     @font-face { font-family: B; src: url(data:font/woff2;base64,${font}); font-weight: 800; }
     body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #0c0d10 url(data:image/png;base64,${fondo}) center/cover; position: relative; }
     .velo { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,13,16,.9) 0%, rgba(12,13,16,.72) 32%, rgba(12,13,16,0) 56%), linear-gradient(0deg, rgba(12,13,16,.55), rgba(12,13,16,0) 30%); }
-    .logo { position: absolute; left: 60px; top: 52px; width: 330px; filter: drop-shadow(0 4px 18px rgba(0,0,0,.5)); color: #fff; }
+    .logo { position: absolute; left: 60px; top: 48px; width: 430px; filter: drop-shadow(0 4px 18px rgba(0,0,0,.5)); color: #fff; }
     p { position: absolute; left: 58px; bottom: 48px; margin: 0; width: 600px; color: #fff; font: 800 30px/1.1 B; text-transform: uppercase; letter-spacing: .01em; }
     p span { color: #ff3355; }
-  </style></head><body><div class="velo"></div><div class="logo">${logo}</div><p>Gara in 3D sulle strade vere di Lecco<br><span>Si gioca nel browser, anche sul telefono</span></p></body></html>`)
+  </style></head><body><div class="velo"></div><div class="logo">${logo}</div><p>Corse sulle strade vere di Lecco<br><span>Si gioca nel browser, anche sul telefono</span></p></body></html>`)
   await p.waitForTimeout(500)
   await p.screenshot({ path: R + 'condivisione.jpg', type: 'jpeg', quality: 86 })
   await b.close()
