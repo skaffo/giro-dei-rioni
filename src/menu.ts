@@ -9,7 +9,7 @@
 // Meteo: chi aggiunge le condizioni del tempo passa `meteo` (html e collegamento dei pulsanti);
 // senza, al suo posto resta un `<div class="meteo-scelta">` vuoto (README § 10, schermata d'ingresso).
 
-import { NOMI_COLORI, AUTO, COLORI_AUTO, FORME, type Forma } from './auto'
+import { NOMI_COLORI, AUTO, COLORI_AUTO, COLORI_NEL_MENU, FORME, type Forma } from './auto'
 import { autoAperte, autoScelta, comeSiApre, daVincere, inCarriera, scegliCarriera, vinteAuto } from './carriera'
 import { caratteristicheDi } from './fisica'
 import { conClassifica } from './classifica'
@@ -18,7 +18,10 @@ import { logo } from './marchio'
 import { apriRione, RIONI, storiaDi } from './rioni'
 import programma from './tracciati.json'
 import type { DatiTappa } from './pista'
-import type { InCorso, Rally, Riga } from './rally'
+import { memoria } from './memoria'
+import { ICONA_RADIO } from './radio'
+import { conDiretta } from './duello'
+import { RALLY, type InCorso, type Rally, type Riga } from './rally'
 
 const GARE = programma as { id: string; km: number; w: number; h: number; d: string }[]
 export type Modo = 'gara' | 'crono'
@@ -56,8 +59,12 @@ export interface AzioniMenu {
   qualifica(si: boolean): void
   azzeraRally(): void
   impostazioni(): void
-  /** apre la scelta delle livree vinte */
-  livrea(): void
+  radio(): void
+  diretta(): void
+  /** apre l'officina coi premi per l'auto; `poi` quando si chiude */
+  officina(poi: () => void): void
+  /** quanti premi per l'auto si sono vinti */
+  premi(): number
   /** come si gioca e crediti */
   info(): void
   /** il volto e il nome di chi gioca */
@@ -156,7 +163,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   const R = d.inRally, P = R?.rally.prove[R.prova], bloccata = !!R?.generale.length, ferma = bloccata || !!d.coppa?.iniziata
   ui.innerHTML = `
     <div class="menu ${R ? 'in-rally' : ''} ${ferma ? 'in-corso' : ''} ${d.coppa ? 'in-coppa' : ''} ${d.giorno ? 'in-giorno' : ''}" style="--rione:${esc(d.coppa?.colore ?? t.colore)};--su:${suColore(d.coppa?.colore ?? t.colore)}">
-      <div class="strumenti">${bottoneMio()}${conClassifica ? `<button class="tutti-tempi" aria-label="Classifica online" title="Classifica online"><svg viewBox="0 0 24 24"><path d="M5 20V12h4v8M10 20V5h4v15M15 20v-6h4v6M3 20h18"/></svg></button>` : ''}<button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button><button class="aiuto" aria-label="Come si gioca e crediti" title="Come si gioca e crediti">?</button></div>
+      <div class="strumenti">${bottoneMio()}${conClassifica ? `<button class="tutti-tempi" aria-label="Classifica online" title="Classifica online"><svg viewBox="0 0 24 24"><path d="M5 20V12h4v8M10 20V5h4v15M15 20v-6h4v6M3 20h18"/></svg></button>` : ''}<button class="apri-radio" aria-label="Radio" title="Radio">${ICONA_RADIO}</button><button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button><button class="aiuto" aria-label="Come si gioca e crediti" title="Come si gioca e crediti">?</button></div>
       <header class="testata"><h1><button class="al-logo" aria-label="Quel Ramo: torna alla presentazione">${logo()}</button></h1></header>
       <section class="scheda-tappa" aria-label="${d.coppa ? 'La coppa' : 'La tappa'}">
         ${d.coppa?.titolo ?? ''}
@@ -178,9 +185,9 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <div class="nome-auto" aria-live="polite"><small></small><b></b></div>
         <p class="desc-auto"></p>
         <div class="doti"></div>
-        <div class="colori" role="radiogroup" aria-label="Colore">${Object.entries(COLORI_AUTO).map(([k, c]) =>
-          `<button class="colore ${k === d.colore ? 'scelto' : ''}" data-c="${k}" style="--col:${c}" role="radio" aria-checked="${k === d.colore}" aria-label="${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}"></button>`).join('')}<button class="apri-livree" aria-label="Disegni dei rioni" title="Disegni dei rioni"><svg viewBox="0 0 24 24"><path d="M2 20 9 4h4L6 20zM11 20l7-16h4l-7 16z"/></svg></button></div>
-        <button class="apri-parco">${testoParco()}</button>
+        <div class="colori" role="radiogroup" aria-label="Colore">${Object.entries(COLORI_AUTO).slice(0, COLORI_NEL_MENU).map(([k, c]) =>
+          `<button class="colore ${k === d.colore ? 'scelto' : ''}" data-c="${k}" style="--col:${c}" role="radio" aria-checked="${k === d.colore}" aria-label="${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}"></button>`).join('')}</div>
+        <div class="garage-tasti"><button class="apri-parco">${testoParco()}</button><button class="apri-officina"><span>Officina</span><b></b></button></div>
       </section>
       <section class="opzioni">
         ${bloccata ? foglioRally(R!) : d.coppa ? d.coppa.html : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
@@ -188,7 +195,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
           <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>${R ? 'vince il tempo' : 'contro il record'}</small></button>
           <button class="apri-coppa"><b>Coppa</b><small>più gare di fila</small></button>
         </div>
-        ${R ? '' : `<button class="con-qualifica" role="switch" aria-checked="${d.qualifica}">Qualifica prima della gara<i></i></button>`}`}
+        ${R ? '' : `<div class="riga-gara"><button class="con-qualifica" role="switch" aria-checked="${d.qualifica}" aria-label="Qualifica prima della gara">Qualifica<i></i></button>${conDiretta ? '<button class="in-diretta">Contro un amico</button>' : ''}</div>`}`}
         ${bloccata || d.giorno || d.coppa ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
       </section>
       <button class="apri-gare"><b>${String(R?.rally.numero ?? t.numero ?? '').padStart(2, '0')}</b><span>${esc(t.nome)}</span><i>Cambia gara</i></button>
@@ -301,8 +308,13 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     else { b.dataset.sicuro = '1'; b.textContent = 'Sicuro? Perdi i tempi fatti' }
   })
   q('.parti').addEventListener('click', () => az.parti())
-  q('.apri-livree').addEventListener('click', () => az.livrea())
+  // quanti premi ci sono da montare
+  const premi = () => { const c = memoria.leggi('giro.colore'), n = az.premi(); if (c) radice.querySelectorAll<HTMLElement>('.colore').forEach((b) => { const si = b.dataset.c === c; b.classList.toggle('scelto', si); b.setAttribute('aria-checked', String(si)) }); q('.apri-officina b').textContent = n ? String(n) : ''; q('.apri-officina').setAttribute('aria-label', `Officina, ${n === 1 ? 'un premio' : `${n} premi`} per l’auto`) }
+  premi()
+  q('.apri-officina').addEventListener('click', () => az.officina(premi))
   q('.imposta').addEventListener('click', () => az.impostazioni())
+  radice.querySelector('.in-diretta')?.addEventListener('click', () => az.diretta())
+  q('.apri-radio').addEventListener('click', () => az.radio())
   ui.querySelector('.tutti-tempi')?.addEventListener('click', () => void import('./classifiche').then((m) => m.apriClassifiche(ui)))
   q('.aiuto').addEventListener('click', () => az.info())
   q('.mio').addEventListener('click', () => az.giocatore())
@@ -311,13 +323,19 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   // sul telefono le gare stanno in un foglio loro, col disegno del percorso
   const apriGare = () => {
     const el = document.createElement('div'), scheda = (v: VoceIndice) => {
-      const g = GARE.find((x) => x.id === v.id), qui = v.id === (P?.id ?? t.id)
-      return `<button class="gara-v ${qui ? 'scelto' : ''}" data-t="${esc(v.id)}" aria-pressed="${qui}" style="--c:${esc(v.colore)};--sc:${suColore(v.colore)}"><b>${String(v.numero ?? '').padStart(2, '0')}</b><span>${esc(v.nome)}</span>${g ? `<small>${virgola(g.km)} km</small><svg viewBox="-4 -4 ${g.w + 8} ${g.h + 8}" aria-hidden="true"><path d="${g.d}"/></svg>` : ''}</button>` }
+      const lunga = RALLY.find((r) => r.prove[0].id === v.id), g = lunga ? { ...lunga.prove[0], km: lunga.km } : GARE.find((x) => x.id === v.id), qui = v.id === (P?.id ?? t.id)
+      return `<button class="gara-v ${qui ? 'scelto' : ''}" data-t="${esc(v.id)}" aria-pressed="${qui}" style="--c:${esc(v.colore)};--sc:${suColore(v.colore)}"><b>${String(v.numero ?? '').padStart(2, '0')}</b><span>${esc(v.nome)}</span>${g ? `<small>${virgola(g.km)} km${Number(memoria.leggi(`giro.vittorie.${lunga?.id ?? v.id}`) || 0) ? '<em>vinta</em>' : ''}</small><svg viewBox="-4 -4 ${g.w + 8} ${g.h + 8}" aria-hidden="true"><path d="${g.d}"/></svg>` : ''}</button>` }
     el.className = 'parco gare-foglio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Scegli la gara')
     el.style.cssText = `--rione:${t.colore};--su:${suColore(t.colore)}`
     const extra = tappe.filter((v) => v.extra)
-    el.innerHTML = `<div class="parco-testa"><h2>Le gare</h2><button class="chiudi" aria-label="Chiudi">✕</button></div>
-      <div class="gare-lista"><div>${tappe.filter((v) => !v.extra).map(scheda).join('')}</div>${extra.length ? `<h3>Fuori città</h3><div>${extra.map(scheda).join('')}</div>` : ''}</div>`
+    // due schede, rioni e fuori città: ognuna sta in una schermata, e si apre su quella della gara di adesso
+    const fuori = extra.some((v) => v.id === (P?.id ?? t.id)), gruppi: [string, VoceIndice[]][] = [['Rioni', tappe.filter((v) => !v.extra)], ['Fuori città', extra]]
+    el.innerHTML = `<div class="parco-testa"><h2>Le gare</h2><div class="gare-schede" role="tablist">${gruppi.map(([n, l], i) => `<button role="tab" aria-selected="${(i === 1) === fuori}" data-g="${i}">${n} <small>${l.length}</small></button>`).join('')}</div><button class="chiudi" aria-label="Chiudi">✕</button></div>
+      <div class="gare-lista">${gruppi.map(([n, l], i) => `<div role="tabpanel" aria-label="${n}" ${(i === 1) === fuori ? '' : 'hidden'}>${l.map(scheda).join('')}</div>`).join('')}</div>`
+    el.querySelectorAll<HTMLElement>('[role=tab]').forEach((b) => b.addEventListener('click', () => {
+      el.querySelectorAll('[role=tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)))
+      el.querySelectorAll<HTMLElement>('[role=tabpanel]').forEach((x, i) => { x.hidden = i !== Number(b.dataset.g) }); el.querySelector('.gare-lista')!.scrollTop = 0
+    }))
     const chiudi = () => { el.remove(); removeEventListener('keydown', esci); q('.apri-gare').focus() }, esci = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi() }
     addEventListener('keydown', esci); ui.appendChild(el)
     el.querySelector('.chiudi')!.addEventListener('click', chiudi)

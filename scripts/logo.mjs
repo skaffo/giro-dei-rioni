@@ -70,9 +70,22 @@ const corpo = [[0, 278], [0, 112], [-5, 112], [-5, 103], [0, 103], [0, 72], [-6,
 const bifora = (x) => [[x, 98], [x + 8, 98], [x + 8, 82], [x + 4, 77], [x, 82]] // girata al contrario: è un vuoto
 const torre = pende(corpo) + pende(bifora(8)) + pende(bifora(TL - 16))
 const orlo = pende([[-13, 296], [-13, 56], [m2 - 3, -60], [m2 + 3, -60], [TL + 13, 56], [TL + 13, 296]])
+// l'auto da rally che scende dai tornanti, di fronte: metà disegnata, metà allo specchio; i vuoti (parabrezza, fari, presa d'aria) girati al contrario
+let AX = 792, AY = 281, AK = 1.62, piega = -0.05
+const auto = (P, giro = 1) => { const q = [...P, ...[...P].reverse().map(([x, y]) => [-x, y])]; return 'M' + (giro > 0 ? q : q.reverse()).map(([x, y]) => `${n(AX + (x - y * piega) * AK)} ${n(AY + (y + x * piega) * AK)}`).join('L') + 'Z' }
+const lato = (P) => [P, [...P].reverse().map(([x, y]) => [-x, y])].map((q) => 'M' + q.map(([x, y]) => `${n(AX + (x - y * piega) * AK)} ${n(AY + (y + x * piega) * AK)}`).join('L') + 'Z').join('')
+const disegnaAuto = () => auto([[0, -76], [21, -76], [27, -71], [36, -46], [47, -43], [52, -35], [52, 0], [34, 0], [34, -8], [0, -8]]) + auto([[0, -92], [40, -92], [40, -83], [27, -83], [27, -76], [20, -76], [20, -83], [0, -83]])
+  + auto([[0, -68], [19, -68], [27, -48], [0, -48]], -1) + auto([[0, -24], [17, -24], [14, -14], [0, -14]], -1) + lato([[24, -24], [45, -28], [45, -36], [24, -33]])
+const macchina = disegnaAuto()
+const orloAuto = auto([[0, -101], [49, -101], [49, -76], [37, -72], [43, -53], [54, -51], [62, -38], [62, 12], [0, 12]])
+// la stessa auto da sola, dritta e centrata, per la targhetta della barra in alto
+AX = 0; AY = 0; AK = 1; piega = 0
+const autoSola = disegnaAuto()
 // la targhetta, con gli angoli tagliati come i numeri di gara
-const lt = 712, ht = 96, yt = y2 + 38, testo = riga('CHE VOLGE A TUTTO GAS', lt - 72, 0, 36, 0.01), C = riga('CHE VOLGE A TUTTO GAS', lt - 72, yt + ht / 2 + testo.corpo * 0.35, 36, 0.01).d
-const targhetta = `M24 ${n(yt)}H${lt}V${n(yt + ht - 24)}L${lt - 24} ${n(yt + ht)}H0V${n(yt + 24)}Z`
+const lt = 712, ht = 96, SCACCO = 24, yt = y2 + 38, testo = riga('CHE VOLGE A TUTTO GAS', lt - 72 - 3 * SCACCO, 0, 36, 0.01), C = riga('CHE VOLGE A TUTTO GAS', lt - 72 - 3 * SCACCO, yt + ht / 2 + testo.corpo * 0.35, 36, 0.01).d
+// in fondo è a scacchi, come la bandiera d'arrivo: i quadretti vuoti sono girati al contrario
+const scacchi = [0, 1, 2, 3].flatMap((r) => [0, 1, 2].filter((c) => (r + c) % 2 === 0 && !(r === 3 && c === 2)).map((c) => { const x = lt - (3 - c) * SCACCO, y = yt + r * SCACCO; return `M${x} ${n(y)}v${SCACCO}h${SCACCO}v-${SCACCO}Z` })).join('')
+const targhetta = `M24 ${n(yt)}H${lt}V${n(yt + ht - 24)}L${lt - 24} ${n(yt + ht)}H0V${n(yt + 24)}Z${scacchi}`
 // la lucia coi tre archi: lo scafo pieno, archi e onda a tratto (largo TRATTO)
 const lx = 872, ly = yt + 48, TRATTO = 7
 const scafo = `M${lx - 110} ${n(ly - 8)}q50 14 110 14q60 0 110 -20l-26 40q-84 14 -162 0Z`
@@ -91,12 +104,12 @@ const iOrlo = pendeI([[9, 66], [9, 29], [7.5, 29], [7.5, 19.5], [10, 19.5], [14,
 const dentro = (c, monti) => `<path fill="#fff" d="${monti}"/><path fill="${c}" d="${iVia}"/><path fill="${c}" d="${iOrlo}"/><path fill="#fff" d="${iTorre}"/>`
 const icona = (c = '#e6002e') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="t"><path d="${targa}"/></clipPath><path fill="${c}" d="${targa}"/><g clip-path="url(#t)">${dentro(c, iCresta)}</g></svg>`
 
-const maschera = `<mask id="logo-via"><path fill="#fff" d="M0 0H1000V${monte + 1}H0Z"/><path fill="#000" d="${via}${orlo}"/></mask>`
-const svg = (colore, rosso) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quel Ramo">${maschera}<g fill="${colore}"><path mask="url(#logo-via)" d="${cresta}"/><path d="${A}"/><path d="${torre}"/><path d="${scafo}"/></g><path fill="none" stroke="${colore}" stroke-width="${TRATTO}" d="${tratti}"/><path fill="${rosso}" d="${targhetta}"/><path fill="#fff" d="${C}"/></svg>`
+const maschera = `<mask id="logo-via"><path fill="#fff" d="M0 0H1000V${monte + 1}H0Z"/><path fill="#000" d="${via}${orlo}${orloAuto}"/></mask>`
+const svg = (colore, rosso) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quel Ramo">${maschera}<g fill="${colore}"><path mask="url(#logo-via)" d="${cresta}"/><path d="${A}"/><path d="${torre}${macchina}"/><path d="${scafo}"/></g><path fill="none" stroke="${colore}" stroke-width="${TRATTO}" d="${tratti}"/><path fill="${rosso}" d="${targhetta}"/><path fill="#fff" d="${C}"/></svg>`
 fs.writeFileSync(qui + 'public/logo.svg', svg('#0c0d10', '#e6002e'))
 fs.writeFileSync(qui + 'public/icona.svg', icona())
 fs.writeFileSync(qui + 'src/logo.ts', `// Generato da scripts/logo.mjs: non modificare a mano.
-export const LOGO = { w: ${W}, h: ${H}, cresta: '${cresta}', via: '${via}${orlo}', monte: ${monte}, torre: '${torre}', scafo: '${scafo}', tratti: '${tratti}', tratto: ${TRATTO}, piede: ${n(yt)}, parole: '${A}', targhetta: '${targhetta}', motto: '${C}' }
+export const LOGO = { w: ${W}, h: ${H}, cresta: '${cresta}', via: '${via}${orlo}${orloAuto}', monte: ${monte}, torre: '${torre}${macchina}', scafo: '${scafo}', tratti: '${tratti}', tratto: ${TRATTO}, piede: ${n(yt)}, parole: '${A}', targhetta: '${targhetta}', motto: '${C}', auto: '${autoSola}' }
 `)
 const sharp = richiedi('sharp')
 const quadrata = (lato) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#e6002e" d="M0 0H64V64H0Z"/>${dentro('#e6002e', iCresta.replace('M2 45', 'M0 47').replace('L62 37V50L50 62H2Z', 'L64 40V64H0Z'))}</svg>`), { density: 600 }).resize(lato, lato).png({ palette: true }).toBuffer()

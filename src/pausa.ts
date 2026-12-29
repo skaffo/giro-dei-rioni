@@ -24,6 +24,7 @@ export interface AzioniPausa {
   /** cambiano la scelta di `passo` posti e restituiscono il nome di quella nuova; con 0 dicono quella di adesso */
   telecamera(passo: number): string
   audio(passo: number): string
+  radio(passo: number): string
 }
 
 const FRECCIA = (verso: 'giù' | 'su') => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${verso === 'giù' ? 'M15 4 7 12l8 8' : 'M9 4l8 8-8 8'}"/></svg>`
@@ -36,7 +37,7 @@ export function apriPausa(ui: HTMLElement, d: DatiPausa, az: AzioniPausa) {
   const voce = (k: string, nome: string, nota = '') => `<button class="pg-voce" data-k="${k}"><b>${nome}</b>${nota ? `<small>${nota}</small>` : ''}</button>`
   const scelta = (k: string, nome: string) => `<div class="pg-voce pg-scelta" data-k="${k}" role="group" aria-label="${nome}"><b>${nome}</b><span><button data-passo="-1" tabindex="-1" aria-label="${nome}: precedente">${FRECCIA('giù')}</button><em aria-live="polite"></em><button data-passo="1" aria-label="${nome}: cambia">${FRECCIA('su')}</button></span></div>`
   const m = 9
-  el.innerHTML = `<div class="pg-voci"><h2>Pausa</h2><nav>${voce('continua', 'Continua')}${voce('riparti', 'Ricomincia')}${scelta('telecamera', 'Telecamera')}${scelta('audio', 'Audio')}${voce('impostazioni', 'Impostazioni')}${voce('esci', 'Esci', d.esci)}</nav></div>
+  el.innerHTML = `<div class="pg-voci"><h2>Pausa</h2><nav>${voce('continua', 'Continua')}${voce('riparti', 'Ricomincia')}${scelta('telecamera', 'Telecamera')}${scelta('audio', 'Suoni del gioco')}${scelta('radio', 'Radio')}${voce('impostazioni', 'Impostazioni')}${voce('esci', 'Esci', d.esci)}</nav></div>
     <aside><div class="pg-gara">${d.sopra ? `<div class="pg-sopra">${d.sopra}</div>` : ''}<h3><i>${d.numero}</i>${d.nome}</h3></div>
       <svg class="pg-mappa" viewBox="${-m} ${-m} ${d.mappa.w + 2 * m} ${d.mappa.h + 2 * m}" aria-hidden="true"><path d="${d.mappa.d}"/><path class="fatta" d="${d.mappa.d}"/><circle r="4.6"/></svg>
       <dl>${d.numeri.map(([n, v]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl></aside>`
@@ -48,8 +49,8 @@ export function apriPausa(ui: HTMLElement, d: DatiPausa, az: AzioniPausa) {
     voci.forEach((v, j) => v.classList.toggle('qui', j === qui))
     if (fuoco) tasto(voci[qui]).focus({ preventScroll: false })
   }
-  const scrivi = () => { for (const k of ['telecamera', 'audio'] as const) el.querySelector(`[data-k=${k}] em`)!.textContent = az[k](0) }
-  const cambia = (k: string, passo: number) => { if (k === 'telecamera' || k === 'audio') { az[k](passo); scrivi() } }
+  const scrivi = () => { for (const k of ['telecamera', 'audio', 'radio'] as const) el.querySelector(`[data-k=${k}] em`)!.textContent = az[k](0) }
+  const cambia = (k: string, passo: number) => { if (k === 'telecamera' || k === 'audio' || k === 'radio') { az[k](passo); scrivi() } }
   let sopra = false // le impostazioni sono aperte: i tasti sono loro
   const fai = (k: string) => {
     if (k === 'continua') az.continua()

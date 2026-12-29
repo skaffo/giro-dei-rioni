@@ -60,7 +60,7 @@ export class Ingressi {
   /** Sensibilità dello sterzo touch: 0,7 dolce, 1 normale, 1,35 pronta. */
   sensibilità = Number(memoria.leggi('giro.sensibilita')) || 1
   /** Azioni una tantum (ricomincia, cambia vista…) */
-  onAzione: (a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada') => void = () => {}
+  onAzione: (a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada' | 'radio') => void = () => {}
   touchAttivo = false
   /** Guida col telefono: si sterza inclinando, il gas va da solo, un dito sullo schermo frena, due tirano il freno a mano. */
   get senzaPulsanti() { return this.touchAttivo && this.modoSterzo === 'inclina' && this.sensore && memoria.leggi('giro.pedali') !== '1' }
@@ -75,6 +75,7 @@ export class Ingressi {
       if (e.code === 'KeyC') this.onAzione('vista')
       if (e.code === 'Escape' || e.code === 'KeyP') this.onAzione('pausa')
       if (e.code === 'KeyM') this.onAzione('audio')
+      if (e.code === 'KeyN') this.onAzione('radio')
       if (e.code === 'KeyT' || e.code === 'Backspace') this.onAzione('strada')
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault()
     })
@@ -148,7 +149,7 @@ export class Ingressi {
     el.innerHTML = this.touchAttivo
       ? `<p class="g-sterzo">${sterzo}</p><p class="g-pedali">${pedali}</p>
          ${porte}`
-      : `<p class="g-tasti"><kbd>↑</kbd> gas · <kbd>↓</kbd> freno e retro · <kbd>←</kbd><kbd>→</kbd> sterzo · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti · <kbd>T</kbd> torna in strada</p>
+      : `<p class="g-tasti"><kbd>↑</kbd> gas · <kbd>↓</kbd> freno e retro · <kbd>←</kbd><kbd>→</kbd> sterzo · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti · <kbd>T</kbd> torna in strada · <kbd>N</kbd> radio</p>
          ${porte}`
     el.insertAdjacentHTML('beforeend', '<button class="g-salta" aria-label="Salta la guida">Ho capito ✕</button>')
     contenitore.appendChild(el)

@@ -114,7 +114,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
       <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
     ${sezioneCime((id) => esc(GARE.find((g) => g.id === id)!.nome))}
-    <section class="l-premi"><div class="l-premi-testo"><h2>Vinci e ridipingi l’auto</h2><p>Ogni gara ha il suo disegno. La vinci, e lo metti sull’auto che vuoi. C’è anche una cartolina, da mandare a chi è arrivato dietro.</p></div>
+    <section class="l-premi"><div class="l-premi-testo"><h2>Vinci e ridipingi l’auto</h2><p>Ogni gara ha il suo disegno. La vinci, e lo metti sull’auto che vuoi. In officina trovi anche neon, cerchi, fumo colorato, fiamme e una lucia da portare sul tetto. C’è anche una cartolina, da mandare a chi è arrivato dietro.</p></div>
       <ul>${LIVREE.map((id) => `<li><img src="./landing/livrea-${id}.webp" alt="Un’auto con il disegno di ${esc(GARE.find((t) => t.id === id)!.nome)}" width="640" height="400" loading="lazy" decoding="async"><b>${esc(GARE.find((t) => t.id === id)!.nome)}</b></li>`).join('')}</ul>
       <img class="l-cartolina" src="./landing/cartolina.webp" alt="La cartolina di una vittoria a Pescarenico, al tramonto" width="1000" height="813" loading="lazy" decoding="async"></section>
     <section class="l-tempo"><div class="l-cielo"><img src="./landing/tempo-sole.webp" alt="La strada sul lago a Santo Stefano nel gioco: sole" width="1600" height="800" loading="lazy" decoding="async"></div>
@@ -124,7 +124,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     <footer>
       <svg class="l-profilo" viewBox="0 ${76 - alto(SALITA)} 300 ${alto(SALITA) + 2}" preserveAspectRatio="none" aria-hidden="true"><path d="${SALITA.alt}L300 84L0 84Z"/></svg>
       <div class="l-fondo"><div class="l-firma">${logo()}</div>
-        <div class="l-via"><p>La griglia è pronta. Manchi tu.</p><button class="l-gioca">Corri</button></div>
+        <div class="l-via"><button class="l-gioca">Corri</button></div>
         <nav aria-label="In fondo alla pagina">${IN_FONDO.map(([titolo, voci]) => `<div><h3>${titolo}</h3><ul>${voci.map((k) => `<li><button data-vai="${k}">${SEZIONI.find(([s]) => s === k)![1]}</button></li>`).join('')}</ul></div>`).join('')}
           <div><h3>Il gioco</h3><ul><li><button data-pilota>Il tuo pilota</button></li><li><button data-info="gioco">Come si gioca</button></li><li><button class="l-condividi">Condividi</button></li><li><button data-info="crediti">Crediti</button></li>${conContatto ? '<li><button data-info="locali">Il tuo locale</button></li>' : ''}</ul></div></nav></div>
       <div class="l-note"><p>Nel gioco le strade sono chiuse. In città si va piano.</p><p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p><p>Realizzato da Skaffo. © 2026 Skaffo</p><button class="l-su">Torna in cima</button></div></footer>`
@@ -208,8 +208,21 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     if (a < 0) d += a; else if (b > 0) d += Math.min(a, b)
     if (Math.abs(d) > 1) vai(el.scrollTop + d)
   }
+  // sul telefono si guarda una gara alla volta, con le frecce o strisciando sulla carta; l'elenco intero si apre a richiesta
+  const scorri = document.createElement('div'); scorri.className = 'l-scorri'
+  scorri.innerHTML = `<button data-verso="-1" aria-label="Gara precedente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><p aria-live="polite"></p><button data-verso="1" aria-label="Gara successiva"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>`
+  carta.after(scorri)
+  const tutte = document.createElement('button'); tutte.className = 'l-tutte'; tutte.setAttribute('aria-expanded', 'false'); tutte.textContent = `Elenco delle ${GARE.length} gare`
+  prog.querySelector('.l-elenco')!.append(tutte)
+  const unaAllaVolta = () => !affianco.matches && !prog.classList.contains('aperto'), accanto = (n: number) => apri((scelta + n + GARE.length) % GARE.length)
+  scorri.querySelectorAll<HTMLElement>('button').forEach((b) => b.addEventListener('click', () => accanto(Number(b.dataset.verso))))
+  tutte.addEventListener('click', () => { const si = prog.classList.toggle('aperto'); tutte.setAttribute('aria-expanded', String(si)); tutte.textContent = si ? 'Chiudi l’elenco' : `Elenco delle ${GARE.length} gare`; if (si) mostra(scelta, false); else vai(prog.offsetTop - barra.firstElementChild!.clientHeight + 1) })
+  let dito: [number, number] | null = null
+  carta.addEventListener('touchstart', (e) => { dito = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null }, { passive: true })
+  carta.addEventListener('touchend', (e) => { if (!dito || !unaAllaVolta()) return; const dx = e.changedTouches[0].clientX - dito[0], dy = e.changedTouches[0].clientY - dito[1]; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.6) accanto(dx < 0 ? 1 : -1) }, { passive: true })
   const apri = (i: number) => {
     scelta = i
+    scorri.querySelector('p')!.innerHTML = `<b>${GARE[i].numero}</b><strong>${esc(GARE[i].nome)}</strong><span>${String(GARE[i].km).replace('.', ',')} km</span>`
     prog.querySelectorAll<HTMLElement>('.riga').forEach((b, k) => { b.setAttribute('aria-expanded', String(k === i)); (b.nextElementSibling as HTMLElement).hidden = k !== i })
     prog.querySelectorAll<SVGElement>('g[data-i]').forEach((g) => g.classList.toggle('accesa', Number(g.dataset.i) === i))
     carta.classList.toggle('larga', GARE[i].lunga)
@@ -218,7 +231,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   }
   prog.querySelectorAll<HTMLElement | SVGElement>('[data-i]').forEach((b) => {
     const i = Number(b.dataset.i), sopra = (sì: boolean) => prog.querySelectorAll(`[data-i="${i}"]`).forEach((x) => x.classList.toggle('sopra', sì))
-    b.addEventListener('click', () => mostra(i, b.classList.contains('riga')))
+    b.addEventListener('click', () => { if (unaAllaVolta()) apri(i); else mostra(i, b.classList.contains('riga')) })
     b.addEventListener('pointerenter', () => sopra(true)); b.addEventListener('pointerleave', () => sopra(false))
   })
   apri(Math.max(0, GARE.findIndex((t) => t.id === (memoria.leggi('giro.tappa') ?? 'centro'))))

@@ -19,10 +19,14 @@ export { AUTO, FORME, type Forma } from './auto-dati'
 
 /** I colori del giocatore. */
 export const COLORI_AUTO: Record<string, string> = {
-  rosso: '#e4101f', bordeaux: '#7d1128', arancio: '#ff5a00', giallo: '#ffc800', lime: '#a8d60a', verde: '#00a850', bosco: '#14502f', turchese: '#00b8a4', azzurro: '#00a8e8', blu: '#1a3fe0', viola: '#7a22d8', rosa: '#ff4f9a', bianco: '#f2f3f0', grigio: '#8b9299', nero: '#17191d',
+  rosso: '#e4101f', bordeaux: '#7d1128', arancio: '#ff5a00', giallo: '#ffc800', lime: '#a8d60a', verde: '#00a850', bosco: '#14502f', turchese: '#00b8a4', azzurro: '#00a8e8', blu: '#1a3fe0', viola: '#7a22d8', rosa: '#ff4f9a', bianco: '#f2f3f0', sabbia: '#d9bf94', grigio: '#8b9299', nero: '#17191d',
+  'giallo-fluo': '#e6ff00', 'verde-fluo': '#39ff14', 'arancio-fluo': '#ff7a1a', fucsia: '#ff14a8', lilla: '#b99cff', acqua: '#7ff0e0', oro: '#c8961e', bronzo: '#8a5a2e',
 }
+/** Quanti colori stanno nel menu; gli altri si trovano in officina e nel profilo. */
+export const COLORI_NEL_MENU = 16
 export const NOMI_COLORI: Record<string, string> = {
-  rosso: 'Rosso', bordeaux: 'Bordeaux', arancio: 'Arancio', giallo: 'Giallo', lime: 'Lime', verde: 'Verde', bosco: 'Verde bosco', turchese: 'Turchese', azzurro: 'Azzurro', blu: 'Blu', viola: 'Viola', rosa: 'Rosa', bianco: 'Bianco', grigio: 'Grigio', nero: 'Nero',
+  rosso: 'Rosso', bordeaux: 'Bordeaux', arancio: 'Arancio', giallo: 'Giallo', lime: 'Lime', verde: 'Verde', bosco: 'Verde bosco', turchese: 'Turchese', azzurro: 'Azzurro', blu: 'Blu', viola: 'Viola', rosa: 'Rosa', bianco: 'Bianco', sabbia: 'Sabbia', grigio: 'Grigio', nero: 'Nero',
+  'giallo-fluo': 'Giallo fluo', 'verde-fluo': 'Verde fluo', 'arancio-fluo': 'Arancio fluo', fucsia: 'Fucsia', lilla: 'Lilla', acqua: 'Acqua', oro: 'Oro', bronzo: 'Bronzo',
 }
 
 export const formaValida = (f: string | null | undefined): f is Forma => !!f && (FORME as readonly string[]).includes(f)
@@ -66,6 +70,16 @@ export interface Aspetto {
   dondola: { z: number; vz: number; x: number; vx: number }
   /** livrea (livree.ts): quale disegno, e il suo colore */
   livrea: { value: THREE.Vector4 }
+  /** i pezzi vinti (pezzi.ts): la tinta dei cerchi, e quale oggetto sul tetto */
+  cerchi: { value: THREE.Vector4 }
+  tetto: string
+  /** la vernice speciale: 0 di serie, 1 opaca, 2 metallizzata, 3 cangiante, 4 cromata, 5 sfumata, e il suo secondo colore */
+  finitura: { value: THREE.Vector4 }
+  numero: { value: THREE.Texture | null }
+  /** le linee accese sulla carrozzeria: colore, e 1 se ci sono (2 = arcobaleno, che scorre) */
+  neon: { value: THREE.Vector4 }
+  ora: { value: number }
+  arcobaleno: { cerchi: boolean; luci: boolean }
   prossimo: number
   molla: { y: number; v: number; yPrec: number; vyPrec: number; nuova: boolean }
   frequenza: number
@@ -272,7 +286,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   })
 
   const aspetto: Aspetto = {
-    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() },
+    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, cerchi: { value: new THREE.Vector4() }, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
     molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true },
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },
@@ -281,9 +295,18 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   const gomme = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 })
   if (trasparente) for (const m of [carrozzeria, gomme]) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false }
   // qualche sbavatura di magenta è finita sulle gomme: lì torna grigia
+  const tinteRuote = { cerchi: aspetto.cerchi, raggioRuota: { value: M.r } }
   gomme.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(diffuseColor.g), smoothstep(0.02, 0.1, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g));`)
+    Object.assign(sh.uniforms, tinteRuote)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRuota;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRuota = position.yz;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 cerchi;\nuniform float raggioRuota;\nvarying vec2 vRuota;').replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(diffuseColor.g), smoothstep(0.02, 0.1, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g));
+      // cerchi vinti: si tinge il chiaro dentro il cerchio, i vuoti fra le razze e la gomma restano neri
+      float chiaroR = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), rR = length(vRuota) / raggioRuota, bordoR = smoothstep(0.575, 0.59, rR) * (1.0 - smoothstep(0.64, 0.655, rR));
+      float tintoR = cerchi.w * max(bordoR, (1.0 - smoothstep(0.66, 0.74, rR)) * smoothstep(0.035, 0.16, chiaroR)); // il bordo c'è sempre: si vede anche sui cerchi neri
+      diffuseColor.rgb = mix(diffuseColor.rgb, cerchi.rgb * clamp(0.45 + chiaroR, 0.0, 1.0), tintoR);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      metalnessFactor *= 1.0 - tintoR * 0.75;`)
   }
   vernicia(carrozzeria, { forma, aspetto, numero, faro, stop, retro, frecce })
 
@@ -350,7 +373,7 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
     disegna: { value: new THREE.Vector2(D.luci.disegna === 'entrambe' ? 1 : 0, D.luci.disegna ? 1 : 0) },
     accese: { value: new THREE.Vector4() }, frecciaSD: { value: new THREE.Vector2() },
     lunga: { value: M.L }, zLuce: { value: D.luci.fino ?? 99 }, alta: { value: M.H },
-    numero: { value: a.numero > 0 ? tramaNumero(a.numero) : null },
+    numero: a.aspetto.numero, finitura: a.aspetto.finitura, neon: a.aspetto.neon, oraNeon: a.aspetto.ora,
     numTetto: { value: new THREE.Vector4(D.tetto[0], D.tetto[1], 0, a.numero > 0 ? 1 : 0) },
     numPorta: { value: new THREE.Vector4(...(D.porta ?? [0, 0, 1]), D.porta && a.numero > 0 ? 1 : 0) },
     lampeggio: vivo(() => !D.lampeggia ? 0 : document.documentElement.classList.contains('meno-movimento') ? 1.2 : Math.floor(performance.now() / 190) % 4 < 2 ? 1 : -1),
@@ -375,7 +398,8 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float zLuce, sporco, lunga, alta, lampeggio, lampY;
-        uniform vec4 addosso;
+        uniform vec4 addosso, finitura, neon;
+        uniform float oraNeon;
         float spH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
         float spR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(spH(i), spH(i + vec2(1.0, 0.0)), f.x), mix(spH(i + vec2(0.0, 1.0)), spH(i + 1.0), f.x), f.y); }
         uniform vec4 luceA, luceB, luceD, accese, numTetto, numPorta;
@@ -400,6 +424,15 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         float rg = tr.r - tr.g, bg = tr.b - tr.g;
         float vernice = clamp(rg / 0.74, 0.0, 1.25) * smoothstep(0.05, 0.16, bg / max(rg, 0.004));
         vec3 resto = max(tr - vernice * vec3(0.7454, 0.0052, 0.3231), 0.0);
+        // vernici speciali: la cangiante gira di colore dove la lamiera sfugge allo sguardo, la sfumata va verso la coda
+        if (finitura.x > 2.5 && finitura.x < 3.5) colVernice = mix(finitura.yzw, colVernice, smoothstep(0.12, 0.62, abs(dot(normalize(vNormal), normalize(vViewPosition)))));
+        else if (finitura.x > 4.5) colVernice = mix(colVernice, finitura.yzw, 1.0 - smoothstep(-lunga * 0.34, lunga * 0.42, vPos.z));
+        else if (finitura.x > 3.5) {
+          // cromata: cielo chiaro sopra, terra scura sotto, con lo stacco netto dell'orizzonte come nel metallo vero
+          float oriz = reflect(-normalize(vViewPosition), normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0)).y;
+          colVernice = mix(colVernice, vec3(1.0), 0.45) * mix(0.16, 1.5, smoothstep(0.0, 0.1, oriz)) * (1.0 - 0.45 * smoothstep(0.25, 0.9, oriz));
+        } else if (finitura.x > 1.5) colVernice *= 0.5 + 1.15 * pow(abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.6); // metallizzata: piena di fronte, fonda di taglio
+        else if (finitura.x > 0.5) colVernice = mix(colVernice, vec3(dot(colVernice, vec3(0.3, 0.6, 0.1))), 0.22) * 0.72;
         colVernice = mix(colVernice, livrea.yzw, clamp(disegnoLivrea(vPos, vNor.y, alta, lunga), 0.0, 1.0));
         diffuseColor.rgb = resto + vernice * colVernice;
         // il numero di gara, proiettato dall'alto e sulle portiere
@@ -446,15 +479,28 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         float righe = 0.5 + 0.5 * sin(vPos.z * 160.0 + vPos.y * 45.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05), vec3(0.4), righe * righe), graffio * 0.42);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(min(roughnessFactor, 0.55), 0.9, max(max(polvere, graffio), max(fango * (1.0 - 0.6 * addosso.z), neveA)));
+        float vern = min(vernice, 1.0) * tinta;
+        roughnessFactor = min(roughnessFactor, 0.55);
+        if (finitura.x > 0.5) roughnessFactor = mix(roughnessFactor, finitura.x < 1.5 ? 0.82 : finitura.x < 2.5 ? 0.4 : finitura.x < 3.5 ? 0.3 : finitura.x < 4.5 ? 0.1 : roughnessFactor, vern);
+        roughnessFactor = mix(roughnessFactor, 0.9, max(max(polvere, graffio), max(fango * (1.0 - 0.6 * addosso.z), neveA)));
         // sotto la pioggia la vernice pulita è lucida
         roughnessFactor = mix(roughnessFactor, 0.12, addosso.z * 0.6 * (1.0 - max(max(fango, neveA), polvere)));`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        metalnessFactor *= (1.0 - vernice) * tinta * 0.7;`)
+        metalnessFactor *= (1.0 - vernice) * tinta * 0.7;
+        if (finitura.x > 1.5 && finitura.x < 4.5) metalnessFactor = mix(metalnessFactor, finitura.x < 2.5 ? 0.6 : finitura.x < 3.5 ? 0.45 : 0.96, vern * (1.0 - max(polvere, max(fango, neveA))));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float lum = dot(tr, vec3(0.3, 0.6, 0.1)), nonVernice = 1.0 - smoothstep(0.1, 0.35, vernice);
         // di notte un filo di luce propria: l'auto si legge anche vista da dietro, lontano dai lampioni
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp((accese.x - 0.3) / 5.0, 0.0, 1.0);
+        if (neon.w > 0.5) {
+          // una linea lungo le fiancate che sale verso la coda, il giro dei paraurti e due righe sul tetto e sul cofano
+          float hN = vPos.y / alta, zN = vPos.z / lunga, axN = abs(vPos.x), riga = 0.33 + 0.07 * smoothstep(0.1, -0.42, zN), w = 0.012 + fwidth(hN);
+          bool sopraN = vNor.y > 0.62 && hN > 0.4;
+          float dN = sopraN ? abs(axN - 0.46) * 0.55 : abs(hN - riga), kN = smoothstep(w * 1.5, w * 0.5, dN), alone = exp(-dN * dN * 700.0) * 0.28;
+          vec3 cN = neon.rgb;
+          if (neon.w > 1.5) cN = 0.5 + 0.5 * cos(6.2832 * (zN * 1.1 + oraNeon + vec3(0.0, 0.33, 0.67)));
+          totalEmissiveRadiance += cN * (kN * 2.6 + alone) * (1.0 - 0.6 * max(fango, neveA));
+        }
         if (vPos.z > lunga * 0.1 && vNor.z > -0.2) {
           float k = max(riquadro(luceA), riquadro(luceB)) * nonVernice;
           float acceso = max(smoothstep(0.12, 0.5, lum), disegna.x * riquadro(luceA));
@@ -477,6 +523,7 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
           material.clearcoat *= 1.0 - max(polvere, graffio);
+          if (finitura.x > 0.5 && finitura.x < 1.5) material.clearcoat *= 1.0 - vern * 0.95;
         #endif`)
   }
   m.customProgramCacheKey = () => 'auto-giro'
@@ -487,6 +534,9 @@ export function vesti(m: ModelloAuto, l: { disegno: number; colore: string } | n
   if (!l) { m.aspetto.livrea.value.set(0, 0, 0, 0); return }
   const c = new THREE.Color(colorDisegno(l.colore, vernice)); m.aspetto.livrea.value.set(l.disegno, c.r, c.g, c.b)
 }
+
+/** Il numero di gara sul tetto e sulle portiere. */
+export function numera(m: ModelloAuto, n: number) { m.aspetto.numero.value = tramaNumero(n) }
 
 /** Una botta da un'altra auto: la lamiera rientra dove si sono toccate e la scocca dà uno scossone.
  *  (nx, nz) = da che parte arriva la spinta, nel mondo. */

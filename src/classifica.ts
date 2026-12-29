@@ -1,4 +1,4 @@
-// La classifica online (Supabase, schema in supabase/schema.sql). Dal gioco si chiamano solo sei funzioni con la chiave
+// La classifica online (Supabase, schema in supabase/schema.sql). Dal gioco si chiamano solo otto funzioni con la chiave
 // pubblica. Non parte niente finché chi gioca non lo sceglie: con «Entra in classifica» all'arrivo o creando il suo pilota
 // (giocatore.ts); da lì in poi i tempi migliori vanno da soli, finché non lo spegne. Il codice che riconosce chi gioca è casuale e resta in questo browser. Senza rete o senza
 // indirizzo il gioco va avanti uguale.
@@ -26,7 +26,7 @@ export async function chiama<T>(funzione: string, dati: object): Promise<T> {
 }
 
 export const iscritto = () => memoria.leggi(CODICE)
-function nuovoCodice() {
+export function nuovoCodice() {
   const c = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join('')
   memoria.scrivi(CODICE, c)
   return c
@@ -66,7 +66,7 @@ export function mostraClassifica(pannello: HTMLElement, corsa: Corsa) {
   const disegna = (l: RigaOnline[] | null, nota = '', cambia = false) => {
     const dentro = !cambia && iscritto() && inClassificaDaSolo() !== false
     el.innerHTML = `<h3>Classifica online</h3>${l ? righe(l) : ''}${nota ? `<p class="online-nota" role="status">${nota}</p>` : ''}${dentro
-      ? '<button class="online-esci">Togli i miei tempi dalla classifica</button>'
+      ? '<button class="online-esci">Togli tempi e punti dalla classifica</button>'
       : `<form><label>Il tuo nome<input type="text" minlength="2" maxlength="${NOME_MAX}" autocomplete="nickname" enterkeyhint="send" spellcheck="false" required></label><button>Entra in classifica</button></form><p class="online-cosa">Si vedranno nome, volto, tempo, auto e meteo. Dopo, i tempi migliori vanno da soli.</p>`}`
     const form = el.querySelector('form'), esci = el.querySelector<HTMLButtonElement>('.online-esci')
     if (form) {
@@ -87,9 +87,9 @@ export function mostraClassifica(pannello: HTMLElement, corsa: Corsa) {
     }
     esci?.addEventListener('click', async () => {
       // il secondo tocco conferma: cancella davvero
-      if (!esci.dataset.sicuro) { esci.dataset.sicuro = 'sì'; esci.textContent = 'Toccalo ancora: cancella tutti i tuoi tempi online'; return }
+      if (!esci.dataset.sicuro) { esci.dataset.sicuro = 'sì'; esci.textContent = 'Toccalo ancora: cancella tutti i tuoi tempi e punti online'; return }
       esci.disabled = true
-      try { await chiama('cancella_pilota', { p_codice: iscritto() }); memoria.togli(CODICE); scegliClassifica(false); disegna(await leggiClassifica(corsa.gara, corsa.giorno), 'I tuoi tempi online sono stati cancellati.') }
+      try { await chiama('cancella_pilota', { p_codice: iscritto() }); memoria.togli(CODICE); scegliClassifica(false); void import('./punti').then((m) => m.puntiDaRimandare()); disegna(await leggiClassifica(corsa.gara, corsa.giorno), 'I tuoi tempi e punti online sono stati cancellati.') }
       catch { disegna(l, 'Non ha funzionato: controlla la rete e riprova.') }
     })
   }

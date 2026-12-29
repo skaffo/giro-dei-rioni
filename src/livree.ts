@@ -57,7 +57,7 @@ export const GLSL_LIVREA = /* glsl */`
   }`
 
 /** Il campioncino per la scelta: la stessa idea, disegnata in piccolo. */
-function campione(n: number) {
+export function campione(n: number) {
   const r = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`, p = (d: string) => `<path d="${d}"/>`, ripeti = (k: number, f: (i: number) => string) => Array.from({ length: k }, (_, i) => f(i)).join('')
   const s: Record<number, () => string> = {
     1: () => r(0, 34, 120, 26) + ripeti(6, (i) => r(i * 20, 24, 10, 11)), 2: () => r(0, 18, 120, 9) + r(0, 33, 120, 9),
@@ -69,19 +69,4 @@ function campione(n: number) {
     13: () => `<g fill="none" stroke="currentColor" stroke-width="4"><path d="M-5 48q30 -30 60 -14t70 -20M-5 62q30 -30 62 -14t70 -18M-5 32q30 -28 60 -14t70 -20"/><ellipse cx="84" cy="50" rx="14" ry="6"/></g>`,
   }
   return `<svg viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="currentColor">${(s[n] ?? s[2])()}</svg>`
-}
-
-/** La scelta: una griglia come il parco chiuso; quelle da vincere dicono dove. */
-export function apriLivree(ui: HTMLElement, voci: VoceIndice[], vernice: string, colori: { rione: string; su: string }, scegli: (id: string) => void) {
-  const el = document.createElement('div'), ora = livreaScelta(), prima = document.activeElement as HTMLElement | null, tutte = voci.map(livreaDi), mie = tutte.filter((l) => l.vinta).length
-  el.className = 'parco livree'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Scegli il disegno dell’auto')
-  el.style.cssText = `--rione:${colori.rione};--su:${colori.su}`
-  el.innerHTML = `<div class="parco-testa"><h2>Disegni</h2><span>${mie ? `${mie} di ${tutte.length} vinti` : 'Vinci una gara e il suo disegno è tuo'}</span><button class="chiudi" aria-label="Chiudi">✕</button></div>
-    <div class="parco-griglia"><button class="posto ${ora ? '' : 'scelto'}" data-l=""><i class="campione" style="background:${vernice}"></i><b>Tinta unita</b><small>Solo la vernice</small></button>
-    ${tutte.map((l) => `<button class="posto ${l.id === ora ? 'scelto' : ''} ${l.vinta ? '' : 'chiusa'}" data-l="${l.id}" ${l.vinta ? '' : 'aria-disabled="true"'}><i class="campione" style="background:${vernice};color:${colorDisegno(l.colore, vernice)}">${campione(l.disegno)}</i><b>${l.nome}</b><small>${l.vinta ? l.idea : `Vinci la ${l.id.startsWith('coppa-') ? 'coppa' : 'gara'} per averla`}</small></button>`).join('')}</div>`
-  const chiudi = () => { el.remove(); removeEventListener('keydown', esc); prima?.focus() }, esc = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi() }
-  addEventListener('keydown', esc)
-  el.querySelector('.chiudi')!.addEventListener('click', chiudi)
-  el.querySelectorAll<HTMLButtonElement>('.posto:not(.chiusa)').forEach((b) => b.addEventListener('click', () => { scegliLivrea(b.dataset.l!); scegli(b.dataset.l!); chiudi() }))
-  ui.appendChild(el); el.querySelector<HTMLElement>('.posto.scelto')?.focus()
 }

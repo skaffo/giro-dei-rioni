@@ -1,7 +1,7 @@
 -- Classifica online di Quel Ramo.
 -- Si incolla tutto in Supabase > SQL Editor > New query e si preme Run. Si può rilanciare: non cancella i tempi.
 --
--- Come funziona: le tabelle sono chiuse a tutti. Dal gioco, con la chiave pubblica, si possono solo chiamare le sei
+-- Come funziona: le tabelle sono chiuse a tutti. Dal gioco, con la chiave pubblica, si possono solo chiamare le otto
 -- funzioni in fondo. Di chi gioca si tiene il nome e il volto disegnato (niente email) e l'impronta di un codice casuale che resta
 -- nel suo browser: serve a riconoscerlo quando migliora il tempo o vuole cancellarsi.
 
@@ -28,10 +28,25 @@ create table if not exists public.tempi (
 );
 create index if not exists tempi_classifica on public.tempi (gara, giorno, tempo, quando);
 
+-- I risultati contro i piloti del computer e nelle coppe: di ogni gara resta il migliore. I punti li calcola il database:
+-- 10, 8, 6, 5, 4, 3, 2, 1 dal primo all'ottavo, per il livello (1 facile, 2 normale, 3 esperto); una coppa vale tre volte tanto.
+create table if not exists public.risultati (
+  pilota bigint not null references public.piloti on delete cascade,
+  gara text not null check (gara ~ '^[a-z0-9-]{2,24}$'), -- l'id di una gara o di una coppa
+  posto smallint not null check (posto between 1 and 8),
+  livello smallint not null check (livello between 1 and 3),
+  auto text not null check (auto ~ '^[a-z0-9-]{2,24}$'),
+  punti integer generated always as ((array[10, 8, 6, 5, 4, 3, 2, 1])[posto] * livello * (case when gara like 'coppa-%' then 3 else 1 end)) stored,
+  quando timestamptz not null default now(),
+  primary key (pilota, gara)
+);
+alter table public.piloti add column if not exists ultimi_punti timestamptz not null default 'epoch';
+
 alter table public.gare enable row level security;
+alter table public.risultati enable row level security;
 alter table public.piloti enable row level security;
 alter table public.tempi enable row level security;
-revoke all on public.gare, public.piloti, public.tempi from anon, authenticated;
+revoke all on public.gare, public.piloti, public.tempi, public.risultati from anon, authenticated;
 
 -- il volto disegnato da chi gioca: un carattere per scelta (src/giocatore.ts)
 alter table public.piloti add column if not exists volto text not null default '' check (volto ~ '^([0-9a-z]{9,60})?$');
@@ -135,7 +150,7 @@ begin
   v_impronta := sha256(convert_to(p_codice, 'UTF8')); v_chiave := public.chiave_nome(v_nome);
   -- un nome prenotato e mai usato in gara torna libero dopo 30 giorni
   delete from public.piloti p where p.chiave = v_chiave and p.impronta <> v_impronta and p.creato < now() - interval '30 days'
-    and not exists (select 1 from public.tempi t where t.pilota = p.id);
+    and not exists (select 1 from public.tempi t where t.pilota = p.id) and not exists (select 1 from public.risultati t where t.pilota = p.id);
   insert into public.piloti as p (impronta, nome, chiave, volto, ultimo_invio) values (v_impronta, v_nome, v_chiave, v_volto, 'epoch')
     on conflict (impronta) do update set nome = excluded.nome, chiave = excluded.chiave, volto = excluded.volto
     returning p.id into v_pilota;
@@ -215,6 +230,46 @@ language sql stable security definer set search_path = '' as $$
   where r.riga <= least(greatest(coalesce(p_quanti, 50), 1), 100) or r.mio order by r.riga;
 $$;
 
+-- Manda i risultati di gare e coppe: un elenco di {gara, posto, livello, auto}. Resta il migliore di ogni gara. Restituisce i punti
+-- in tutto, il posto e quanti sono in classifica.
+create or replace function public.invia_risultati(p_codice text, p_nome text, p_volto text, p_risultati jsonb)
+returns table (posizione bigint, piloti bigint, punti bigint)
+language plpgsql security definer set search_path = '' as $$
+declare v_pilota bigint; v_ultimo timestamptz; r jsonb; v_gara text; v_punti bigint;
+begin
+  if p_risultati is null or jsonb_typeof(p_risultati) <> 'array' or jsonb_array_length(p_risultati) not between 1 and 60 then raise exception 'risultati non validi'; end if;
+  v_pilota := public.iscrivi(p_codice, p_nome, p_volto);
+  select p.ultimi_punti into v_ultimo from public.piloti p where p.id = v_pilota;
+  if v_ultimo > now() - interval '5 seconds' then raise exception 'troppi invii'; end if;
+  update public.piloti p set ultimi_punti = now() where p.id = v_pilota;
+  for r in select x from jsonb_array_elements(p_risultati) x loop
+    v_gara := r->>'gara';
+    if v_gara is null or not (v_gara = any (array['coppa-lago', 'coppa-ferro', 'coppa-monti', 'coppa-resegone', 'coppa-territorio', 'coppa-rioni']) or exists (select 1 from public.gare g where g.id = v_gara)) then raise exception 'gara sconosciuta'; end if;
+    if coalesce(r->>'posto', '') !~ '^[1-8]$' or coalesce(r->>'livello', '') !~ '^[1-3]$' then raise exception 'risultati non validi'; end if;
+    insert into public.risultati as t (pilota, gara, posto, livello, auto) values (v_pilota, v_gara, (r->>'posto')::smallint, (r->>'livello')::smallint, r->>'auto')
+      on conflict (pilota, gara) do update set posto = excluded.posto, livello = excluded.livello, auto = excluded.auto, quando = now()
+      where excluded.punti > t.punti;
+  end loop;
+  select sum(t.punti) into v_punti from public.risultati t where t.pilota = v_pilota;
+  return query select 1 + count(*) filter (where s.somma > v_punti), count(*), v_punti
+    from (select sum(t.punti) as somma from public.risultati t group by t.pilota) s;
+end $$;
+
+-- La classifica a punti: la somma dei migliori risultati in gare e coppe. A pari punti conta chi ha vinto di più.
+drop function if exists public.classifica_punti(integer, text);
+create or replace function public.classifica_punti(p_quanti integer default 50, p_codice text default null)
+returns table (posizione bigint, nome text, volto text, punti bigint, vittorie bigint, gare bigint, mio boolean, piloti bigint)
+language sql stable security definer set search_path = '' as $$
+  with somme as (select t.pilota, sum(t.punti) as punti, count(*) filter (where t.posto = 1) as vittorie, count(*) as gare from public.risultati t group by t.pilota),
+  tutti as (
+    select rank() over (order by s.punti desc, s.vittorie desc) as posizione, p.nome, p.volto, s.punti, s.vittorie, s.gare,
+      coalesce(p.impronta = sha256(convert_to(p_codice, 'UTF8')), false) as mio, count(*) over () as piloti
+    from somme s join public.piloti p on p.id = s.pilota
+  ), righe as (select *, row_number() over (order by tutti.posizione, tutti.nome) as riga from tutti)
+  select r.posizione, r.nome, r.volto, r.punti, r.vittorie, r.gare, r.mio, r.piloti from righe r
+  where r.riga <= least(greatest(coalesce(p_quanti, 50), 1), 100) or r.mio order by r.riga;
+$$;
+
 -- Una riga per gara: quanti sono, chi è primo e, con il proprio codice, il proprio posto.
 create or replace function public.riepilogo(p_codice text default null)
 returns table (gara text, piloti bigint, primo text, primo_volto text, primo_tempo numeric, posizione bigint, tempo numeric)
@@ -236,5 +291,5 @@ begin
 end $$;
 
 revoke all on function public.iscrivi(text, text, text), public.chiave_nome(text), public.nome_pulito(text) from public, anon, authenticated;
-revoke all on function public.classifica_generale(integer, text), public.riepilogo(text), public.prenota_nome(text, text, text), public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) from public;
-grant execute on function public.classifica_generale(integer, text), public.riepilogo(text), public.prenota_nome(text, text, text), public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) to anon, authenticated;
+revoke all on function public.invia_risultati(text, text, text, jsonb), public.classifica_punti(integer, text), public.classifica_generale(integer, text), public.riepilogo(text), public.prenota_nome(text, text, text), public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) from public;
+grant execute on function public.invia_risultati(text, text, text, jsonb), public.classifica_punti(integer, text), public.classifica_generale(integer, text), public.riepilogo(text), public.prenota_nome(text, text, text), public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) to anon, authenticated;

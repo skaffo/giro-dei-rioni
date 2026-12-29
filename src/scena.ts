@@ -701,7 +701,7 @@ class Segni {
 // ---------------------------------------------------------------- fumo e scintille
 const COLORE_PEZZO = new THREE.Color()
 export class Particelle {
-  private max = 700
+  private max = 1100
   private pos = new Float32Array(this.max * 3)
   private vel = new Float32Array(this.max * 3)
   private vita = new Float32Array(this.max)
@@ -709,6 +709,8 @@ export class Particelle {
   private col = new Float32Array(this.max * 4)
   private dim = new Float32Array(this.max)
   private terra = new Float32Array(this.max)
+  private tinta = new Float32Array(this.max * 3)
+  private pieno = new Float32Array(this.max)
   private geo = new THREE.BufferGeometry()
   private i = 0
   /** luce sugli spruzzi (meteo.ts: di notte non devono brillare) */
@@ -722,25 +724,43 @@ export class Particelle {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       uniforms: { mappa: { value: T.puntino() }, scala: { value: 600 }, uAuto: this.auto },
-      vertexShader: `attribute vec4 colore; attribute float dim; varying vec4 vC; uniform float scala, uAuto;
-        void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vC = vec4(colore.rgb, colore.a * smoothstep(2.0, 6.0, -mv.z) * mix(0.1, 1.0, smoothstep(uAuto - 1.6, uAuto + 0.8, -mv.z))); gl_PointSize = dim * scala / -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform sampler2D mappa; varying vec4 vC; void main(){ vec4 t = texture2D(mappa, gl_PointCoord); gl_FragColor = vec4(vC.rgb, vC.a * t.a); }`,
+      vertexShader: `attribute vec4 colore; attribute float dim; varying vec4 vC; varying float vS; uniform float scala, uAuto;
+        void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); float scarico = step(dim, 0.0); vS = scarico * (1.0 + fract(position.x * 7.3 + position.z * 3.1)); vC = vec4(colore.rgb, colore.a * smoothstep(2.0, mix(6.0, 5.0, scarico), -mv.z) * mix(mix(0.1, 1.0, smoothstep(uAuto - 1.6, uAuto + 0.8, -mv.z)), 1.0, scarico)); gl_PointSize = abs(dim) * scala / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform sampler2D mappa; varying vec4 vC; varying float vS; void main(){ float a = texture2D(mappa, gl_PointCoord).a;
+        // scarico e fiamme: un batuffolo senza bordo, storto, invece di un disco
+        if (vS > 0.5) { vec2 p = gl_PointCoord * 2.0 - 1.0; float g = atan(p.y, p.x), r = length(p) * (1.0 + 0.16 * sin(g * 3.0 + vS * 40.0) + 0.1 * sin(g * 5.0 - vS * 71.0)); a = pow(max(0.0, 1.0 - r), 1.6); }
+        gl_FragColor = vec4(vC.rgb, vC.a * a); }`,
     })
     const pts = new THREE.Points(this.geo, mat); pts.frustumCulled = false
     scena.add(pts)
   }
-  fumo(x: number, y: number, z: number, forza: number) {
-    const k = this.i++ % this.max
+  /** `tinta`: il fumo colorato che si vince (premi.ts) */
+  fumo(x: number, y: number, z: number, forza: number, tinta?: string) {
+    const k = this.i++ % this.max, c = tinta ? COLORE_PEZZO.set(tinta) : null
+    this.tinta.set(c ? [c.r, c.g, c.b] : [0.9, 0.9, 0.9], k * 3); this.pieno[k] = c ? 1.7 : 1
     this.pos.set([x, y + 0.2, z], k * 3)
     this.vel.set([(Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8], k * 3)
     this.vita[k] = 1.4 * forza + 0.4; this.tipo[k] = 0
   }
-  /** Sbuffo dallo scarico: piccolo, grigio azzurro, spinto indietro. */
-  scarico(x: number, y: number, z: number, vx: number, vz: number) {
-    const k = this.i++ % this.max
+  /** d'inverno lo scarico condensa: bianco e più denso */
+  freddo = 0
+  /** Sbuffo dallo scarico: piccolo, grigio azzurro, spinto indietro. La misura si scrive negativa: vuol dire «non sfumare anche se sta davanti all'auto». */
+  scarico(x: number, y: number, z: number, vx: number, vz: number, tinta?: string) {
+    const k = this.i++ % this.max, c = tinta ? COLORE_PEZZO.set(tinta) : null
+    this.pieno[k] = c ? 1.7 : 1; if (c) this.tinta.set([c.r, c.g, c.b], k * 3)
     this.pos.set([x, y, z], k * 3)
     this.vel.set([vx + (Math.random() - 0.5) * 0.4, 0.25 + Math.random() * 0.3, vz + (Math.random() - 0.5) * 0.4], k * 3)
-    this.vita[k] = 0.9 + Math.random() * 0.4; this.tipo[k] = 2
+    this.vita[k] = 0.7 + Math.random() * 0.4 + this.freddo * 0.4; this.tipo[k] = 2; this.terra[k] = this.vita[k]
+  }
+  /** Una fiammata dallo scarico (premi.ts): breve, del suo colore, chiara al centro. */
+  fiamma(x: number, y: number, z: number, vx: number, vz: number, colore: string) {
+    const c = COLORE_PEZZO.set(colore)
+    for (let j = 0; j < 16; j++) {
+      const k = this.i++ % this.max, q = 0.7 + Math.random() * 0.5, u = (j / 16) * 0.06 // in fila dietro lo scarico: una lingua, non una palla
+      this.pos.set([x + vx * u * 0.2, y, z + vz * u * 0.2], k * 3)
+      this.vel.set([vx * q + (Math.random() - 0.5) * 0.5, Math.random() * 0.4, vz * q + (Math.random() - 0.5) * 0.5], k * 3)
+      this.vita[k] = 0.1 + Math.random() * 0.16; this.tipo[k] = 8; this.tinta.set([c.r, c.g, c.b], k * 3)
+    }
   }
   /** Polvere chiara quando si slitta sulla pietra. */
   polvere(x: number, y: number, z: number, forza: number) {
@@ -801,6 +821,9 @@ export class Particelle {
         this.vel[k * 3 + 1] -= 12 * dt
         if (this.pos[k * 3 + 1] < this.terra[k]) { this.pos[k * 3 + 1] = this.terra[k]; this.vel[k * 3 + 1] *= -0.35; this.vel[k * 3] *= 0.6; this.vel[k * 3 + 2] *= 0.6 }
         this.col[k * 4 + 3] = Math.min(1, v * 4)
+      } else if (this.tipo[k] === 8) {
+        const t = k * 3, b = Math.max(0, (v - 0.12) * 5)
+        this.col.set([this.tinta[t] * 1.6 + b, this.tinta[t + 1] * 1.6 + b, this.tinta[t + 2] * 1.6 + b, Math.min(1, v * 9)], k * 4); this.dim[k] = -(0.3 + v * 1.7)
       } else if (this.tipo[k] === 6) {
         // la foglia plana: rallenta subito e ondeggia
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] = this.vel[k * 3 + a] * (1 - dt * 1.3) + Math.sin(v * 7 + k + a) * dt * 2.6
@@ -817,11 +840,16 @@ export class Particelle {
       } else if (this.tipo[k] === 2) {
         // fumo di scarico: rallenta, si allarga, sparisce in un secondo
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 2.5
-        this.col.set([0.6 * this.luce, 0.62 * this.luce, 0.65 * this.luce, Math.min(0.16, v * 0.18)], k * 4); this.dim[k] = 0.25 + (1.3 - v) * 0.9
+        const l = this.luce * (0.62 + this.freddo * 0.26), nato = this.terra[k] - v
+        if (this.pieno[k] > 1) { const t = k * 3, q = Math.max(0.35, this.luce); this.col.set([this.tinta[t] * q, this.tinta[t + 1] * q, this.tinta[t + 2] * q, Math.min(0.7, v * 1.1)], k * 4); this.dim[k] = -(0.4 + nato * 1.9) }
+        else { this.col.set([l, l * 1.01, l * 1.04, Math.min(0.38 + this.freddo * 0.12, v * 0.7)], k * 4); this.dim[k] = -(0.3 + nato * 1.35) }
       } else {
         // fumo delle gomme: sale piano e si apre, più denso all'inizio
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 1.2
-        this.col.set([0.9 * this.luce, 0.9 * this.luce, 0.9 * this.luce, Math.min(0.3, v * 0.28)], k * 4); this.dim[k] = 0.6 + (1.8 - v) * 1.5
+        const t = k * 3, l = this.luce, d = this.pieno[k]
+        this.col.set([this.tinta[t] * l, this.tinta[t + 1] * l, this.tinta[t + 2] * l, Math.min(0.3, v * 0.28) * d], k * 4); this.dim[k] = 0.6 + (1.8 - v) * 1.5
+        // quello colorato non svanisce davanti alla telecamera: è lì che lo si vede
+        if (d > 1) { this.col[k * 4 + 3] = Math.min(0.62, v * 0.75); this.dim[k] = -(0.8 + (1.8 - v) * 1.7) }
       }
     }
     this.geo.attributes.position.needsUpdate = true

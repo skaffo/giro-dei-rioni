@@ -171,7 +171,7 @@ export class Audio {
 
     // catena finale: gli acuti un po' ammorbiditi, un compressore che tiene insieme il mix, un limitatore
     this.master = ctx.createGain()
-    this.master.gain.value = this.muto ? 0 : VOLUME
+    this.master.gain.value = this.muto ? 0 : VOLUME * this.quota
     const morbido = ctx.createBiquadFilter(); morbido.type = 'highshelf'; morbido.frequency.value = 5500; morbido.gain.value = -5
     const comp = ctx.createDynamicsCompressor()
     comp.threshold.value = -18; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.25
@@ -214,6 +214,14 @@ export class Audio {
     else this.avvisi.push(fn)
   }
 
+  private quota = ((v) => (v === null ? 1 : Math.min(1, Math.max(0, Number(v) || 0))))(memoria.leggi('giro.volume'))
+  /** Il volume dei suoni del gioco, da 0 a 1. Non tocca la radio, che ha il suo (radio.ts). */
+  get volume() { return this.muto ? 0 : this.quota }
+  set volume(v: number) {
+    if (v > 0) { this.quota = v; memoria.scrivi('giro.volume', String(v)) }
+    if (this.muto !== v <= 0) this.alterna()
+    else if (this.ctx && !this.muto) this.master.gain.setTargetAtTime(VOLUME * this.quota, this.ctx.currentTime, 0.1)
+  }
   private fermo = false
   /** Ferma o riprende il contesto audio (pausa lunga, pagina nascosta): con il muto resta fermo. */
   sospendi(sì: boolean) {
@@ -330,7 +338,7 @@ export class Audio {
     memoria.scrivi('giro.muto', this.muto ? '1' : '0')
     const ctx = this.ctx
     if (!ctx) return
-    this.master.gain.setTargetAtTime(this.muto ? 0 : VOLUME, ctx.currentTime, 0.05)
+    this.master.gain.setTargetAtTime(this.muto ? 0 : VOLUME * this.quota, ctx.currentTime, 0.05)
     if (ctx instanceof AudioContext) {
       if (this.muto) setTimeout(() => { if (this.muto) ctx.suspend().catch(() => {}) }, 250)
       else if (!this.fermo) ctx.resume().catch(() => {})

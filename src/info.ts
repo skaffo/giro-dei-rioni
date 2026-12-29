@@ -25,20 +25,22 @@ const GRADI: [number, string][] = [[0, 'Tornante'], [1, 'Strettissima'], [2, 'Mo
 function gioco() {
   const tasti = `${tabella([
     ['Gas e freno', `${k('↑', '↓')} o ${k('W', 'S')}`], ['Sterzo', `${k('←', '→')} o ${k('A', 'D')}`], ['Freno a mano', k('Spazio')],
-    ['Cambia telecamera', k('C')], ['Torna in strada', k('T')], ['Ricomincia', k('R')], ['Pausa', `${k('P')} o ${k('Esc')}`], ['Audio', k('M')]])}
+    ['Cambia telecamera', k('C')], ['Torna in strada', k('T')], ['Ricomincia', k('R')], ['Pausa', `${k('P')} o ${k('Esc')}`], ['Suoni del gioco', k('M')], ['Radio, e stazione seguente', k('N')]])}
     <h4>Col joypad</h4>${tabella([['Sterzo', 'levetta sinistra o croce'], ['Gas e freno', 'grilletti'], ['Freno a mano', 'X o dorsale destro'], ['Cambia telecamera', 'Select'], ['Pausa', 'Start']])}`
   const dita = `${tabella([['Sterzo', 'frecce a sinistra'], ['Gas, freno e freno a mano', 'pulsanti a destra'], ['Torna in strada, telecamera, pausa', 'in alto a destra']])}
     <p>Nelle impostazioni puoi sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico.</p>`
+  const suLaRadio = `<h4>La radio</h4><p>Si accende dal menu, in gara o in pausa: ci sono le stazioni italiane in diretta. Se preferisci la tua musica, scegli «La tua musica» e falla partire da Spotify o da un’altra app. La radio e i suoni del gioco hanno ognuno il suo volume: puoi tenere anche uno solo dei due. Il gioco ricorda la tua stazione. La radio consuma dati e si collega all’emittente solo quando è accesa.</p>`
   const testi: Record<typeof CAPITOLI[number], string> = {
     'Le corse': `<dl class="g-modi">
       <div><dt>Gara</dt><dd>In otto, contro sette piloti estratti fra quindici. La qualifica, i primi settecento metri circa, decide chi parte davanti. Uno ce l’ha con te: battilo tre volte e in carriera ti lascia la sua auto.</dd></div>
       <div><dt>Cronometro</dt><dd>Da soli contro il tuo record, con la tua auto migliore che corre accanto come un fantasma. Qui i tempi vanno in classifica.</dd></div>
       <div><dt>Coppa</dt><dd>Più gare di fila contro gli stessi avversari. Punti a ogni arrivo, chi è in testa parte in fondo e l’ultima gara vale doppio.</dd></div>
       <div><dt>Sfida del giorno</dt><dd>Ogni giorno una strada, un’auto e un tempo uguali per tutti. A mezzanotte cambia.</dd></div>
-      <div><dt>Sfida un amico</dt><dd>Dopo un cronometro mandi un link: chi lo apre corre contro il tuo tempo, sulla stessa strada.</dd></div></dl>
+      <div><dt>Sfida un amico</dt><dd>Dopo un cronometro mandi un link: chi lo apre corre contro il tuo tempo, sulla stessa strada.</dd></div>
+      <div><dt>Contro un amico, in diretta</dt><dd>Dal menu crei la corsa e mandi il link: quando il tuo amico accetta, partite affiancati e correte insieme, ognuno dal suo schermo. Si fa sui sedici rioni e non dà punti.</dd></div></dl>
       <p>Le gare <b>dalla 17 in poi</b> sono extra, le più lunghe: escono dalla città e passano da un pezzo di strada all’altro. Mentre il gioco carica il pezzo seguente, e nelle gallerie che non si corrono, il cronometro si ferma.</p>
       <p>Gli <b>archi dei luoghi</b> lungo la strada danno una cartolina. A cronometro tolgono anche mezzo secondo, se ci passi senza aver appena urtato qualcosa.</p>`,
-    Guidare: `${tocco() ? dita : tasti}
+    Guidare: `${tocco() ? dita : tasti}${suLaRadio}
       <h4>Per andare più forte</h4><ul><li>Frena prima della curva, a ruote dritte, e torna sul gas quando vedi l’uscita.</li><li>Entra largo, passa vicino all’interno ed esci largo: la curva diventa meno stretta.</li><li>Il freno a mano serve nei tornanti: un colpo breve mentre sterzi e l’auto gira su sé stessa.</li><li>Le transenne fermano. Strusciarle costa meno che prenderle di muso, evitarle costa zero.</li></ul>
       <h4>Difficoltà</h4>${tabella([['Facile', 'l’auto frena da sola prima delle curve strette e ti aiuta vicino alle transenne; gli avversari vanno più piano'], ['Normale', 'guidi tu'], ['Esperto', 'l’auto scappa di coda, le transenne fanno male e gli avversari spingono']])}`,
     Telecamere: `<p>Si cambia mentre corri, ${tocco() ? 'col pulsante in alto a destra' : `con ${k('C')} o col pulsante in alto a destra`}, oppure dalla pausa e dalle impostazioni.</p>
@@ -48,11 +50,12 @@ function gioco() {
     'Il tempo': `<p>Scegli tu che tempo fa, oppure <b>Adesso a Lecco</b>: il gioco prende il meteo vero di quel posto, in questo momento.</p>
       ${tabella([['Sole, tramonto, notte', 'strada asciutta, tutta la tenuta'], ['Nebbia', 'asfalto umido: si perde poco, ma le curve arrivano all’improvviso'], ['Pioggia e temporale', 'le gomme tengono circa il 15% in meno: frena prima'], ['Neve', 'circa il 30% in meno: gas dolce e niente colpi di sterzo']])}`,
     'Coppe e auto': `<p>In <b>carriera</b> parti con quattro auto e le altre le vinci: una da ogni gara fino alla 21, una da quattro delle coppe, una da ogni pilota battuto tre volte, le altre col numero di gare diverse vinte. In <b>libera</b> sono tutte aperte.</p>
-      <p>Ogni gara e ogni coppa vinta regala anche il suo disegno per la carrozzeria: i merli del castello, le onde del lago, i denti del Resegone. È solo bellezza, l’auto va uguale.</p>
+      <p>Ogni gara e ogni coppa vinta regala anche il suo disegno per la carrozzeria: i merli del castello, le onde del lago, i denti del Resegone. </p>
+      <p>In <b>officina</b> si montano i premi: vernici, cerchi, fumo colorato, fiamme, luci, neon e oggetti da mettere sul tetto. Sotto a ognuno c’è scritto come si vince. Il numero di gara e i 24 colori sono già tuoi. È solo bellezza, l’auto va uguale.</p>
       <div class="g-coppe">${COPPE.map((c) => `<div>${disegnoCoppa(c.id)}<b>${esc(c.nome)}</b><span>${c.gare.length} gare</span></div>`).join('')}</div>`,
-    Classifica: `<p>Contano i <b>tempi a cronometro</b>: di ogni gara resta il tuo migliore. Le gare contro gli avversari e le coppe non danno punti online.</p>
-      ${tabella([['Generale', 'la media dei tuoi posti: più è bassa, meglio è. Si entra con un tempo in almeno cinque gare'], ['Gare', 'i più veloci di ogni strada'], ['Oggi', 'la sfida del giorno, a parte'], ['Tu', 'dove sei in testa, i tuoi record e chi hai davanti']])}
-      <p>È una sola per tutti i livelli: a cronometro l’auto tiene la strada allo stesso modo in Facile, Normale ed Esperto. Gli aiuti evitano errori, non fanno andare più forte.</p>`,
+    Classifica: `<p>Ce ne sono due. I <b>punti</b> si fanno nelle gare contro i piloti e nelle coppe: 10 al primo, poi 8, 6, 5, 4, 3, 2 e 1. In Normale valgono il doppio, in Esperto il triplo, e una coppa vale tre gare. I <b>tempi</b> si fanno a cronometro. Di ogni gara e di ogni coppa resta il tuo risultato migliore.</p>
+      ${tabella([['Punti', 'la somma di gare e coppe'], ['Tempi', 'la media dei tuoi posti a cronometro: più è bassa, meglio è. Si entra con un tempo in almeno cinque gare'], ['Gare', 'i più veloci di ogni strada'], ['Oggi', 'la sfida del giorno, a parte'], ['Tu', 'dove sei in testa, i tuoi record e chi hai davanti']])}
+      <p>I tempi sono una classifica sola per tutti i livelli: a cronometro l’auto tiene la strada allo stesso modo in Facile, Normale ed Esperto. Gli aiuti evitano errori, non fanno andare più forte.</p>`,
   }
   return `<nav class="g-indice" aria-label="Capitoli">${CAPITOLI.map((c, i) => `<button data-cap="${i}">${c}</button>`).join('')}</nav>
     ${CAPITOLI.map((c, i) => `<section class="g-cap" id="guida-${i}"><h3 tabindex="-1">${c}</h3>${testi[c]}</section>`).join('')}

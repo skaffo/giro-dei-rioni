@@ -155,9 +155,9 @@ export function materialeGente(trama: THREE.Texture, u: UniformiEvento, v: VitaF
               pG.y += abs(cos(t * 5.6 + fase)) * 0.03;
             } else if (dG.x < 6.5) { // il cane trotta: zampe in diagonale
               float dz = pG.z, zampa = smoothstep(0.04, 0.1, abs(dz)) * smoothstep(-0.46, -0.42, dz); // pancia e coda non camminano
-              ZAMPE(0.3, 9.0, sign(pG.x) * sign(dz), 0.5 * zampa)
+              ZAMPE(0.3, 9.0, sign(pG.x) * sign(dz), 0.5 * zampa * dG.z)
               pG.x += sin(t * 11.0 + fase) * 0.07 * smoothstep(-0.36, -0.56, dz); // scodinzola
-              pG.y += abs(cos(t * 9.0 + fase)) * 0.015;
+              pG.y += abs(cos(t * 9.0 + fase)) * 0.015 * dG.z;
             } else { // al pascolo: testa giù a brucare, ogni tanto la alza; quando passa un'auto guarda
               float alta = dG.w, collo = smoothstep(0.1, 0.42, pG.z / alta) * smoothstep(0.38, 0.55, pG.y / alta);
               float bruca = smoothstep(-0.25, 0.35, sin(t * 0.17 + fase)) * (1.0 - e);
@@ -432,6 +432,21 @@ export class Gente {
     return this.libero(x, z, 0.7) && Math.abs(this.pista.quotaTerreno(x, z) - a.y) < 1 && !this.dentroCasa(x - a.tz * 0.5, z + a.tx * 0.5) && !this.dentroCasa(x + a.tz * 0.5, z - a.tx * 0.5) && !this.pezzi.some((p) => p.vista < 1e8 && Math.hypot(p.x - x, p.z - z) < 1.1)
   }
 
+  private seduto = -1
+  private accanto = ''
+  /** Il cane di fianco all'auto `g`, o via dalla strada (null). */
+  colPadrone(g: THREE.Object3D | null, M?: { L: number; W: number }) {
+    const p = this.pezzi[this.seduto]
+    if (!p || !this.mesh) return
+    const dove = g ? `${g.position.x.toFixed(2)} ${g.position.z.toFixed(2)} ${M!.L}` : ''
+    if (dove === this.accanto) return
+    this.accanto = dove
+    const θ = (g?.rotation.y ?? 0) - 0.5, s = Math.sin(g?.rotation.y ?? 0), c = Math.cos(g?.rotation.y ?? 0), a = M ? M.L * 0.34 : 0, l = M ? M.W / 2 + 0.75 : 0
+    const x = (g?.position.x ?? 0) + s * a + c * l, z = (g?.position.z ?? 0) + c * a - s * l
+    p.m.makeRotationY(θ).setPosition(x, g ? g.position.y + 0.01 : -99, z); p.x = x; p.z = z
+    this.mesh.setMatrixAt(this.seduto, p.m)
+  }
+
   private muovi(w: Passeggiata, dt: number) {
     w.s += w.verso * w.passo * dt
     if (w.s > w.s1 || w.s < w.s0) { w.s = Math.min(w.s1, Math.max(w.s0, w.s)); w.verso = -w.verso }
@@ -472,6 +487,8 @@ export class Gente {
     this.rinforza()
     if (montagna) this.pascoli(suolo, quanti)
     this.passeggiate(Math.round(8 * quanti))
+    // nel menu il pastore aspetta di fianco all'auto: fermo, scodinzola
+    if (this.pista.primo) { this.seduto = this.pezzi.length; this.metti('pastore', 0, -99, 0, 0, undefined, 1).vita = [6, 0.3, 0, 0] }
     if (!this.pezzi.length) return
     this.u = u
     const usate = [...new Set(this.pezzi.flatMap((p) => [p.cosa, ...(p.pioggia ? [p.pioggia] : []), ...(p.neve ? [p.neve] : [])]))], F = this.ambiente.forme

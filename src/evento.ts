@@ -175,17 +175,24 @@ export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: 
 
   // ---- scritte sull'asfalto: numero e nome della tappa alla partenza, metri ogni mezzo chilometro, arrivo
   const libero = (s0: number, s1: number) => s0 > 8 && s1 < F - 12 && !curve.some((c) => s1 > c.s0 - 36 && s0 < c.s1 + 4) && !porte.some((q) => Math.abs(q - (s0 + s1) / 2) < 10)
-  const scritta = (testo: string, s0: number, lungo: number, col: string, quanto = 0.66) => {
+  // `lettera`: l'altezza vera di una maiuscola, in metri. Sulla strada si allunga di 2,3 volte, come le scritte stradali: dalla
+  // macchina torna giusta. Se non ci sta in larghezza si rimpicciolisce tutta, non si schiaccia. Restituisce dove finisce
+  const scritta = (testo: string, s0: number, lettera: number, col: string) => {
+    const { trama, largo, alto } = T.scrittaAsfalto(testo, col), spazio = pista.a(s0 + 2).w * 0.74, q = Math.min(1, spazio / (largo * lettera)), W = largo * lettera * q, lungo = alto * lettera * q * 2.3
     const st = new Strisce(pista)
-    st.aggiungi(s0, s0 + lungo, (w) => [(-w / 2) * quanto, (w / 2) * quanto], [0.03, 0.03], undefined, 1)
+    st.aggiungi(s0, s0 + lungo, () => [-W / 2, W / 2], [0.03, 0.03], undefined, 1)
     const g = st.geometria(), uv = g.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) - s0) / lungo)
-    metti(g, catarifrangente(new THREE.MeshStandardMaterial({ map: T.scrittaAsfalto(testo, col), transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), u, 0.2), 'scritta').renderOrder = 1
+    metti(g, catarifrangente(new THREE.MeshStandardMaterial({ map: trama, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), u, 0.2), 'scritta').renderOrder = 1
+    return s0 + lungo
   }
   const num = pista.dati.sigla ?? (pista.dati.numero ? String(pista.dati.numero).padStart(2, '0') : '')
-  if (num && pista.primo) scritta(num, 34, 9, t.css, 0.6)
-  if (pista.primo) scritta(pista.dati.nome.toUpperCase(), 45, 6, '#f4f4f2', 0.8)
-  if (!pista.dati.settore) for (let s = 500; s < F - 80; s += 500) for (const d of [0, 15, -15, 30, -30, 45]) if (libero(s + d, s + d + 6)) { scritta(`${s} M`, s + d, 6, '#f4f4f2'); break }
+  if (pista.primo) {
+    // chi arriva legge prima il nome e sopra il numero; i nomi lunghi di due parole vanno su due righe
+    const nome = pista.dati.nome.toUpperCase(), fine = scritta(nome.length > 10 ? nome.replace(/ (?=\S+$)/, '\n') : nome, 36, 1.35, '#f4f4f2')
+    if (num) scritta(num, fine + 1.1, 2.7, t.css)
+  }
+  if (!pista.dati.settore) for (let s = 500; s < F - 80; s += 500) for (const d of [0, 15, -15, 30, -30, 45]) if (libero(s + d, s + d + 6)) { scritta(`${s} M`, s + d, 1.1, '#f4f4f2'); break }
 
   // ---- torri faro: ai punti forti e all'esterno delle curve più chiuse
   const strette = [...curve].sort((a, b) => a.raggio - b.raggio)

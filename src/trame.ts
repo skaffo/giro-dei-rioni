@@ -306,18 +306,26 @@ export function vela() {
 }
 
 /** Vernice sull'asfalto: scritta grande e un po' consumata, su fondo trasparente. */
+/** Una scritta di vernice stradale, col carattere del gioco. `largo` è quanto è larga rispetto all'altezza delle lettere: chi la
+ *  posa la allunga sempre della stessa misura, così un nome corto e uno lungo hanno le stesse lettere. Su due righe con «\n». */
 export function scrittaAsfalto(testo: string, colore: string) {
-  const [c, g] = canvas(512, 512)
-  g.fillStyle = colore
-  // il testo riempie il riquadro: visto di scorcio dall'auto torna con le proporzioni giuste
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '900 200px "Arial Black", "Helvetica Neue", Arial, sans-serif'
-  const m = g.measureText(testo), h = m.actualBoundingBoxAscent
-  g.save(); g.translate(256, 496); g.scale(490 / m.width, 480 / h); g.fillText(testo, 0, 0); g.restore()
+  const righe = testo.split('\n'), prova = canvas(8, 8)[1], font = "italic 900 200px 'Barlow Condensed', 'Arial Narrow', sans-serif"
+  prova.font = font
+  const m = righe.map((r) => prova.measureText(r)), alta = Math.max(...m.map((x) => x.actualBoundingBoxAscent)), largo = Math.max(...m.map((x) => x.actualBoundingBoxLeft + x.actualBoundingBoxRight))
+  const riga = alta * 1.16, H = riga * (righe.length - 1) + alta + 16, W = largo + 16, L = 1024, A = 512, [c, g] = canvas(L, A)
+  g.save(); g.scale(L / W, A / H)
+  g.font = font; g.fillStyle = colore; g.textBaseline = 'alphabetic'
+  righe.forEach((r, i) => { const x = m[i], w = x.actualBoundingBoxLeft + x.actualBoundingBoxRight; g.fillText(r, (W - w) / 2 + x.actualBoundingBoxLeft, 8 + alta + riga * i) })
+  g.restore()
+  // la vernice consumata: granelli fini d'asfalto che riaffiorano, più fitti dove passano le ruote. Niente graffi né buchi
   g.globalCompositeOperation = 'destination-out'
   let seme = 8
   const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${caso() * 0.45})`; g.fillRect(caso() * 512, caso() * 512, 1 + caso() * 4, 4 + caso() * 26) }
-  return trama(c, false)
+  for (let i = 0; i < 5200; i++) {
+    const x = caso() * L, ruota = Math.max(Math.exp(-(((x / L - 0.27) / 0.09) ** 2)), Math.exp(-(((x / L - 0.73) / 0.09) ** 2)))
+    g.fillStyle = `rgba(0,0,0,${0.1 + caso() * (0.16 + ruota * 0.3)})`; g.fillRect(x, caso() * A, 1.5 + caso() * 2.5, 1 + caso() * 2)
+  }
+  return { trama: trama(c, false), largo: W / alta, alto: H / alta }
 }
 
 /** Scacchi bianco-neri per partenza e arrivo. */

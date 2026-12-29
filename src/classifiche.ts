@@ -1,4 +1,4 @@
-// La classifica online tutta insieme: la generale (la media dei posti), gara per gara e la sfida di oggi, con la propria posizione sempre in
+// La classifica online tutta insieme: i punti di gare e coppe, i tempi (la media dei posti), gara per gara e la sfida di oggi, con la propria posizione sempre in
 // vista. I dati sono gli stessi del riquadro all'arrivo (classifica.ts); qui si legge soltanto, non parte niente.
 
 import { LOGO } from './logo'
@@ -9,11 +9,13 @@ import { chiama, iscritto, leggiClassifica, type RigaOnline } from './classifica
 import { apriGiocatore, chiSono, codiceVolto, haGiocatore, inClassificaDaSolo, voltoGiocatore } from './giocatore'
 import { dove, provaDiOggi, tempoTesto } from './giorno'
 import { suColore } from './menu'
+import { mandaPunti } from './punti'
 import { RALLY } from './rally'
 import { memoria } from './memoria'
 import programma from './tracciati.json'
 
 interface Generale { posizione: number; nome: string; volto: string; media: number; vittorie: number; gare: number; mio: boolean; piloti: number }
+interface Punti { posizione: number; nome: string; volto: string; punti: number; vittorie: number; gare: number; mio: boolean; piloti: number }
 interface Gara { gara: string; piloti: number; primo: string; primo_volto: string; primo_tempo: number; posizione: number | null; tempo: number | null }
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const GARE = [...programma.map((t) => ({ id: t.id, nome: t.nome, numero: t.numero, colore: t.colore, w: t.w, h: t.h, d: t.d })), ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore, w: r.prove[0].w, h: r.prove[0].h, d: r.prove[0].d }))].sort((a, b) => a.numero - b.numero)
@@ -21,20 +23,21 @@ const tracciato = (g: (typeof GARE)[number], classe = '') => { const m = Math.ma
 const quante = (n: number, una: string, tante: string) => `${n} ${n === 1 ? una : tante}`
 
 /** Quante gare servono per entrare nella media (come in supabase/schema.sql). */
-const TU = 3, GARE_MINIME = 5, conVirgola = (n: number) => Number(n).toFixed(1).replace('.', ',')
+const TU = 3, PUNTI = 4, GARE_MINIME = 5, conVirgola = (n: number) => Number(n).toFixed(1).replace('.', ',')
 
 /** `subito: 'tu'` apre sulle proprie gare (dal profilo, sopra il compositore). */
 export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   const fuoco = document.activeElement as HTMLElement | null, el = document.createElement('div'), oggi = provaDiOggi()
   const sopra = !!dove_.querySelector('.crea')
   /** la generale si propone solo se nel database c'è (l'ultima volta c'era): se no la linguetta comparirebbe e sparirebbe */
-  let conGenerale = memoria.leggi('giro.generale') === 'si'
-  let scheda = subito ? TU : conGenerale ? 0 : 1, generale: Generale[] | null = null, gare: Gara[] | null = null, giorno: RigaOnline[] | null = null, stato: 'carica' | 'ok' | 'vecchio' | 'rete' = 'carica'
+  let conGenerale = memoria.leggi('giro.generale') === 'si', conPunti = memoria.leggi('giro.generale.punti') === 'si'
+  let scheda = subito ? TU : conPunti ? PUNTI : conGenerale ? 0 : 1, generale: Generale[] | null = null, punti: Punti[] | null = null, gare: Gara[] | null = null, giorno: RigaOnline[] | null = null, stato: 'carica' | 'ok' | 'vecchio' | 'rete' = 'carica'
+  let toccata = false
   const tempi = new Map<string, RigaOnline[]>()
   const ultima = memoria.leggi('giro.tappa'); let aperta = GARE.some((g) => g.id === ultima) ? ultima! : GARE[0].id
   el.className = `classifiche ${sopra ? 'sopra' : ''}`
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Classifica online')
-  el.innerHTML = `<svg class="cl-monti" viewBox="40 60 920 ${LOGO.monte - 60}" preserveAspectRatio="none" aria-hidden="true"><path d="${LOGO.cresta}"/></svg><header class="cl-testa"><span class="cl-logo">${logo()}</span><h2>Classifica</h2><div class="cl-schede" role="tablist">${['Generale', 'Gare', 'Oggi', 'Tu'].map((n, i) => `<button role="tab" data-s="${i}">${n}</button>`).join('')}</div><button class="chiudi" aria-label="Chiudi">✕</button></header>
+  el.innerHTML = `<svg class="cl-monti" viewBox="40 60 920 ${LOGO.monte - 60}" preserveAspectRatio="none" aria-hidden="true"><path d="${LOGO.cresta}"/></svg><header class="cl-testa"><span class="cl-logo">${logo()}</span><h2>Classifica</h2><div class="cl-schede" role="tablist">${([['Punti', PUNTI], ['Tempi', 0], ['Gare', 1], ['Oggi', 2], ['Tu', TU]] as const).map(([n, i]) => `<button role="tab" data-s="${i}">${n}</button>`).join('')}</div><button class="chiudi" aria-label="Chiudi">✕</button></header>
     <div class="cl-corpo" role="tabpanel" tabindex="0"></div><footer class="cl-io"></footer>`
   const q = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!, corpo = q('.cl-corpo')
 
@@ -42,7 +45,7 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   const volto = (r: Posto) => voltoGiocatore(r.volto || (r.mio ? codiceVolto() : ''), r.nome)
   /** I primi tre sul podio, gli altri in elenco. */
   const tabellone = (l: Posto[], testa: string) => {
-    if (!l.length) return `<div class="cl-tabellone vuoto">${testa}<div class="cl-podio">${[2, 1, 3].map((n) => `<div class="g${n}"><i>${n}</i></div>`).join('')}</div><p>Il podio è libero. Il primo tempo può essere il tuo.</p></div>`
+    if (!l.length) return `<div class="cl-tabellone vuoto">${testa}<div class="cl-podio">${[2, 1, 3].map((n) => `<div class="g${n}"><i>${n}</i></div>`).join('')}</div><p>Il podio è libero. ${scheda === PUNTI ? 'La prima vittoria' : 'Il primo tempo'} può essere ${scheda === PUNTI ? 'la tua' : 'il tuo'}.</p></div>`
     const primi = l.slice(0, 3), altri = l.slice(3)
     return `<div class="cl-tabellone ${altri.length ? '' : 'solo'}"><div class="cl-sinistra">${testa}<ol class="cl-podio">${primi.map((r, i) => `<li class="g${i + 1} ${r.mio ? 'tu' : ''}">${volto(r)}<b>${esc(r.nome)}</b><span>${r.valore}</span><i>${Number(r.posizione)}</i></li>`).join('')}</ol></div>
       ${altri.length ? `<ol class="cl-altri" start="4">${altri.map((r) => `<li class="${r.mio ? 'tu' : ''}"><i>${Number(r.posizione)}</i>${volto(r)}<p><b>${esc(r.nome)}</b><em>${r.sotto}</em></p><span>${r.valore}</span></li>`).join('')}</ol>` : ''}</div>`
@@ -68,7 +71,7 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   }
 
   const disegna = () => {
-    el.querySelectorAll<HTMLElement>('[role=tab]').forEach((b, i) => { b.setAttribute('aria-selected', String(i === scheda)); b.hidden = !i && !conGenerale })
+    el.querySelectorAll<HTMLElement>('[role=tab]').forEach((b) => { const i = Number(b.dataset.s); b.setAttribute('aria-selected', String(i === scheda)); b.hidden = (!i && !conGenerale) || (i === PUNTI && !conPunti) })
     const gara = scheda === 1 ? GARE.find((g) => g.id === aperta) : undefined, riga = gare?.find((x) => x.gara === aperta), sua = riga?.posizione ? riga : undefined
     const attivo = document.activeElement as HTMLElement | null, passo = attivo?.dataset.passo, era = corpo.querySelector('.cl-lista')?.scrollTop ?? -1
     el.style.setProperty('--cl', gara?.colore ?? '#e6002e'); el.style.setProperty('--cls', suColore(gara?.colore ?? '#e6002e'))
@@ -77,16 +80,22 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     const mancano = mio ? GARE_MINIME - Number(mio.gare) : 0
     const tempiGara = gara && tempi.get(gara.id), iMio = tempiGara?.findIndex((r) => r.mio) ?? -1, mioTempo = tempiGara?.[iMio], posto = sua?.posizione ?? mioTempo?.posizione, tempoMio = sua?.tempo ?? mioTempo?.tempo
     if (gara && stato === 'ok' && mio) piè.innerHTML = `${voltoGiocatore(mio.volto || codiceVolto(), mio.nome)}${posto && tempoMio ? `<strong>${Number(posto)}°<small>su ${Number(sua?.piloti ?? tempiGara?.length)}</small></strong><p><b>${tempoTesto(Number(tempoMio))} in questa gara</b>${mioTempo ? iMio ? `${esc(tempiGara![iMio - 1].nome)} è davanti di ${(Number(mioTempo.tempo) - Number(tempiGara![iMio - 1].tempo)).toFixed(2).replace('.', ',')} s` : 'Il tempo da battere è il tuo' : ''}</p>` : '<p><b>Qui non hai ancora un tempo</b>Finisci la gara e il tuo entra da solo.</p>'}`
-    else piè.innerHTML = mio
+    else if (scheda === PUNTI && stato === 'ok' && punti) {
+      const j = punti.findIndex((r) => r.mio), io = punti[j], su = j > 0 ? punti[j - 1] : undefined
+      piè.innerHTML = io ? `${voltoGiocatore(io.volto || codiceVolto(), io.nome)}<strong>${Number(io.posizione)}°<small>su ${Number(io.piloti)}</small></strong><p><b>${quante(Number(io.punti), 'punto', 'punti')} in ${quante(Number(io.gare), 'corsa', 'corse')}</b>${su ? Number(su.punti) > Number(io.punti) ? `${esc(su.nome)} è davanti di ${Number(su.punti) - Number(io.punti)}` : `${esc(su.nome)} ha gli stessi punti e più vittorie` : 'Sei davanti a tutti'}</p>`
+        : `${haGiocatore() ? voltoGiocatore(codiceVolto(), chiSono()) : ''}<p><b>Non sei ancora in classifica</b>${inClassificaDaSolo() ? 'Corri una gara contro i piloti: i punti entrano da soli.' : 'Crea il tuo pilota, accendi la classifica e corri.'}</p>${inClassificaDaSolo() ? '' : '<button class="cl-entra">Il tuo pilota</button>'}`
+    } else piè.innerHTML = mio
       ? `${voltoGiocatore(mio.volto || codiceVolto(), mio.nome)}<strong>${Number(mio.posizione)}°<small>su ${Number(mio.piloti)}</small></strong><p><b>${mancano > 0 ? `${Number(mio.gare)} ${Number(mio.gare) === 1 ? 'gara' : 'gare'} su ${GARE_MINIME}` : `Media ${conVirgola(mio.media)} in ${Number(mio.gare)} gare`}</b>${mancano > 0 ? `${mancano === 1 ? 'Ti manca una gara' : `Ti mancano ${mancano} gare`} per avere la media` : davanti ? `${esc(davanti.nome)} è davanti con ${conVirgola(davanti.media)}` : 'Sei davanti a tutti'}</p>`
-      : stato === 'ok' ? `${haGiocatore() ? voltoGiocatore(codiceVolto(), chiSono()) : ''}<p><b>Qui manchi tu</b>${inClassificaDaSolo() ? 'Finisci una gara e il tuo tempo entra da solo.' : 'Crea il tuo pilota, accendi la classifica e corri.'}</p>${inClassificaDaSolo() ? '' : '<button class="cl-entra">Il tuo pilota</button>'}` : ''
+      : stato === 'ok' ? `${haGiocatore() ? voltoGiocatore(codiceVolto(), chiSono()) : ''}<p><b>Non sei ancora in classifica</b>${inClassificaDaSolo() ? 'Finisci una gara e il tuo tempo entra da solo.' : 'Crea il tuo pilota, accendi la classifica e corri.'}</p>${inClassificaDaSolo() ? '' : '<button class="cl-entra">Il tuo pilota</button>'}` : ''
     piè.hidden = !piè.innerHTML || scheda === TU
     if (stato === 'carica') { corpo.innerHTML = '<p class="cl-vuoto" role="status">Un momento…</p>'; return }
     corpo.classList.remove('mie')
     if (scheda === TU) { corpo.innerHTML = leMie(); corpo.classList.remove('per-gara'); corpo.classList.add('mie'); return } // si vede anche senza rete: i record di casa ci sono sempre
     if (stato === 'rete') { corpo.innerHTML = '<div class="cl-vuoto"><p role="status">La classifica non si raggiunge. Controlla la rete.</p><button class="cl-riprova">Riprova</button></div>'; return }
-    if (scheda === 0) corpo.innerHTML = generale
-      ? tabellone(generale.map((r) => ({ ...r, valore: Number(r.gare) < GARE_MINIME ? `${Number(r.gare)}<small> su ${GARE_MINIME}</small>` : conVirgola(r.media), sotto: `${quante(Number(r.gare), 'gara', 'gare')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'primo posto', 'primi posti')}` : ''}` })), `<p class="cl-nota">La media dei posti in tutte le gare corse: più è bassa, più sei forte. Conta da ${GARE_MINIME} gare in su.</p>`)
+    if (scheda === PUNTI) corpo.innerHTML = tabellone((punti ?? []).map((r) => ({ ...r, valore: `${Number(r.punti)}`, sotto: `${quante(Number(r.gare), 'corsa', 'corse')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'vittoria', 'vittorie')}` : ''}` })),
+      '<p class="cl-nota">I punti delle gare contro i piloti e delle coppe. Di ognuna conta il risultato migliore, e in Esperto vale il triplo che in Facile.</p>')
+    else if (scheda === 0) corpo.innerHTML = generale
+      ? tabellone(generale.map((r) => ({ ...r, valore: Number(r.gare) < GARE_MINIME ? `${Number(r.gare)}<small> su ${GARE_MINIME}</small>` : conVirgola(r.media), sotto: `${quante(Number(r.gare), 'gara', 'gare')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'primo posto', 'primi posti')}` : ''}` })), `<p class="cl-nota">La media dei posti nelle gare a cronometro: più è bassa, più sei forte. Conta da ${GARE_MINIME} gare in su.</p>`)
       : ''
     else if (scheda === 2) corpo.innerHTML = `<div class="cl-una sola"><div class="cl-capo"><h3>Sfida del giorno ${oggi.n}</h3><p>${esc(dove(oggi))}</p></div>${elenco(giorno ?? [])}</div>`
     else if (gara) {
@@ -118,10 +127,14 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     stato = 'carica'; disegna()
     const mancante = (e: Error) => { if (/could not find the function/i.test(e.message)) return null; throw e } // database con lo schema di prima
     try {
-      [generale, gare, giorno] = await Promise.all([
+      await mandaPunti() // quelli rimasti indietro, prima di leggere
+      ;[generale, gare, giorno, punti] = await Promise.all([
         chiama<Generale[]>('classifica_generale', { p_quanti: 50, p_codice: iscritto() }).catch(mancante),
         chiama<Gara[]>('riepilogo', { p_codice: iscritto() }).catch(mancante),
-        leggiClassifica(oggi.tappa, oggi.n, 50)])
+        leggiClassifica(oggi.tappa, oggi.n, 50),
+        chiama<Punti[]>('classifica_punti', { p_quanti: 50, p_codice: iscritto() }).catch(mancante)])
+      if (punti && !conPunti && !subito && !toccata) scheda = PUNTI // la prima volta che nel database ci sono
+      conPunti = !!punti; memoria.scrivi('giro.generale.punti', conPunti ? 'si' : 'no'); if (!punti && scheda === PUNTI) scheda = generale ? 0 : 1
       stato = generale ? 'ok' : 'vecchio'; conGenerale = !!generale; memoria.scrivi('giro.generale', conGenerale ? 'si' : 'no'); if (!generale && scheda === 0) scheda = 1
     } catch { stato = 'rete' }
     if (el.isConnected) { if (scheda === 1) void apri(aperta); else disegna() }
@@ -130,7 +143,7 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   el.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button')
     if (!b) return
-    if (b.dataset.s) { scheda = Number(b.dataset.s); if (scheda === 1) void apri(aperta); else { disegna(); corpo.scrollTop = 0 } }
+    if (b.dataset.s) { toccata = true; scheda = Number(b.dataset.s); if (scheda === 1) void apri(aperta); else { disegna(); corpo.scrollTop = 0 } }
     else if (b.dataset.passo) void accanto(Number(b.dataset.passo))
     else if (b.dataset.g) { scheda = 1; void apri(b.dataset.g) }
     else if (b.matches('.cl-riprova')) void carica()

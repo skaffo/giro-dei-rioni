@@ -22,8 +22,8 @@ const PER_QUANTE: [number, Forma][] = [[3, 'perpetua'], [5, 'orsa'], [7, 'troggi
 export const SFIDE = 3
 
 const GARE = [...programma, ...RALLY].map((g) => ({ id: g.id, nome: g.nome, numero: g.numero }))
-const vinta = (id: string) => Number(memoria.leggi(`giro.vittorie.${id}`) || 0) > 0
-const quante = () => GARE.filter((g) => vinta(g.id)).length
+export const vintaGara = (id: string) => Number(memoria.leggi(`giro.vittorie.${id}`) || 0) > 0
+export const gareVinte = () => GARE.filter((g) => vintaGara(g.id)).length
 
 /** Chi arriva per la prima volta comincia in carriera; chi giocava già resta in libera, con tutte le auto, finché non cambia. */
 if (memoria.leggi('giro.carriera') === null) memoria.scrivi('giro.carriera', ['giro.tappa', 'giro.forma', 'giro.guida'].some((k) => memoria.leggi(k) !== null) ? 'no' : 'si')
@@ -36,11 +36,11 @@ export function comeSiApre(f: Forma): { aperta: boolean; come: string } {
   const premio = Object.keys(PER_GARA).find((k) => PER_GARA[k] === f)
   if (premio) {
     const g = GARE.find((x) => x.id === premio)
-    return { aperta: vinta(premio), come: g ? `Vinci la gara ${g.numero}, ${g.nome}` : `Vinci: ${COPPE.find((c) => c.id === premio)!.nome}` }
+    return { aperta: vintaGara(premio), come: g ? `Vinci la gara ${g.numero}, ${g.nome}` : `Vinci: ${COPPE.find((c) => c.id === premio)!.nome}` }
   }
   const p = NOMI.find((n) => PER_PILOTA[n] === f)
   if (p) { const n = duelli(p)[0]; return { aperta: n >= SFIDE, come: `Batti ${p} quando ti punta: ${Math.min(n, SFIDE)} di ${SFIDE}` } }
-  const [n] = PER_QUANTE.find(([, x]) => x === f)!, q = quante()
+  const [n] = PER_QUANTE.find(([, x]) => x === f)!, q = gareVinte()
   return { aperta: q >= n, come: `Vinci ${n} gare diverse: ${Math.min(q, n)} di ${n}` }
 }
 /** Le auto vinte finora, più quelle di partenza. */
@@ -55,7 +55,7 @@ export function autoScelta(): Forma {
   return f && autoAperte().includes(f) ? f : 'gerenzone'
 }
 /** L'auto in palio in una gara o in una coppa: solo in carriera e finché non la si vince. */
-export const inPalio = (id: string) => (inCarriera() && PER_GARA[id] && !vinta(id) ? AUTO[PER_GARA[id]].nome : '')
+export const inPalio = (id: string) => (inCarriera() && PER_GARA[id] && !vintaGara(id) ? AUTO[PER_GARA[id]].nome : '')
 /** Quanto manca all'auto di un pilota, dopo averlo battuto; vuoto se non serve dirlo. */
 export function mancaPilota(nome: string) {
   const n = SFIDE - duelli(nome)[0]

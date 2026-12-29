@@ -22,7 +22,7 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, gara che si riprende dal settore raggiunto |
 
-- **48 auto** inventate, ognuna con guida e motore suoi, quindici colori: dalle auto da rally alle italiane di ogni epoca, dalle monoposto ai prototipi da pista, fino al trattore, alla tre ruote e al furgoncino dei gelati
+- **48 auto** inventate, ognuna con guida e motore suoi, 24 colori (sedici nel menu, tutti in officina): dalle auto da rally alle italiane di ogni epoca, dalle monoposto ai prototipi da pista, fino al trattore, alla tre ruote e al furgoncino dei gelati
   (Innominato, Don Rodrigo, Fra Cristoforo).
 - **Griglia della stessa razza** (`CLASSI` in `src/auto-dati.ts`, `schiera` in `src/pilota.ts`): chi sceglie la monoposto trova prototipi e barchette, chi sceglie la tre ruote trova il trattore e i furgoncini. Mai due auto uguali.
 - **Il podio** (`src/podio.ts`): a fine gara, coppa o gara lunga i primi tre a figura intera, con il loro volto. Ognuno sale quando taglia davvero il traguardo.
@@ -35,6 +35,10 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **Nebbia di valle** (`src/nebbia.ts`): è uno strato con una cima. Salendo ai Resinelli se ne esce, e sopra c'è il sole.
 - **Presentazione della gara** (`src/intro.ts`): tre riprese prima del semaforo, circa 5,5 secondi, si salta con un tocco e si spegne dalle impostazioni (`?intro=no`).
 - **Disegni da vincere** (`src/livree.ts`; nei testi del gioco si dice «disegno», non «livrea»): ogni gara vinta regala il disegno di quel posto, da mettere su qualunque auto. Non cambia come va.
+- **Officina** (`src/officina.ts`, `src/premi.ts`, `src/pezzi.ts`): vernici, cerchi, fumo colorato, fiamme, luci, neon sulla carrozzeria, oggetti sul tetto e numero di gara. Ogni premio dice come si vince (punti, gare, coppe, cartoline, piloti battuti); un tocco monta, un altro toglie. Solo estetica.
+- **In diretta contro un amico** (`src/duello.ts`): dal menu si crea la corsa e si manda il link; si parte affiancati, ognuno dal suo schermo, sui sedici rioni. Passa da Supabase Realtime con la sola chiave pubblica, senza salvare niente. Non dà punti.
+- **Radio** (`src/radio.ts`): stazioni italiane in diretta dai flussi pubblici delle emittenti, dal menu, in gara (tasto N) e in pausa. Volume suo, staccato da quello del gioco; ricorda la stazione e se era accesa. Dove l'emittente lo trasmette (RTL 102.5, Radio Freccia) si legge il brano in onda: solo artista e titolo. «La tua musica» lascia suonare un'altra app: Spotify non si può integrare perché le sue regole vietano i giochi.
+- **Classifica a punti** (`src/punti.ts`): gare e coppe danno 10-8-6-5-4-3-2-1 punti, per il livello (1, 2 o 3) e per tre nelle coppe; di ognuna resta il risultato migliore.
 - **Uccelli** (`src/uccelli.ts`): gabbiani, cigni, germani e un airone sul lago, il nibbio sui versanti, rondini in primavera e d'estate, piccioni e cornacchie sulla strada che scappano quando arrivano le auto. Cambiano a ogni caricamento; di notte e col brutto tempo non ci sono.
 - **L'Isola Viscontea** (`src/isola.ts`): mura, casa rossa, torretta a fasce e giardino, con piante, misure e alberi del rilievo della Regione; si vede da tutte le gare lì attorno.
 - **Motoscafi** (`src/lago.ts`): fino a tre, con la scia, lontani da vele e battello; di notte e col temporale restano in porto.
@@ -512,6 +516,10 @@ src/transenne.ts           le protezioni che si piegano dove si urta
 src/fumo.ts                il fumo dei camini d'inverno
 src/cime.ts                le otto cime della presentazione
 src/classifica.ts          la classifica in rete (Supabase)
+src/punti.ts               i punti di gare e coppe
+src/premi.ts, pezzi.ts, officina.ts   i premi per l'auto: quali e come si vincono, come sono fatti, il pannello per montarli
+src/radio.ts               la radio dell'auto
+src/duello.ts              la corsa in diretta contro un amico
 src/carriera.ts            le auto da vincere: quali, dove e quante mancano
 src/giocatore.ts           il pilota di chi gioca: volto, nome, classifica automatica
 src/trasferisci.ts         il link che porta il profilo su un altro apparecchio
