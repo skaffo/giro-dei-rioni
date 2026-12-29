@@ -152,7 +152,7 @@ export class Audio {
   /** Da chiamare dentro un gesto dell'utente. Con un contesto dato (OfflineAudioContext) serve alle prove. */
   async avvia(dato?: BaseAudioContext) {
     if (this.ctx) {
-      if (this.ctx instanceof AudioContext && !this.muto) await this.ctx.resume().catch(() => {})
+      if (this.ctx instanceof AudioContext && !this.muto && !this.fermo) await this.ctx.resume().catch(() => {})
       return
     }
     const ctx = (this.ctx = dato ?? new AudioContext({ latencyHint: 'interactive' }))
@@ -193,9 +193,9 @@ export class Audio {
       // fuori dalla pagina (altra scheda, telefono in tasca) l'audio si ferma: niente CPU sprecata
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) ctx.suspend().catch(() => {})
-        else if (!this.muto) ctx.resume().catch(() => {})
+        else if (!this.muto && !this.fermo) ctx.resume().catch(() => {})
       })
-      if (this.muto) ctx.suspend().catch(() => {})
+      if (this.muto || this.fermo) ctx.suspend().catch(() => {})
     }
 
     this.worklet = await caricaMotore(ctx)
@@ -214,8 +214,10 @@ export class Audio {
     else this.avvisi.push(fn)
   }
 
+  private fermo = false
   /** Ferma o riprende il contesto audio (pausa lunga, pagina nascosta): con il muto resta fermo. */
   sospendi(sì: boolean) {
+    this.fermo = sì // vale anche se l'audio non è ancora nato: il primo clic nella presentazione lo prepara, ma zitto
     const ctx = this.ctx
     if (!(ctx instanceof AudioContext)) return
     if (sì) ctx.suspend().catch(() => {})
@@ -331,7 +333,7 @@ export class Audio {
     this.master.gain.setTargetAtTime(this.muto ? 0 : VOLUME, ctx.currentTime, 0.05)
     if (ctx instanceof AudioContext) {
       if (this.muto) setTimeout(() => { if (this.muto) ctx.suspend().catch(() => {}) }, 250)
-      else ctx.resume().catch(() => {})
+      else if (!this.fermo) ctx.resume().catch(() => {})
     }
   }
 
@@ -386,11 +388,13 @@ export class Audio {
     const v = this.voceIo = this.voceAuto(this.voceIo, io.forma, false)
     v.cambio = this.cambioIo
     const c = this.cambioIo
-    v.voce.imposta(t, c.giri, c.carico, c.accensione, 1, suona)
+    // dopo il traguardo si molla il gas ad alti giri: un filo di carico toglie i botti dello scarico, e il motore si fa da parte
+    const finita = s.stato === 'arrivo', griglia = s.stato === 'via'
+    v.voce.imposta(t, c.giri, finita ? Math.max(0.09, c.carico) : c.carico, c.accensione, 1, suona)
     // telecamera lontana: il motore arriva più morbido e un po' più piano
     const lontana = s.vista === 'alto'
-    v.gain.gain.setTargetAtTime(lontana ? 0.5 : 0.62, t, 0.3)
-    v.timbro!.gain.setTargetAtTime(lontana ? -5 : 0, t, 0.3)
+    v.gain.gain.setTargetAtTime(finita ? 0.26 : griglia ? 0.3 : lontana ? 0.5 : 0.62, t, finita ? 0.7 : 0.3)
+    v.timbro!.gain.setTargetAtTime(finita ? -9 : griglia ? -6 : lontana ? -5 : 0, t, 0.3)
     if (c.cambiata && suona) this.cambiata(t)
 
     // motori degli altri: volume e filtro secondo la distanza, panorama, Doppler
@@ -411,8 +415,8 @@ export class Audio {
       const via = r.wx * nx + r.wz * nz // l'auto si allontana
       const tono = Math.min(1.1, Math.max(0.9, (SUONO + 0.7 * verso) / (SUONO + 0.7 * via)))
       const vicina = d < 150
-      w.voce.imposta(t, w.cambio.giri, w.cambio.carico, w.cambio.accensione, tono, suona && vicina)
-      w.gain.gain.setTargetAtTime(vicina ? vol * 0.55 : 0, t, 0.05)
+      w.voce.imposta(t, w.cambio.giri, finita ? Math.max(0.09, w.cambio.carico) : w.cambio.carico, w.cambio.accensione, tono, suona && vicina)
+      w.gain.gain.setTargetAtTime(vicina ? vol * (griglia ? 0.22 : 0.42) : 0, t, griglia ? 0.05 : 0.15)
       w.lp!.frequency.setTargetAtTime(700 + 9000 / (1 + d / 10), t, 0.05)
       w.pan!.pan.setTargetAtTime(Math.max(-1, Math.min(1, lato * Math.min(1, d / 4))) * 0.8, t, 0.05)
       const sr = Math.max(0, r.slittamento - 0.2) / 0.8
@@ -496,6 +500,14 @@ export class Audio {
     o.start(t); o.stop(t + durata + 0.05)
   }
 
+  /** Un colpo grave che scende di tono mentre si spegne. */
+  private tonfo(t: number, da: number, a: number, dura: number, vol: number) {
+    const ctx = this.ctx!, o = ctx.createOscillator(), g = ctx.createGain()
+    o.frequency.setValueAtTime(da, t); o.frequency.exponentialRampToValueAtTime(a, t + dura * 0.6)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0005, t + dura)
+    o.connect(g).connect(this.gioco); o.start(t); o.stop(t + dura + 0.03)
+  }
+
   campanella() {
     this.nota(1318, 1.2, 'sine', 0.22)
     this.nota(1976, 0.9, 'sine', 0.09)
@@ -503,12 +515,24 @@ export class Audio {
   }
 
   semaforo(verde: boolean) {
-    this.nota(verde ? 880 : 440, verde ? 0.6 : 0.25, 'triangle', 0.2)
-    this.nota(verde ? 1760 : 880, verde ? 0.4 : 0.15, 'sine', 0.04)
+    // rosso: un tocco di legno, corto e tondo; verde: lo stesso un'ottava sopra, con la quinta, che resta nell'aria
+    const f = verde ? 784 : 392
+    this.nota(f, verde ? 0.9 : 0.3, 'sine', 0.24)
+    this.nota(f * 2, verde ? 0.5 : 0.12, 'sine', 0.06)
+    this.nota(f * 3.9, 0.05, 'sine', 0.035)
+    if (verde) this.nota(f * 1.5, 0.8, 'sine', 0.1, 0.015)
   }
 
   arrivo() {
-    ;[523, 659, 784, 1046].forEach((f, i) => this.nota(f, 0.5, 'triangle', 0.18, i * 0.11))
+    // quattro note che salgono e si posano su un accordo, come un vibrafono: fondamentale, un'ottava appena e il tocco
+    ;[392, 523, 659, 784].forEach((f, i) => this.vibra(f, i * 0.12, 0.13, 1.1))
+    ;[523, 659, 784, 1046].forEach((f, i) => this.vibra(f, 0.52 + i * 0.012, 0.11, 2.4))
+  }
+
+  private vibra(f: number, fra: number, vol: number, dura: number) {
+    this.nota(f, dura, 'sine', vol, fra)
+    this.nota(f * 2, dura * 0.5, 'sine', vol * 0.22, fra)
+    this.nota(f * 4, 0.09, 'sine', vol * 0.16, fra)
   }
 
   private graffio: { g: GainNode; bp: BiquadFilterNode } | null = null
@@ -562,8 +586,8 @@ export class Audio {
     this.ultimoUrto = t
     const f = Math.max(0.05, Math.min(1, forza))
     const base = 150 + Math.random() * 90
-    ;[[1, 0.5, 0.35], [2.31, 0.3, 0.25], [3.87, 0.18, 0.18], [5.43, 0.1, 0.1]].forEach(([r, g, d]) =>
-      this.nota(base * r * (1 + (Math.random() - 0.5) * 0.04), d + f * 0.25, 'sine', g * f * 0.5, 0, this.gioco, t))
+    ;[[1, 0.34, 0.16], [2.31, 0.2, 0.12], [3.87, 0.12, 0.09], [5.43, 0.06, 0.05]].forEach(([r, g, d]) =>
+      this.nota(base * r * (1 + (Math.random() - 0.5) * 0.04), d + f * 0.12, 'sine', g * f * 0.5, 0, this.gioco, t))
     // fra due auto: lo scricchiolio della plastica che cede, a scatti, e se è forte i vetri dei fari
     if (lamiera && f > 0.15) for (let k = 0; k < 3 + f * 5; k++) {
       const q = t + k * (0.018 + Math.random() * 0.03), s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), v = ctx.createGain(), vetro = f > 0.5 && k > 3
@@ -571,9 +595,10 @@ export class Audio {
       v.gain.setValueAtTime((vetro ? 0.22 : 0.4) * f, q); v.gain.exponentialRampToValueAtTime(0.001, q + (vetro ? 0.09 : 0.045))
       s.connect(b).connect(v).connect(this.gioco); s.start(q, Math.random()); s.stop(q + 0.12)
     }
-    if (f > 0.35) this.nota(62, 0.25, 'sine', 0.45 * f, 0, this.gioco, t)
+    // il peso della botta: un tonfo che scende di tono, non una nota ferma
+    this.tonfo(t, 96, 44, 0.16 + f * 0.16, 0.7 * f)
     const src = ctx.createBufferSource(); src.buffer = this.bianco
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600 + f * 2400
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600 + f * 1900, t); lp.frequency.exponentialRampToValueAtTime(220, t + 0.2)
     const g = ctx.createGain()
     g.gain.setValueAtTime(0.15 + f * 0.35, t)
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.12 + f * 0.15)

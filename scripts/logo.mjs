@@ -1,4 +1,5 @@
-// Disegna il logo: il profilo del Resegone con la strada a tornanti che scende fino alle parole.
+// Disegna il logo: i monti di Lecco con la strada a tornanti, la L che sale e diventa il campanile di San Nicolò
+// (il «matitone»), la targhetta «CHE VOLGE A TUTTO GAS» (dall'inizio dei Promessi Sposi) e una lucia sul lago.
 // Scrive src/logo.ts (tracciati per il gioco), public/logo.svg, public/icona.svg e le icone png.
 // uso: node scripts/logo.mjs <carattere.ttf> <cartella con opentype.js e sharp>
 // (il carattere è Barlow Condensed 900 corsivo, OFL: public/fonts/*.woff2 decompresso)
@@ -56,31 +57,47 @@ const parola = (testo, y) => {
   const X = forme.flat().map((p) => p[0]), x0 = Math.min(...X), k = W / (Math.max(...X) - x0)
   return { alto: 100 * k * ALTA, d: forme.map((p) => 'M' + p.map(([a, b]) => `${n((a - x0) * k)} ${n(y + (b - 100) * k * ALTA)}`).join('L') + 'Z').join('') }
 }
-const monte = 250, y2 = monte + 26 + parola('QUEL RAMO', 0).alto
+const monte = 286, y2 = monte + 26 + parola('QUEL RAMO', 0).alto
 const A = parola('QUEL RAMO', y2).d
-// il Resegone da Lecco: i denti della sega, la punta più alta a destra del centro
-const denti = [[40, 250], [160, 178], [214, 186], [286, 118], [318, 136], [372, 74], [402, 100], [446, 52], [476, 84], [536, 14], [574, 62], [612, 40], [650, 92], [694, 70], [736, 130], [786, 116], [850, 182], [904, 180], [996, 250]]
-const cresta = 'M' + denti.map((p) => p.join(' ')).join('L') + 'Z'
-const via = strada([[296, 300, 92], [318, 252, 84], [440, 221, 62], [590, 197, 46], [588, 168, 34], [500, 152, 27], [455, 134, 21], [500, 116, 15], [556, 100, 11], [545, 80, 7], [538, 58, 3]])
-// la targhetta «CORSE A LECCO», con gli angoli tagliati come i numeri di gara
-const lt = 560, ht = 112, yt = y2 + 38, C = riga('CORSE A LECCO', lt - 76, yt + ht / 2 + 29.5, 38, 0.01).d
-const targhetta = `M26 ${n(yt)}H${lt}V${n(yt + ht - 26)}L${lt - 26} ${n(yt + ht)}H0V${n(yt + 26)}Z`
-const H = Math.ceil(yt + ht)
+// i denti della sega visti da Lecco; il campanile passa davanti, la strada scende alla sua destra
+const giu = monte - 250
+const denti = [[40, 250], [122, 184], [152, 196], [216, 100], [248, 116], [292, 58], [318, 84], [352, 36], [386, 70], [440, 40], [470, 64], [506, 26], [540, 72], [584, 52], [622, 98], [668, 82], [708, 126], [762, 110], [806, 154], [862, 142], [916, 196], [996, 250]]
+const cresta = 'M' + denti.map(([x, y]) => `${x} ${y + giu}`).join('L') + 'Z'
+const via = strada([[800, 300, 96], [772, 252, 86], [660, 223, 62], [530, 200, 46], [540, 172, 34], [630, 155, 26], [664, 137, 20], [620, 119, 14], [596, 103, 9], [604, 84, 5]].map(([x, y, l]) => [x, y + giu, l]))
+// il campanile: la gamba della L che sale. Punti dritti, poi inclinati come le lettere; `orlo` è lo stacco dai monti
+const TX = 380.1, TL = 38.6, pende = (P) => 'M' + P.map(([x, y]) => `${n(TX + x + (250 + 26 - y) * INCLINA)} ${n(y + giu)}`).join('L') + 'Z', m2 = TL / 2
+const corpo = [[0, 278], [0, 112], [-5, 112], [-5, 103], [0, 103], [0, 72], [-6, 72], [-6, 63], [3, 63], [m2, -34], [TL - 3, 63], [TL + 6, 63], [TL + 6, 72], [TL, 72], [TL, 103], [TL + 5, 103], [TL + 5, 112], [TL, 112], [TL, 278]]
+const bifora = (x) => [[x, 98], [x + 8, 98], [x + 8, 82], [x + 4, 77], [x, 82]] // girata al contrario: è un vuoto
+const torre = pende(corpo) + pende(bifora(8)) + pende(bifora(TL - 16))
+const orlo = pende([[-13, 296], [-13, 56], [m2 - 3, -60], [m2 + 3, -60], [TL + 13, 56], [TL + 13, 296]])
+// la targhetta, con gli angoli tagliati come i numeri di gara
+const lt = 712, ht = 96, yt = y2 + 38, testo = riga('CHE VOLGE A TUTTO GAS', lt - 72, 0, 36, 0.01), C = riga('CHE VOLGE A TUTTO GAS', lt - 72, yt + ht / 2 + testo.corpo * 0.35, 36, 0.01).d
+const targhetta = `M24 ${n(yt)}H${lt}V${n(yt + ht - 24)}L${lt - 24} ${n(yt + ht)}H0V${n(yt + 24)}Z`
+// la lucia coi tre archi: lo scafo pieno, archi e onda a tratto (largo TRATTO)
+const lx = 872, ly = yt + 48, TRATTO = 7
+const scafo = `M${lx - 110} ${n(ly - 8)}q50 14 110 14q60 0 110 -20l-26 40q-84 14 -162 0Z`
+const arco = (x) => `M${lx + x} ${n(ly + 4)}v-38q2 -22 20 -22q18 0 20 22v38`
+const tratti = [-58, -20, 18].map(arco).join('') + `M746 ${n(yt + 92)}` + [0, 1, 2, 3, 4, 5].map((i) => `q21 ${i % 2 ? 9 : -9} 42 0`).join('')
+const H = Math.ceil(yt + ht + 5)
 
 // ---- l'icona 64×64: targa con gli angoli tagliati, monte e strada
 const targa = 'M14 2H62V50L50 62H2V14Z'
-const iCresta = 'M2 45L12 33L16 35.5L24 22L28 26L36.5 10L42 21L46 17L53 31L56 29.5L62 37V50L50 62H2Z'
-const iVia = strada([[17, 72, 18], [22, 58, 15], [40, 50.5, 11.5], [47, 43.5, 8.5], [36, 38, 6.5], [31, 32.5, 4.6], [37, 27, 3], [37, 19, 1]])
-const icona = (c = '#e6002e') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${c}" d="${targa}"/><path fill="#fff" d="${iCresta}"/><clipPath id="t"><path d="${targa}"/></clipPath><path clip-path="url(#t)" fill="${c}" d="${iVia}"/></svg>`
+const iCresta = 'M2 45L9 34L12 36L18 26L22 29L30 21L36 26L41 17L46 25L50 21L56 32L58 30L62 37V50L50 62H2Z'
+const iVia = strada([[52, 74, 18], [49, 59, 15], [36, 51.5, 11.5], [37, 45, 8.5], [46, 40.5, 6.5], [48, 35, 4.6], [43, 30, 3], [42, 23, 1]])
+// nell'icona il campanile è ridotto all'osso: fusto, cornicione e cuspide
+const pendeI = (P) => 'M' + P.map(([x, y]) => `${n(x + (62 - y) * INCLINA)} ${y}`).join('L') + 'Z'
+const iTorre = pendeI([[12, 62], [12, 26], [10.5, 26], [10.5, 22.5], [12.5, 22.5], [16, 4], [19.5, 22.5], [21.5, 22.5], [21.5, 26], [20, 26], [20, 62]])
+const iOrlo = pendeI([[9, 66], [9, 29], [7.5, 29], [7.5, 19.5], [10, 19.5], [14, 0], [18, 0], [22, 19.5], [24.5, 19.5], [24.5, 29], [23, 29], [23, 66]])
+const dentro = (c, monti) => `<path fill="#fff" d="${monti}"/><path fill="${c}" d="${iVia}"/><path fill="${c}" d="${iOrlo}"/><path fill="#fff" d="${iTorre}"/>`
+const icona = (c = '#e6002e') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="t"><path d="${targa}"/></clipPath><path fill="${c}" d="${targa}"/><g clip-path="url(#t)">${dentro(c, iCresta)}</g></svg>`
 
-const maschera = `<mask id="logo-via"><path fill="#fff" d="M0 0H1000V${monte + 1}H0Z"/><path fill="#000" d="${via}"/></mask>`
-const svg = (colore, rosso) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quel Ramo">${maschera}<g fill="${colore}"><path mask="url(#logo-via)" d="${cresta}"/><path d="${A}"/><path d=""/></g><path fill="${rosso}" d="${targhetta}"/><path fill="#fff" d="${C}"/></svg>`
+const maschera = `<mask id="logo-via"><path fill="#fff" d="M0 0H1000V${monte + 1}H0Z"/><path fill="#000" d="${via}${orlo}"/></mask>`
+const svg = (colore, rosso) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quel Ramo">${maschera}<g fill="${colore}"><path mask="url(#logo-via)" d="${cresta}"/><path d="${A}"/><path d="${torre}"/><path d="${scafo}"/></g><path fill="none" stroke="${colore}" stroke-width="${TRATTO}" d="${tratti}"/><path fill="${rosso}" d="${targhetta}"/><path fill="#fff" d="${C}"/></svg>`
 fs.writeFileSync(qui + 'public/logo.svg', svg('#0c0d10', '#e6002e'))
 fs.writeFileSync(qui + 'public/icona.svg', icona())
 fs.writeFileSync(qui + 'src/logo.ts', `// Generato da scripts/logo.mjs: non modificare a mano.
-export const LOGO = { w: ${W}, h: ${H}, cresta: '${cresta}', via: '${via}', monte: ${monte}, parole: '${A}', targhetta: '${targhetta}', lecco: '${C}' }
-export const MARCHIO = { targa: '${targa}', cresta: '${iCresta}', via: '${iVia}' }
+export const LOGO = { w: ${W}, h: ${H}, cresta: '${cresta}', via: '${via}${orlo}', monte: ${monte}, torre: '${torre}', scafo: '${scafo}', tratti: '${tratti}', tratto: ${TRATTO}, piede: ${n(yt)}, parole: '${A}', targhetta: '${targhetta}', motto: '${C}' }
 `)
 const sharp = richiedi('sharp')
-const quadrata = (lato) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#e6002e" d="M0 0H64V64H0Z"/><path fill="#fff" d="${iCresta.replace('M2 45', 'M0 47').replace('L62 37V50L50 62H2Z', 'L64 40V64H0Z')}"/><path fill="#e6002e" d="${iVia}"/></svg>`), { density: 600 }).resize(lato, lato).png({ palette: true }).toBuffer()
+const quadrata = (lato) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#e6002e" d="M0 0H64V64H0Z"/>${dentro('#e6002e', iCresta.replace('M2 45', 'M0 47').replace('L62 37V50L50 62H2Z', 'L64 40V64H0Z'))}</svg>`), { density: 600 }).resize(lato, lato).png({ palette: true }).toBuffer()
 fs.writeFileSync(qui + 'public/icona-180.png', await quadrata(180)) // schermata Home dei telefoni

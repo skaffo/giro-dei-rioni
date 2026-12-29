@@ -54,6 +54,12 @@ const POSTI: Record<string, [string, number, number, number]> = {
   'manzoniana-2': ['Bione', 45.8395, 9.4007, 200],
   'manzoniana-3': ['Maggianico', 45.8345, 9.4142, 225],
   'manzoniana-4': ['Acquate', 45.8603, 9.4103, 268],
+  // il giro del lago di Garlate
+  'garlate-1': ['Vercurago', 45.8095, 9.4215, 205],
+  'garlate-2': ['Chiuso', 45.828, 9.4165, 215],
+  'garlate-3': ['Pescarenico', 45.846, 9.3985, 203],
+  'garlate-4': ['Pescate', 45.835, 9.394, 205],
+  'garlate-5': ['Garlate', 45.8072, 9.4015, 212],
 }
 
 /** Quello che restituisce `meteoVero`: la condizione del gioco, le sfumature e il cambio previsto. */

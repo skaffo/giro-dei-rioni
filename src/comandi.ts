@@ -42,9 +42,14 @@ export class Ingressi {
   private tasti = new Set<string>()
   private touch: Record<Tasto, boolean> = { sx: false, dx: false, gas: false, freno: false, mano: false }
   /** Dita sullo schermo: quale comando tiene ciascuna (si può scivolare da un pulsante all'altro). */
-  private dita = new Map<number, Tasto | 'trascina'>()
+  private dita = new Map<number, Tasto | 'trascina' | 'schermo'>()
   private trascina = { id: -1, x0: 0, valore: 0 }
   private inclinazione = 0
+  /** l'inclinazione com'è letta e quella tenuta per «dritto» (calibra) */
+  private grezza = 0
+  private dritto = 0
+  /** il sensore ha mandato almeno una lettura: finché tace restano i pulsanti, così non si resta mai senza comandi */
+  private sensore = false
   private sterzoLiscio = 0
   private el: HTMLElement | null = null
   private inAscolto = false
@@ -54,6 +59,8 @@ export class Ingressi {
   /** Azioni una tantum (ricomincia, cambia vista…) */
   onAzione: (a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada') => void = () => {}
   touchAttivo = false
+  /** Guida col telefono: si sterza inclinando, il gas va da solo, un dito sullo schermo frena, due tirano il freno a mano. */
+  get senzaPulsanti() { return this.touchAttivo && this.modoSterzo === 'inclina' && this.sensore && memoria.leggi('giro.pedali') !== '1' }
   /** gas automatico: il pulsante del gas sparisce, resta il freno */
   private gasAuto = false
 
@@ -81,20 +88,38 @@ export class Ingressi {
     addEventListener('pointerup', (e) => this.lascia(e.pointerId))
     addEventListener('pointercancel', (e) => this.lascia(e.pointerId))
     if (this.modoSterzo === 'inclina') this.ascoltaInclinazione()
+    // iPhone chiede il permesso a ogni apertura della pagina, e solo dentro un tocco: al primo clic, finché il sensore tace
+    addEventListener('click', () => { if (this.modoSterzo === 'inclina' && !this.sensore) void this.permessoInclinazione() }, true)
   }
+
+  /** Aggiorna i pulsanti a schermo secondo come si guida. */
+  vesti() {
+    if (!this.el) return
+    const modo = this.modoSterzo === 'inclina' && !this.sensore ? 'pulsanti' : this.modoSterzo
+    this.el.className = `touch sterzo-${modo}${this.gasAuto ? ' gas-auto' : ''}${this.senzaPulsanti ? ' libero' : ''}`
+    const g = document.querySelector('.guida .g-sterzo'), k = document.querySelector('.guida .g-pedali'), { sterzo, pedali } = this.spiega()
+    if (g && k) { g.textContent = sterzo; k.innerHTML = pedali }
+  }
+  /** Le due righe della guida, secondo come si guida. */
+  private spiega() {
+    const inclina = this.modoSterzo === 'inclina' && this.sensore
+    return { sterzo: this.modoSterzo === 'trascina' ? 'Trascina qui il dito per sterzare' : inclina ? 'Inclina il telefono per sterzare' : 'Tieni premuto per sterzare',
+      pedali: this.senzaPulsanti ? 'Il gas va da solo<br>Un dito sullo schermo frena, due tirano il freno a mano' : this.gasAuto ? 'Il gas va da solo<br>▼ frena e fa retromarcia' : 'Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia' }
+  }
+  /** Come si tiene il telefono adesso diventa «dritto» (al via), fino a una quindicina di gradi. */
+  calibra() { this.dritto = Math.max(-0.6, Math.min(0.6, this.grezza)) }
 
   /** Pulsanti a schermo: sterzo a sinistra, pedali a destra (o al contrario per i mancini), lontani dai bordi. */
   creaTouch(contenitore: HTMLElement, gasAuto = false) {
     const el = document.createElement('div')
     this.gasAuto = gasAuto
-    el.className = `touch sterzo-${this.modoSterzo}${gasAuto ? ' gas-auto' : ''}`
     el.innerHTML = `
       <div class="gruppo sinistra">
         <button data-k="sx" aria-label="Sinistra">◀</button>
         <button data-k="dx" aria-label="Destra">▶</button>
         <div class="pad" aria-hidden="true"><i></i><span>◀ trascina ▶</span></div>
-        <div class="inclina-segno" aria-hidden="true">📱 inclina per sterzare</div>
-      </div>
+        </div>
+      <div class="livella" aria-hidden="true"><i></i></div><div class="frenando" aria-hidden="true">Freno</div>
       <div class="gruppo destra">
         <button data-k="mano" class="piccolo" aria-label="Freno a mano">⤒<small>mano</small></button>
         <button data-k="freno" class="freno" aria-label="Freno e retromarcia">▼<small>freno</small></button>
@@ -104,6 +129,7 @@ export class Ingressi {
     this.el = el
     this.lasciaTutto()
     this.touchAttivo = true
+    this.vesti()
     return el
   }
 
@@ -114,10 +140,10 @@ export class Ingressi {
     memoria.scrivi('giro.guida', String(volte + 1))
     const el = document.createElement('div')
     el.className = 'guida'
-    const sterzo = this.modoSterzo === 'trascina' ? 'Trascina qui il dito per sterzare' : this.modoSterzo === 'inclina' ? 'Inclina il telefono per sterzare' : 'Tieni premuto per sterzare'
+    const { sterzo, pedali } = this.spiega()
     const cl = contenitore.classList, porte = `<p class="g-porte">${cl.contains('rally') ? 'In alto le note del navigatore: 1 è la curva più stretta, 6 la più larga' : 'Passa sotto le porte dei luoghi per raccogliere le cartoline'}</p>`
     el.innerHTML = this.touchAttivo
-      ? `<p class="g-sterzo">${sterzo}</p><p class="g-pedali">${this.gasAuto ? 'Il gas va da solo<br>▼ frena e fa retromarcia' : 'Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia'}</p>
+      ? `<p class="g-sterzo">${sterzo}</p><p class="g-pedali">${pedali}</p>
          ${porte}`
       : `<p class="g-tasti"><kbd>↑</kbd> gas · <kbd>↓</kbd> freno e retro · <kbd>←</kbd><kbd>→</kbd> sterzo · <kbd>spazio</kbd> freno a mano · <kbd>C</kbd> vista · <kbd>R</kbd> riparti · <kbd>T</kbd> torna in strada</p>
          ${porte}`
@@ -128,7 +154,7 @@ export class Ingressi {
     el.querySelector('.g-salta')!.addEventListener('click', () => { memoria.scrivi('giro.guida', '2'); via() })
     const controlla = () => {
       if (!el.isConnected || fatto) return
-      if (this.touch.gas || this.gasAuto || this.tasti.has('ArrowUp') || this.tasti.has('KeyW')) setTimeout(via, this.gasAuto ? 6000 : 2500)
+      if (this.touch.gas || this.gasAuto || this.senzaPulsanti || this.tasti.has('ArrowUp') || this.tasti.has('KeyW')) setTimeout(via, this.gasAuto || this.senzaPulsanti ? 6000 : 2500)
       else requestAnimationFrame(controlla)
     }
     controlla()
@@ -141,7 +167,7 @@ export class Ingressi {
     this.modoSterzo = m
     memoria.scrivi('giro.sterzo', m)
     if (m === 'inclina') this.ascoltaInclinazione()
-    if (this.el) this.el.className = `touch sterzo-${m}${this.gasAuto ? ' gas-auto' : ''}`
+    this.vesti()
     this.lasciaTutto()
     return m
   }
@@ -172,8 +198,11 @@ export class Ingressi {
       const a = (gradi * Math.PI) / 180
       const lato = ux * Math.cos(a) - uy * Math.sin(a)
       const g = -lato / Math.sin((24 * Math.PI) / 180)
-      const morta = 0.08
-      this.inclinazione = Math.abs(g) < morta ? 0 : Math.max(-1, Math.min(1, (g - Math.sign(g) * morta) / (1 - morta)))
+      this.grezza = g
+      // la mano trema: si ammorbidisce appena, senza ritardo che si senta
+      const h = g - this.dritto, morta = 0.06, v = Math.abs(h) < morta ? 0 : Math.max(-1, Math.min(1, (h - Math.sign(h) * morta) / (1 - morta)))
+      this.inclinazione += (v - this.inclinazione) * 0.45
+      if (!this.sensore) { this.sensore = true; this.calibra(); this.vesti() }
     })
   }
 
@@ -204,6 +233,12 @@ export class Ingressi {
       e.preventDefault()
       return
     }
+    // guida col telefono: tutto lo schermo è il freno
+    if (inizio && !k && this.senzaPulsanti && !(e.target as Element | null)?.closest?.('button, a, .pannello, .cartolina, .impostazioni, .menu')) {
+      this.dita.set(e.pointerId, 'schermo'); this.frenaASchermo(); e.preventDefault()
+      return
+    }
+    if (prima === 'schermo') { e.preventDefault(); return }
     if (inizio && !k) return
     if (k === (prima ?? null)) { if (k) e.preventDefault(); return }
     if (prima) this.molla(prima, e.pointerId)
@@ -215,7 +250,15 @@ export class Ingressi {
     } else this.dita.delete(e.pointerId)
   }
 
-  private molla(k: Tasto | 'trascina', id: number) {
+  private frenaASchermo(meno = -1) {
+    const n = [...this.dita].filter(([i, k]) => k === 'schermo' && i !== meno).length
+    this.touch.freno = n === 1; this.touch.mano = n > 1
+    const f = this.el?.querySelector('.frenando')
+    if (f) { f.classList.toggle('su', n > 0); if (n) f.textContent = n > 1 ? 'Freno a mano' : 'Freno' }
+  }
+
+  private molla(k: Tasto | 'trascina' | 'schermo', id: number) {
+    if (k === 'schermo') { this.frenaASchermo(id); return }
     if (k === 'trascina') {
       this.trascina = { id: -1, x0: 0, valore: 0 }
       this.el?.querySelector('.pad')?.classList.remove('premuto')
@@ -262,7 +305,10 @@ export class Ingressi {
     // trascinamento e inclinazione danno già un valore dosato: una curva morbida vicino al centro
     const curva = (x: number) => Math.sign(x) * Math.min(1, Math.abs(x) * k) ** 1.3
     if (this.touchAttivo && this.modoSterzo === 'trascina' && this.trascina.id >= 0) sterzo = curva(this.trascina.valore)
-    if (this.touchAttivo && this.modoSterzo === 'inclina' && !tastiera) sterzo = curva(this.inclinazione)
+    if (this.touchAttivo && this.modoSterzo === 'inclina' && this.sensore && !tastiera) {
+      sterzo = curva(this.inclinazione)
+      this.el?.style.setProperty('--inclina', sterzo.toFixed(2))
+    }
 
     // gamepad (prevale se usato): levetta o croce per sterzare, grilletti per i pedali
     for (const p of navigator.getGamepads?.() ?? []) {

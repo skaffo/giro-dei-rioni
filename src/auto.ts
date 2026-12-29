@@ -19,7 +19,10 @@ export { AUTO, FORME, type Forma } from './auto-dati'
 
 /** I colori del giocatore. */
 export const COLORI_AUTO: Record<string, string> = {
-  rosso: '#e4101f', arancio: '#ff5a00', giallo: '#ffc800', verde: '#00a850', azzurro: '#00a8e8', blu: '#1a3fe0', viola: '#7a22d8', bianco: '#f2f3f0',
+  rosso: '#e4101f', bordeaux: '#7d1128', arancio: '#ff5a00', giallo: '#ffc800', lime: '#a8d60a', verde: '#00a850', bosco: '#14502f', turchese: '#00b8a4', azzurro: '#00a8e8', blu: '#1a3fe0', viola: '#7a22d8', rosa: '#ff4f9a', bianco: '#f2f3f0', grigio: '#8b9299', nero: '#17191d',
+}
+export const NOMI_COLORI: Record<string, string> = {
+  rosso: 'Rosso', bordeaux: 'Bordeaux', arancio: 'Arancio', giallo: 'Giallo', lime: 'Lime', verde: 'Verde', bosco: 'Verde bosco', turchese: 'Turchese', azzurro: 'Azzurro', blu: 'Blu', viola: 'Viola', rosa: 'Rosa', bianco: 'Bianco', grigio: 'Grigio', nero: 'Nero',
 }
 
 export const formaValida = (f: string | null | undefined): f is Forma => !!f && (FORME as readonly string[]).includes(f)
@@ -56,6 +59,8 @@ export interface ModelloAuto {
 
 export interface Aspetto {
   sporco: { value: number }
+  /** fango, neve e acqua addosso (0-1), e un seme per non avere due auto sporche uguali */
+  addosso: { value: THREE.Vector4 }
   /** quattro bozzi: posizione nella scocca e profondità in metri */
   ammacchi: { value: THREE.Vector4[] }
   dondola: { z: number; vz: number; x: number; vx: number }
@@ -246,7 +251,7 @@ function trameOmbra() {
 }
 
 // ---------------------------------------------------------------- l'auto
-const VETRO = new THREE.MeshStandardMaterial({ color: '#0a0d12', roughness: 0.12, metalness: 0.1, envMapIntensity: 0.8, side: THREE.DoubleSide })
+const VETRO = new THREE.MeshStandardMaterial({ color: '#13181c', roughness: 0.16, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide })
 
 export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = false, forma: Forma = 'gerenzone'): ModelloAuto {
   if (!formaValida(forma)) forma = 'gerenzone'
@@ -267,7 +272,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   })
 
   const aspetto: Aspetto = {
-    sporco: { value: 0 }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() },
+    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() },
     molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true },
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },
@@ -340,7 +345,7 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
   const D = AUTO[a.forma], M = MISURE[a.forma], q = (v?: number[]) => new THREE.Vector4(...((v ?? [0, -9, 0, 0]) as [number, number, number, number]))
   const vivo = (f: () => number) => ({ get value() { return f() } }) // letto a ogni fotogramma
   const uni: Record<string, { value: unknown }> = {
-    sporco: a.aspetto.sporco, ammacchi: a.aspetto.ammacchi, livrea: a.aspetto.livrea,
+    sporco: a.aspetto.sporco, addosso: a.aspetto.addosso, ammacchi: a.aspetto.ammacchi, livrea: a.aspetto.livrea,
     luceA: { value: q(D.luci.davanti[0]) }, luceB: { value: q(D.luci.davanti[1]) }, luceD: { value: q(D.luci.dietro) },
     disegna: { value: new THREE.Vector2(D.luci.disegna === 'entrambe' ? 1 : 0, D.luci.disegna ? 1 : 0) },
     accese: { value: new THREE.Vector4() }, frecciaSD: { value: new THREE.Vector2() },
@@ -370,6 +375,9 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float zLuce, sporco, lunga, alta, lampeggio, lampY;
+        uniform vec4 addosso;
+        float spH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
+        float spR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(spH(i), spH(i + vec2(1.0, 0.0)), f.x), mix(spH(i + vec2(0.0, 1.0)), spH(i + 1.0), f.x), f.y); }
         uniform vec4 luceA, luceB, luceD, accese, numTetto, numPorta;
         uniform vec2 disegna, frecciaSD;
         uniform sampler2D numero;
@@ -415,11 +423,32 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         float chiazze = 0.8 + 0.2 * sin(vPos.z * 9.0 + sin(vPos.y * 13.0) * 3.0) * sin(vPos.y * 8.0);
         float polvere = clamp(sporco * (0.06 + 0.8 * basso) * chiazze, 0.0, 0.75);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.36, 0.29), polvere * 0.85);
+        // fango: le ruote lo tirano sulle fiancate, più in basso e dietro ogni ruota, e la coda se lo prende tutto
+        float fango = 0.0, neveA = 0.0;
+        if (addosso.x > 0.01 || addosso.y > 0.01) {
+          float h = vPos.y / alta, coda = smoothstep(-lunga * 0.36, -lunga * 0.5, vPos.z);
+          vec2 pf = abs(vNor.x) > 0.5 ? vPos.zy : vPos.xy; pf += addosso.w + (vPos.x > 0.0 ? 7.0 : 0.0);
+          // le scie dietro le ruote: davanti a z = 0,31 della lunghezza, dietro a -0,31
+          float scia = max(exp(-pow((vPos.z - lunga * 0.2) / (lunga * 0.12), 2.0)), exp(-pow((vPos.z + lunga * 0.41) / (lunga * 0.1), 2.0)));
+          float quota = 0.2 + 0.24 * scia + 0.3 * coda;
+          // rumore a più scale, ogni volta girato: niente quadretti
+          vec2 g1 = mat2(0.8, 0.6, -0.6, 0.8) * pf; float larghe = 0.6 * spR(pf * 3.7) + 0.4 * spR(g1 * 8.3 + 3.0), fini = 0.45 * spR(g1 * 31.0) + 0.35 * spR(pf * 67.0 + 9.0) + 0.2 * spR(g1 * 131.0);
+          float schizzi = 1.0 - smoothstep(quota - 0.16, quota + 0.24, h + (larghe - 0.5) * 0.3);
+          fango = addosso.x * clamp(schizzi * (0.45 + 0.75 * smoothstep(0.66 - 0.55 * schizzi, 0.86 - 0.5 * schizzi, 0.35 * larghe + 0.65 * fini)), 0.0, 1.0) * (1.0 - smoothstep(0.75, 0.95, vNor.y));
+          vec3 terraF = mix(vec3(0.15, 0.112, 0.075), vec3(0.27, 0.215, 0.155), fini) * (1.0 - 0.35 * addosso.z);
+          diffuseColor.rgb = mix(diffuseColor.rgb, terraF, fango * 0.93);
+          // neve: si pianta sulla coda e in basso, e resta in un velo su quello che guarda in su
+          float su = smoothstep(0.7, 0.95, vNor.y) * smoothstep(0.42, 0.62, larghe + 0.25 * fini);
+          neveA = addosso.y * clamp(schizzi * (0.4 + 0.8 * smoothstep(0.3, 0.62, 0.5 * larghe + 0.5 * fini + 0.12 * coda)) + 0.6 * su, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), neveA * 0.92);
+        }
         float graffio = clamp(vBozzo * 24.0, 0.0, 1.0);
         float righe = 0.5 + 0.5 * sin(vPos.z * 160.0 + vPos.y * 45.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05), vec3(0.4), righe * righe), graffio * 0.42);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(min(roughnessFactor, 0.55), 0.9, max(polvere, graffio));`)
+        roughnessFactor = mix(min(roughnessFactor, 0.55), 0.9, max(max(polvere, graffio), max(fango * (1.0 - 0.6 * addosso.z), neveA)));
+        // sotto la pioggia la vernice pulita è lucida
+        roughnessFactor = mix(roughnessFactor, 0.12, addosso.z * 0.6 * (1.0 - max(max(fango, neveA), polvere)));`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         metalnessFactor *= (1.0 - vernice) * tinta * 0.7;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -476,9 +505,15 @@ export function ammacca(m: ModelloAuto, a: Auto, x: number, z: number, nx: numbe
 /** Un passo di vita dell'auto (lo chiama la gara a ogni passo di fisica): la polvere cresce con la
  *  strada fatta e con le sgommate, gli urti contro le transenne lasciano un bozzo, la scocca molleggia
  *  sulle gobbe e sui cambi di pendenza. Niente numeri casuali: si rigioca uguale. */
-export function vivi(m: ModelloAuto, a: Auto, dt: number) {
+export function vivi(m: ModelloAuto, a: Auto, dt: number, clima = { bagnato: 0, pioggia: 0, manto: 0 }) {
   const s = m.aspetto, v = a.velocità
-  s.sporco.value = Math.min(1, s.sporco.value + dt * (v * 0.00028 + a.slittamento * 0.012))
+  // l'acqua lava la polvere; il fango viene dal bordo della strada, molto di più se è bagnato; la neve si attacca col manto
+  const ad = s.addosso.value, { bagnato, pioggia, manto } = clima, asciutto = 1 - Math.max(bagnato, manto)
+  s.sporco.value = THREE.MathUtils.clamp(s.sporco.value + dt * ((v * 0.0004 + a.slittamento * 0.012) * asciutto - pioggia * 0.02), 0, 1)
+  const bordo = Math.abs(a.pos.d) > a.pos.larghezza / 2 - 1.5 ? 1 : 0, umido = bagnato * (1 - manto)
+  ad.x = Math.min(1, ad.x + dt * v * (umido * (0.0011 + 0.002 * bordo) + asciutto * bordo * 0.0006) * (1 - 0.7 * ad.x))
+  ad.y = THREE.MathUtils.clamp(ad.y + dt * (manto > 0.3 ? v * (0.0011 + 0.0016 * bordo) * manto * (1 - 0.7 * ad.y) : -0.02), 0, 1)
+  ad.z += (Math.max(pioggia, bagnato * 0.5) - ad.z) * Math.min(1, dt * 0.4)
   // dondolio dopo una botta: rollio e beccheggio tornano a posto oscillando
   const dn = s.dondola
   for (const k of ['z', 'x'] as const) { const vk = k === 'z' ? 'vz' : 'vx'; dn[vk] += (-190 * dn[k] - 9 * dn[vk]) * dt; dn[k] = THREE.MathUtils.clamp(dn[k] + dn[vk] * dt, -0.13, 0.13) }
@@ -497,7 +532,7 @@ export function vivi(m: ModelloAuto, a: Auto, dt: number) {
 /** Auto come uscita dal garage: per una corsa nuova. */
 export function pulisci(m: ModelloAuto) {
   const s = m.aspetto
-  s.sporco.value = 0
+  s.sporco.value = 0; s.addosso.value.set(0, 0, 0, s.addosso.value.w)
   for (const b of s.ammacchi.value) b.set(0, -9, 0, 0)
   s.prossimo = 0; Object.assign(s.dondola, { z: 0, vz: 0, x: 0, vx: 0 })
   Object.assign(s.molla, { y: 0, v: 0, nuova: true })

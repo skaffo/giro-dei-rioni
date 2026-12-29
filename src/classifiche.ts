@@ -1,0 +1,155 @@
+// La classifica online tutta insieme: la generale (la media dei posti), gara per gara e la sfida di oggi, con la propria posizione sempre in
+// vista. I dati sono gli stessi del riquadro all'arrivo (classifica.ts); qui si legge soltanto, non parte niente.
+
+import { LOGO } from './logo'
+import { logo } from './marchio'
+import { leggiFantasma } from './fantasma'
+import { AUTO, type Forma } from './auto-dati'
+import { chiama, iscritto, leggiClassifica, type RigaOnline } from './classifica'
+import { apriGiocatore, chiSono, codiceVolto, haGiocatore, inClassificaDaSolo, voltoGiocatore } from './giocatore'
+import { dove, provaDiOggi, tempoTesto } from './giorno'
+import { suColore } from './menu'
+import { RALLY } from './rally'
+import { memoria } from './memoria'
+import programma from './tracciati.json'
+
+interface Generale { posizione: number; nome: string; volto: string; media: number; vittorie: number; gare: number; mio: boolean; piloti: number }
+interface Gara { gara: string; piloti: number; primo: string; primo_volto: string; primo_tempo: number; posizione: number | null; tempo: number | null }
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const GARE = [...programma.map((t) => ({ id: t.id, nome: t.nome, numero: t.numero, colore: t.colore, w: t.w, h: t.h, d: t.d })), ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore, w: r.prove[0].w, h: r.prove[0].h, d: r.prove[0].d }))].sort((a, b) => a.numero - b.numero)
+const tracciato = (g: (typeof GARE)[number], classe = '') => { const m = Math.max(g.w, g.h) * 0.06; return `<svg class="cl-via ${classe}" viewBox="${-m} ${-m} ${g.w + 2 * m} ${g.h + 2 * m}" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${g.d}"/></svg>` }
+const quante = (n: number, una: string, tante: string) => `${n} ${n === 1 ? una : tante}`
+
+/** Quante gare servono per entrare nella media (come in supabase/schema.sql). */
+const TU = 3, GARE_MINIME = 5, conVirgola = (n: number) => Number(n).toFixed(1).replace('.', ',')
+
+/** `subito: 'tu'` apre sulle proprie gare (dal profilo, sopra il compositore). */
+export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
+  const fuoco = document.activeElement as HTMLElement | null, el = document.createElement('div'), oggi = provaDiOggi()
+  const sopra = !!dove_.querySelector('.crea')
+  /** la generale si propone solo se nel database c'è (l'ultima volta c'era): se no la linguetta comparirebbe e sparirebbe */
+  let conGenerale = memoria.leggi('giro.generale') === 'si'
+  let scheda = subito ? TU : conGenerale ? 0 : 1, generale: Generale[] | null = null, gare: Gara[] | null = null, giorno: RigaOnline[] | null = null, stato: 'carica' | 'ok' | 'vecchio' | 'rete' = 'carica'
+  const tempi = new Map<string, RigaOnline[]>()
+  const ultima = memoria.leggi('giro.tappa'); let aperta = GARE.some((g) => g.id === ultima) ? ultima! : GARE[0].id
+  el.className = `classifiche ${sopra ? 'sopra' : ''}`
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Classifica online')
+  el.innerHTML = `<svg class="cl-monti" viewBox="40 60 920 ${LOGO.monte - 60}" preserveAspectRatio="none" aria-hidden="true"><path d="${LOGO.cresta}"/></svg><header class="cl-testa"><span class="cl-logo">${logo()}</span><h2>Classifica</h2><div class="cl-schede" role="tablist">${['Generale', 'Gare', 'Oggi', 'Tu'].map((n, i) => `<button role="tab" data-s="${i}">${n}</button>`).join('')}</div><button class="chiudi" aria-label="Chiudi">✕</button></header>
+    <div class="cl-corpo" role="tabpanel" tabindex="0"></div><footer class="cl-io"></footer>`
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!, corpo = q('.cl-corpo')
+
+  interface Posto { posizione: number; nome: string; volto?: string; mio: boolean; /** il numero grande, e una riga sotto */ valore: string; sotto: string }
+  const volto = (r: Posto) => voltoGiocatore(r.volto || (r.mio ? codiceVolto() : ''), r.nome)
+  /** I primi tre sul podio, gli altri in elenco. */
+  const tabellone = (l: Posto[], testa: string) => {
+    if (!l.length) return `<div class="cl-tabellone vuoto">${testa}<div class="cl-podio">${[2, 1, 3].map((n) => `<div class="g${n}"><i>${n}</i></div>`).join('')}</div><p>Il podio è libero. Il primo tempo può essere il tuo.</p></div>`
+    const primi = l.slice(0, 3), altri = l.slice(3)
+    return `<div class="cl-tabellone ${altri.length ? '' : 'solo'}"><div class="cl-sinistra">${testa}<ol class="cl-podio">${primi.map((r, i) => `<li class="g${i + 1} ${r.mio ? 'tu' : ''}">${volto(r)}<b>${esc(r.nome)}</b><span>${r.valore}</span><i>${Number(r.posizione)}</i></li>`).join('')}</ol></div>
+      ${altri.length ? `<ol class="cl-altri" start="4">${altri.map((r) => `<li class="${r.mio ? 'tu' : ''}"><i>${Number(r.posizione)}</i>${volto(r)}<p><b>${esc(r.nome)}</b><em>${r.sotto}</em></p><span>${r.valore}</span></li>`).join('')}</ol>` : ''}</div>`
+  }
+  const distacco = (r: RigaOnline, primo: RigaOnline) => `+${(Number(r.tempo) - Number(primo.tempo)).toFixed(2).replace('.', ',')}`
+  /** I tempi di una gara: un elenco solo, dal primo all'ultimo, con il distacco da chi sta davanti a tutti. */
+  const elenco = (l: RigaOnline[] | undefined) => !l ? '<p class="cl-vuoto" role="status">Un momento…</p>' : !l.length ? '<p class="cl-vuoto">Ancora nessun tempo. Il primo può essere il tuo.</p>'
+    : `<ol class="cl-tempi">${l.map((r) => `<li class="${r.mio ? 'tu' : ''}"><i>${Number(r.posizione)}</i>${volto({ ...r, posizione: 0, valore: '', sotto: '' })}<p><b>${esc(r.nome)}</b><em>${esc(AUTO[r.auto as Forma]?.nome ?? '')}</em></p><span>${tempoTesto(Number(r.tempo))}<small>${r === l[0] ? '' : distacco(r, l[0])}</small></span></li>`).join('')}</ol>`
+
+  /** Le proprie gare: quante si guidano, quanti podi, e per ognuna il tempo, il posto e quanto manca al primo. */
+  const leMie = () => {
+    const righe = GARE.map((g) => {
+      const s = gare?.find((x) => x.gara === g.id), posto = s?.posizione ? Number(s.posizione) : 0, casa = leggiFantasma(g.id)?.tempo
+      return { g, s, posto, tempo: posto && s?.tempo ? Number(s.tempo) : casa ?? 0, vinte: Number(memoria.leggi(`giro.vittorie.${g.id}`) || 0) }
+    })
+    const online = righe.filter((r) => r.posto), corse = righe.filter((r) => r.tempo || r.vinte).length, media = online.length ? online.reduce((a, r) => a + r.posto, 0) / online.length : 0
+    const conto = (n: string, t: string) => `<li><strong>${n}</strong><span>${t}</span></li>`
+    return `<div class="cl-tu"><div class="cl-lato"><div class="cl-chi">${voltoGiocatore(codiceVolto(), chiSono())}<div><h3>${esc(chiSono())}</h3><button class="cl-entra">${haGiocatore() ? 'Cambia pilota' : 'Crea il tuo pilota'}</button></div></div>
+      <ul class="cl-conti">${conto(String(online.filter((r) => r.posto === 1).length), 'in testa')}${conto(String(online.filter((r) => r.posto <= 3).length), 'sul podio')}${conto(`${corse}<small> su ${GARE.length}</small>`, 'gare corse')}${conto(media ? conVirgola(media) : '–', 'posto medio')}</ul></div>
+      <ol class="cl-mie">${righe.map(({ g, s, posto, tempo, vinte }) => `<li><button data-g="${g.id}" class="${posto === 1 ? 'prima' : tempo || vinte ? '' : 'mai'}" style="--c:${g.colore};--cs:${suColore(g.colore)}"><i>${g.numero}</i><p><b>${esc(g.nome)}</b><em>${
+        posto === 1 ? (Number(s!.piloti) > 1 ? 'Sei in testa' : 'Sei in testa, per ora da solo') : posto && s!.tempo ? `${esc(s!.primo)} è davanti di ${(tempo - Number(s!.primo_tempo)).toFixed(2).replace('.', ',')} s` : tempo ? 'Il tuo record, non ancora in classifica' : vinte ? `Vinta ${vinte === 1 ? 'una volta' : `${vinte} volte`}` : 'Ancora da correre'}</em></p>
+        <span>${tempo ? tempoTesto(tempo) : ''}</span>${posto ? `<strong>${posto}°<small>su ${Number(s!.piloti)}</small></strong>` : '<strong></strong>'}</button></li>`).join('')}</ol></div>`
+  }
+
+  const disegna = () => {
+    el.querySelectorAll<HTMLElement>('[role=tab]').forEach((b, i) => { b.setAttribute('aria-selected', String(i === scheda)); b.hidden = !i && !conGenerale })
+    const gara = scheda === 1 ? GARE.find((g) => g.id === aperta) : undefined, riga = gare?.find((x) => x.gara === aperta), sua = riga?.posizione ? riga : undefined
+    const attivo = document.activeElement as HTMLElement | null, passo = attivo?.dataset.passo, era = corpo.querySelector('.cl-lista')?.scrollTop ?? -1
+    el.style.setProperty('--cl', gara?.colore ?? '#e6002e'); el.style.setProperty('--cls', suColore(gara?.colore ?? '#e6002e'))
+    // in fondo, sempre: a che punto è chi guarda e chi ha davanti
+    const k = generale?.findIndex((r) => r.mio) ?? -1, mio = generale?.[k], davanti = k > 0 ? generale![k - 1] : undefined, piè = q('.cl-io')
+    const mancano = mio ? GARE_MINIME - Number(mio.gare) : 0
+    const tempiGara = gara && tempi.get(gara.id), iMio = tempiGara?.findIndex((r) => r.mio) ?? -1, mioTempo = tempiGara?.[iMio], posto = sua?.posizione ?? mioTempo?.posizione, tempoMio = sua?.tempo ?? mioTempo?.tempo
+    if (gara && stato === 'ok' && mio) piè.innerHTML = `${voltoGiocatore(mio.volto || codiceVolto(), mio.nome)}${posto && tempoMio ? `<strong>${Number(posto)}°<small>su ${Number(sua?.piloti ?? tempiGara?.length)}</small></strong><p><b>${tempoTesto(Number(tempoMio))} in questa gara</b>${mioTempo ? iMio ? `${esc(tempiGara![iMio - 1].nome)} è davanti di ${(Number(mioTempo.tempo) - Number(tempiGara![iMio - 1].tempo)).toFixed(2).replace('.', ',')} s` : 'Il tempo da battere è il tuo' : ''}</p>` : '<p><b>Qui non hai ancora un tempo</b>Finisci la gara e il tuo entra da solo.</p>'}`
+    else piè.innerHTML = mio
+      ? `${voltoGiocatore(mio.volto || codiceVolto(), mio.nome)}<strong>${Number(mio.posizione)}°<small>su ${Number(mio.piloti)}</small></strong><p><b>${mancano > 0 ? `${Number(mio.gare)} ${Number(mio.gare) === 1 ? 'gara' : 'gare'} su ${GARE_MINIME}` : `Media ${conVirgola(mio.media)} in ${Number(mio.gare)} gare`}</b>${mancano > 0 ? `${mancano === 1 ? 'Ti manca una gara' : `Ti mancano ${mancano} gare`} per avere la media` : davanti ? `${esc(davanti.nome)} è davanti con ${conVirgola(davanti.media)}` : 'Sei davanti a tutti'}</p>`
+      : stato === 'ok' ? `${haGiocatore() ? voltoGiocatore(codiceVolto(), chiSono()) : ''}<p><b>Qui manchi tu</b>${inClassificaDaSolo() ? 'Finisci una gara e il tuo tempo entra da solo.' : 'Crea il tuo pilota, accendi la classifica e corri.'}</p>${inClassificaDaSolo() ? '' : '<button class="cl-entra">Il tuo pilota</button>'}` : ''
+    piè.hidden = !piè.innerHTML || scheda === TU
+    if (stato === 'carica') { corpo.innerHTML = '<p class="cl-vuoto" role="status">Un momento…</p>'; return }
+    corpo.classList.remove('mie')
+    if (scheda === TU) { corpo.innerHTML = leMie(); corpo.classList.remove('per-gara'); corpo.classList.add('mie'); return } // si vede anche senza rete: i record di casa ci sono sempre
+    if (stato === 'rete') { corpo.innerHTML = '<div class="cl-vuoto"><p role="status">La classifica non si raggiunge. Controlla la rete.</p><button class="cl-riprova">Riprova</button></div>'; return }
+    if (scheda === 0) corpo.innerHTML = generale
+      ? tabellone(generale.map((r) => ({ ...r, valore: Number(r.gare) < GARE_MINIME ? `${Number(r.gare)}<small> su ${GARE_MINIME}</small>` : conVirgola(r.media), sotto: `${quante(Number(r.gare), 'gara', 'gare')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'primo posto', 'primi posti')}` : ''}` })), `<p class="cl-nota">La media dei posti in tutte le gare corse: più è bassa, più sei forte. Conta da ${GARE_MINIME} gare in su.</p>`)
+      : ''
+    else if (scheda === 2) corpo.innerHTML = `<div class="cl-una sola"><div class="cl-capo"><h3>Sfida del giorno ${oggi.n}</h3><p>${esc(dove(oggi))}</p></div>${elenco(giorno ?? [])}</div>`
+    else if (gara) {
+      const piloti = riga ? quante(Number(riga.piloti), 'pilota', 'piloti') : ''
+      corpo.innerHTML = `<div class="cl-per-gara"><nav class="cl-lista" aria-label="Gare">${GARE.map((g) => {
+        const s = gare?.find((x) => x.gara === g.id)
+        return `<button data-g="${g.id}" ${g.id === aperta ? 'aria-current="true"' : ''} style="--c:${g.colore}"><i>${g.numero}</i><b>${esc(g.nome)}</b>${s?.posizione ? `<span aria-label="Sei ${Number(s.posizione)}°">${Number(s.posizione)}°</span>` : ''}</button>`
+      }).join('')}</nav>
+        <div class="cl-una"><div class="cl-capo"><button data-passo="-1" aria-label="Gara precedente">‹</button>
+          <label class="cl-nome"><h3><i>${gara.numero}</i> ${esc(gara.nome)}</h3><select aria-label="Scegli la gara">${GARE.map((g) => `<option value="${g.id}" ${g.id === aperta ? 'selected' : ''}>${g.numero}. ${esc(g.nome)}</option>`).join('')}</select><p>${piloti}</p></label>
+          ${tracciato(gara)}<button data-passo="1" aria-label="Gara successiva">›</button></div>${elenco(tempi.get(gara.id))}</div></div>`
+      const lista = q('.cl-lista'), scelta = q('.cl-lista [aria-current]')
+      if (era >= 0) lista.scrollTop = era
+      if (scelta.offsetTop < lista.scrollTop || scelta.offsetTop + scelta.offsetHeight > lista.scrollTop + lista.clientHeight) lista.scrollTop = scelta.offsetTop - lista.clientHeight / 2
+      if (passo) corpo.querySelector<HTMLElement>(`[data-passo="${passo}"]`)?.focus({ preventScroll: true })
+      else if (attivo?.dataset.g) scelta.focus({ preventScroll: true })
+    }
+    corpo.classList.toggle('per-gara', scheda === 1 && !!corpo.querySelector('.cl-per-gara'))
+  }
+  /** Passa alla classifica di un'altra gara; i tempi già letti restano. */
+  const apri = async (g: string) => {
+    aperta = g; disegna(); corpo.scrollTop = 0
+    if (tempi.has(g) || stato === 'carica' || stato === 'rete') return
+    try { tempi.set(g, await leggiClassifica(g, 0, 50)) } catch { stato = 'rete' }
+    if (el.isConnected && aperta === g && scheda === 1) disegna()
+  }
+  const accanto = (n: number) => apri(GARE[(GARE.findIndex((g) => g.id === aperta) + n + GARE.length) % GARE.length].id)
+  const carica = async () => {
+    stato = 'carica'; disegna()
+    const mancante = (e: Error) => { if (/could not find the function/i.test(e.message)) return null; throw e } // database con lo schema di prima
+    try {
+      [generale, gare, giorno] = await Promise.all([
+        chiama<Generale[]>('classifica_generale', { p_quanti: 50, p_codice: iscritto() }).catch(mancante),
+        chiama<Gara[]>('riepilogo', { p_codice: iscritto() }).catch(mancante),
+        leggiClassifica(oggi.tappa, oggi.n, 50)])
+      stato = generale ? 'ok' : 'vecchio'; conGenerale = !!generale; memoria.scrivi('giro.generale', conGenerale ? 'si' : 'no'); if (!generale && scheda === 0) scheda = 1
+    } catch { stato = 'rete' }
+    if (el.isConnected) { if (scheda === 1) void apri(aperta); else disegna() }
+  }
+  el.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.cl-nome select')) void apri((e.target as HTMLSelectElement).value) })
+  el.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button')
+    if (!b) return
+    if (b.dataset.s) { scheda = Number(b.dataset.s); if (scheda === 1) void apri(aperta); else { disegna(); corpo.scrollTop = 0 } }
+    else if (b.dataset.passo) void accanto(Number(b.dataset.passo))
+    else if (b.dataset.g) { scheda = 1; void apri(b.dataset.g) }
+    else if (b.matches('.cl-riprova')) void carica()
+    else if (b.matches('.cl-entra') && sopra) chiudi()
+    else if (b.matches('.cl-entra')) apriGiocatore(dove_, { classifica: true, poi: () => disegna() })
+    else if (b.matches('.chiudi')) chiudi()
+  })
+  const chiudi = () => { el.remove(); removeEventListener('keydown', tasti, true); fuoco?.focus() }
+  // i tasti del gioco qui sotto non devono scattare; se sopra c'è il compositore ci pensa lui
+  const tasti = (e: KeyboardEvent) => {
+    if (dove_.querySelector('.crea') && !sopra) return
+    e.stopPropagation()
+    if (e.key === 'Escape') chiudi()
+    if (scheda === 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !(e.target as HTMLElement).matches('select')) { e.preventDefault(); void accanto(e.key === 'ArrowLeft' ? -1 : 1) }
+    if (e.key !== 'Tab') return
+    const f = [...el.querySelectorAll<HTMLElement>('button, select, [tabindex="0"]')].filter((x) => x.offsetParent), i = f.indexOf(document.activeElement as HTMLElement)
+    if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() }
+  }
+  addEventListener('keydown', tasti, true)
+  dove_.appendChild(el); void carica()
+  q('.chiudi').focus({ preventScroll: true })
+}

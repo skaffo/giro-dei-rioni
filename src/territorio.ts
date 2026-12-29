@@ -3,6 +3,7 @@
 // e la trama delle onde per il lago e l'Adda (three.js, MIT).
 
 import * as THREE from 'three'
+import { caricaPaesi } from './paesi'
 import { caricaMonti, type Monti } from './monti'
 import rally from './rally.json'
 
@@ -19,6 +20,8 @@ export interface Territorio {
   onde: THREE.Texture | null
   /** il rilievo fine delle montagne */
   monti: Monti | null
+  /** le case lontane */
+  paesi: DataView | null
 }
 
 
@@ -29,12 +32,13 @@ const carica = (url: string, srgb: boolean) => new THREE.TextureLoader().loadAsy
 }).catch(() => null)
 
 /** Se una trama manca, la scena usa i colori disegnati nel codice. */
-export async function caricaTerritorio(tappa: string): Promise<Territorio> {
-  const [lontano, vicino, onde, monti] = await Promise.all([
+export async function caricaTerritorio(tappa: string, fini = false): Promise<Territorio> {
+  const [lontano, vicino, onde, monti, paesi] = await Promise.all([
     carica(`./piste/territorio-${tappa}-lontano.jpg`, true),
     carica(`./piste/territorio-${tappa}-vicino.jpg`, true),
     carica('./trame/acqua-normali.jpg', false),
-    caricaMonti(zonaDi(tappa)),
+    caricaMonti(zonaDi(tappa), fini),
+    caricaPaesi(),
   ])
-  return { lontano, vicino, onde, monti }
+  return { lontano, vicino, onde, monti, paesi }
 }

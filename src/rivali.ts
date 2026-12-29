@@ -13,11 +13,11 @@ export const p = (d: string, f: string, x = '') => `<path d="${d}" fill="${f}" $
 export const t = (d: string, c: string, w: number) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
 export const SCURO = '#1b1a20'
 /** Testa e spalle a facce piatte, luce da sinistra come le coppe. `tuta` = il suo colore. */
-export function testa(tuta: string, pelle: string, ombra: string, o: { dietro?: string; occhi?: string; bocca?: string; sopra?: string; naso?: string; sopracciglia?: string; ciglia?: string; /** la mascella: metà destra e metà sinistra, da (70,55) a (30,55) */ viso?: [string, string]; /** quanto sono spesse le sopracciglia */ peso?: number; petto?: [string, string, string, string] }) {
+export function testa(tuta: string, pelle: string, ombra: string, o: { dietro?: string; occhi?: string; bocca?: string; sopra?: string; naso?: string; sopracciglia?: string; ciglia?: string; /** la mascella: metà destra e metà sinistra, da (70,55) a (30,55) */ viso?: [string, string]; /** quanto sono spesse le sopracciglia */ peso?: number; petto?: [string, string, string, string]; /** quello che si porta addosso, sopra il petto e il collo; senza, le bretelle della tuta */ vestito?: string }) {
   const [destra, sinistra] = o.viso ?? ['L70 55Q67 70 50 77', 'Q33 70 30 55'], petto = o.petto ?? ['#23262e', '#15171c', '#fff', '#d5d9df']
   return p('M0 0H100V100H0Z', tuta) + p('M100 0V100H0Z', 'rgba(0,0,0,0.16)') + (o.dietro ?? '')
-    + p('M6 100C8 84 24 78 40 76H60C76 78 92 84 94 100Z', petto[0]) + p('M50 76H60C76 78 92 84 94 100H50Z', petto[1]) + p('M22 82L30 79L36 100H27Z', petto[2]) + p('M78 82L70 79L64 100H73Z', petto[3])
-    + p('M39 62H61V78L50 87L39 78Z', ombra)
+    + p('M6 100C8 84 24 78 40 76H60C76 78 92 84 94 100Z', petto[0]) + p('M50 76H60C76 78 92 84 94 100H50Z', petto[1]) + (o.vestito === undefined ? p('M22 82L30 79L36 100H27Z', petto[2]) + p('M78 82L70 79L64 100H73Z', petto[3]) : '')
+    + p('M39 62H61V78L50 87L39 78Z', ombra) + (o.vestito ?? '')
     + p('M25 43h6v13h-3q-4-5-3-13Z', pelle) + p('M75 43h-6v13h3q4-5 3-13Z', ombra)
     + p(`M29 36Q30 18 50 18Q70 18 71 36${destra}${sinistra}Z`, pelle) + p(`M50 18Q70 18 71 36${destra}Z`, ombra)
     + (o.occhi ?? [40, 60].map((x) => `<ellipse cx="${x}" cy="46" rx="4.400" ry="3.300" fill="#fff"/><circle cx="${x + 0.6}" cy="46" r="2.200" fill="${o.ciglia ?? SCURO}"/>`).join(''))

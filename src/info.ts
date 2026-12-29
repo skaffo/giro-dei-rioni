@@ -40,6 +40,8 @@ function crediti() {
     ['Colori del territorio e delle montagne', 'contiene dati Copernicus Sentinel modificati 2025'],
     ['Facciate, arredo e foto delle strade', `${link('https://www.mapillary.com', 'Mapillary')}, ${link('https://creativecommons.org/licenses/by-sa/4.0/deed.it', 'CC BY-SA 4.0')}<span class="autori"></span>`],
     ['Auto, pubblico e oggetti', 'modelli generati con Meshy'],
+    ['Paesi attorno alle gare', `© ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')}, ODbL, tramite Overture Maps`],
+    ['Storie dei rioni', `schede dei rioni del Comune di Lecco, scritte con le scuole primarie, e ${link('https://leccotourism.it', 'leccotourism.it')}`],
     ['Luoghi simbolo', `modelli generati con Meshy da foto di ${link('https://commons.wikimedia.org', 'Wikimedia Commons')}: ${creditiLuoghi()}`],
     ['Motore 3D ed effetti', 'three.js (MIT), postprocessing (Zlib), N8AO (CC0)'],
     ['Detti sui cartelloni', 'tradizione popolare, dalle raccolte di Lecco Channel e LeccoToday'],
@@ -51,11 +53,11 @@ export function apriInfo(dove: HTMLElement, scheda: Scheda = 'gioco') {
   const prima = document.activeElement as HTMLElement | null, el = document.createElement('div')
   el.className = 'impostazioni info'
   const disegna = () => {
-    el.innerHTML = `<div class="foglio" role="dialog" aria-modal="true" aria-label="${scheda === 'gioco' ? 'Come si gioca' : scheda === 'locali' ? 'Il tuo locale nel gioco' : 'Crediti'}">
+    el.innerHTML = `<div class="foglio fisso" role="dialog" aria-modal="true" aria-label="${scheda === 'gioco' ? 'Come si gioca' : scheda === 'locali' ? 'Il tuo locale nel gioco' : 'Crediti'}">
       <div class="testa"><div class="schede" role="tablist">
         ${([['gioco', 'Come si gioca'], ['crediti', 'Crediti'], ...(conContatto ? [['locali', 'Il tuo locale'] as const] : [])] as const).map(([id, n]) => `<button role="tab" data-s="${id}" aria-selected="${id === scheda}">${n}</button>`).join('')}</div>
         <button class="chiudi" aria-label="Chiudi">✕</button></div>
-      ${scheda === 'gioco' ? gioco() : scheda === 'locali' ? locali() : crediti()}</div>`
+      <div class="corpo" tabindex="-1">${scheda === 'gioco' ? gioco() : scheda === 'locali' ? locali() : crediti()}</div></div>`
     el.querySelectorAll<HTMLButtonElement>('[role=tab]').forEach((b) => b.addEventListener('click', () => { scheda = b.dataset.s as Scheda; disegna(); el.querySelector<HTMLElement>(`[data-s=${scheda}]`)!.focus() }))
     el.querySelector('.chiudi')!.addEventListener('click', chiudi)
     el.querySelector('.scrivi')?.addEventListener('click', () => { if (!scrivi()) el.querySelector('.scrivi-nota')!.textContent = 'Indirizzo ancora da mettere in src/contatti.ts: sul sito questa scheda non si vede.' })

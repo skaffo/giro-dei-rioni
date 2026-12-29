@@ -248,6 +248,36 @@ const NEVE_FRAMMENTO: Partial<Record<Tipo, string>> = {
   alberi: 'mNeve = smoothstep(0.35, 0.75, vMeteoN.y) * 0.8;',
 }
 
+/** Il vento sulle chiome: raffiche che attraversano il bosco (una settantina di metri dall'una all'altra), l'albero che
+ *  si piega e torna su, le foglie che tremano e si schiariscono quando passa la raffica. `alto` in metri da terra. */
+const GLSL_VENTO = /* glsl */`uniform float uTempo; uniform float uVento; uniform vec2 uVerso;
+  float mRaffica(vec3 dove) { return 0.5 + 0.5 * sin(uTempo * 1.5 - dot(dove.xz, uVerso) * 0.09 + 1.4 * sin(uTempo * 0.37 + dove.z * 0.013)); }
+  vec3 mSoffio(mat4 I, vec3 p, float alto, float raffica) {
+    float f = uVento * (0.3 + 0.7 * uVento) * pow(alto / 8.0, 1.35), fase = I[3].x * 0.37 + I[3].z * 0.53;
+    vec2 v = uVerso * (0.2 + 0.85 * raffica + 0.2 * sin(uTempo * 3.1 + fase)) + vec2(-uVerso.y, uVerso.x) * 0.24 * sin(uTempo * 2.2 + fase);
+    v += 0.09 * vec2(sin(uTempo * 8.5 + p.x * 2.6 + p.y * 3.1), cos(uTempo * 7.3 + p.z * 2.9 + p.y * 2.3));
+    // dal mondo all'albero, che è girato e scalato per conto suo
+    return (vec3(v.x, 0.0, v.y) * f) * mat3(I) / dot(I[0].xyz, I[0].xyz);
+  }`
+const SCHIARISCE = /* glsl */`
+  #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA) || defined(USE_INSTANCING_COLOR)
+    vColor.rgb *= 1.0 + 0.24 * min(uVento, 1.2) * (mR - 0.5);
+  #endif
+`
+
+/** Le chiome della foresta (foresta.ts): solo il vento, la neve ce l'hanno già. */
+function soffiaBosco(mat: THREE.MeshStandardMaterial, U: Record<string, THREE.IUniform>) {
+  const prima = mat.onBeforeCompile.bind(mat), chiave = mat.customProgramCacheKey.bind(mat)
+  mat.onBeforeCompile = (sh, r) => {
+    prima(sh, r); Object.assign(sh.uniforms, { uTempo: U.uTempo, uVento: U.uVento, uVerso: U.uVerso })
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${GLSL_VENTO}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float mR = mRaffica(instanceMatrix[3].xyz); transformed += mSoffio(instanceMatrix, position, max(position.y + 0.35, 0.0) * length(instanceMatrix[1].xyz), mR); ${SCHIARISCE} }`)
+      // le foglie dipinte restano attaccate alla chioma che si muove
+      .replace('vec4 manP = vec4(transformed, 1.0)', 'vec4 manP = vec4(position, 1.0)')
+  }
+  mat.customProgramCacheKey = () => chiave() + '|vento'
+}
+
 /** Aggiunge al materiale pioggia, neve e notte (le uniformi sono in comune per tutta la scena). */
 function innesta(mat: THREE.MeshStandardMaterial, tipo: Tipo, U: Record<string, THREE.IUniform>) {
   const prima = mat.onBeforeCompile.bind(mat)
@@ -255,16 +285,16 @@ function innesta(mat: THREE.MeshStandardMaterial, tipo: Tipo, U: Record<string, 
   mat.onBeforeCompile = (sh, r) => {
     prima(sh, r)
     Object.assign(sh.uniforms, U)
-    const strada = tipo === 'asfalto' && sh.fragmentShader.includes('vStrada') && sh.fragmentShader.includes('vLarg')
+    const strada = tipo === 'asfalto' && sh.fragmentShader.includes('vStrada') && sh.fragmentShader.includes('vForma')
     const bandiera = tipo === 'bandierine', albero = tipo === 'alberi'
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nuniform float uTempo; uniform float uVento;\nvarying vec3 vMeteoP; varying vec3 vMeteoN;`)
+      .replace('#include <common>', `#include <common>\n${albero ? GLSL_VENTO : 'uniform float uTempo; uniform float uVento; uniform float uSbatte;'}\nvarying vec3 vMeteoP; varying vec3 vMeteoN;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
         {
           vec3 mI = instanceMatrix[3].xyz;
-          ${bandiera ? 'transformed.z += sin(uTempo * (3.0 + uVento * 4.0) + position.y * 1.3 - position.x * 3.0 + mI.x * 0.9 + mI.z * 0.7) * position.x * (0.12 + uVento * 0.3);' : ''}
-          ${albero ? 'float mA = max(position.y - 2.2, 0.0) * 0.012 * uVento; transformed.x += sin(uTempo * 1.4 + mI.x * 0.21) * mA; transformed.z += cos(uTempo * 1.1 + mI.z * 0.17) * mA;' : ''}
+          ${bandiera ? 'transformed.z += sin(uSbatte + position.y * 1.3 - position.x * 3.0 + mI.x * 0.9 + mI.z * 0.7) * position.x * (0.12 + uVento * 0.3);' : ''}
+          ${albero ? `float mA = max(position.y - 1.6, 0.0) * length(instanceMatrix[1].xyz); if (mA > 0.0) { float mR = mRaffica(mI); transformed += mSoffio(instanceMatrix, position, mA, mR); ${SCHIARISCE} }` : ''}
         }
         #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -282,12 +312,21 @@ function innesta(mat: THREE.MeshStandardMaterial, tipo: Tipo, U: Record<string, 
       ${bagna ? `
       if (uBagnato > 0.0) {
         // pozzanghere a chiazze di qualche metro, più acqua vicino ai bordi
-        mPozza = smoothstep(0.52, 0.64, mFbm(vMeteoP.xz * 0.16 + 4.0)) * uBagnato;
+        float mAcqua = mFbm(vMeteoP.xz * 0.16 + 4.0);
+        #ifdef METEO_STRADA
+          // l'acqua sta nelle conche, corre lungo il cordolo e riempie i solchi delle ruote sulle vie vecchie
+          { float mDx = abs(vStrada.x); mAcqua += 0.17 * vForma.y + 0.1 * smoothstep(vLarg * 0.5 - 0.7, vLarg * 0.5 - 0.1, mDx) + 0.07 * vManto.y * exp(-pow((mDx - vLarg * 0.25) / 0.4, 2.0)); }
+        #endif
+        mPozza = smoothstep(0.52, 0.64, mAcqua) * uBagnato;
         diffuseColor.rgb *= mix(1.0, ${tipo === 'marciapiede' ? '0.72' : '0.58'}, uBagnato) * (1.0 - 0.3 * mPozza);
       }` : tipo === 'terreno' || tipo === 'montagne' || tipo === 'tetti' ? 'diffuseColor.rgb *= 1.0 - 0.18 * uBagnato * (1.0 - uNeve);' : ''}
       ${neve ? `if (uNeve > 0.0) {
 ${neve}
-        mNeve *= uNeve; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), mNeve); }` : ''}`)
+        mNeve *= uNeve; 
+        // la coltre non è un foglio bianco: dossi e conche, azzurra dove è in ombra, più sottile a chiazze
+        float mCo = mFbm(vMeteoP.xz * 0.23 + 7.0), mGr = mFbm(vMeteoP.xz * 2.1);
+        mNeve *= 1.0 - 0.3 * smoothstep(0.52, 0.75, mCo) * smoothstep(0.42, 0.62, mGr);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.72, 0.79, 0.88), vec3(0.91, 0.925, 0.94), smoothstep(0.28, 0.68, mCo * 0.7 + mGr * 0.3)), mNeve); }` : ''}`)
     if (bagna) {
       f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, ${tipo === 'pietra' ? '0.3' : '0.24'}, uBagnato);
@@ -446,42 +485,94 @@ class Precipitazione {
     g.setAttribute('seme', new THREE.InstancedBufferAttribute(seme, 4))
     g.instanceCount = n
     this.mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, fog: false,
+      // da tutt'e due i lati: le gocce danno la schiena alla camera, e con le sole facce davanti non si vedevano
+      transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
       uniforms: {
+        uMoto: { value: new THREE.Vector3() }, uScia: { value: new THREE.Vector3() }, uPixel: { value: 0.0015 },
         uCentro: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(30, 20, 30) }, uTempo: { value: 0 },
         uVel: { value: 9 }, uVento: { value: new THREE.Vector2(1.2, 0.6) }, uLargh: { value: 0.012 }, uLungh: { value: 0.55 },
         uNeve: { value: 0 }, uColore: { value: new THREE.Color(0.7, 0.75, 0.8) }, uAlfa: { value: 0.3 },
       },
-      vertexShader: /* glsl */`uniform vec3 uCentro, uBox; uniform vec2 uVento; uniform float uTempo, uVel, uLargh, uLungh, uNeve;
+      vertexShader: /* glsl */`uniform vec3 uCentro, uBox; uniform vec2 uVento; uniform vec3 uMoto, uScia; uniform float uTempo, uVel, uLargh, uLungh, uNeve, uPixel;
         attribute vec4 seme; varying vec2 vUv; varying float vA;
         void main() {
           vec3 p = seme.xyz * uBox;
-          float t = uTempo * (0.8 + 0.4 * seme.w);
-          p.y -= t * uVel; p.xz += uVento * t;
-          p.x += uNeve * sin(uTempo * 1.3 + seme.w * 40.0) * 0.6; p.z += uNeve * cos(uTempo * 1.05 + seme.w * 31.0) * 0.6;
+          float taglia = fract(seme.w * 5.3); // i fiocchi grossi scendono più in fretta, i piccoli restano per aria
+          p += uScia * mix(0.8 + 0.4 * seme.w, 0.55 + 0.75 * taglia, uNeve); // la strada fatta finora: con le raffiche il vento cambia, la goccia non salta
+          p += uNeve * vec3(sin(uTempo * (0.7 + seme.x) + seme.w * 40.0), 0.35 * sin(uTempo * 1.7 + seme.z * 25.0), cos(uTempo * (0.6 + seme.y) + seme.w * 31.0)) * (0.9 - 0.5 * taglia);
+          // i mulinelli: gruppi di fiocchi che girano insieme
+          p.xz += uNeve * 0.7 * vec2(sin(p.z * 0.35 + uTempo * 0.8), cos(p.x * 0.31 - uTempo * 0.7));
           vec3 b = uCentro - uBox * 0.5;
           p = b + mod(p - b, uBox);
           vec3 aCam = cameraPosition - p; float dist = length(aCam); aCam /= dist;
-          vec3 giu = normalize(mix(vec3(uVento.x, -uVel, uVento.y), vec3(0.0, -1.0, 0.0), uNeve));
+          // la striscia segue la goccia come la vede chi corre: più si va forte, più viene incontro
+          vec3 cade = vec3(uVento.x, -uVel, uVento.y) - uMoto;
+          vec3 giu = normalize(cade);
           vec3 lato = normalize(cross(giu, aCam) + vec3(1e-4, 0.0, 1e-4));
           vec3 su = mix(-giu, normalize(cross(aCam, lato)), uNeve);
-          float lungo = mix(uLungh, uLargh, uNeve);
-          vec3 w = p + lato * (position.x * uLargh) + su * ((position.y - 0.5 * uNeve) * lungo);
+          float vicino = 1.0 - smoothstep(3.0, 9.0, dist);
+          float lungo = mix(uLungh * (0.45 + 0.85 * fract(seme.w * 7.3)) * length(cade) / uVel, uLargh, uNeve);
+          // mai più sottile di un pixel e mezzo: da lontano si schiarisce, non sparisce a pezzi
+          float largo = max(uLargh, dist * uPixel * 1.5 * (1.0 - uNeve));
+          // la neve: taglie diverse, sfocata e trasparente davanti all'occhio, un po' allungata quando si corre
+          if (uNeve > 0.5) { largo = max(uLargh * (0.4 + 1.1 * taglia * taglia) * (1.0 + 0.7 * vicino), dist * uPixel * 1.6); lungo = largo * (1.0 + 0.09 * length(uMoto)); }
+          vec3 w = p + lato * (position.x * largo) + su * ((position.y - 0.5 * uNeve) * lungo);
           vUv = uv;
           // spariscono piano ai bordi della scatola e troppo vicino alla camera
           vec3 r = abs(p - uCentro) / (uBox * 0.5);
-          vA = (1.0 - smoothstep(0.7, 1.0, max(max(r.x, r.y), r.z))) * smoothstep(0.6, 2.0, dist);
+          vA = (1.0 - smoothstep(0.7, 1.0, max(max(r.x, r.y), r.z))) * smoothstep(0.6, 2.0, dist) * mix(0.55 + 0.45 * uLargh / largo, 1.0, uNeve);
+          // non tutte uguali: qualcuna spicca, molte si intuiscono, e la pioggia arriva a scrosci
+          float scroscio = 0.5 + 0.5 * sin(p.x * 0.21 + p.z * 0.17 - uTempo * 1.9) * sin(p.z * 0.11 - uTempo * 0.7);
+          vA *= mix(1.0, (0.5 + 0.5 * seme.x) * (1.0 - 0.7 * vicino), uNeve);
+          vA *= mix((0.3 + 0.7 * pow(fract(seme.w * 13.7), 2.0)) * (0.6 + 0.55 * scroscio), 1.0, uNeve);
           gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
         }`,
       fragmentShader: /* glsl */`uniform vec3 uColore; uniform float uAlfa, uNeve; varying vec2 vUv; varying float vA;
         void main() {
-          float a = uNeve > 0.5 ? smoothstep(0.5, 0.15, length(vUv - 0.5)) : (1.0 - abs(vUv.x - 0.5) * 2.0) * smoothstep(0.0, 0.3, vUv.y);
+          float a = uNeve > 0.5 ? smoothstep(0.5, 0.05, length(vUv - 0.5)) : (1.0 - abs(vUv.x - 0.5) * 2.0) * smoothstep(0.0, 0.3, vUv.y);
           gl_FragColor = vec4(uColore, a * uAlfa * vA);
         }`,
     })
     this.mesh = new THREE.Mesh(g, this.mat)
     this.mesh.frustumCulled = false
     this.mesh.renderOrder = 10
+  }
+}
+
+/** Foglie e rametti che volano quando tira vento: girano su se stessi in una scatola attorno all'auto. */
+class Foglie {
+  readonly mesh: THREE.Mesh
+  readonly g = new THREE.InstancedBufferGeometry()
+  readonly mat: THREE.ShaderMaterial
+  constructor(readonly n: number) {
+    // una foglia: un rombo piegato lungo la nervatura
+    this.g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0.5, 0.22, 0, 0, 0, 1, 0, 0, -1, 0, 0, 1, -0.5, 0.22, 0], 3))
+    const seme = new Float32Array(n * 4)
+    for (let i = 0; i < seme.length; i++) seme[i] = Math.random()
+    this.g.setAttribute('seme', new THREE.InstancedBufferAttribute(seme, 4))
+    this.mat = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide, fog: false,
+      uniforms: { uCentro: { value: new THREE.Vector3() }, uScia: { value: new THREE.Vector3() }, uTempo: { value: 0 }, uLuce: { value: 1 } },
+      vertexShader: /* glsl */`uniform vec3 uCentro, uScia; uniform float uTempo; attribute vec4 seme; varying vec3 vC;
+        void main() {
+          const vec3 S = vec3(46.0, 12.0, 46.0);
+          vec3 p = seme.xyz * S + uScia * (0.65 + 0.7 * seme.w);
+          p += vec3(sin(uTempo * 1.3 + seme.w * 40.0), 1.1 * sin(uTempo * 1.9 + seme.x * 30.0), cos(uTempo * 1.1 + seme.y * 35.0)) * 0.7;
+          vec3 b = uCentro - S * 0.5; p = b + mod(p - b, S);
+          vec3 r = abs(p - uCentro) / (S * 0.5); float bordo = 1.0 - smoothstep(0.8, 1.0, max(max(r.x, r.y), r.z));
+          float A = uTempo * (3.0 + 5.0 * seme.x) + seme.y * 6.28, B = uTempo * (2.0 + 4.0 * seme.z) + seme.w * 6.28, ca = cos(A), sa = sin(A), cb = cos(B), sb = sin(B);
+          vec3 q = position * (0.07 + 0.07 * seme.z) * bordo * smoothstep(4.0, 9.0, distance(p, cameraPosition)); // mai una foglia gigante davanti agli occhi
+          q = vec3(q.x, ca * q.y - sa * q.z, sa * q.y + ca * q.z); q = vec3(cb * q.x + sb * q.z, q.y, cb * q.z - sb * q.x);
+          vC = mix(mix(vec3(0.2, 0.24, 0.06), vec3(0.42, 0.25, 0.07), step(0.45, seme.w)), vec3(0.3, 0.13, 0.05), step(0.8, seme.w)) * (0.7 + 0.5 * abs(ca));
+          gl_Position = projectionMatrix * viewMatrix * vec4(p + q, 1.0);
+        }`,
+      fragmentShader: /* glsl */`uniform float uLuce; varying vec3 vC; void main() { gl_FragColor = vec4(vC * uLuce, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    })
+    this.mesh = new THREE.Mesh(this.g, this.mat)
+    this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.name = 'foglie'
   }
 }
 
@@ -525,6 +616,8 @@ export class Meteo {
   condizione: Condizione = 'sole'
   /** l'aspetto applicato adesso (durante un cambio è la miscela) */
   private v: Vivo = vuotoVivo()
+  /** com'è fuori adesso: serve a chi si bagna o si sporca (auto.ts) */
+  get clima(): { bagnato: number; pioggia: number; manto: number } { return this.v }
   private ora: Vivo = vuotoVivo()
   private inizio: Vivo = vuotoVivo()
   private condizioneInizio: Condizione = 'sole'
@@ -547,6 +640,7 @@ export class Meteo {
   suSuono: ((s: { pioggia: number; neve: number; bagnato: number; ovatta: number }) => void) | null = null
   private readonly U = {
     uBagnato: { value: 0 }, uPioggia: { value: 0 }, uNeve: { value: 0 }, uNotte: { value: 0 }, uTempo: { value: 0 }, uVento: { value: 0.35 },
+    uVerso: { value: new THREE.Vector2(0.9, 0.44) }, uSbatte: { value: 0 },
   }
   private leggero: boolean
   private sc: THREE.Scene
@@ -555,6 +649,9 @@ export class Meteo {
   private cielo: THREE.Mesh
   private matCielo: THREE.ShaderMaterial
   private pioggia: Precipitazione
+  private foglie: Foglie
+  private primaCam = new THREE.Vector3()
+  private passoCam = new THREE.Vector3()
   private pozze: THREE.Mesh | null = null
   private luciLampioni: THREE.PointLight[] = []
   private lampioni: Lampione[] = []
@@ -622,6 +719,8 @@ export class Meteo {
     })
     // tutti gli alberi usano lo stesso materiale: va innestato una volta sola
     for (const m of fogliame) innesta(m, 'alberi', this.U)
+    const foresta = this.sc.getObjectByName('foresta') as THREE.InstancedMesh | undefined
+    if (foresta) soffiaBosco(foresta.material as THREE.MeshStandardMaterial, this.U)
 
     // cielo disegnato: segue la camera, si disegna per primo e sotto a tutto
     this.matCielo = materialeCielo()
@@ -629,10 +728,12 @@ export class Meteo {
     this.cielo.frustumCulled = false; this.cielo.renderOrder = -1000; this.cielo.visible = false
     this.sc.add(this.cielo)
 
-    this.nGocce = q.nome === 'alta' && !this.leggero ? 7000 : q.nome === 'media' && !this.leggero ? 4200 : 1600
+    this.nGocce = q.nome === 'alta' && !this.leggero ? 7600 : q.nome === 'media' && !this.leggero ? 5200 : 3400
     this.pioggia = new Precipitazione(this.nGocce)
     this.pioggia.mesh.visible = false
     this.sc.add(this.pioggia.mesh)
+    this.foglie = new Foglie(q.nome === 'alta' ? 170 : q.nome === 'media' ? 100 : 60)
+    this.sc.add(this.foglie.mesh)
 
     this.preparaLampioni(lampade ? per('lampade') as THREE.InstancedMesh : null)
   }
@@ -706,7 +807,7 @@ export class Meteo {
       nebbiaC: a.nebbia[1] > 0 ? new THREE.Color(a.nebbia[0]) : o.nebbia[0].clone(), nebbiaD: a.nebbia[1] > 0 ? a.nebbia[1] : o.nebbia[1],
       lampade: a.notte > 0 ? a.lampade : o.lampade,
       soglia: a.bloom[1] > 0 ? a.bloom[0] : 1, bloomI: a.bloom[1] > 0 ? a.bloom[1] * (bassa ? 0.8 : 1) : bassa ? 0.5 : 0.65,
-      lampi: a.lampi, vento: a.vento, deriva: new THREE.Vector2(a.neve ? 0.4 : 1.4 * a.vento, a.neve ? 0.2 : 0.7 * a.vento), fari: a.fari,
+      lampi: a.lampi, vento: a.vento, deriva: new THREE.Vector2(a.neve ? 0.4 : (a.pioggia ? 2.8 : 1.4) * a.vento, a.neve ? 0.2 : (a.pioggia ? 1.4 : 0.7) * a.vento), fari: a.fari,
     }
     if (sf) this.sfumatura(v, c, sf)
     return v
@@ -793,6 +894,9 @@ export class Meteo {
     fondoStrada.aderenza = v.aderenza
     this.U.uBagnato.value = v.bagnato; this.U.uPioggia.value = Math.min(1, v.pioggia)
     this.U.uNeve.value = v.manto; this.U.uNotte.value = v.notte; this.U.uVento.value = v.vento
+    if (v.deriva.lengthSq() > 0.01) this.U.uVerso.value.copy(v.deriva).normalize()
+    s.festa.uAria.value.copy(this.U.uVerso.value).multiplyScalar(0.45 + 1.7 * v.vento)
+    s.soffio(v.vento)
 
     // sole (o luna) e luce del cielo
     s.sole.color.copy(v.soleC); s.sole.intensity = v.soleI; s.dirSole.copy(v.dir)
@@ -800,9 +904,9 @@ export class Meteo {
     const fog = this.sc.fog as THREE.FogExp2
     fog.color.copy(v.nebbiaC); fog.density = this.foschia = v.nebbiaD
     // la nebbia di valle (nebbia.ts): col tempo da nebbia un mare basso sotto il quale si sta dentro e sopra il quale si
-    // esce al sole, se la tappa sale; col sereno un velo sull'acqua e nei fondivalle, più fitto col freddo
+    // esce al sole, se la tappa sale; col sereno l'aria è limpida, solo nei mesi freddi un filo di velo sull'acqua (su chilometri di lago si somma)
     const nebbiosa = rampa(v.nebbiaD, 0.0016, 0.006), sereno = (1 - nebbiosa) * (1 - Math.min(1, v.pioggia * 1.5)) * (1 - 0.7 * v.manto) * (1 - 0.6 * rampa(v.vento, 0.4, 1))
-    const velo = { primavera: 0.0011, estate: 0.0006, autunno: 0.0019, inverno: 0.0015 }[s.stagione] * sereno * (s.q.nome === 'bassa' ? 0 : 1), sale = this.alta - this.bassa_ > 150
+    const velo = { primavera: 0, estate: 0, autunno: 0.00014, inverno: 0.0001 }[s.stagione] * sereno * (s.q.nome === 'bassa' ? 0 : 1), sale = this.alta - this.bassa_ > 150
     this.esce = sale ? nebbiosa : 0
     this.cimaBanco = THREE.MathUtils.lerp(this.bassa_ + 16, this.bassa_ + (this.alta - this.bassa_) * 0.42, nebbiosa)
     if (sale && nebbiosa > 0.02) impostaBanco(this.cimaBanco, 16, 0.011 * nebbiosa, v.nebbiaC, 14)
@@ -859,16 +963,16 @@ export class Meteo {
     // quando le gocce sono quasi trasparenti
     const pm = this.pioggia.mat.uniforms
     const k = Math.max(v.pioggia, v.neve), quota = v.pioggia + v.neve > 0 ? v.neve / (v.pioggia + v.neve) : 0, nev = quota > 0.5
-    const buio = rampa(v.notte, 0.45, 0.55)
+    const buio = rampa(v.notte, 0.45, 0.55), forte = rampa(v.lampi, 1, 3) // il temporale: più fitto e più marcato
     this.pioggia.mesh.visible = k > 0.02
-    ;(this.pioggia.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = Math.max(1, Math.round(this.nGocce * fra(0.15 + 0.85 * k, 0, 1)))
+    ;(this.pioggia.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = Math.max(1, Math.round(this.nGocce * (nev ? fra(0.15 + 0.85 * k, 0, 1) : fra(0.12 + 0.6 * k + 0.28 * forte, 0, 1))))
     pm.uNeve.value = nev ? 1 : 0
-    pm.uVel.value = nev ? 1.3 : 10
+    pm.uVel.value = nev ? 1.3 : 11
     pm.uVento.value.copy(v.deriva)
-    pm.uLargh.value = nev ? 0.06 : 0.022
-    pm.uLungh.value = nev ? 0.06 : 0.6
-    pm.uColore.value.copy(nev ? FIOCCHI_C : GOCCE_C).multiplyScalar(THREE.MathUtils.lerp(1, nev ? 0.65 : 0.6, buio))
-    pm.uAlfa.value = (nev ? 0.85 : 0.45) * Math.min(1.15, 0.45 + 0.55 * k) * rampa(Math.abs(quota - 0.5), 0, 0.25)
+    pm.uLargh.value = nev ? 0.06 : 0.016
+    pm.uLungh.value = nev ? 0.06 : 0.6 + 0.1 * forte
+    pm.uColore.value.copy(nev ? FIOCCHI_C : GOCCE_C).multiplyScalar(THREE.MathUtils.lerp(1, nev ? 0.65 : 0.5, buio))
+    pm.uAlfa.value = (nev ? 0.85 : 0.62) * Math.min(1.15, 0.45 + 0.55 * k) * rampa(Math.abs(quota - 0.5), 0, 0.25)
 
     s.particelle.luce = THREE.MathUtils.lerp(1, 0.22, buio)
     // segni delle gomme: chiari sulla neve
@@ -970,7 +1074,7 @@ export class Meteo {
       this.applica(this.ora, c)
     }
     const a = this.v
-    this.U.uTempo.value += dt; muoviBanco(dt)
+    this.U.uTempo.value += dt; this.U.uSbatte.value += dt * (3 + a.vento * 4); muoviBanco(dt)
     // sopra il mare di nebbia l'aria è limpida
     if (this.esce > 0) {
       const k = this.esce * THREE.MathUtils.smoothstep(camera.position.y, this.cimaBanco - 4, this.cimaBanco + 46) * (1 - a.notte), cm = this.matCielo.uniforms
@@ -991,7 +1095,14 @@ export class Meteo {
     if (this.pioggia.mesh.visible) {
       const pm = this.pioggia.mat.uniforms
       pm.uTempo.value += dt
+      const soffia = pm.uVento.value as THREE.Vector2; (pm.uScia.value as THREE.Vector3).add(this.passoCam.set(soffia.x * dt, -pm.uVel.value * dt, soffia.y * dt))
       const io = auto.find((c) => c.mio)?.modello.gruppo.position
+      // quanto si muove la camera, smorzato; i salti (cambio di vista, replay) non contano
+      const moto = pm.uMoto.value as THREE.Vector3, passo = this.passoCam.copy(camera.position).sub(this.primaCam)
+      this.primaCam.copy(camera.position)
+      if (dt > 0 && passo.length() < 60 * dt + 0.5) moto.lerp(passo.multiplyScalar(0.45 / dt).clampLength(0, 14), Math.min(1, dt * 6))
+      const cam = camera as THREE.PerspectiveCamera
+      if (cam.isPerspectiveCamera) pm.uPixel.value = (2 * Math.tan(THREE.MathUtils.degToRad(cam.getEffectiveFOV() / 2))) / Math.max(1, innerHeight)
       const alto = vista === 'alto' && inGara
       const nev = a.neve > a.pioggia
       const box = alto ? (nev ? [44, 40, 44] : [40, 40, 40]) : (nev ? [26, 16, 26] : [24, 16, 24])
@@ -999,6 +1110,19 @@ export class Meteo {
       const avanti = new THREE.Vector3(); camera.getWorldDirection(avanti)
       if (alto && io) pm.uCentro.value.copy(camera.position).lerp(io, 0.55)
       else pm.uCentro.value.copy(camera.position).addScaledVector(avanti, 9)
+    }
+
+    // le foglie portate dal vento, attorno all'auto
+    const tira = rampa(a.vento, 0.42, 1) * (1 - a.manto), fm = this.foglie.mat.uniforms
+    this.foglie.mesh.visible = tira > 0.03 && !this.sc.background
+    if (this.foglie.mesh.visible) {
+      this.foglie.g.instanceCount = Math.max(1, Math.round(this.foglie.n * Math.min(1, tira)))
+      const vv = this.U.uVerso.value, forza = 2.5 + 6.5 * a.vento
+      fm.uTempo.value += dt; (fm.uScia.value as THREE.Vector3).add(this.passoCam.set(vv.x * forza * dt, -0.55 * dt, vv.y * forza * dt))
+      const io = auto.find((c) => c.mio)?.modello.gruppo.position
+      if (io) fm.uCentro.value.set(io.x, io.y + 5, io.z)
+      else fm.uCentro.value.copy(camera.position)
+      fm.uLuce.value = THREE.MathUtils.lerp(1, 0.3, a.notte)
     }
 
     // fari, stop più accesi, spruzzi dalle ruote
@@ -1075,8 +1199,8 @@ export class Meteo {
     for (const lato of [-1, 1]) {
       if (Math.random() > prob) continue
       const x = au.x + s * d.z + co * d.x * lato, z = au.z + co * d.z - s * d.x * lato
-      // ogni tanto una pozzanghera: uno schizzo più grosso
-      const n = Math.random() < 0.025 * (v / 15) ? 7 : 1
+      // nelle conche c'è la pozza vera: schizzo grosso. Altrove ogni tanto
+      const n = Math.random() < (this.scena.fondo.conca[au.pos.i] > 0.5 && a.manto < 0.5 ? 0.3 : 0.02) * (v / 15) ? 7 : 1
       for (let i = 0; i < n; i++) this.scena.particelle.spruzzo(x, au.y, z, -s * v * 0.12 + co * lato * (n > 1 ? 1.5 : 0.3), -co * v * 0.12 - s * lato * (n > 1 ? 1.5 : 0.3), a.manto > 0.5)
     }
     // tracce chiare nella neve ai bordi della strada (solo per il giocatore: il buffer dei segni è uno solo)

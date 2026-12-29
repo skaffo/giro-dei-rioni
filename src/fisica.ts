@@ -100,6 +100,12 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
   egidio: auto(     900, 58,   6.1,   1.3,   0.4,   0.61,  1.08, 0.84),
   bortolo: auto(    630, 48.5, 6.1,   1.25,  0.52,  0.66,  1.03, 0.73),
   ferrer: auto(     800, 54.5, 6.0,   1.32,  0.42,  0.64,  0.98, 0.83),
+  perpetua: auto(   470, 45.5, 6.3,   1.2,   0.56,  0.68,  1.05, 0.66),
+  fiumelatte: auto( 620, 59.5, 6.5,   1.39,  0.32,  0.6,   1.05, 0.9),
+  troggia: auto(    520, 56,   6.2,   1.24,  0.36,  0.66,  1.12, 0.86),
+  pioverna: auto(   600, 56.5, 6.5,   1.38,  0.35,  0.64,  1.03, 0.9),
+  legnone: auto(    860, 59.5, 6.0,   1.35,  0.36,  0.59,  1,    0.92),
+  esino: auto(     1020, 58,   6.1,   1.33,  0.4,   0.6,   1.02, 0.9),
 }
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */

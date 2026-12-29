@@ -1,7 +1,7 @@
 -- Classifica online di Quel Ramo.
 -- Si incolla tutto in Supabase > SQL Editor > New query e si preme Run. Si può rilanciare: non cancella i tempi.
 --
--- Come funziona: le tabelle sono chiuse a tutti. Dal gioco, con la chiave pubblica, si possono solo chiamare le tre
+-- Come funziona: le tabelle sono chiuse a tutti. Dal gioco, con la chiave pubblica, si possono solo chiamare le sei
 -- funzioni in fondo. Di chi gioca si tiene il nome e il volto disegnato (niente email) e l'impronta di un codice casuale che resta
 -- nel suo browser: serve a riconoscerlo quando migliora il tempo o vuole cancellarsi.
 
@@ -34,7 +34,59 @@ alter table public.tempi enable row level security;
 revoke all on public.gare, public.piloti, public.tempi from anon, authenticated;
 
 -- il volto disegnato da chi gioca: un carattere per scelta (src/giocatore.ts)
-alter table public.piloti add column if not exists volto text not null default '' check (volto ~ '^([0-9a-z]{9,20})?$');
+alter table public.piloti add column if not exists volto text not null default '' check (volto ~ '^([0-9a-z]{9,60})?$');
+-- il codice si è allungato con i colori liberi
+alter table public.piloti drop constraint if exists piloti_volto_check;
+alter table public.piloti add constraint piloti_volto_check check (volto ~ '^([0-9a-z]{9,60})?$');
+-- Un nome, un pilota. Maiuscole, accenti, spazi e segni non contano: «Marco», «marco» e «Màrco!» sono lo stesso nome.
+create or replace function public.chiave_nome(p_nome text) returns text
+language sql immutable set search_path = '' as $$
+  select coalesce(nullif(regexp_replace(normalize(lower(normalize(p_nome, NFKC)), NFKD), '[\u0300-\u036f[:space:][:punct:]]', '', 'g'), ''), p_nome)
+$$;
+alter table public.piloti add column if not exists chiave text;
+-- solo la prima volta: se c'erano già due nomi uguali il più vecchio lo tiene, agli altri si aggiunge un numero
+do $$
+declare r record; n integer; prova text;
+begin
+  for r in select id, nome from public.piloti where chiave is null order by creato, id loop
+    prova := r.nome; n := 1;
+    while exists (select 1 from public.piloti p where p.chiave = public.chiave_nome(prova)) loop
+      n := n + 1; prova := btrim(left(r.nome, 15 - char_length(n::text))) || ' ' || n;
+    end loop;
+    update public.piloti set nome = prova, chiave = public.chiave_nome(prova) where id = r.id;
+  end loop;
+end $$;
+alter table public.piloti alter column chiave set not null;
+create unique index if not exists piloti_nome_unico on public.piloti (chiave);
+
+-- Niente parolacce o insulti nei nomi: le stesse regole di src/nomi.ts (i pezzi qui sotto li stampa `node scripts/nomi.mjs`).
+create or replace function public.nome_pulito(p_nome text) returns boolean
+language plpgsql immutable set search_path = '' as $$
+declare
+  buoni text := 'cazzaniga|cazzago|cazzol[aio]|cazzulani|cazzato|cazzullo|cazzamali|cazzavillan|troian[aio]|minchill[io]|merdjan|negri|negroni|shitake|shiitake|ciulla|cocktail|dickens|dickinson|pennsylvania';
+  dentro text := 'c+a+z{2,}|c+a+z+o+|s+t+r+o+n+z+|v+a+f+a+n+c+u+l+|v+a+f{2,}a+n+c+u+l+|f+a+n+c+u+l+|a+f{2,}a+n+c+u+l+|i+n+c+u+l+|r+o+t+i+n+c+u+l+o+|r+o+t{2,}i+n+c+u+l+o+|c+u+l+a+t+o+n+|c+u+l+a+t{2,}o+n+|c+o+g+l+i+o+n+|c+o+j+o+n+|c+u+i+o+n+|m+e+r+d+a+|m+e+r+d+o+s+|m+e+r+d+a+c{2,}|d+i+o+m+e+r+d+|m+i+n+c+h+i+a+|m+i+n+c+h+i+o+n+|p+u+t{2,}a+n+|p+u+t+a+n+|p+o+r+t+r+o+i+a+|p+o+r+c+a+t+r+o+i+a+|z+o+c{2,}o+l+a+|m+i+g+n+o+t{2,}|b+a+g+a+s+c+i+|b+a+l+d+r+a+c{2,}|b+a+s+t+a+r+d+|r+i+c{2,}h+i+o+n+|r+i+c+h+i+o+n+|f+r+o+c+i+|f+r+o+c+e+t{2,}|p+o+m+p+i+n+a+r+|p+o+m+p+i+n+o+|p+o+m+p+i+n+i+|s+b+o+r{2,}|s+e+g+a+i+o+l+|b+o+c{2,}h+i+n+a+r+|c+h+i+a+v+a+t+|t+r+o+m+b+a+t+|c+r+e+t+i+n+|i+d+i+o+t+|i+m+b+e+c+i+l+|d+e+f+i+c+i+e+n+t+|s+t+u+p+i+d+|h+a+n+d+i+c+a+p{2,}a+t+|h+a+n+d+i+c+a+p+a+t+|m+o+n+g+o+l+o+i+d+|r+i+t+a+r+d+a+t+|t+e+r{2,}o+n+|t+e+r+u+n+|p+o+r+c+o+d+i+|d+i+o+p+o+r+c+|d+i+o+c+a+n+|d+i+o+b+o+i+a+|p+o+r+c+a+m+a+d+o+n+|m+a+d+o+n{2,}a+p+u+t{2,}|n+a+z+i+s+t+|h+i+t+l+e+r+|m+u+s{2,}o+l+i+n+i+|s+i+e+g+h+e+i+l+|p+e+d+o+f+i+l+|s+t+u+p+r+a+t+|f+u+c+k+|f+u+k+|s+h+i+t+|b+i+t+c+h+|c+u+n+t+|a+s{2,}h+o+l+|a+r+s+e+h+o+l+|n+i+g{2,}e+r+|n+i+g{2,}a+|f+a+g{2,}|w+h+o+r+e+|s+l+u+t+|m+o+t+h+e+r+f+|w+a+n+k+|p+e+n+i+s+|v+a+g+i+n+a+|p+o+r+n+o+|r+a+p+i+s+t+|p+e+d+o+p+h+i+l+|r+e+t+a+r+d+|p+u+t+a+i+n+|m+i+e+r+d+a+|p+e+n+d+e+j+o+|s+c+h+e+i+s{2,}|a+r+s+c+h+l+o+c+h+|h+u+r+e+n+s+o+h+n+';
+  intere text := '^(c+u+l+o+|c+u+l+i+|f+i+c+a+|f+i+g+a+|f+i+g+h+e+|f+i+c+h+e+|t+r+o+i+a+|t+r+o+i+e+|t+r+o+i+o+n+e+|z+o+c{2,}o+l+e+|m+e+r+d+e+|n+e+g+r+o+|n+e+g+r+a+|f+r+o+c+i+o+|p+i+r+l+a+|c+i+u+l+a+|s+c+e+m+o+|s+c+e+m+a+|s+c+e+m+i+|t+e+t{2,}e+|p+e+n+e+|c+e+s{2,}o+|e+b+e+t+e+|d+i+c+k+|c+o+c+k+|p+u+s{2,}y+|p+o+r+n+|r+a+p+e+|f+a+g+|a+s{2,}|c+u+m+|d+u+c+e+|k{3,}|p+u+t+a+|p+u+t+a+s+)$';
+  attaccate text := 's+t+r+o+n+z+|v+a+f+a+n+c+u+l+|v+a+f{2,}a+n+c+u+l+|f+a+n+c+u+l+|a+f{2,}a+n+c+u+l+|r+o+t+i+n+c+u+l+o+|r+o+t{2,}i+n+c+u+l+o+|c+u+l+a+t+o+n+|c+u+l+a+t{2,}o+n+|c+o+g+l+i+o+n+|m+e+r+d+o+s+|m+e+r+d+a+c{2,}|d+i+o+m+e+r+d+|m+i+n+c+h+i+a+|m+i+n+c+h+i+o+n+|p+u+t{2,}a+n+|p+o+r+t+r+o+i+a+|p+o+r+c+a+t+r+o+i+a+|z+o+c{2,}o+l+a+|m+i+g+n+o+t{2,}|b+a+g+a+s+c+i+|b+a+l+d+r+a+c{2,}|b+a+s+t+a+r+d+|r+i+c{2,}h+i+o+n+|r+i+c+h+i+o+n+|f+r+o+c+e+t{2,}|p+o+m+p+i+n+a+r+|p+o+m+p+i+n+o+|p+o+m+p+i+n+i+|s+e+g+a+i+o+l+|b+o+c{2,}h+i+n+a+r+|c+h+i+a+v+a+t+|t+r+o+m+b+a+t+|c+r+e+t+i+n+|i+m+b+e+c+i+l+|d+e+f+i+c+i+e+n+t+|s+t+u+p+i+d+|h+a+n+d+i+c+a+p{2,}a+t+|h+a+n+d+i+c+a+p+a+t+|m+o+n+g+o+l+o+i+d+|r+i+t+a+r+d+a+t+|t+e+r{2,}o+n+|p+o+r+c+o+d+i+|d+i+o+p+o+r+c+|d+i+o+c+a+n+|d+i+o+b+o+i+a+|p+o+r+c+a+m+a+d+o+n+|m+a+d+o+n{2,}a+p+u+t{2,}|n+a+z+i+s+t+|h+i+t+l+e+r+|m+u+s{2,}o+l+i+n+i+|s+i+e+g+h+e+i+l+|p+e+d+o+f+i+l+|s+t+u+p+r+a+t+|a+s{2,}h+o+l+|a+r+s+e+h+o+l+|n+i+g{2,}e+r+|m+o+t+h+e+r+f+|v+a+g+i+n+a+|r+a+p+i+s+t+|p+e+d+o+p+h+i+l+|r+e+t+a+r+d+|p+u+t+a+i+n+|m+i+e+r+d+a+|p+e+n+d+e+j+o+|s+c+h+e+i+s{2,}|a+r+s+c+h+l+o+c+h+|h+u+r+e+n+s+o+h+n+';
+  da text := '0134578@$€!|аекмосрутхі'; a text := 'oieastbaseiiaekmocpytxi';
+  n text := regexp_replace(normalize(lower(normalize(p_nome, NFKC)), NFKD), '[\u0300-\u036f]', '', 'g');
+  t text; parole text[]; pezzo text;
+begin
+  -- due letture: le cifre come lettere finte (c4zzo) e le cifre tolte (culo99)
+  foreach t in array array[translate(n, da, a), translate(regexp_replace(n, '[0-9]', ' ', 'g'), da, a)] loop
+    t := regexp_replace(t, buoni, ' ', 'g');
+    parole := array_remove(regexp_split_to_array(t, '[^a-z]+'), '');
+    if exists (select 1 from unnest(parole) x where x ~ dentro or x ~ intere) then return false; end if;
+    if array_to_string(parole, '') ~ attaccate then return false; end if;
+    -- lettere staccate una dall'altra: «c a z z o»
+    pezzo := '';
+    for i in 1 .. coalesce(array_length(parole, 1), 0) + 1 loop
+      if i <= coalesce(array_length(parole, 1), 0) and char_length(parole[i]) = 1 then pezzo := pezzo || parole[i];
+      else if pezzo ~ dentro or pezzo ~ intere then return false; end if; pezzo := ''; end if;
+    end loop;
+  end loop;
+  return true;
+end $$;
+
 -- le due funzioni di prima, senza il volto: si tolgono e si rifanno qui sotto. I tempi non si toccano
 drop function if exists public.invia_tempo(text, text, text, integer, numeric, text, text);
 drop function if exists public.classifica(text, integer, integer, text);
@@ -60,22 +112,50 @@ insert into public.gare (id, metri) values
   ('somasca-maggiana', 16700),
   ('ballabio-premana', 23600),
   ('ballabio-resinelli', 8400),
-  ('manzoniana', 12000)
+  ('manzoniana', 12000),
+  ('lago-garlate', 16800)
 on conflict (id) do update set metri = excluded.metri;
+
+-- Iscrive un pilota o ne aggiorna nome e volto. La usano le due funzioni qui sotto, dal gioco non si può chiamare.
+create or replace function public.iscrivi(p_codice text, p_nome text, p_volto text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_nome text := btrim(regexp_replace(coalesce(p_nome, ''), '[[:space:][:cntrl:]]+', ' ', 'g'));
+  v_volto text := case when p_volto ~ '^[0-9a-z]{9,60}$' then p_volto else '' end;
+  v_impronta bytea; v_chiave text; v_pilota bigint;
+begin
+  if p_codice is null or char_length(p_codice) not between 32 and 64 then raise exception 'codice non valido'; end if;
+  if char_length(v_nome) not between 2 and 16 or v_nome ~ '[<>]' then raise exception 'nome non valido'; end if;
+  if not public.nome_pulito(v_nome) then raise exception 'nome sconveniente'; end if;
+  v_impronta := sha256(convert_to(p_codice, 'UTF8')); v_chiave := public.chiave_nome(v_nome);
+  -- un nome prenotato e mai usato in gara torna libero dopo 30 giorni
+  delete from public.piloti p where p.chiave = v_chiave and p.impronta <> v_impronta and p.creato < now() - interval '30 days'
+    and not exists (select 1 from public.tempi t where t.pilota = p.id);
+  insert into public.piloti as p (impronta, nome, chiave, volto, ultimo_invio) values (v_impronta, v_nome, v_chiave, v_volto, 'epoch')
+    on conflict (impronta) do update set nome = excluded.nome, chiave = excluded.chiave, volto = excluded.volto
+    returning p.id into v_pilota;
+  return v_pilota;
+exception when unique_violation then raise exception 'nome occupato';
+end $$;
+
+-- Tiene un nome per chi crea il suo pilota e sceglie la classifica. Se è di un altro risponde «nome occupato».
+create or replace function public.prenota_nome(p_codice text, p_nome text, p_volto text default '') returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.iscrivi(p_codice, p_nome, p_volto);
+  return true;
+end $$;
 
 -- Manda un tempo. Resta solo il migliore di ognuno. Restituisce la posizione e quanti sono in classifica.
 create or replace function public.invia_tempo(p_codice text, p_nome text, p_gara text, p_giorno integer, p_tempo numeric, p_auto text, p_meteo text, p_volto text default '')
 returns table (posizione bigint, piloti bigint, migliore numeric)
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_nome text := btrim(regexp_replace(coalesce(p_nome, ''), '[[:space:][:cntrl:]]+', ' ', 'g'));
   v_giorno integer := coalesce(p_giorno, 0);
-  v_volto text := case when p_volto ~ '^[0-9a-z]{9,20}$' then p_volto else '' end;
   v_oggi integer := (now() at time zone 'Europe/Rome')::date - date '2026-12-28' + 1;
   v_metri integer; v_pilota bigint; v_ultimo timestamptz; v_migliore numeric;
 begin
   if p_codice is null or char_length(p_codice) not between 32 and 64 then raise exception 'codice non valido'; end if;
-  if char_length(v_nome) not between 2 and 16 or v_nome ~ '[<>]' then raise exception 'nome non valido'; end if;
   select g.metri into v_metri from public.gare g where g.id = p_gara;
   if v_metri is null then raise exception 'gara sconosciuta'; end if;
   -- la sfida si può mandare il giorno stesso, o appena dopo mezzanotte
@@ -83,9 +163,8 @@ begin
   -- più di 45 m/s di media non si fanno; la sfida del giorno può essere solo un tratto
   if p_tempo is null or p_tempo > 3600 or p_tempo < (case when v_giorno = 0 then v_metri / 45.0 else 10 end) then raise exception 'tempo non valido'; end if;
 
-  insert into public.piloti as p (impronta, nome, volto, ultimo_invio) values (sha256(convert_to(p_codice, 'UTF8')), v_nome, v_volto, 'epoch')
-    on conflict (impronta) do update set nome = excluded.nome, volto = excluded.volto
-    returning p.id, p.ultimo_invio into v_pilota, v_ultimo;
+  v_pilota := public.iscrivi(p_codice, p_nome, p_volto);
+  select p.ultimo_invio into v_ultimo from public.piloti p where p.id = v_pilota;
   if v_ultimo > now() - interval '5 seconds' then raise exception 'troppi invii'; end if;
   update public.piloti p set ultimo_invio = now() where p.id = v_pilota;
 
@@ -112,6 +191,37 @@ language sql stable security definer set search_path = '' as $$
   where r.riga <= least(greatest(coalesce(p_quanti, 10), 1), 100) or r.mio order by r.riga;
 $$;
 
+-- La generale: la media dei posti nelle gare corse, più bassa è meglio è. Entra chi ha un tempo in almeno cinque gare, se no basterebbe
+-- vincerne una; gli altri vengono dopo, da chi ne ha corse di più. A pari media conta chi ha più primi posti, poi più gare.
+drop function if exists public.classifica_generale(integer, text);
+create or replace function public.classifica_generale(p_quanti integer default 50, p_codice text default null)
+returns table (posizione bigint, nome text, volto text, media numeric, vittorie bigint, gare bigint, mio boolean, piloti bigint)
+language sql stable security definer set search_path = '' as $$
+  with posti as (select t.pilota, rank() over (partition by t.gara order by t.tempo) as posto from public.tempi t where t.giorno = 0),
+  somme as (
+    select o.pilota, round(avg(o.posto), 2) as media, count(*) filter (where o.posto = 1) as vittorie, count(*) as gare
+    from posti o group by o.pilota
+  ), tutti as (
+    select rank() over (order by least(s.gare, 5) desc, s.media, s.vittorie desc, s.gare desc) as posizione, p.nome, p.volto, s.media, s.vittorie, s.gare,
+      coalesce(p.impronta = sha256(convert_to(p_codice, 'UTF8')), false) as mio, count(*) over () as piloti
+    from somme s join public.piloti p on p.id = s.pilota
+  ), righe as (select *, row_number() over (order by tutti.posizione, tutti.nome) as riga from tutti)
+  select r.posizione, r.nome, r.volto, r.media, r.vittorie, r.gare, r.mio, r.piloti from righe r
+  where r.riga <= least(greatest(coalesce(p_quanti, 50), 1), 100) or r.mio order by r.riga;
+$$;
+
+-- Una riga per gara: quanti sono, chi è primo e, con il proprio codice, il proprio posto.
+create or replace function public.riepilogo(p_codice text default null)
+returns table (gara text, piloti bigint, primo text, primo_volto text, primo_tempo numeric, posizione bigint, tempo numeric)
+language sql stable security definer set search_path = '' as $$
+  with tutti as (
+    select t.gara, t.tempo, p.nome, p.volto, coalesce(p.impronta = sha256(convert_to(p_codice, 'UTF8')), false) as mio,
+      rank() over (partition by t.gara order by t.tempo) as posto, row_number() over (partition by t.gara order by t.tempo, t.quando) as riga, count(*) over (partition by t.gara) as quanti
+    from public.tempi t join public.piloti p on p.id = t.pilota where t.giorno = 0
+  )
+  select a.gara, a.quanti, a.nome, a.volto, a.tempo, m.posto, m.tempo from tutti a left join tutti m on m.gara = a.gara and m.mio where a.riga = 1;
+$$;
+
 -- Toglie dalla classifica chi lo chiede, con tutti i suoi tempi.
 create or replace function public.cancella_pilota(p_codice text) returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -120,5 +230,6 @@ begin
   return found;
 end $$;
 
-revoke all on function public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) from public;
-grant execute on function public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) to anon, authenticated;
+revoke all on function public.iscrivi(text, text, text), public.chiave_nome(text), public.nome_pulito(text) from public, anon, authenticated;
+revoke all on function public.classifica_generale(integer, text), public.riepilogo(text), public.prenota_nome(text, text, text), public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) from public;
+grant execute on function public.classifica_generale(integer, text), public.riepilogo(text), public.prenota_nome(text, text, text), public.invia_tempo(text, text, text, integer, numeric, text, text, text), public.classifica(text, integer, integer, text), public.cancella_pilota(text) to anon, authenticated;

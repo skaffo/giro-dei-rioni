@@ -13,15 +13,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { distesa } from './auto'
 import type { UniformiEvento } from './evento'
-import type { Pista } from './pista'
+import type { DatiTappa, Pista } from './pista'
 import type { Suolo } from './suolo'
 import { suonoFolla } from './folla-audio'
 
 export const COSE = ['ambulanza', 'carroattrezzi', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'cipresso',
   'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo',
   'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio', 'cappelletta', 'legna',
-  'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo'] as const
-const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo'])
+  'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore'] as const
+const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore'])
 /** da vestire o verniciare: la parte magenta prende il colore del pezzo */
 const DIPINTI = new Set<string>(['utilitaria', 'scooter', 'tenda'])
 export type Cosa = (typeof COSE)[number]
@@ -81,6 +81,8 @@ function arma(cosa: Cosa, g: THREE.BufferGeometry, m: THREE.Mesh) {
       else if (o.collo && y > (o.collo - 0.03) * H && Math.abs(x) < o.testa! * L) { R.set([0, 0, liscio(y, (o.collo - 0.03) * H, (o.collo + 0.02) * H), 0], i * 4); Q.set([0, o.collo * H, 0, 0], i * 4) }
     }
   }
+  // la donna ha i piedi più in là del bacino: di che gamba è un vertice lo dice la linea fra le due, non lo zero
+  if (cosa === 'donna') for (let i = 0; i < n; i++) if (P.getY(i) < 0.95 && !R[i * 4] && !R[i * 4 + 2]) Q[i * 4 + 2] = P.getX(i) > Math.max(0, 0.085 - 0.15 * P.getY(i)) ? 1 : -1
   g.setAttribute('aRig', new THREE.BufferAttribute(R, 4))
   g.setAttribute('aPerno', new THREE.BufferAttribute(Q, 4))
 }
@@ -148,11 +150,13 @@ export function materialeGente(trama: THREE.Texture, u: UniformiEvento, v: VitaF
           if (dG.x > 4.5) {
             #define ZAMPE(perno, passo, segno, ampio) { float su = smoothstep(perno, perno * 0.8, pG.y); vec2 z = giraG(vec2(pG.z, pG.y - perno), sin(t * passo + fase) * segno * ampio * su); pG.z = z.x; pG.y = z.y + perno; }
             if (dG.x < 5.5) { // a passeggio: gambe alternate, braccia al contrario, un filo di molleggio
-              ZAMPE(0.92, 5.6, sign(pG.x), 0.42)
+              ZAMPE(0.92, 5.6, (abs(aPerno.z) > 0.5 && aRig.x < 0.001 ? aPerno.z : sign(pG.x)), 0.42)
               if (abs(lato) > 0.5 && abs(lato) < 1.5) { vec2 z = giraG(vec2(pG.z, pG.y - aPerno.y), -sin(t * 5.6 + fase) * sign(pG.x) * 0.38 * aRig.x); pG.z = z.x; pG.y = z.y + aPerno.y; }
               pG.y += abs(cos(t * 5.6 + fase)) * 0.03;
             } else if (dG.x < 6.5) { // il cane trotta: zampe in diagonale
-              ZAMPE(0.3, 9.0, sign(pG.x) * sign(pG.z), 0.5)
+              float dz = pG.z, zampa = smoothstep(0.04, 0.1, abs(dz)) * smoothstep(-0.46, -0.42, dz); // pancia e coda non camminano
+              ZAMPE(0.3, 9.0, sign(pG.x) * sign(dz), 0.5 * zampa)
+              pG.x += sin(t * 11.0 + fase) * 0.07 * smoothstep(-0.36, -0.56, dz); // scodinzola
               pG.y += abs(cos(t * 9.0 + fase)) * 0.015;
             } else { // al pascolo: testa giù a brucare, ogni tanto la alza; quando passa un'auto guarda
               float alta = dG.w, collo = smoothstep(0.1, 0.42, pG.z / alta) * smoothstep(0.38, 0.55, pG.y / alta);
@@ -242,8 +246,19 @@ export class Gente {
 
   private caso() { this.seme = (this.seme * 1664525 + 1013904223) >>> 0; return this.seme / 4294967296 }
 
+  private quartieri: Map<number, DatiTappa['edifici']> | null = null
   dentroCasa(x: number, z: number) {
-    return this.pista.dati.edifici.some((e) => {
+    const K = 24, casella = (i: number, j: number) => (i + 5000) * 10000 + j + 5000
+    if (!this.quartieri) {
+      // ogni casa nelle caselle che tocca: poi si guardano solo le due o tre lì attorno
+      const Q = (this.quartieri = new Map())
+      for (const e of this.pista.dati.edifici) {
+        let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity
+        for (const p of e.p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]) }
+        for (let i = Math.floor(a / K); i <= Math.floor(b / K); i++) for (let j = Math.floor(c / K); j <= Math.floor(d / K); j++) { const k = casella(i, j), L = Q.get(k); if (L) L.push(e); else Q.set(k, [e]) }
+      }
+    }
+    return !!this.quartieri.get(casella(Math.floor(x / K), Math.floor(z / K)))?.some((e) => {
       let c = false
       for (let i = 0, j = e.p.length - 1; i < e.p.length; j = i++) {
         const a = e.p[i], b = e.p[j]
@@ -264,12 +279,30 @@ export class Gente {
   /** Occupa un cerchio per terra. */
   occupa(x: number, z: number, r: number) { this.ingombri.push({ x, z, r }) }
 
-  /** `inclina`: pendenza in avanti (radianti), per le auto parcheggiate in salita. */
-  metti(cosa: Cosa, x: number, y: number, z: number, θ: number, colore?: THREE.Color, scala = 1, alto = scala, inclina = 0) {
+  /** quota di ciò che si vede per terra: il terreno o, dove passano, le vie laterali che gli stanno sopra (strada-viva.ts) */
+  superficie = (x: number, z: number) => this.pista.quotaTerreno(x, z)
+
+  /** Appoggia una cosa coi suoi quattro appoggi su quello che c'è sotto, inclinata come la strada. Il motorino ha due
+   *  ruote in fila: di fianco sta dritto. Falso se il punto è troppo ripido o a cavallo di un gradino. */
+  appoggia(cosa: Cosa, x: number, z: number, θ: number, colore?: THREE.Color, scala = 1) {
+    const g = this.ambiente.forme[cosa]; if (!g.boundingBox) g.computeBoundingBox()
+    const { min, max } = g.boundingBox!, a = (max.x - min.x) * 0.36 * scala, b = (max.z - min.z) * 0.36 * scala, c = Math.cos(θ), s = Math.sin(θ)
+    const x0 = this.superficie(x - c * a, z + s * a), x1 = this.superficie(x + c * a, z - s * a), z0 = this.superficie(x - s * b, z - c * b), z1 = this.superficie(x + s * b, z + c * b)
+    const due = cosa === 'scooter', lungoX = a > b
+    const px = due && !lungoX ? 0 : (x1 - x0) / (2 * a), pz = due && lungoX ? 0 : (z1 - z0) / (2 * b)
+    if (Math.hypot(px, pz) > 0.32) return false
+    const y = due ? (lungoX ? x0 + x1 : z0 + z1) / 2 : (x0 + x1 + z0 + z1) / 4
+    const ex = new THREE.Vector3(c, px, -s).normalize(), ez = new THREE.Vector3(s, pz, c), ey = ez.cross(ex).normalize(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, ey, new THREE.Vector3().crossVectors(ex, ey)))
+    this.metti(cosa, x, y, z, θ, colore, scala, scala, q)
+    return true
+  }
+
+  /** `inclina`: pendenza in avanti (radianti), o il giro completo già fatto. */
+  metti(cosa: Cosa, x: number, y: number, z: number, θ: number, colore?: THREE.Color, scala = 1, alto = scala, inclina: number | THREE.Quaternion = 0) {
     const c = colore ?? new THREE.Color(1, 1, 1)
     // alfa = come trattare il pezzo nello shader: 1 persona, 0,7 da verniciare, 0 com'è
-    const q = new THREE.Quaternion().setFromAxisAngle(SU, θ)
-    if (inclina) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -inclina))
+    const q = typeof inclina === 'number' ? new THREE.Quaternion().setFromAxisAngle(SU, θ) : inclina
+    if (inclina && typeof inclina === 'number') q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -inclina))
     const p: Pezzo = { cosa, x, z, vista: VISTA[cosa] ?? 170, colore: new THREE.Vector4(c.r, c.g, c.b, PERSONE.has(cosa) ? 1 : DIPINTI.has(cosa) ? 0.7 : 0),
       m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scala, alto, scala)) }
     if (PERSONE.has(cosa)) {
@@ -380,10 +413,11 @@ export class Gente {
         let fine = s
         for (; fine < s + 46; fine += 1) if (![0, 0.8].every((o) => this.passaggio(fine, l, oltre + o))) break
         if (fine - s < 16) continue
-        const cosa = (['uomo', 'donna', 'giaccone', 'donna'] as const)[Math.floor(this.caso() * 4)], i = this.pezzi.length, cane = this.caso() < 0.8
+        const cosa = (['uomo', 'donna', 'giaccone', 'donna'] as const)[Math.floor(this.caso() * 4)], i = this.pezzi.length, primo = !this.aSpasso.length, cane = this.caso() < 0.8 || primo
         const uno = this.metti(cosa, 0, -99, 0, 0, col.set(INVERNO[Math.floor(this.caso() * 10)]).clone(), 0.96 + this.caso() * 0.08)
         uno.vita = [5, this.caso(), 1, 0]; delete uno.pioggia; delete uno.neve
-        if (cane) this.metti('passeggio', 0, -99, 0, 0, undefined, 0.75 + this.caso() * 0.35).vita = [6, this.caso(), 1, 0]
+        // il pastore con la bandana c'è in ogni gara, uno solo: è il primo che si incontra
+        if (cane) this.metti(primo ? 'pastore' : 'passeggio', 0, -99, 0, 0, undefined, primo ? 1 : 0.75 + this.caso() * 0.35).vita = [6, this.caso(), 1, 0]
         this.aSpasso.push({ i, cane: cane ? i + 1 : -1, s: s + this.caso() * (fine - s - 2), s0: s, s1: fine - 1, verso: this.caso() < 0.5 ? 1 : -1, giro: 0, lato: l, oltre, passo: 1.15 + this.caso() * 0.25 })
         s += 160 + this.caso() * 160
         break

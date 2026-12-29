@@ -54,6 +54,9 @@ export interface Posizione {
   pendenza: number // dy/ds
 }
 
+/** quanti tratti di strada stanno in un riquadro (vedi `trova`) */
+const PEZZO = 16
+
 export class Pista {
   readonly n: number
   readonly X: Float64Array
@@ -138,12 +141,32 @@ export class Pista {
   /** Dove si passa davanti a un luogo. */
   sPorta(o: Porta) { return this.dove.get(o) ?? o.s }
 
+  private riquadri: Float64Array | null = null
+  /** Il rettangolo che contiene ogni pezzo di strada: x0, x1, z0, z1. */
+  private faiRiquadri() {
+    const Q = new Float64Array(Math.ceil((this.n - 1) / PEZZO) * 4)
+    for (let k = 0; k * 4 < Q.length; k++) {
+      let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity
+      for (let i = k * PEZZO; i <= Math.min(this.n - 1, (k + 1) * PEZZO); i++) { a = Math.min(a, this.X[i]); b = Math.max(b, this.X[i]); c = Math.min(c, this.Z[i]); d = Math.max(d, this.Z[i]) }
+      Q.set([a, b, c, d], k * 4)
+    }
+    return Q
+  }
+
   /** Punto più vicino sulla linea centrale. `vicino` è l'ultimo indice noto, per cercare solo lì intorno. */
   trova(x: number, z: number, vicino = -1): Posizione {
     let da = 0, a = this.n - 2
     if (vicino >= 0) { da = Math.max(0, vicino - 40); a = Math.min(this.n - 2, vicino + 40) }
     let migliore = Infinity, bi = 0, bt = 0
+    // cercando su tutta la strada si saltano i pezzi che di sicuro sono più lontani di uno già visto: stesso risultato, molti meno conti
+    const Q = vicino < 0 ? (this.riquadri ??= this.faiRiquadri()) : null
+    let limite = Infinity
+    if (Q) for (let i = da; i <= a; i += PEZZO) { const px = this.X[i] - x, pz = this.Z[i] - z; limite = Math.min(limite, px * px + pz * pz) }
     for (let i = da; i <= a; i++) {
+      if (Q && i % PEZZO === 0) {
+        const k = (i / PEZZO) * 4, px = Math.max(Q[k] - x, 0, x - Q[k + 1]), pz = Math.max(Q[k + 2] - z, 0, z - Q[k + 3])
+        if (px * px + pz * pz > Math.min(limite, migliore) + 1e-6) { i += PEZZO - 1; continue }
+      }
       const ax = this.X[i], az = this.Z[i]
       const ex = this.X[i + 1] - ax, ez = this.Z[i + 1] - az
       const l2 = ex * ex + ez * ez || 1

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <!-- Prova: le auto del gioco, tutte insieme o da vicino. Con `npm run dev`: /prove/vetrina.html
-     ?f=nome una sola · ?v=davanti|dietro|alto|fianco · ?luci=1 fari, stop e frecce accesi · ?notte=1 -->
+     ?f=nome una sola · ?v=davanti|dietro|alto|fianco · ?luci=1 fari, stop e frecce accesi · ?notte=1 · ?vetri=1 i vetri aggiunti in verde -->
 <html lang="it"><head><base href="/"><link rel="stylesheet" href="/src/stile.css"></head><body style="margin:0;overflow:hidden;background:#8b93a0"><canvas id="c" style="display:block"></canvas>
 <script type="module">
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { AUTO, FORME, caricaAuto, creaAuto } from '/src/auto.ts'
 const Q = new URLSearchParams(location.search), sole = Q.get('f'), v = Q.get('v') || 'davanti', luci = Q.has('luci'), notte = Q.has('notte'), sfondo = Q.has('vuoto')
+const VETRO = '13181c'
 const F = sole ? sole.split(',') : FORME, col = Math.min(F.length, Number(Q.get('col')) || (F.length > 1 ? 6 : 1)), righe = Math.ceil(F.length / col)
 const W = innerWidth, H = innerHeight, w = W / col, h = H / righe
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true })
@@ -22,13 +23,24 @@ for (const [i, f] of F.entries()) {
   const m = creaAuto(Q.get('colore') ? '#' + Q.get('colore') : AUTO[f].tinta, 7, false, f)
   if (luci) { m.fari[0].material.emissiveIntensity = 5; m.stop.emissiveIntensity = 3.2; m.frecce[0].emissiveIntensity = 2.6 }
   if (Q.has('sterzo')) { for (const a of m.anteriori) a.rotation.y = 0.45; for (const a of m.ruote) a.rotation.x = 0.7 }
+  if (Q.has('fango')) m.aspetto.addosso.value.x = Number(Q.get('fango'))
+  if (Q.has('neve')) m.aspetto.addosso.value.y = Number(Q.get('neve'))
   if (Q.has('sporco')) { m.aspetto.sporco.value = 1; m.aspetto.ammacchi.value[0].set(m.misure.W / 2, m.misure.H * 0.42, 0.6, 0.045) }
   s.add(m.gruppo)
+  if (Q.has('vetri')) m.gruppo.traverse((o) => { if (o.material?.color?.getHexString() === VETRO) o.material = new THREE.MeshBasicMaterial({ color: '#00ff40', side: THREE.DoubleSide }) }) // i vetri aggiunti in verde
   const cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 100), M = m.misure, d = (Math.hypot(M.L, M.W) / (2 * Math.tan(0.227) * Math.min(1.25, w / h))) * (Number(Q.get('zoom')) || 1.02)
   const [a, e] = { davanti: [0.62, 0.24], dietro: [Math.PI - 0.62, 0.3], alto: [Math.PI, 1.35], fianco: [Math.PI / 2, 0.06], muso: [0, 0.1], coda: [Math.PI, 0.1] }[v]
   cam.position.set(Math.sin(a) * Math.cos(e) * d, M.H * 0.42 + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); cam.lookAt(0, M.H * 0.42, 0)
+  // ?orto=1 senza prospettiva, con la griglia ogni 10 cm (per misurare i vetri: scripts/auto-meshy.mjs)
+  let camera = cam
+  if (Q.has('orto')) {
+    const lato = v === 'fianco', mx = (lato ? M.L : M.W) / 2 + 0.05, k = Math.max(mx / (w / h), M.H / 2 + 0.05)
+    camera = new THREE.OrthographicCamera(-k * w / h, k * w / h, k, -k, 0.1, 50); camera.position.set(lato ? 9 : 0, M.H / 2, lato ? 0 : v === 'coda' ? -9 : 9); camera.lookAt(0, M.H / 2, 0)
+    const linee = []; for (let q = -30; q <= 30; q++) { linee.push(q / 10, 0, 0, q / 10, 2.4, 0); if (q >= 0 && q < 25) linee.push(-3, q / 10, 0, 3, q / 10, 0) }
+    for (const [passo, colore] of [[1, '#00d0ff'], [5, '#ffff00']]) { const g = new THREE.BufferGeometry(), P = []; for (let n = 0; n < linee.length; n += 6) { const t = Math.round((linee[n] === linee[n + 3] ? linee[n] : linee[n + 1]) * 10); if (t % passo === 0 && (passo > 1 || t % 5)) P.push(...linee.slice(n, n + 6)) } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: colore, depthTest: false, transparent: true, opacity: 0.55 })); l.renderOrder = 9; if (lato) { l.rotation.y = Math.PI / 2; } s.add(l) }
+  }
   const x = (i % col) * w, y = H - (Math.floor(i / col) + 1) * h
-  r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.render(s, cam)
+  r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.render(s, camera)
 }
 window.pronto = true
 </script></body></html>

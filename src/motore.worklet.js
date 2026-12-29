@@ -115,8 +115,9 @@ class MotoreRioni extends AudioWorkletProcessor {
     // rilascio: borbottio e scoppiettii per un secondo e mezzo dopo aver mollato il gas, se i giri sono alti
     if (carico > 0.08) this.rilascio = 0
     else this.rilascio += N / sr
-    const borbotta = acceso && carico <= 0.08 && giri > p.minimo * 2 && this.rilascio < 1.6
-      ? p.scoppi * (1 - this.rilascio / 1.6) * Math.min(1, (giri - p.minimo * 2) / p.minimo)
+    // (non nelle cambiate né sul limitatore, che tolgono gas solo per un attimo: lì diventerebbe una mitraglia)
+    const borbotta = acceso && carico <= 0.08 && giri > p.minimo * 2 && this.rilascio > 0.22 && this.rilascio < 1.6
+      ? 0.6 * p.scoppi * (1 - this.rilascio / 1.6) * Math.min(1, (giri - p.minimo * 2) / p.minimo)
       : 0
     const forza = acceso ? (carico > 0.08 ? 0.45 + 0.55 * carico : 0.32) : 0.1
 
@@ -177,7 +178,7 @@ class MotoreRioni extends AudioWorkletProcessor {
       // (rumore passato in un filtro: un «pop» cupo, non uno sfrigolio)
       if (this.scoppio > 0.002) {
         this.pop += ((this.caso() * 2 - 1) - this.pop) * kPop
-        x += this.pop * this.scoppio * 3
+        x += this.pop * this.scoppio * 1.7
         this.scoppio *= kScoppio
       }
 

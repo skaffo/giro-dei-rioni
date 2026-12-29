@@ -6,7 +6,9 @@ import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { creaCase } from './case'
-import { creaMonti } from './monti'
+import { creaMonti, RUMORE, spostamento } from './monti'
+import { creaForesta } from './foresta'
+import { creaPaesi } from './paesi'
 import { alberiVicini, Bordo } from './bosco'
 import { Cartelli } from './cartelli'
 import { stagione, VESTI, type Stagione, type Veste } from './stagioni'
@@ -16,15 +18,18 @@ import { segnaCurve, type Curva } from './curve'
 import { siglaDi, type Pista } from './pista'
 import type { Territorio } from './territorio'
 import { dettiDi } from './detti'
+import { RIONI } from './rioni'
 import { fineTratto } from './giorno'
 import { creaLago, type Lago } from './lago'
 import { fumoCamini } from './fumo'
 import { Pieghe, pieghevole } from './transenne'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
+import { fareStrada, fondoDi, type Fondo } from './strada'
 import * as T from './trame'
 import { allestisciArrivo, type Arrivo } from './arrivo'
 import { Gente, type Ambiente } from './gente'
 import { vitaDiStrada } from './strada-viva'
+import { Uccelli } from './uccelli'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
 export interface Facciate {
@@ -45,6 +50,26 @@ function casuale(seme: number) {
   return () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
 }
 
+// oltre gli alberi veri (foresta.ts) il bosco continua dipinto, chioma per chioma, dove dal satellite c'è bosco davvero
+const BOSCO_LONTANO = `
+      moG = vec2(0.0);
+      float via = smoothstep(150.0, 330.0, distance(vManP, cameraPosition));
+      if (via > 0.0) {
+        vec3 M = texture2D(tColori, (vManP.xz + uDove.xz) / 34000.0 + 0.5).rgb, n1 = moR(vManP.xz / 34.0), n2 = moR(vManP.xz / 10.0 + 1.7); float mac = n1.x - 0.5, px = sqrt(length(dFdx(vManP)) * length(dFdy(vManP)));
+        float fitto = smoothstep(0.5, 0.68, M.r + mac * 0.3) * smoothstep(0.76, 0.62, M.b + mac * 0.3) * (1.0 - smoothstep(0.3, 0.5, S.r)) * via, aghi = smoothstep(0.32, 0.16, M.b + mac * 0.2), vc = 1.0 - smoothstep(0.2, 0.62, px / 9.0);
+        if (fitto > 0.01) {
+          vec4 c = moChioma(vManP.xz / 9.0 + (n2.yz - n1.yz) * 0.16); float tondo = 1.0 - smoothstep(0.0, 0.44, c.z); moG = c.xy * 1.1 * tondo * vc * fitto;
+          vec3 bosco = mix(uBosco, uPrato * vec3(0.86, 0.96, 0.72), 0.26 + mac * 0.3) * mix(vec3(1.0), vec3(0.5, 0.66, 0.6), aghi) * (0.72 + 0.66 * M.g) * mix(0.8, mix(0.34, 1.16, tondo) * (0.76 + 0.5 * c.w), vc);
+          diffuseColor.rgb = mix(diffuseColor.rgb, bosco, fitto);
+        }
+      }`
+
+/** I detti della tappa; il primo cartellone è il saluto a chi abita nel rione, col soprannome in dialetto. */
+const cartelliDi = (d: Pista['dati']): [string, string][] => {
+  const detti = dettiDi(d.numero ?? [...d.id].reduce((a, l) => a + l.charCodeAt(0), 0)), g = RIONI[d.id]?.gente
+  return g ? [[`Forza ${g[0]}!`, `Così si chiama chi è di ${d.nome}`], ...detti.slice(1)] : detti
+}
+
 export class Scena {
   readonly scena = new THREE.Scene()
   readonly sole: THREE.DirectionalLight
@@ -56,6 +81,8 @@ export class Scena {
   /** curve strette segnate con frecce e cartelli (curve.ts) */
   curve!: Curva[]
   private segni!: Segni
+  /** com'è l'asfalto punto per punto: vie, curve, frenate, conche */
+  fondo!: Fondo
   particelle!: Particelle
   private cielo: Sky
   private panorama: THREE.Texture | null = null
@@ -77,10 +104,13 @@ export class Scena {
   private macchie = T.macchie()
   /** la stagione: colori dei prati e dei boschi, chiome, fiori e foglie cadute (stagioni.ts) */
   readonly stagione: Stagione = stagione()
+  uccelli: Uccelli | null = null
   readonly veste: Veste = VESTI[this.stagione]
   /** i detti a bordo strada (cartelli.ts), l'erba e il bosco da vicino (bosco.ts) */
   cartelli!: Cartelli
   bordo: Bordo | null = null
+  /** Quanto tira il vento (meteo.ts): piega l'erba dei bordi. */
+  soffio(v: number) { if (this.bordo) this.bordo.vento.value = v }
   private suolo!: Suolo
 
   constructor(readonly pista: Pista, renderer: THREE.WebGLRenderer, readonly q: Qualità, private arredo: Oggetto[] = [], private facciate: Facciate | null = null, panorama: THREE.Texture | null = null, readonly territorio: Territorio | null = null, ambiente: Ambiente | null = null) {
@@ -153,12 +183,13 @@ export class Scena {
         this.altreStrade()
         // i detti lecchesi, prima degli alberi: davanti ai cartelloni non se ne piantano
         const d = pista.dati
-        this.cartelli = new Cartelli(pista, this.curve, T.cartelloni(this.tavolozza.css, dettiDi(d.numero ?? [...d.id].reduce((a, l) => a + l.charCodeAt(0), 0))), q.ombre > 0)
+        this.cartelli = new Cartelli(pista, this.curve, T.cartelloni(this.tavolozza.css, cartelliDi(d)), q.ombre > 0)
         if (this.cartelli.mat) this.luminosi.push({ mat: this.cartelli.mat, giorno: 0.12, notte: 0.26 })
         sc.add(this.cartelli.gruppo)
       }],
       ['le case', () => this.case(this.facciate)],
       ['gli alberi', () => this.alberi()],
+      ['i boschi', () => { const m = this.territorio?.monti, a = sc.getObjectByName('montagne')?.userData.altezza; if (m && a && q.nome !== 'bassa') creaForesta(sc, pista, m, a, this.tavolozza, this.festa, q.nome, this.veste.spoglie > 0.5 ? (L) => sc.add(...creaBoschi(L.map((a) => ({ ...a, tipo: 'chioma' as const, bosco: true })), this.veste)) : undefined) }],
       ['i lampioni', () => { this.lampioni(this.arredo); creaArredo(sc, pista, this.arredo); this.portali() }],
       ['il lago', () => { this.lago = creaLago(sc, pista, q, this.territorio?.onde ?? null, this.territorio?.lontano ?? null, this.piediLampioni, q.ombre > 0) }],
       ['le transenne', () => {
@@ -176,7 +207,8 @@ export class Scena {
           for (const o of this.porte) this.gente.folla(o.s - 7, o.s + 9, [-1, 1], 1, 0.4 * quanti)
           this.gente.monta(sc, this.festa, q.ombre > 0, this.suolo, /valsassina|resinelli/.test(pista.dati.id), q.nome === 'bassa' ? 0.5 : 1)
         }
-        this.segni = new Segni(sc)
+        this.uccelli = new Uccelli(sc, pista, this.festa, this.stagione, q.nome === 'bassa')
+        this.segni = new Segni(sc, this.q.nome === 'bassa' ? 2400 : 6000)
         this.particelle = new Particelle(sc)
       }],
     ]
@@ -186,6 +218,7 @@ export class Scena {
       fai()
     }
     avanti(1, 'le ultime cose')
+    await new Promise((ok) => setTimeout(ok, 0))
   }
 
   /** Nel menu lo sfondo è la panoramica vera, un po' sfocata (si riconosce il posto, non le persone). */
@@ -227,7 +260,9 @@ export class Scena {
   // ---------------------------------------------------------------- montagne lontane e lago
   private montagne() {
     const foto = this.territorio?.lontano ?? null, monti = this.territorio?.monti
-    this.scena.add(monti ? creaMonti(monti, this.pista, foto, this.macchie, this.tavolozza, this.q.nome, this.veste.neve) : this.montagneSemplici(foto))
+    if (!monti) { this.scena.add(this.montagneSemplici(foto)); return }
+    const m = creaMonti(monti, this.pista, this.tavolozza, this.q.nome, this.veste.neve); this.scena.add(m)
+    if (this.territorio?.paesi) m.userData.paesi(creaPaesi(this.scena, this.pista, this.territorio.paesi, m.userData.altezza, this.festa, this.q.nome))
   }
 
   /** Senza il rilievo fine: la griglia larga della tappa. */
@@ -278,6 +313,7 @@ export class Scena {
     const foto = this.territorio?.vicino ?? null, t = this.tavolozza
     this.suolo = new Suolo(this.pista.dati, foto, this.q.nome === 'bassa')
     const mat = new THREE.MeshStandardMaterial({ map: foto, color: foto ? '#ffffff' : '#4f7038', roughness: 1, envMapIntensity: 0.6 })
+    const monti = this.q.nome === 'bassa' ? null : this.territorio?.monti, [ox, oz] = monti ? spostamento(monti, this.pista.dati.origine) : [0, 0]
     tinteggia(mat, 'terreno', `
       vec3 F = diffuseColor.rgb;
       vec3 m1 = texture2D(tMacchie, vManP.xz / 47.0).rgb, m2 = texture2D(tMacchie, vManP.zx / 9.0).rgb;
@@ -299,14 +335,19 @@ export class Scena {
       terra = mix(terra, terra * 0.8, m2.b * 0.5);
       diffuseColor.rgb = mix(terra, erba, verde);
       // sottobosco: foglie secche e ombra
-      diffuseColor.rgb = mix(diffuseColor.rgb, mix(uBosco * 0.5, uTerra * 0.42, smoothstep(0.4, 0.62, m2.r) * 0.5) * (0.8 + 0.4 * m3), min(S.b * 1.25, 0.88));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(uBosco * 0.5, uTerra * 0.42, smoothstep(0.4, 0.62, m2.r) * 0.5) * (0.8 + 0.4 * m3), min(S.b * 1.25, 0.88)${monti ? ' * (1.0 - smoothstep(0.58, 0.72, texture2D(tColori, (vManP.xz + uDove.xz) / 34000.0 + 0.5).b))' : ''}); // niente ombra dove la foresta non c'è
       diffuseColor.rgb = mix(uRoccia * (0.8 + 0.4 * m3), diffuseColor.rgb, smoothstep(0.58, 0.68, vManN.y + (m1.r - 0.5) * 0.2));
       // cortili e piazzali: asfalto chiaro con le giunte ogni 4 metri, qualche rattoppo
       vec2 giunta = abs(fract(vManP.xz / 4.0 + 0.5) - 0.5) * 4.0; float largaG = 0.03 + fwidth(vManP.x) + fwidth(vManP.z);
       vec3 cortile = vec3(0.36, 0.345, 0.325) * (0.88 + 0.24 * m1.r) * (0.95 + 0.1 * m3) * (1.0 - 0.12 * (1.0 - smoothstep(0.0, largaG, min(giunta.x, giunta.y))) * (1.0 - smoothstep(0.15, 0.6, largaG)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, cortile, smoothstep(0.42, 0.58, S.r + (m3 - 0.5) * 0.1));`,
+      diffuseColor.rgb = mix(diffuseColor.rgb, cortile, smoothstep(0.42, 0.58, S.r + (m3 - 0.5) * 0.1));${monti ? BOSCO_LONTANO : ''}`,
       { tSuolo: { value: this.suolo.trama }, uSuolo: { value: new THREE.Vector3(this.suolo.x0, 0, this.suolo.z0) }, uLati: { value: new THREE.Vector3(this.suolo.W, 1, this.suolo.H) },
-        tMacchie: { value: this.macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uTerra: { value: t.terra }, uRoccia: { value: t.roccia } })
+        tMacchie: { value: this.macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uTerra: { value: t.terra }, uRoccia: { value: t.roccia }, ...(monti && { tColori: { value: monti.colori }, uDove: { value: new THREE.Vector3(ox, 0, oz) } }) })
+    if (monti) {
+      const prima = mat.onBeforeCompile, chiave = mat.customProgramCacheKey()
+      mat.onBeforeCompile = (sh, r) => { prima.call(mat, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${RUMORE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal - (viewMatrix * vec4(moG.x, 0.0, moG.y, 0.0)).xyz);') }
+      mat.customProgramCacheKey = () => `${chiave}-bosco`
+    }
     const m = new THREE.Mesh(geo, mat)
     m.receiveShadow = true
     m.name = 'terreno'
@@ -318,20 +359,17 @@ export class Scena {
     const p = this.pista, n = p.n
     const fondo = p.dati.fondo ?? []
     const diPietra = (s: number) => fondo.some(([a, b]) => s >= a && s <= b)
-    // la carreggiata in due pezzi: asfalto (con le righe) e pietra; uv in metri (di lato, lungo)
-    const carreggiata = { asfalto: { P: [] as number[], U: [] as number[], L: [] as number[], I: [] as number[] }, pietra: { P: [] as number[], U: [] as number[], L: [] as number[], I: [] as number[] } }
+    // l'asfalto lo fa strada.ts; qui il pezzo di pietra, con le uv in metri (di lato, lungo)
+    const pi = { P: [] as number[], U: [] as number[], I: [] as number[] }
     const marc: number[] = [], muv: number[] = [], midx: number[] = []
     const tr: number[] = [], tuv: number[] = [], tidx: number[] = []
     for (let i = 0; i < n; i++) {
       const nx = -p.TZ[i], nz = p.TX[i], w = p.W[i] / 2, x = p.X[i], y = p.Y[i], z = p.Z[i], s = p.S[i]
-      // un tratto va nel pezzo di pietra se lo è uno dei suoi due estremi
-      for (const [k, c] of Object.entries(carreggiata)) {
-        const pietra = k === 'pietra'
-        const base = c.P.length / 3
-        c.P.push(x - nx * w, y + 0.02, z - nz * w, x + nx * w, y + 0.02, z + nz * w)
-        c.U.push(-w, s, w, s); c.L.push(2 * w, 2 * w)
-        if (i < n - 1 && (diPietra(s) || diPietra(p.S[i + 1])) === pietra) c.I.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
-      }
+      // un tratto è di pietra se lo è uno dei suoi due estremi
+      const base = pi.P.length / 3
+      pi.P.push(x - nx * w, y + 0.02, z - nz * w, x + nx * w, y + 0.02, z + nz * w)
+      pi.U.push(-w, s, w, s)
+      if (i < n - 1 && (diPietra(s) || diPietra(p.S[i + 1]))) pi.I.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
       // marciapiede: bordo verticale (cordolo), piano, scarpata verso il terreno (per lato)
       for (const lato of [-1, 1]) {
         const a = w, b = w + 1.1
@@ -361,78 +399,8 @@ export class Scena {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2))
       g.setIndex(I); g.computeVertexNormals(); return g
     }
-    // asfalto: trama a 4 m con rilievo, righe disegnate dallo shader secondo la larghezza vera
-    const A = T.asfaltoVero()
-    for (const t of [A.colore, A.normali]) t.repeat.set(0.25, 0.25)
-    const asfalto = new THREE.MeshStandardMaterial({ map: A.colore, normalMap: A.normali, normalScale: new THREE.Vector2(0.3, 0.3), roughness: 0.88, color: '#716d68', envMapIntensity: 0.8 })
-    asfalto.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float larg;\nvarying vec2 vStrada;\nvarying float vLarg;')
-        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvStrada = uv; vLarg = larg;')
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec2 vStrada;\nvarying float vLarg;
-float strH(vec2 p) { return fract(sin(dot(p, vec2(63.7, 157.3))) * 31415.927); }
-float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(strH(i), strH(i + vec2(1.0, 0.0)), f.x), mix(strH(i + vec2(0.0, 1.0)), strH(i + 1.0), f.x), f.y); }`)
-        .replace('#include <map_fragment>', `#include <map_fragment>
-        {
-          float d = abs(vStrada.x), s = vStrada.y, W = vLarg;
-          float aa = fwidth(d) * 1.2 + 0.004;
-          // righe di bordo a 30 cm dal cordolo (strade da più di 4,2 m), mezzeria tratteggiata da 5,6 m in su
-          float bordo = step(4.2, W) * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, abs(d - (W * 0.5 - 0.3))));
-          float tratto = step(fract(s / 7.5), 0.4);
-          float mezzo = step(5.6, W) * tratto * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, d));
-          // consumate dove passano le ruote, a chiazze
-          float usura = 0.95;
-          float riga = clamp((bordo + mezzo) * usura, 0.0, 1.0);
-          // sporco e polvere lungo il cordolo, asfalto più lucido nelle carreggiate
-          float lungoBordo = smoothstep(W * 0.5 - 0.55, W * 0.5, d);
-          float ruote = exp(-pow((d - W * 0.25) / 0.45, 2.0));
-          // rattoppi e asfalto rifatto: la stessa trama letta 30 volte più grande (sfocata) fa chiazze di decine di metri
-          // rattoppi rettangolari di asfalto più nuovo (celle di 1,6 × 5 m scelte a caso) e toni che cambiano piano
-          vec2 cel = floor(vec2(vStrada.x / 1.6, vStrada.y / 5.0));
-          float h = fract(sin(dot(cel, vec2(12.9898, 78.233))) * 43758.5453);
-          float tono = 1.0 + 0.06 * sin(s * 0.043) * sin(vStrada.x * 0.6 + s * 0.011);
-          diffuseColor.rgb *= (1.0 - 0.16 * lungoBordo) * (1.0 - 0.09 * ruote) * tono;
-          ${this.q.nome === 'bassa' ? 'diffuseColor.rgb *= h > 0.96 ? 0.9 : 1.0;' : `
-          float px = fwidth(vStrada.x) + fwidth(s) * 0.5;
-          // rappezzi: dove hanno scavato, un rettangolo più scuro col bordo di bitume
-          vec2 cR = floor(vec2(vStrada.x / 2.3 + 0.5, s / 9.0)), qR = (fract(vec2(vStrada.x / 2.3 + 0.5, s / 9.0)) - 0.5) * vec2(2.3, 9.0);
-          float hR = strH(cR + 3.0), lR = 0.7 + 3.2 * strH(cR + 8.0), dR = max(abs(qR.x) - 0.85, abs(qR.y) - lR * 0.5);
-          if (hR > 0.8) { diffuseColor.rgb *= mix(1.0, 0.8 + 0.1 * strH(cR + 5.0), 1.0 - smoothstep(-px, px, dR)); diffuseColor.rgb *= 1.0 - 0.24 * (1.0 - smoothstep(0.03, 0.03 + px + 0.01, abs(dR))) ; }
-          // crepe sigillate: linee di bitume che vagano, solo a tratti
-          float dove = smoothstep(0.5, 0.62, strR(vec2(s * 0.031, 4.0)));
-          if (dove > 0.0 && px < 0.12) {
-            // distanza in metri dalla linea (valore diviso pendenza): così la crepa è larga uguale dappertutto
-            vec2 pc = vec2(vStrada.x, s) + (vec2(strR(vec2(vStrada.x, s) * 3.7), strR(vec2(s, vStrada.x) * 3.7 + 9.0)) - 0.5) * 0.34;
-            vec2 kc = vec2(0.75, 0.17); float c0 = strR(pc * kc + 20.0);
-            vec2 gc = vec2(strR((pc + vec2(0.05, 0.0)) * kc + 20.0) - c0, strR((pc + vec2(0.0, 0.05)) * kc + 20.0) - c0) / 0.05;
-            float mc = abs(c0 - 0.5) / max(length(gc), 0.12);
-            diffuseColor.rgb *= 1.0 - 0.27 * dove * (1.0 - smoothstep(0.012, 0.022 + px, mc)) * (1.0 - smoothstep(0.03, 0.12, px));
-          }
-          // macchie d'olio al centro della corsia
-          float olio = smoothstep(0.7, 0.9, strR(vec2(vStrada.x * 1.4, s * 0.55))) * exp(-pow((d - W * 0.25) / 0.5, 2.0));
-          diffuseColor.rgb *= 1.0 - 0.22 * olio;
-          // tombini di ghisa: uno ogni ventina di metri, tondi, col loro collare di cemento
-          float kT = floor(s / 21.0), hT = strH(vec2(kT, 7.0)); vec2 qT = vec2(vStrada.x - (hT - 0.5) * W * 0.55, s - (kT + 0.2 + 0.6 * strH(vec2(kT, 2.0))) * 21.0);
-          float rT = length(qT);
-          if (rT < 0.6 && strH(vec2(kT, 11.0)) > 0.25) {
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.275), (1.0 - smoothstep(0.42, 0.42 + px + 0.01, rT)) * 0.75);
-            vec2 g2 = abs(fract(qT * 11.0) - 0.5); float rilievo = step(0.2, max(g2.x, g2.y)) * (1.0 - smoothstep(0.02, 0.08, px));
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.098, 0.1) * (1.0 + 0.7 * rilievo), 1.0 - smoothstep(0.32, 0.32 + px + 0.008, rT));
-            diffuseColor.rgb *= 1.0 - 0.6 * (1.0 - smoothstep(0.012, 0.02 + px, abs(rT - 0.325)));
-            riga *= smoothstep(0.32, 0.34, rT);
-          }`}
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.9, 0.87), riga);
-        }`)
-    }
-    asfalto.customProgramCacheKey = () => `asfalto-${this.q.nome === 'bassa'}`
-    const asf = carreggiata.asfalto
-    const ga = geo(asf.P, asf.U, asf.I); ga.setAttribute('larg', new THREE.Float32BufferAttribute(asf.L, 1))
-    const strada = new THREE.Mesh(ga, asfalto)
-    strada.receiveShadow = true
-    strada.name = 'asfalto'
-    this.scena.add(strada)
-    const pi = carreggiata.pietra
+    this.fondo = fondoDi(p)
+    this.scena.add(fareStrada(p, this.fondo, diPietra, this.q.nome))
     if (pi.I.length) {
       const Pf = T.porfido()
       for (const t of [Pf.colore, Pf.normali]) t.repeat.set(1, 1)
@@ -543,7 +511,9 @@ float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
       const l = 0.85 + r() * 0.3, e = a.k * 0.95
       this.gente.metti('cipresso', a.x, a.y - 0.1, a.z, r() * 6.28, col.setRGB(l * (0.95 + r() * 0.15), l, l * 0.9), e, e * (0.9 + r() * 0.25))
     }
-    this.scena.add(...creaBoschi(lontani, this.veste), ...alberiVicini(p, curati, this.veste, this.q))
+    // dove arriva il bosco fitto (foresta.ts) le sagome rade non servono
+    const m = !leggera && this.territorio?.monti, soli = m ? lontani.filter((a) => { const q = p.a(p.trova(a.x, a.z).s); return !a.bosco || Math.hypot(a.x - q.x, a.z - q.z) < 70 }) : lontani
+    this.scena.add(...creaBoschi(soli, this.veste), ...alberiVicini(p, curati, this.veste, this.q))
     this.bordo = new Bordo(p, suolo, this.veste, this.q, (x, z, r) => this.cartelli.copre(x, z, r))
     this.bordo.raggiFra(curati)
     this.scena.add(this.bordo.gruppo)
@@ -635,15 +605,16 @@ float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
 
 // ---------------------------------------------------------------- segni delle gomme
 class Segni {
-  private max = 1600
-  private pos = new Float32Array(this.max * 6 * 3)
-  private alpha = new Float32Array(this.max * 6)
-  private bordo = new Float32Array(this.max * 6)
+  private pos: Float32Array
+  private alpha: Float32Array
+  private bordo: Float32Array
   private geo = new THREE.BufferGeometry()
   private n = 0
   private ultimi: (THREE.Vector3 | null)[] = []
   readonly colore = new THREE.Color(0.045, 0.042, 0.04)
-  constructor(scena: THREE.Scene) {
+  /** `max` pezzi di striscia: bastano perché a ogni giro si ritrovi la propria frenata; poi spariscono i più vecchi */
+  constructor(scena: THREE.Scene, private max: number) {
+    this.pos = new Float32Array(max * 18); this.alpha = new Float32Array(max * 6); this.bordo = new Float32Array(max * 6)
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
     this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1))
     // ogni vertice sa se è sul bordo della striscia (-1, +1): bordi sfumati, come la gomma vera
@@ -661,12 +632,14 @@ class Segni {
   }
   stacca() { this.ultimi = [] }
   aggiungi(x: number, y: number, z: number, ruota: number, forza: number) {
-    const v = new THREE.Vector3(x, y + 0.05, z)
-    const u = this.ultimi[ruota]
-    this.ultimi[ruota] = v
-    if (!u || forza <= 0) return
+    if (forza <= 0) { this.ultimi[ruota] = null; return }
+    const u = this.ultimi[ruota], v = new THREE.Vector3(x, y + 0.05, z)
+    if (!u) { this.ultimi[ruota] = v; return }
     const dx = v.x - u.x, dz = v.z - u.z, l = Math.hypot(dx, dz)
-    if (l < 0.05 || l > 3) return
+    // un pezzo ogni settanta centimetri: strisce lunghe con pochi triangoli
+    if (l < 0.7) return
+    this.ultimi[ruota] = v
+    if (l > 3) return
     const nx = (-dz / l) * 0.1, nz = (dx / l) * 0.1
     const k = (this.n % this.max) * 18
     const q = [u.x - nx, u.y, u.z - nz, u.x + nx, u.y, u.z + nz, v.x + nx, v.y, v.z + nz,
@@ -674,8 +647,10 @@ class Segni {
     this.pos.set(q, k)
     this.alpha.fill(Math.min(1, forza), (this.n % this.max) * 6, (this.n % this.max) * 6 + 6)
     this.n++
-    this.geo.attributes.position.needsUpdate = true
-    this.geo.attributes.alpha.needsUpdate = true
+    // alla scheda grafica va solo il pezzo nuovo (gli intervalli si svuotano da soli dopo l'invio)
+    const P = this.geo.attributes.position as THREE.BufferAttribute, A = this.geo.attributes.alpha as THREE.BufferAttribute
+    P.addUpdateRange(k, 18); A.addUpdateRange(k / 3, 6)
+    P.needsUpdate = A.needsUpdate = true
     this.geo.setDrawRange(0, Math.min(this.n, this.max) * 6)
   }
 }

@@ -4,6 +4,7 @@
 
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { sullIsola } from './isola'
 import type { Pista } from './pista'
 import type { Qualità } from './scena'
 
@@ -23,6 +24,13 @@ function rilievo(h: ArrayLike<number>, nx: number, nz: number, lago: number) {
   const t = new THREE.DataTexture(d, nx, nz, THREE.RedFormat, THREE.HalfFloatType)
   t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true
   return t
+}
+
+/** La schiuma della scia: bolle e sfilacci, più fitti in mezzo e niente sui bordi. */
+function bolle() {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, r = casuale(311); c.width = 128; c.height = 256
+  for (let i = 0; i < 1500; i++) { const u = (r() + r() + r()) / 3, y = r() * 256, s = 1 + r() * 4.5; g.fillStyle = `rgba(255,255,255,${0.12 + r() * 0.4})`; for (const d of [-256, 0, 256]) { g.beginPath(); g.ellipse(6 + u * 116, y + d, s * 0.7, s * (1 + r() * 1.5), 0, 0, 7); g.fill() } }
+  const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t
 }
 
 export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE.Texture | null, foto: THREE.Texture | null, lampioni: THREE.Vector3[], ombre: boolean): Lago {
@@ -113,7 +121,8 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
     const i = gx | 0, j = gz | 0, a = gx - i, b = gz - j, k = j * L.n + i, h = L.h
     return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + L.n] * (1 - a) + h[k + L.n + 1] * a) * b
   }
-  const bagnato = (x: number, z: number) => (dentro(x, z, -12) ? pista.quotaTerreno(x, z) < lago - 0.6 : larga(x, z) < lago + 1)
+  const isola = sullIsola(pista.dati.origine)
+  const bagnato = (x: number, z: number) => !isola(x, z, 8) && (dentro(x, z, -12) ? pista.quotaTerreno(x, z) < lago - 0.6 : larga(x, z) < lago + 1)
   const acquaEntro = (x: number, z: number, r: number) => { for (let a = 0; a < 12; a++) if (bagnato(x + Math.cos(a * 0.5236) * r, z + Math.sin(a * 0.5236) * r)) return true; return false }
 
   // ---------------------------------------------------------------- le luci di sera
@@ -140,17 +149,21 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
   const specchi: { x: number; z: number; r: number; v: number }[] = []
   for (let s = 0; s < pista.lunghezza; s += 60) {
     const p = pista.a(s)
-    for (let a = 0; a < 12; a++) for (const r of [90, 170, 280]) {
+    for (let a = 0; a < 12; a++) for (const r of [90, 170, 280, 400]) {
       const x = p.x + Math.cos(a * 0.5236) * r, z = p.z + Math.sin(a * 0.5236) * r
       if (!bagnato(x, z)) continue
       const g = largo(x, z, 200); if (g >= 40) specchi.push({ x, z, r: g, v: g - r * 0.35 })
     }
   }
   specchi.sort((a, b) => b.v - a.v)
+  // i motoscafi vogliono spazio: due o tre, ognuno col suo giro largo, lontano dalla rotta del battello e dalle vele
+  const corse: { x: number; z: number; r: number; v: number }[] = []
+  for (const o of specchi.slice(1)) if (corse.length < (leggera ? 1 : 3) && o.r >= 80 && Math.hypot(o.x - specchi[0].x, o.z - specchi[0].z) > specchi[0].r + o.r * 0.8 && corse.every((e) => Math.hypot(e.x - o.x, e.z - o.z) > e.r + o.r * 0.8 + 12)) corse.push({ x: o.x, z: o.z, r: o.r * 0.8, v: (8 + caso() * 4) * (caso() < 0.5 ? -1 : 1) })
   const scelti: typeof specchi = []
-  for (const o of specchi) if (scelti.length < (leggera ? 3 : 7) && scelti.every((e) => Math.hypot(e.x - o.x, e.z - o.z) > 110)) scelti.push(o)
+  for (const o of specchi) if (scelti.length < (leggera ? 3 : 7) && scelti.every((e) => Math.hypot(e.x - o.x, e.z - o.z) > 110) && corse.every((e) => Math.hypot(e.x - o.x, e.z - o.z) > e.r + Math.min(70, o.r * 0.6) + 12)) scelti.push(o)
   const rotta = scelti[0]?.r >= 100 ? scelti.shift()! : null
 
+  const schiume: THREE.MeshBasicMaterial[] = []
   // le vele: scafo, albero, randa e fiocco
   const colora = (g: THREE.BufferGeometry, c: string) => { const n = g.index ? g.toNonIndexed() : g, k = new THREE.Color(c), P = n.attributes.position.count, A = new Float32Array(P * 3); for (let i = 0; i < P; i++) k.toArray(A, i * 3); n.setAttribute('color', new THREE.BufferAttribute(A, 3)); n.deleteAttribute('uv'); return n }
   const scafo = (l: number, w: number, h: number, c: string) => {
@@ -180,6 +193,32 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
     const vetri = [[5.1, 1.5, 20.4, 3.1, -2.5], [3.7, 0.8, 2.9, 5.3, 4.6]].map(([w, h, l, y, z]) => new THREE.BoxGeometry(w, h, l).translate(0, y, z))
     battello.add(corpo, new THREE.Mesh(mergeGeometries(vetri)!, finestre)); sc.add(battello)
     for (let i = 0; i < 5; i++) luci.push({ x: 0, y: lago + 3.2, z: 0, f: 1, c: CALDA })
+  }
+
+  // i motoscafi: uno di legno lucido, uno bianco, uno blu; chi guida, il parabrezza e la scia che si apre a V
+  const motoscafi: THREE.Group[] = []
+  if (corse.length) {
+    const lucido = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }), schiuma = new THREE.MeshBasicMaterial({ map: bolle(), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -12 })
+    schiume.push(schiuma)
+    corse.forEach((o, i) => {
+      const [fianco, ponte, sedili] = [['#6b3218', '#8a4a24', '#e9e0cc'], ['#f1f0ec', '#dfe2e2', '#2f6f7a'], ['#1d3f66', '#f1f0ec', '#c9a27a']][i % 3], cassa = (w: number, h: number, l: number, x: number, y: number, z: number, c: string) => colora(new THREE.BoxGeometry(w, h, l).translate(x, y, z), c)
+      const vetro = new THREE.BoxGeometry(1.7, 0.45, 0.05).rotateX(-0.5).translate(0, 1.05, 0.75)
+      const corpo = new THREE.Mesh(mergeGeometries([scafo(6.6, 2.1, 0.95, fianco).translate(0, 0.3, 0), scafo(6.5, 1.96, 0.1, ponte).translate(0, 0.8, 0), cassa(1.5, 0.12, 2.5, 0, 0.84, -0.7, '#3a332c'), cassa(1.45, 0.5, 0.4, 0, 1, -0.75, sedili), cassa(1.45, 0.5, 0.4, 0, 1, -1.9, sedili), colora(vetro, '#9db7c2'),
+        cassa(0.42, 0.55, 0.3, 0.36, 1.25, -0.35, ['#c8452f', '#24506f', '#e3b23c'][i % 3]), colora(new THREE.SphereGeometry(0.15, 10, 8).translate(0.36, 1.68, -0.33), '#d9a67f'), cassa(0.42, 0.5, 0.3, -0.36, 1.22, -0.45, '#ece7da'), colora(new THREE.SphereGeometry(0.15, 10, 8).translate(-0.36, 1.62, -0.43), '#c98f69')])!, lucido)
+      corpo.name = 'scafo'; corpo.rotation.order = 'YXZ'
+      // la scia segue il giro: due baffi che si allargano e l'acqua battuta in mezzo, e svanisce
+      const P: number[] = [], C: number[] = [], W: number[] = [], I: number[] = [], passi = 46, lunga = Math.min(75, o.r * 1.5)
+      for (const [da, a, forza] of [[-1.2, -0.75, 0.75], [1.2, 0.75, 0.75], [-0.6, 0.6, 0.8]]) for (let k = 0; k <= passi; k++) {
+        const f = k / passi, w = (f * lunga + 1.6) / o.r, apre = da === -0.6 ? 1 + f * 1.6 : 1 + f * 7
+        for (const u of [da, a]) { W.push(u === da ? 0 : 1, f * lunga / 7); const r = o.r + u * apre - (Math.abs(u) === 0.75 ? -Math.sign(u) * f * 1.4 : 0); P.push(Math.cos(-w) * r, 0, Math.sin(-w) * r); C.push(0.93, 0.97, 1, forza * (1 - f) ** 1.7 * (Math.abs(u) === 0.75 ? 0.4 : 1)) }
+        if (k < passi) { const n = P.length / 3; I.push(n - 2, n - 1, n, n - 1, n + 1, n) }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(W, 2)); g.setIndex(I); schiuma.side = THREE.DoubleSide
+      const scia = new THREE.Mesh(g, schiuma); scia.position.y = 0.05; scia.renderOrder = 2; scia.name = 'scia'
+      const giro = new THREE.Group(); giro.name = 'motoscafo'; giro.position.set(o.x, lago, o.z)
+      corpo.position.set(o.r, 0, 0); giro.add(corpo, scia); if (o.v < 0) giro.scale.z = -1 // dall'altra parte: tutto allo specchio
+      sc.add(giro); motoscafi.push(giro)
+    })
   }
 
   // ---------------------------------------------------------------- luci e scie: due disegni soli
@@ -230,6 +269,10 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1)
   let t = caso() * 100, mare = 1
   const muovi = () => {
+    motoscafi.forEach((g, i) => {
+      const o = corse[i], w = (t * o.v) / o.r + i * 2; g.rotation.y = -w
+      const s = g.children[0]; s.position.y = 0.12 + Math.sin(t * 3.1 + i) * 0.05 * mare; s.rotation.set(-0.07 + Math.sin(t * 2.3 + i) * 0.015 * mare, 0, 0.1) // il muso alto, piegato nella curva
+    })
     if (vele?.visible) {
       scelti.forEach((o, i) => {
         // ognuna gira larga nel suo specchio d'acqua, un po' sbandata dal vento
@@ -257,6 +300,8 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
       uNotte.value = THREE.MathUtils.smoothstep(notte, 0.15, 0.6); uVelo.value = nebbia; uMosso.value = 1 + pioggia * 0.6; mare = 1 + pioggia
       for (const o of sere) o.visible = uNotte.value > 0
       if (vele) vele.visible = notte < 0.5 && pioggia < 0.35 // col buio o col temporale si torna in porto
+      for (const m of motoscafi) m.visible = notte < 0.5 && pioggia < 0.35
+      for (const m of schiume) m.color.setScalar(THREE.MathUtils.lerp(1, 0.3, notte))
       if (finestre) finestre.emissiveIntensity = uNotte.value * 1.5
     },
   }

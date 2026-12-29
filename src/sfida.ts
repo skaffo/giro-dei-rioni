@@ -9,6 +9,7 @@
 //   dalla previsione «stessa velocità di prima» (quasi sempre 0, ±1, ±2), a interi di lunghezza variabile.
 //   Così una tappa di tre chilometri sta in un paio di KB e il link entra in un messaggio di WhatsApp.
 
+import { nomePulito, SCONVENIENTE } from './nomi'
 import * as THREE from 'three'
 import { AUTO, COLORI_AUTO, formaValida, type Forma } from './auto'
 import { condividi, indirizzoGioco } from './condividi'
@@ -177,7 +178,7 @@ export async function decodificaSfida(testo: string): Promise<Lettura> {
     if (l.byte() !== VERSIONE) return { ok: false, motivo: 'versione' }
     const tappa = l.testo(32), meteo = l.testo(16), forma = l.testo(32), colore = l.testo(16)
     const tempo = l.uv() / 100
-    const nome = pulisciNome(l.testo(NOME_MAX * 4))
+    const scritto = pulisciNome(l.testo(NOME_MAX * 4)), nome = nomePulito(scritto) ? scritto : ''
     const ogni = l.byte(), n = l.uv()
     if (!TAPPE.has(tappa) || !(CONDIZIONI as string[]).includes(meteo) || !formaValida(forma) || !Object.hasOwn(COLORI_AUTO, colore)) throw new Error('valori')
     if (!(tempo >= 5 && tempo <= 3600) || ogni < 1 || ogni > 30 || n < 2 || n > 40000 || l.resto < n * 4) throw new Error('fuori misura')
@@ -305,6 +306,7 @@ export function apriCreaSfida(dove: HTMLElement, c: Colori, dati: Omit<Sfida, 'n
   input.addEventListener('input', prepara)
   manda.addEventListener('click', async () => {
     const nome = pulisciNome(input.value)
+    if (!nomePulito(nome)) { esito.textContent = SCONVENIENTE; input.focus(); input.select(); return }
     scriviNome(nome)
     const url = await pronto
     el.dataset.link = url

@@ -969,5 +969,265 @@
     ]
    }
   ]
+ },
+ {
+  "id": "lago-garlate",
+  "numero": 21,
+  "nome": "Giro del lago di Garlate",
+  "colore": "#0f9d8a",
+  "prove": [
+   {
+    "id": "lago-garlate",
+    "nome": "Giro del lago di Garlate",
+    "sottotitolo": "Dal monastero del Lavello al lungolago di Vercurago, poi Chiuso, il Bione, Pescarenico e il ponte vecchio. Si torna dall’altra riva: Pescate, Garlate e il traguardo sul lungolago di Olginate.",
+    "quote_rilevate": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.7896,
+       9.4335,
+       "Via Archimede"
+      ],
+      [
+       45.7994,
+       9.4257,
+       "Viale Alcide de Gasperi"
+      ],
+      [
+       45.8022,
+       9.4205,
+       "Viale Alcide de Gasperi"
+      ],
+      [
+       45.804,
+       9.4186,
+       "Via Trento"
+      ],
+      [
+       45.8056,
+       9.4176,
+       "Via Piave"
+      ],
+      [
+       45.8098,
+       9.4199,
+       "Via Adda"
+      ],
+      [
+       45.8134,
+       9.4212,
+       "Lungo Lago Aldo Moro"
+      ],
+      [
+       45.8145,
+       9.4228,
+       "Corso Bergamo"
+      ],
+      [
+       45.8182,
+       9.419
+      ],
+      [
+       45.8262,
+       9.4172
+      ],
+      [
+       45.833,
+       9.408,
+       "Viale Don Giovanni Ticozzi"
+      ],
+      [
+       45.84,
+       9.4025,
+       "Via Bruno Buozzi"
+      ],
+      [
+       45.8435,
+       9.402,
+       "Corso Carlo Alberto"
+      ],
+      [
+       45.847,
+       9.3965,
+       "Corso Martiri della Liberazione"
+      ],
+      [
+       45.8476,
+       9.3927,
+       "Ponte Azzone Visconti"
+      ],
+      [
+       45.838,
+       9.396
+      ],
+      [
+       45.83,
+       9.395,
+       "Via Papa Giovanni Ventitreesimo"
+      ],
+      [
+       45.816,
+       9.3972
+      ],
+      [
+       45.81,
+       9.399,
+       "Via Antonio Stoppani"
+      ],
+      [
+       45.8072,
+       9.4015,
+       "Via Cios"
+      ],
+      [
+       45.8038,
+       9.408,
+       "Via Roma"
+      ],
+      [
+       45.803,
+       9.4118,
+       "Via Professore Mario Redaelli"
+      ],
+      [
+       45.8018,
+       9.4132,
+       "Via Barozzi"
+      ],
+      [
+       45.80255,
+       9.414,
+       "Lungolago Martiri della Libertà"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "garlate-1",
+      "nome": "Il Lavello e Vercurago",
+      "percorso": 0,
+      "tratto": [
+       0,
+       4000
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Lungolago di Vercurago",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8115,
+        "lon": 9.4203
+       }
+      ]
+     },
+     {
+      "id": "garlate-2",
+      "nome": "Chiuso e Maggianico",
+      "percorso": 0,
+      "tratto": [
+       4000,
+       7400
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Chiuso",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8182,
+        "lon": 9.419
+       },
+       {
+        "nome": "Maggianico",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8262,
+        "lon": 9.4172
+       }
+      ]
+     },
+     {
+      "id": "garlate-3",
+      "nome": "Il Bione e Pescarenico",
+      "percorso": 0,
+      "tratto": [
+       7400,
+       10900
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Bione",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8411,
+        "lon": 9.4014
+       },
+       {
+        "nome": "Pescarenico",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8453,
+        "lon": 9.3994
+       }
+      ]
+     },
+     {
+      "id": "garlate-4",
+      "nome": "Pescate",
+      "percorso": 0,
+      "tratto": [
+       10900,
+       14300
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Pescate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8377,
+        "lon": 9.3953
+       },
+       {
+        "nome": "Torrette",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8226,
+        "lon": 9.3946
+       }
+      ]
+     },
+     {
+      "id": "garlate-5",
+      "nome": "Garlate e Olginate",
+      "percorso": 0,
+      "tratto": [
+       14300,
+       null
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Garlate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.807,
+        "lon": 9.4012
+       },
+       {
+        "nome": "Museo della Seta",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8055,
+        "lon": 9.4045
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

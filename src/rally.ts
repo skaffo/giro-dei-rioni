@@ -9,7 +9,7 @@ import { curveStrette } from './curve'
 import { Auto, caratteristicheDi, PASSO } from './fisica'
 import { memoria } from './memoria'
 import type { Condizione, Sfumature } from './meteo'
-import { Pilota, PILOTI, type Carattere } from './pilota'
+import { Pilota, PILOTI, schiera, type Carattere } from './pilota'
 import { INIZIO_SETTORE, type Pista } from './pista'
 import elenco from './rally.json'
 
@@ -37,7 +37,8 @@ export interface Iscritto { c: Carattere; forma: Forma }
 export const EQUIPAGGI: Iscritto[] = PILOTI.slice(0, 7).map((c) => ({ c, forma: c.garage[0] }))
 /** Gli equipaggi senza doppioni: chi avrebbe la stessa auto del giocatore prende un'altra del suo garage. */
 export function equipaggi(mia: Forma, nomi?: string[]): Iscritto[] {
-  const usate = new Set<Forma>(), tutti = !nomi ? EQUIPAGGI : nomi.map((n) => PILOTI.find((p) => p.nome === n)!).filter(Boolean).map((c) => { const forma = c.garage.find((f) => !usate.has(f)) ?? c.garage[0]; usate.add(forma); return { c, forma } })
+  if (nomi) { const p = nomi.map((n) => PILOTI.find((x) => x.nome === n)!).filter(Boolean), auto = schiera(p, mia, 0); return p.map((c, i) => ({ c, forma: auto[i] })) }
+  const tutti = EQUIPAGGI
   const prese = new Set<Forma>([mia, ...tutti.map((e) => e.forma)])
   return tutti.map((e) => {
     if (e.forma !== mia) return e

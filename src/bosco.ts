@@ -102,29 +102,30 @@ function cespuglio(n: number, colonna: number) {
 export function alberiVicini(p: Pista, alberi: Albero[], veste: Veste, q: Qualità): THREE.Object3D[] {
   const leggera = q.nome === 'bassa', r = casuale(8), out: THREE.Object3D[] = []
   const mat = new THREE.MeshStandardMaterial({ map: T.fronda(), vertexColors: true, alphaTest: 0.4, roughness: 0.9, envMapIntensity: 0.5, side: THREE.DoubleSide })
-  const gruppi: Record<string, Albero[]> = { verde: [], nuda: [], betulla: [], abete: [], larice: [] }
+  const gruppi: Record<string, Albero[]> = { verde: [], fiorita: [], nuda: [], betulla: [], abete: [], larice: [] }
   for (const a of alberi) {
     if (a.tipo === 'abete' || a.tipo === 'larice') { gruppi[a.tipo].push(a); continue }
     // betulle a gruppetti, da mezza montagna in su; d'inverno si riconoscono dal tronco bianco
     const nuda = r() < veste.spoglie, betulla = rumore(a.x / 40 + 17, a.z / 40) > (a.y > 550 ? 0.6 : 0.78)
-    gruppi[nuda ? (betulla ? 'betulla' : 'nuda') : 'verde'].push(a)
+    gruppi[nuda ? (betulla ? 'betulla' : 'nuda') : r() < veste.fiorite ? 'fiorita' : 'verde'].push(a)
   }
   const n = leggera ? 34 : 64, m4 = new THREE.Matrix4(), g4 = new THREE.Quaternion(), s = V(0, 0, 0), v = V(0, 0, 0), c = new THREE.Color()
   const pianta = (nome: string, geo: () => THREE.BufferGeometry, tinte: string[], magro = 1, alto = 1) => {
     const g = gruppi[nome]; if (!g.length) return
     const im = new THREE.InstancedMesh(geo(), mat, g.length)
     g.forEach((a, i) => {
-      const giù = a.bosco && nome === 'verde' ? 1.3 * a.k : 0.2
+      const giù = a.bosco && (nome === 'verde' || nome === 'fiorita') ? 1.3 * a.k : 0.2
       im.setMatrixAt(i, m4.compose(v.set(a.x, a.y - giù, a.z), g4.setFromAxisAngle(SU, r() * 6.28), s.set(a.k * magro, a.k * alto * (0.9 + r() * 0.4), a.k * magro)))
-      const fiore = nome === 'verde' && r() < veste.fiorite
-      im.setColorAt(i, c.set(fiore ? (r() < 0.5 ? '#f3d3dc' : '#f4f0e6') : tinte[Math.floor(r() * tinte.length)]).offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.05))
+      im.setColorAt(i, c.set(tinte[Math.floor(r() * tinte.length)]).offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.05))
     })
     im.castShadow = im.receiveShadow = true; im.name = 'alberi'; out.push(im)
   }
   const rametti = leggera ? 9 : 16
   // la tinta della chioma colora tutta la pianta: la scorza la compensa, così il tronco resta marrone anche in autunno
-  const media = [0, 0, 0]; for (const x of veste.chiome) { c.set(x); media[0] += c.r / veste.chiome.length; media[1] += c.g / veste.chiome.length; media[2] += c.b / veste.chiome.length }
-  pianta('verde', () => latifoglia(n, [0.2 / media[0], 0.15 / media[1], 0.115 / media[2]]), veste.chiome)
+  const scorza = (tinte: string[]) => { const m = [0, 0, 0]; for (const x of tinte) c.set(x).toArray().forEach((v, i) => { m[i] += v / tinte.length }); return [0.2 / m[0], 0.15 / m[1], 0.115 / m[2]] }
+  pianta('verde', () => latifoglia(n, scorza(veste.chiome)), veste.chiome)
+  // ciliegi e meli in fiore a parte: con la scorza calcolata sul verde il tronco veniva viola
+  const fiori = ['#f3d3dc', '#f4f0e6']; pianta('fiorita', () => latifoglia(n, scorza(fiori)), fiori)
   pianta('nuda', () => spoglia(rametti, [0.62, 0.55, 0.5]), ['#9c8876', '#8b7866', '#a8978a'], 1, 1.1)
   pianta('betulla', () => spoglia(rametti, [1, 0.97, 0.94], [0.3, 0.2, 0.17]), ['#efece6', '#e2ddd4'], 0.8, 1.25)
   pianta('abete', () => conifera(leggera ? 7 : 11, false), ['#4f7a50', '#5a8556', '#456f4c'])
@@ -141,6 +142,7 @@ export class Bordo {
   readonly gruppo = new THREE.Group()
   private zolle: Zolla[] = []
   private tempo = { value: 0 }
+  readonly vento = { value: 0.35 }
   private lontano = { value: 95 }
   private raggi: { uForza: { value: number }; uDir: { value: THREE.Vector3 }; uTinta: { value: THREE.Color } } | null = null
 
@@ -172,12 +174,13 @@ export class Bordo {
     }
     const mat = new THREE.MeshStandardMaterial({ map: T.erba(), alphaTest: 0.38, roughness: 1, envMapIntensity: 0.4, side: THREE.DoubleSide })
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSoffio = this.tempo; sh.uniforms.uLontano = this.lontano
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCol; uniform float uSoffio, uLontano;')
+      sh.uniforms.uSoffio = this.tempo; sh.uniforms.uForte = this.vento; sh.uniforms.uLontano = this.lontano
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCol; uniform float uSoffio, uLontano, uForte;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x = (0.02 + vMapUv.x * 0.96 + aCol) / 4.0;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           { vec3 qui = instanceMatrix[3].xyz; float o = uSoffio * 1.7 + qui.x * 0.35 + qui.z * 0.28;
-            transformed.xz += vec2(sin(o), cos(o * 0.83)) * 0.075 * position.y * step(aCol, 2.5);
+            transformed.xz += vec2(sin(o), cos(o * 0.83)) * (0.05 + 0.09 * uForte) * position.y * step(aCol, 2.5);
+            transformed.xz += vec2(sin(uSoffio * 6.1 + qui.x), cos(uSoffio * 5.3 + qui.z)) * 0.07 * uForte * uForte * position.y * step(aCol, 2.5);
             transformed *= 1.0 - smoothstep(uLontano * 0.72, uLontano, distance(qui, cameraPosition)); }`)
         // il piede del ciuffo è in ombra
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.62 + 0.5 * vMapUv.y;')

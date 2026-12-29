@@ -16,13 +16,13 @@ export function fumoCamini(camini: [number, number, number][], u: UniformiEvento
   g.setAttribute('da', new THREE.InstancedBufferAttribute(D, 4)); g.instanceCount = scelti.length * SBUFFI
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...u },
-    vertexShader: `attribute vec4 da; uniform float uTempo; varying vec2 vU; varying float vA; varying float vD; varying float vS;
+    vertexShader: `attribute vec4 da; uniform float uTempo; uniform vec2 uAria; varying vec2 vU; varying float vA; varying float vD; varying float vS;
       void main(){
         float seme = floor(da.w), f = fract(da.w + uTempo * (0.085 + 0.006 * seme)), giro = seme * 1.7 + floor(da.w + uTempo * (0.085 + 0.006 * seme)) * 2.4;
         vec3 p = da.xyz;
-        p.y += 0.3 + 8.5 * f * (1.0 - 0.28 * f);
+        p.y += 0.3 + 8.5 * f * (1.0 - 0.28 * f) / (0.75 + 0.25 * length(uAria)); // col vento forte resta basso
         // il vento lo piega sempre di più, con un'onda lenta
-        p.xz += vec2(0.9, 0.42) * f * f * 6.5 + vec2(sin(uTempo * 0.5 + da.w * 3.0 + f * 5.0), cos(uTempo * 0.4 + da.w * 2.0 + f * 4.0)) * 0.45 * f;
+        p.xz += uAria * f * f * 6.5 + vec2(sin(uTempo * 0.5 + da.w * 3.0 + f * 5.0), cos(uTempo * 0.4 + da.w * 2.0 + f * 4.0)) * 0.45 * f;
         float largo = 0.55 + 3.6 * f, c = cos(giro), s = sin(giro);
         vec4 mv = modelViewMatrix * vec4(p, 1.0); mv.xy += mat2(c, s, -s, c) * position.xy * largo;
         vU = uv; vD = -mv.z; vS = seme; vA = smoothstep(0.0, 0.1, f) * pow(1.0 - f, 1.25) * smoothstep(3.0, 12.0, vD);

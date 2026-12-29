@@ -2,19 +2,26 @@
 // del computer (rivali.ts). Il volto è un codice, un carattere per scelta: resta nel browser (`giro.giocatore`) e
 // va in rete solo insieme ai tempi mandati alla classifica.
 
+import { menoMovimento } from './impostazioni'
+import { AUTO, COLORI_AUTO, NOMI_COLORI, type Forma } from './auto'
+import { autoAperte, autoScelta, inCarriera } from './carriera'
 import { condividi, mostraEsito } from './condividi'
 import { memoria } from './memoria'
 import { lenti, p, SCURO, t, testa } from './rivali'
+import { prenotaNome } from './classifica'
+import { nomePulito, SCONVENIENTE } from './nomi'
 import { leggiNome, NOME_MAX, pulisciNome, scriviNome } from './sfida'
 import { applicaProfilo, leggiProfilo, linkProfilo } from './trasferisci'
 
 type Tinta = [string, string, string]
 const PELLE: Tinta[] = [['#fbdcc6', '#e8b99b', 'Molto chiara'], ['#f6cdb4', '#e2a78a', 'Rosata'], ['#f3c7a2', '#dba47c', 'Chiara'], ['#dca177', '#bd7f55', 'Ambrata'], ['#c68c5c', '#a56f42', 'Olivastra'], ['#a56a42', '#84502d', 'Bruna'], ['#7d4a2d', '#5f351d', 'Scura'], ['#573321', '#3f2214', 'Molto scura']]
 const TINTE: Tinta[] = [['#2a2428', '#171317', 'Neri'], ['#5a3a26', '#3f2718', 'Castani'], ['#8c5a32', '#6b4122', 'Nocciola'], ['#e0b04a', '#bd8a2c', 'Biondi'], ['#f3dfa8', '#d8bd78', 'Platino'], ['#b5431a', '#8f2f12', 'Rossi'], ['#d5d9e0', '#aeb4bf', 'Grigi'], ['#2f7fd6', '#1f5ba0', 'Blu'], ['#1f9d6b', '#14724c', 'Verdi'], ['#e23a6e', '#ad2450', 'Fucsia']]
-const FONDI: [string, string][] = [['#e6002e', 'Rosso'], ['#ff7a00', 'Arancio'], ['#ffc400', 'Giallo'], ['#1fa34a', 'Verde'], ['#12a5c9', 'Azzurro'], ['#1f4fc4', 'Blu'], ['#7a35c9', 'Viola'], ['#d9dde3', 'Grigio chiaro']]
+const FONDI: [string, string][] = [['#e6002e', 'Rosso'], ['#ff7a00', 'Arancio'], ['#ffc400', 'Giallo'], ['#1fa34a', 'Verde'], ['#12a5c9', 'Azzurro'], ['#1f4fc4', 'Blu'], ['#7a35c9', 'Viola'], ['#d9dde3', 'Grigio chiaro'], ['#1b49a0', 'Bluceleste'], ['#5cb8ea', 'Celeste'], ['#f27ba5', 'Rosa'], ['#10b39a', 'Verde acqua'], ['#2b2f3a', 'Notte']]
+/** Lo sfondo a strisce blu e celesti, i colori di Lecco. */
+const BLUCELESTE = 8, STRISCE = [0, 40, 80].map((x) => p(`M${x} 0H${x + 20}V100H${x}Z`, '#5cb8ea')).join('') + p('M100 0V100H0Z', 'rgba(0,0,0,0.12)')
 const IRIDI: [string, string][] = [['#1b1a20', 'Neri'], ['#6b4122', 'Marroni'], ['#a8752c', 'Nocciola'], ['#2c7a4b', 'Verdi'], ['#2b78c2', 'Azzurri'], ['#7f8b99', 'Grigi']]
 /** La tuta: petto in luce e in ombra, bretelle in luce e in ombra. */
-const TUTE: [string, string, string, string, string][] = [['#23262e', '#15171c', '#fff', '#d5d9df', 'Nera'], ['#c4122f', '#980c23', '#fff', '#d5d9df', 'Rossa'], ['#1f4fa8', '#163a7e', '#fff', '#d5d9df', 'Blu'], ['#f2f4f7', '#cdd3db', '#e6002e', '#b00024', 'Bianca'], ['#1d7a45', '#135a31', '#ffd23a', '#dcae17', 'Verde'], ['#f5b80a', '#cf9800', '#23262e', '#15171c', 'Gialla'], ['#e8641a', '#bb4b0d', '#23262e', '#15171c', 'Arancio'], ['#5c2d91', '#43206b', '#7fe0d4', '#55b8ac', 'Viola']]
+const TUTE: [string, string, string, string, string][] = [['#23262e', '#15171c', '#fff', '#d5d9df', 'Nera'], ['#c4122f', '#980c23', '#fff', '#d5d9df', 'Rossa'], ['#1f4fa8', '#163a7e', '#fff', '#d5d9df', 'Blu'], ['#f2f4f7', '#cdd3db', '#e6002e', '#b00024', 'Bianca'], ['#1d7a45', '#135a31', '#ffd23a', '#dcae17', 'Verde'], ['#f5b80a', '#cf9800', '#23262e', '#15171c', 'Gialla'], ['#e8641a', '#bb4b0d', '#23262e', '#15171c', 'Arancio'], ['#5c2d91', '#43206b', '#7fe0d4', '#55b8ac', 'Viola'], ['#1b49a0', '#143779', '#5cb8ea', '#429ccf', 'Bluceleste'], ['#5cb8ea', '#429ccf', '#1b49a0', '#143779', 'Celeste'], ['#ef7fa8', '#cf5f89', '#fff', '#d5d9df', 'Rosa'], ['#7a8290', '#5e6572', '#ffd23a', '#dcae17', 'Grigia'], ['#6b4a2f', '#4f3520', '#f0d58a', '#d2b25f', 'Marrone'], ['#5b6b3a', '#434f29', '#e8dcc0', '#c9bb98', 'Verde bosco'], ['#7b1734', '#5b0f25', '#f3dfa8', '#d8bd78', 'Bordeaux'], ['#12a08c', '#0c7a6a', '#fff', '#d5d9df', 'Verde acqua']]
 const tondo = (x: number, y: number, r: number, c: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
 /** Una treccia o un dread: una corda col disegno dei nodi sopra. */
 const corda = (d: string, a: string, b: string, w: number, nodo = 1.5, passo = 4) => t(d, a, w) + `<path d="${d}" fill="none" stroke="${b}" stroke-width="${w}" stroke-dasharray="${nodo} ${passo}" opacity="0.750"/>`
@@ -56,6 +63,16 @@ const CAPELLI: Taglio[] = [
   { nome: 'Due chignon', alto: true, dietro: (a, b) => tondo(28, 14, 10, a) + tondo(72, 14, 10, b), sopra: riga },
   { nome: 'Trecce', dietro: (a, b) => [54, 64, 74, 84].map((y, i) => tondo(23 - i * 0.6, y, 7 - i * 0.7, a) + tondo(77 + i * 0.6, y, 7 - i * 0.7, b)).join(''), sopra: riga },
   { nome: 'Treccia di lato', dietro: (_a, b) => p('M66 20Q82 26 78 56L70 58Z', b), sopra: (a, b) => tirati(a, b) + [58, 66.5, 75, 83, 90].map((y, i) => tondo(75 - i * 1.2, y, 6.2 - i * 0.6, i % 2 ? b : a)).join('') + p('M66 92.500H74V95.500H66Z', '#e6002e') },
+  // i classici. Con questi sono trentasei, quanti ne stanno in un carattere del codice
+  { nome: 'Classico con riga', sopra: (a, b) => p('M28 44Q23 21 36 15Q56 7 69 16Q77 25 72 44Q71 34 67 29Q49 31 37 20Q32 29 31 34Z', a) + p('M50 11Q62 11 69 16Q77 25 72 44Q71 34 67 29Q58 30 50 27.500Z', b) + t('M37 20Q40 15 45 12.500', b, 1.3) },
+  { nome: 'All’indietro', sopra: (a, b) => p('M27 43Q23 12 50 10Q77 12 73 43Q72 30 66 24Q50 17 34 24Q28 30 27 43Z', a) + p('M50 10Q77 12 73 43Q72 30 66 24Q58 20.500 50 20.500Z', b) + t('M36 22Q38 15 44 12M43 20.500Q45 15 49 11.500', b, 1.2) + t('M57 20.500Q56 15 53 11.500M64 22Q62 15 57 12', a, 1.2) },
+  { nome: 'A spazzola', alto: true, sopra: (a, b) => rasati(a, '', 0.7) + p('M31 30L30 12Q50 5 70 12L69 30Q60 24.500 50 24.500Q40 24.500 31 30Z', a) + p('M50 8Q61 8 70 12L69 30Q60 24.500 50 24.500Z', b) },
+  { nome: 'Corti con frangetta', sopra: (a, b) => p('M27 45Q21 12 50 11Q79 12 73 45L70 33Q50 36 30 33Z', a) + p('M50 11Q79 12 73 45L70 33Q60 34.500 50 34.500Z', b) },
+  { nome: 'Riga in mezzo', sopra: (a, b) => p('M27 48Q21 14 50 11V19Q43 28 31 34Q29 40 27 48Z', a) + p('M73 48Q79 14 50 11V19Q57 28 69 34Q71 40 73 48Z', b) },
+  { nome: 'Lisci alle spalle', dietro: (a, b) => p('M22 80Q15 11 50 10V80Z', a) + p('M78 80Q85 11 50 10V80Z', b), sopra: (a, b) => p('M27 52Q23 13 42 12Q38 28 30 36Z', a) + p('M42 12Q80 8 73 52L70 38Q52 32 42 12Z', b) },
+  { nome: 'Mezzi raccolti', dietro: (a, b) => p('M21 92Q18 14 50 12V92Z', a) + p('M79 92Q82 14 50 12V92Z', b) + tondo(50, 8, 6.5, a) + tondo(53, 8.500, 4.5, b), sopra: tirati },
+  { nome: 'Raccolti bassi', dietro: (a, b) => tondo(29, 66, 8, a) + tondo(71, 66, 8, b) + p('M29 58H71V74H29Z', a) + p('M50 58H71V74H50Z', b), sopra: riga },
+  { nome: 'Corti mossi', sopra: (a, b) => p('M26 45Q20 27 29 19Q31 9 42 12Q50 5 58 11Q70 8 72 19Q80 28 74 45Q72 35 67 30Q61 33 57 27Q51 33 45 27Q39 33 34 28Q28 34 26 45Z', a) + p('M50 8Q54 8 58 11Q70 8 72 19Q80 28 74 45Q72 35 67 30Q61 33 57 27Q53 31 50 30.500Z', b) },
 ]
 
 // gli occhi: ognuno disegnato intorno a (0,0) e poi messo al suo posto; `c` è l'iride
@@ -120,6 +137,7 @@ const SEGNI: [string, (scura: boolean) => string][] = [
   ['Cerotto', () => `<g transform="rotate(-24 35 58)">${p('M28 55.500H42V60.500H28Z', '#efc79a') + p('M32.500 55.500H37.500V60.500H32.500Z', '#d6a873')}</g>`],
   ['Righe da gara', () => p('M31 53L41 55.500V58L31.500 55.500ZM32 58L41 60V62.500L33 60.500Z', '#e6002e') + p('M69 53L59 55.500V58L68.500 55.500ZM68 58L59 60V62.500L67 60.500Z', '#b00024')],
   ['Sporco d’olio', () => p('M60 55Q66 52 69 56Q67 61 62 60Q58 59 60 55Z', 'rgba(20,18,22,0.72)') + p('M34 28Q41 25 45 28Q40 31 34 28Z', 'rgba(20,18,22,0.6)') + tondo(58, 62, 1.2, 'rgba(20,18,22,0.72)')],
+  ['Guance blucelesti', () => p('M30.500 54H41V57.500H31.200Z', BLU[0]) + p('M31.200 57.500H41V61H32.300Z', CEL[0]) + p('M69.500 54H59V57.500H68.800Z', BLU[1]) + p('M68.800 57.500H59V61H67.700Z', CEL[1])],
 ]
 const GIOIE: [string, () => string][] = [
   ['Niente', () => ''],
@@ -129,6 +147,44 @@ const GIOIE: [string, () => string][] = [
   ['Al naso', () => `<path d="M48 59.500A2.600 2.600 0 1 0 52.500 59.500" fill="none" stroke="#e8ecf0" stroke-width="1.500"/>`],
   ['Al sopracciglio', () => tondo(65, 35.5, 1.4, '#eef1f4') + tondo(66.5, 40, 1.4, '#cfd5dd')],
   ['Catenina', () => t('M38 78Q50 96 62 78', '#e0b04a', 1.8) + tondo(50, 88, 2.8, '#f2d272')],
+]
+// il tifo: i colori della squadra della città, blu e celeste, mai lo stemma (è della società)
+const BLU = ['#1b49a0', '#143779'], CEL = ['#5cb8ea', '#429ccf']
+/** Una stoffa a bande blu e celesti fra due curve (su e giù danno la y per ogni x); a destra di 50 è in ombra. */
+const aBande = (x0: number, x1: number, larga: number, su: (x: number) => number, giu: (x: number) => number) => {
+  let s = ''
+  for (let x = x0, k = 0; x < x1 - 0.01; x += larga, k++) { const b = Math.min(x1, x + larga), m = (x + b) / 2, o = m > 50 ? 1 : 0, c = (k % 2 ? CEL : BLU)[o]; s += `<path d="M${x} ${su(x).toFixed(1)}L${m} ${su(m).toFixed(1)}L${b + 0.15} ${su(b).toFixed(1)}V${giu(b).toFixed(1)}L${m} ${giu(m).toFixed(1)}L${x} ${giu(x).toFixed(1)}Z" fill="${c}"/>` }
+  return s
+}
+const arco = (alto: number, basso: number, mezzo: number) => (x: number) => alto + (basso - alto) * (1 - ((x - 50) / mezzo) ** 2)
+/** Un capo della sciarpa che pende: bande orizzontali e la frangia in fondo. */
+const capo = (x: number, y: number, l: number, o: number) => { let s = ''; for (let k = 0; y + k * 4 < y + l; k++) s += p(`M${x} ${y + k * 4}H${x + 10}V${y + k * 4 + 4.1}H${x}Z`, (k % 2 ? CEL : BLU)[o]); return s + t([1, 3, 5, 7, 9].map((d) => `M${x + d} ${y + l}V${y + l + 3}`).join(''), '#f2f4f7', 1) }
+const giroCollo = () => aBande(33, 67, 4.25, arco(70, 77, 17), arco(79, 89, 17))
+const due = (sinistra: string, c: string, d: string) => p(sinistra, c) + specchia(p(sinistra, d))
+const COLLO: [string, () => string][] = [
+  ['Niente', () => ''],
+  ['Sciarpa bluceleste', () => p('M52.500 84H65.500V96H52.500Z', '#f2f4f7') + capo(54, 84, 12, 1) + t('M33 79.500Q50 99 67 79.500', 'rgba(8,20,50,0.45)', 2.5) + giroCollo() + t('M33 79Q50 99 67 79M33 70Q50 84 67 70', '#f2f4f7', 1.3)],
+  ['Sciarpa aperta', () => t('M33 71L43 78L41 100M67 71L57 78L59 100M33 71L29 80L27 100M67 71L71 80L73 100', '#f2f4f7', 2.4) + p('M33 71L43 78L41 100H27L29 80Z', BLU[0]) + p('M67 71L57 78L59 100H73L71 80Z', BLU[1]) + p('M30.500 79L43 82L42.700 86L29.500 83.500ZM28.700 88H42.200L41.800 92.500H28.100Z', CEL[0]) + p('M69.500 79L57 82L57.300 86L70.500 83.500ZM71.300 88H57.800L58.200 92.500H71.900Z', CEL[1])],
+  ['Bandiera sulle spalle', () => due('M40 75L50 87L46 91L27 100H4Q6 84 24 79Z', '#f2f4f7', '#cdd3db') + due('M39 76L48 87.500L36 91.500Q20 92 8.500 95Q12 84 25 80Z', BLU[0], BLU[1]) + due('M36 91.500L45 89.500L26 100H5.500L8.500 95Q20 92 36 91.500Z', CEL[0], CEL[1]) + tondo(50, 89, 2.6, '#f2f4f7')],
+  ['Foulard rosso', () => p('M35 72Q50 86 65 72L63 82L50 93L37 82Z', '#d5122e') + p('M50 79.500Q58 79 65 72L63 82L50 93Z', '#a50c22')],
+  ['Medaglia', () => t('M39 77L50 93L61 77', BLU[0], 2.6) + tondo(50, 94, 5, '#e6b93f') + p('M50 89A5 5 0 0 1 50 99Z', '#c2932a')],
+]
+/** I vestiti: a e b sono la stoffa in luce e in ombra, c e d il secondo colore. Le spalle vanno da (40,76) a (6,100). */
+const ABITI: [string, ((a: string, b: string, c: string, d: string) => string) | null][] = [
+  ['Tuta con bretelle', null],
+  ['Tuta da gara', (_a, b, c, d) => due('M40 76C24 78 13 82 8 93L22 88L38 81Z', c, d) + due('M38 73L50 88V96L33 78Z', c, d) + t('M50 96V100', b, 2) + due('M20 92H31V96H19Z', c, d)],
+  ['Maglia a strisce', (_a, _b, c, d) => due('M10 90L16 84V100H10Z', c, d) + due('M22 80.700L28 78.400V100H22Z', c, d) + due('M34 77L39 77.500V79L44 84V100H34Z', c, d) + t('M38 77L50 87.500L62 77', c, 2.4)],
+  ['Maglietta', (_a, b, c) => t('M38 76Q50 93 62 76', c, 3) + t('M21 90L24 100M79 90L76 100', b, 1.6)],
+  ['Dolcevita', (a, b) => p('M37 68H63V80Q50 89 37 80Z', a) + p('M50 68H63V80Q56 85 50 85.500Z', b) + t('M42 72V80M46 72V82', b, 1) + t('M37.500 74Q50 81 62.500 74', b, 1.2)],
+  ['Felpa', (a, b, c) => p('M39 67Q24 69 24 84Q32 95 50 96Q40 86 39 78Z', b) + p('M61 67Q76 69 76 84Q68 95 50 96Q60 86 61 78Z', b) + p('M39 69Q28 71 27 83Q34 91 46 93Q39 85 39 78Z', a) + t('M43 90V98M57 90V98', c, 2)],
+  ['Camicia a quadri', (_a, b, c, d) => `<g opacity="0.550">${t('M16 85V100M27 80V100M38 79V100M62 79V100M73 80V100M84 85V100', c, 2) + t('M17 84.500H40M10 91H90M7.500 98H92.500M60 84.500H83', c, 2)}</g>` + due('M39 74L50 88L42 95L33 78Z', c, d) + t('M50 90V100', b, 1.4)],
+  ['Giubbotto', (_a, b, _c, d) => p('M41 79L50 87L59 79L57 100H43Z', '#f2f4f7') + p('M50 87L59 79L57 100H50Z', '#cdd3db') + due('M38 73L28 80L33 91L44 100H45L42 82Z', b, b) + t('M36 84L44 99', d, 1.2) + t('M57 100L66 86', '#c9ced6', 1.4) + tondo(35, 88, 1.1, '#c9ced6')],
+  ['Piumino', (_a, b, c, d) => t('M17 84.500Q50 95 83 84.500M10 91Q50 103 90 91', b, 1.8) + due('M36 71Q42 80 50 81V92Q42 91 35 83Z', c, d) + t('M50 92V100', d, 2)],
+  ['Elegante', (_a, b, c, d) => p('M38 75L50 87L62 75L57 100H43Z', '#fff') + p('M50 87L62 75L57 100H50Z', '#d5d9df') + p('M47 88H53L51.800 92L54 100H46L48.200 92Z', c) + p('M50 88H53L51.800 92L54 100H50Z', d) + due('M38 74L29 80L35 89L46 100H43Z', b, b)],
+  ['Col papillon', (_a, b, c, d) => p('M38 75L50 87L62 75L58 100H42Z', '#fff') + p('M50 87L62 75L58 100H50Z', '#d5d9df') + due('M38 74L29 80L36 90L44 100H42Z', b, b) + due('M50 90L40 85.500V95Z', c, d) + tondo(50, 90, 2, d) + tondo(50, 97.5, 0.9, '#23262e')],
+  ['Alta visibilità', (_a, _b, c) => due('M24 80L31 78V100H24Z', '#f0f3f6', '#cfd5dd') + p('M8.500 94H91.500L92.500 98H7.500Z', '#f0f3f6') + p('M50 94H91.500L92.500 98H50Z', '#cfd5dd') + t('M39 77L50 87.500V100M61 77L50 87.500', c, 1.8)],
+  ['Maglia bluceleste', () => aBande(6, 94, 8, (x) => { const d = Math.abs(x - 50); return d < 10 ? 76 : 76 + ((d - 10) / 34) ** 2.2 * 22 }, () => 100) + p('M39 62H61V78L50 87L39 78Z', 'rgba(0,0,0,0)') + t('M38 77L50 88L62 77', '#f2f4f7', 2.4)],
+  ['Salopette', (_a, _b, c, d) => due('M22 81L29 78.300L36 88H50V100H26Z', c, d) + tondo(35, 90.5, 1.7, '#e0b04a') + tondo(65, 90.5, 1.7, '#c9962f')],
 ]
 const CAPPELLI: [string, (c: string) => string, boolean?][] = [
   ['Niente', () => ''],
@@ -143,43 +199,79 @@ const CAPPELLI: [string, (c: string) => string, boolean?][] = [
   ['Fascia', () => p('M27 25Q50 14 73 25L72 33Q50 22 28 33Z', '#f4f6f8') + p('M50 19.500Q62 19.500 73 25L72 33Q62 27.500 50 27.500Z', '#cdd3db')],
   ['Cuffie', () => t('M25 46Q20 7 50 7Q80 7 75 46', '#1b1e25', 5) + p('M19 40H29V58H19Z', '#1b1e25') + p('M71 40H81V58H71Z', '#0c0d10') + t('M24 57Q26 70 39 70', '#1b1e25', 2.4) + tondo(40, 70, 2.8, '#1b1e25')],
   ['Alloro', () => [[28, 36, 60], [27, 28, 40], [30, 20, 15], [36, 14, -10], [44, 10.5, -25]].map(([x, y, g]) => `<ellipse cx="${x}" cy="${y}" rx="3" ry="6.500" transform="rotate(${g} ${x} ${y})" fill="#2f9a4d"/><ellipse cx="${100 - x}" cy="${y}" rx="3" ry="6.500" transform="rotate(${-g} ${100 - x} ${y})" fill="#1f7237"/>`).join('') + tondo(50, 10, 2.6, '#e0b04a')],
+  ['Col pompon', () => tondo(50, 6, 7, '#f2f4f7') + p('M50 -1A7 7 0 0 1 50 13Z', '#cdd3db') + aBande(27, 73, 5.75, arco(34, 10, 23), () => 34) + p('M25 30H75V40H25Z', BLU[0]) + p('M50 30H75V40H50Z', BLU[1]) + p('M25 33.500H50V36.500H25Z', CEL[0]) + p('M50 33.500H75V36.500H50Z', CEL[1]), true],
+  ['Cappellino bluceleste', () => p('M27 31Q26 9 50 9Q74 9 73 31Z', BLU[0]) + p('M50 9Q74 9 73 31H50Z', BLU[1]) + p('M23 32Q50 20 77 32Q80 39 71 38Q50 30 29 38Q20 39 23 32Z', CEL[0]) + p('M50 26Q64 26 77 32Q80 39 71 38Q61 34 50 34Z', CEL[1]) + '<text x="50" y="23.5" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="10" fill="#fff">1912</text>', true],
 ]
 
 // ---------------------------------------------------------------- il codice: una cifra per scelta, in quest'ordine
-const PARTI = ['pelle', 'viso', 'occhi', 'iride', 'ciglia', 'naso', 'bocca', 'barba', 'capelli', 'tinta', 'cappello', 'occhiali', 'segni', 'gioie', 'tuta', 'fondo'] as const
+const PARTI = ['pelle', 'viso', 'occhi', 'iride', 'ciglia', 'naso', 'bocca', 'barba', 'capelli', 'tinta', 'cappello', 'occhiali', 'segni', 'gioie', 'tuta', 'fondo', 'abito', 'collo'] as const
 type Parte = (typeof PARTI)[number]
-type Volto = Record<Parte, number>
+/** I colori presi dalla tavolozza invece che dalle tinte pronte: 5 bit per canale, tre caratteri nel codice (0 = non c'è). */
+const LIBERI = ['tinta', 'iride', 'tuta', 'tuta2', 'fondo'] as const
+type Libero = (typeof LIBERI)[number]
+type Volto = Record<Parte, number> & { liberi?: Partial<Record<Libero, number>> }
+const daEsa = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 19) << 10 | ((n >> 11) & 31) << 5 | ((n >> 3) & 31)) + 1 }
+const inEsa = (n: number, k = 1) => '#' + [10, 5, 0].map((s) => Math.round((((n - 1) >> s) & 31) / 31 * 255 * k).toString(16).padStart(2, '0')).join('')
+const coloriDi = (v: Volto) => {
+  const l = v.liberi ?? {}, u = TUTE[v.tuta]
+  return {
+    capelli: (l.tinta ? [inEsa(l.tinta), inEsa(l.tinta, 0.74)] : TINTE[v.tinta]) as readonly string[], iride: l.iride ? inEsa(l.iride) : IRIDI[v.iride][0], fondo: l.fondo ? inEsa(l.fondo) : FONDI[v.fondo][0],
+    tuta: [...(l.tuta ? [inEsa(l.tuta), inEsa(l.tuta, 0.74)] : [u[0], u[1]]), ...(l.tuta2 ? [inEsa(l.tuta2), inEsa(l.tuta2, 0.82)] : [u[2], u[3]])] as [string, string, string, string],
+  }
+}
 /** I nomi di ogni scelta, che dicono anche quante sono. */
 const NOMI: Record<Parte, string[]> = {
   pelle: PELLE.map((x) => x[2]), viso: VISI.map((x) => x[0]), occhi: OCCHI.map((x) => x[0]), iride: IRIDI.map((x) => x[1]), ciglia: CIGLIA.map((x) => x[0]), naso: NASI.map((x) => x[0]), bocca: BOCCHE.map((x) => x[0]), barba: BARBE.map((x) => x.nome),
-  capelli: CAPELLI.map((x) => x.nome), tinta: TINTE.map((x) => x[2]), cappello: CAPPELLI.map((x) => x[0]), occhiali: OCCHIALI.map((x) => x[0]), segni: SEGNI.map((x) => x[0]), gioie: GIOIE.map((x) => x[0]), tuta: TUTE.map((x) => x[4]), fondo: FONDI.map((x) => x[1]),
+  capelli: CAPELLI.map((x) => x.nome), tinta: TINTE.map((x) => x[2]), cappello: CAPPELLI.map((x) => x[0]), occhiali: OCCHIALI.map((x) => x[0]), segni: SEGNI.map((x) => x[0]), gioie: GIOIE.map((x) => x[0]), tuta: TUTE.map((x) => x[4]), fondo: FONDI.map((x) => x[1]), abito: ABITI.map((x) => x[0]), collo: COLLO.map((x) => x[0]),
 }
-const codifica = (v: Volto) => PARTI.map((k) => v[k].toString(36)).join('')
+const codifica = (v: Volto) => PARTI.map((k) => v[k].toString(36)).join('') + (v.liberi && Object.values(v.liberi).some(Boolean) ? LIBERI.map((k) => (v.liberi![k] ?? 0).toString(36).padStart(3, '0')).join('') : '')
 /** Un codice rovinato, o di una versione con più scelte, dà comunque un volto. */
-const leggi = (c: string) => Object.fromEntries(PARTI.map((k, i) => { const n = parseInt(c[i] ?? '', 36); return [k, n >= 0 && n < NOMI[k].length ? n : 0] })) as Volto
-const valido = (c: unknown): c is string => typeof c === 'string' && c.length === PARTI.length && /^[0-9a-z]+$/.test(c)
+const leggi = (c: string): Volto => {
+  const v = Object.fromEntries(PARTI.map((k, i) => { const n = parseInt(c[i] ?? '', 36); return [k, n >= 0 && n < NOMI[k].length ? n : 0] })) as unknown as Volto
+  v.liberi = Object.fromEntries(LIBERI.flatMap((k, i) => { const n = parseInt(c.slice(PARTI.length + i * 3, PARTI.length + i * 3 + 3), 36); return n > 0 && n <= 32768 ? [[k, n]] : [] }))
+  return v
+}
+const valido = (c: unknown): c is string => typeof c === 'string' && /^[0-9a-z]{16,60}$/.test(c)
 
+/** Il vestito con quello che si ha al collo; senza niente in più restano le bretelle disegnate da rivali.ts. */
+const vestito = (v: Volto) => {
+  const [a, b, c, d] = coloriDi(v).tuta, bretelle = p('M22 82L30 79L36 100H27Z', c) + p('M78 82L70 79L64 100H73Z', d), f = ABITI[v.abito][1]
+  return f || v.collo ? (f ? f(a, b, c, d) : bretelle) + COLLO[v.collo][1]() : undefined
+}
 function disegna(v: Volto) {
-  const [pelle, ombra] = PELLE[v.pelle], [a, b] = TINTE[v.tinta], taglio = CAPELLI[v.capelli], [, cappello, copre] = CAPPELLI[v.cappello], sotto = !!copre && taglio.alto, scuro = v.pelle > 5, viso = VISI[v.viso][1], barba = BARBE[v.barba]
+  const [pelle, ombra] = PELLE[v.pelle], { capelli: [a, b], iride, fondo, tuta } = coloriDi(v), taglio = CAPELLI[v.capelli], [, cappello, copre] = CAPPELLI[v.cappello], sotto = !!copre && taglio.alto, scuro = v.pelle > 5, viso = VISI[v.viso][1], barba = BARBE[v.barba]
   const labbra = scuro || (barba.sotto && v.barba !== 5) ? '#2c0f0a' : '#6b2418', peli = barba.f(a, b, viso.join(''))
-  return testa(FONDI[v.fondo][0], pelle, ombra, {
-    viso, petto: TUTE[v.tuta].slice(0, 4) as [string, string, string, string], dietro: sotto ? '' : taglio.dietro?.(a, b),
-    occhi: `<g class="occhi">${OCCHI[v.occhi][1](IRIDI[v.iride][0], pelle)}</g>`, sopracciglia: CIGLIA[v.ciglia][1], peso: CIGLIA[v.ciglia][2], ciglia: scuro && v.tinta < 3 ? '#170d09' : b, naso: NASI[v.naso][1],
+  return testa(fondo, pelle, ombra, {
+    viso, petto: tuta, vestito: vestito(v), dietro: (v.fondo === BLUCELESTE && !v.liberi?.fondo ? STRISCE : '') + (sotto ? '' : taglio.dietro?.(a, b) ?? ''),
+    occhi: `<g class="occhi">${OCCHI[v.occhi][1](iride, pelle)}</g>`, sopracciglia: CIGLIA[v.ciglia][1], peso: CIGLIA[v.ciglia][2], ciglia: scuro && v.tinta < 3 && !v.liberi?.tinta ? '#170d09' : b, naso: NASI[v.naso][1],
     bocca: SEGNI[v.segni][1](scuro) + (barba.sotto ? peli : '') + BOCCHE[v.bocca][1](labbra) + (barba.sotto ? '' : peli),
-    sopra: (sotto ? corto(a, b) : taglio.sopra?.(a, b) ?? '') + GIOIE[v.gioie][1]() + OCCHIALI[v.occhiali][1]() + cappello(FONDI[v.fondo][0]) })
+    sopra: (sotto ? corto(a, b) : taglio.sopra?.(a, b) ?? '') + GIOIE[v.gioie][1]() + OCCHIALI[v.occhiali][1]() + cappello(fondo) })
 }
 const svg = (v: Volto) => `<svg class="volto" viewBox="0 0 100 100" aria-hidden="true">${disegna(v)}</svg>`
-const aCaso = (n: () => number = Math.random): Volto => {
-  const v = Object.fromEntries(PARTI.map((k) => [k, Math.floor(n() * NOMI[k].length)])) as Volto
+/** Da dove si parte nel comporre. Propone un volto e mette per primi i tagli più probabili: non toglie nessuna scelta. */
+type Genere = 'maschio' | 'femmina' | 'altro'
+const GENERI: [Genere, string][] = [['maschio', 'Maschio'], ['femmina', 'Femmina'], ['altro', 'Altro']]
+const indici = (...nomi: string[]) => nomi.map((n) => CAPELLI.findIndex((c) => c.nome === n))
+const PRIMI: Record<Genere, number[]> = {
+  maschio: indici('Classico con riga', 'All’indietro', 'A spazzola', 'Corti mossi', 'Riga in mezzo', 'Corti con frangetta', 'Corti', 'Riga di lato', 'Ciuffo', 'Rasati ai lati', 'Spettinati', 'Rasati', 'Ricci', 'Dread', 'Dread corti', 'Dread raccolti', 'Afro', 'Treccine', 'Cresta', 'Mullet', 'Stempiati', 'Nessuno'),
+  femmina: indici('Lisci alle spalle', 'Lunghi', 'Mossi', 'Mezzi raccolti', 'Raccolti bassi', 'Corti con frangetta', 'Lunghi con frangia', 'Caschetto', 'Coda', 'Chignon', 'Pixie', 'Ricci', 'Dread', 'Dread raccolti', 'Afro', 'Treccine', 'Trecce', 'Treccia di lato', 'Codini', 'Due chignon'),
+  altro: [],
+}
+const ordineTagli = (g: Genere) => [...PRIMI[g], ...CAPELLI.map((_, i) => i).filter((i) => !PRIMI[g].includes(i))]
+const aCaso = (n: () => number = Math.random, g: Genere = 'altro'): Volto => {
+  const v = Object.fromEntries(PARTI.map((k) => [k, Math.floor(n() * NOMI[k].length)])) as unknown as Volto
   // le cose vistose non tutte insieme: di solito niente barba, occhiali, cappello, segni o gioielli
-  if (n() < 0.6) v.barba = 0; if (n() < 0.6) v.occhiali = 0; if (n() < 0.6) v.cappello = 0; if (n() < 0.7) v.segni = 0; if (n() < 0.7) v.gioie = 0; if (n() < 0.8) v.tinta %= 7
+  if (n() < 0.6) v.barba = 0; if (n() < 0.6) v.occhiali = 0; if (n() < 0.6) v.cappello = 0; if (n() < 0.7) v.segni = 0; if (n() < 0.7) v.collo = 0; if (n() < 0.7) v.gioie = 0; if (n() < 0.8) v.tinta %= 7
+  if (PRIMI[g].length) v.capelli = PRIMI[g][Math.floor(n() * PRIMI[g].length)]
+  if (g === 'femmina') v.barba = 0
+  if (g === 'maschio') { if (BOCCHE[v.bocca][0] === 'Rossetto') v.bocca = 0; if (/Ciglia|Truccati/.test(OCCHI[v.occhi][0])) v.occhi = 0 }
   // la tuta non si deve perdere nel fondo dello stesso colore
-  if ([[1, 0], [2, 5], [3, 7], [4, 3], [5, 2], [6, 1], [7, 6]].some(([t, f]) => v.tuta === t && v.fondo === f)) v.tuta = 0
+  if ([[1, 0], [2, 5], [3, 7], [4, 3], [5, 2], [6, 1], [7, 6], [8, 8], [9, 9], [10, 10], [15, 11]].some(([t, f]) => v.tuta === t && v.fondo === f)) v.tuta = 0
   return v
 }
 
 // ---------------------------------------------------------------- chi gioca
-const CHIAVE = 'giro.giocatore', AUTOMATICA = 'giro.classifica'
+const CHIAVE = 'giro.giocatore', GENERE = 'giro.genere', AUTOMATICA = 'giro.classifica'
 export const haGiocatore = () => valido(memoria.leggi(CHIAVE))
 /** Il codice del proprio volto, da mandare con i tempi. Vuoto se non ce n'è uno. */
 export const codiceVolto = () => { const c = memoria.leggi(CHIAVE); return valido(c) ? c : '' }
@@ -198,105 +290,197 @@ export const scegliClassifica = (si: boolean) => memoria.scrivi(AUTOMATICA, si ?
 
 /** Volto e nome di chi gioca, o l'invito a farselo. Sta in presentazione e menu; si ridisegna da solo quando si salva. */
 const dentroMio = () => haGiocatore() ? `${voltoGiocatore(codiceVolto())}<span>${chiSono() === 'Tu' ? 'Il tuo pilota' : chiSono()}</span>` : `${voltoGiocatore('3010000021100000')}<span>Crea il tuo pilota</span>`
+/** Nel profilo si è scelta un'altra auto o un altro colore. */
+export const AUTO_CAMBIATA = 'giro:auto'
 export const bottoneMio = (classe = '') => `<button class="mio ${classe}" data-mio aria-label="${haGiocatore() ? 'Modifica il tuo pilota' : 'Crea il tuo pilota'}">${dentroMio()}</button>`
 const ridisegna = () => document.querySelectorAll<HTMLElement>('[data-mio]').forEach((b) => { b.innerHTML = dentroMio(); b.setAttribute('aria-label', haGiocatore() ? 'Modifica il tuo pilota' : 'Crea il tuo pilota') })
 
 // ---------------------------------------------------------------- la schermata
+/** Otto schede, tutte in vista: la prima è chi si è, le altre dalla testa in giù. */
 const SCHEDE: [string, [Parte, string][]][] = [
+  ['Chi sei', []],
   ['Capelli', [['tinta', 'Colore'], ['capelli', 'Taglio']]],
-  ['Viso', [['pelle', 'Pelle'], ['viso', 'Forma']]],
-  ['Occhi', [['iride', 'Colore'], ['occhi', 'Forma']]],
-  ['Ciglia', [['ciglia', 'Sopracciglia']]],
-  ['Naso', [['naso', 'Naso']]],
-  ['Bocca', [['bocca', 'Bocca']]],
-  ['Barba', [['barba', 'Barba']]],
-  ['Segni', [['segni', 'Sulla pelle'], ['gioie', 'Orecchini e altro']]],
-  ['Occhiali', [['occhiali', 'Occhiali']]],
-  ['Cappello', [['cappello', 'In testa']]],
-  ['Tuta', [['tuta', 'Tuta'], ['fondo', 'Sfondo']]],
+  ['Viso', [['pelle', 'Pelle'], ['viso', 'Forma'], ['naso', 'Naso']]],
+  ['Occhi', [['iride', 'Colore'], ['occhi', 'Forma'], ['ciglia', 'Sopracciglia']]],
+  ['Bocca', [['bocca', 'Bocca'], ['barba', 'Barba']]],
+  ['Addosso', [['cappello', 'In testa'], ['collo', 'Al collo'], ['occhiali', 'Occhiali']]],
+  ['Dettagli', [['segni', 'Sulla pelle'], ['gioie', 'Orecchini e altro']]],
+  ['Vestiti', [['tuta', 'Colore'], ['abito', 'Che cosa indossi'], ['fondo', 'Sfondo']]],
+  ['Auto', []],
 ]
-const pallino: Partial<Record<Parte, (i: number) => string>> = { pelle: (i) => PELLE[i][0], tinta: (i) => TINTE[i][0], iride: (i) => IRIDI[i][0], tuta: (i) => `linear-gradient(90deg, ${TUTE[i][0]} 72%, ${TUTE[i][2]} 0)`, fondo: (i) => FONDI[i][0] }
+const pallino: Partial<Record<Parte, (i: number) => string>> = { pelle: (i) => PELLE[i][0], tinta: (i) => TINTE[i][0], iride: (i) => IRIDI[i][0], tuta: (i) => `linear-gradient(90deg, ${TUTE[i][0]} 72%, ${TUTE[i][2]} 0)`, fondo: (i) => i === BLUCELESTE ? 'repeating-linear-gradient(90deg, #1b49a0 0 9px, #5cb8ea 9px 18px)' : FONDI[i][0] }
+/** Le cose che si possono anche non avere: la prima casella è «Niente», e ritoccando quella scelta si toglie. */
+const TOGLIBILI: Parte[] = ['barba', 'cappello', 'collo', 'occhiali', 'segni', 'gioie']
+/** Con un tocco solo, da tifoso della squadra della città. */
+const quale = (k: Parte, nome: string) => NOMI[k].indexOf(nome)
+const TIFO: Partial<Volto> = { cappello: quale('cappello', 'Col pompon'), collo: quale('collo', 'Sciarpa bluceleste'), segni: quale('segni', 'Guance blucelesti'), abito: quale('abito', 'Maglia bluceleste'), tuta: quale('tuta', 'Bluceleste') }
+const conTifo = (v: Volto) => (Object.keys(TIFO) as Parte[]).every((k) => v[k] === TIFO[k])
 /** Nelle miniature si toglie quello che coprirebbe la scelta: il cappello sui capelli, gli occhiali sugli occhi. */
 const scopre = (k: Parte): Partial<Volto> => k === 'capelli' ? { cappello: 0 } : k === 'occhi' || k === 'ciglia' || k === 'naso' ? { occhiali: 0, ...(k === 'ciglia' ? { cappello: 0 } : {}) } : k === 'viso' ? { barba: 0 } : {}
 
 /** Apre la schermata dentro `dove`. `poi` parte quando si chiude; con `prima` è l'invito prima di correre. */
 export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classifica?: boolean; poi?: (salvato: boolean) => void } = {}) {
   const fuoco = document.activeElement as HTMLElement | null, el = document.createElement('div')
-  let v = haGiocatore() ? leggi(codiceVolto()) : aCaso(), scheda = 0
+  let genere = (GENERI.find(([g]) => g === memoria.leggi(GENERE))?.[0] ?? 'altro') as Genere, v = haGiocatore() ? leggi(codiceVolto()) : aCaso(Math.random, genere), scheda = 0, toccato = haGiocatore()
+  // l'auto con cui si parte sempre, e il suo colore: gli stessi che si scelgono nel menu
+  let forma: Forma = autoScelta(), colore = COLORI_AUTO[memoria.leggi('giro.colore') ?? ''] ? memoria.leggi('giro.colore')! : 'rosso', viva: { mostra(f: Forma, c: string): Promise<void>; prepara(f: Forma): void; chiudi(): void } | null = null, inArrivo = false, chiuso = false
+  const AUTO_QUI = SCHEDE.length - 1
   el.className = 'crea'
-  // chi ha già un pilota può anche portarlo altrove
-  const schede: typeof SCHEDE = haGiocatore() ? [...SCHEDE, ['Altrove', []]] : SCHEDE
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Il tuo pilota')
   el.innerHTML = `<div class="crea-foglio">
-    <div class="crea-ritratto"><div class="crea-volto"></div><button class="crea-caso">A caso</button></div>
+    <div class="crea-ritratto"><div class="crea-volto"></div><div class="crea-auto" hidden></div><button class="crea-caso">A caso</button></div>
     <form class="crea-scelte">
-      <div class="crea-testa"><h2>Il tuo pilota</h2><button type="button" class="chiudi" aria-label="Chiudi">✕</button></div>
-      <label class="crea-nome">Nome<input type="text" maxlength="${NOME_MAX}" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Come ti chiamano?"></label>
-      <div class="crea-schede" role="tablist">${schede.map(([n], i) => `<button type="button" role="tab" data-scheda-v="${i}">${n}</button>`).join('')}</div>
-      <div class="crea-pezzi" role="tabpanel"></div>
-      ${o.classifica ? `<button type="button" class="crea-online" role="switch" aria-checked="${!!inClassificaDaSolo()}"><span>Entra in classifica da solo<small>A ogni arrivo si vedranno online nome, volto, tempo, auto e meteo.</small></span><i></i></button><p class="crea-manca" role="alert"></p>` : ''}
-      <div class="crea-fine">${o.prima ? '<button type="button" class="crea-dopo">Più tardi</button>' : ''}<button class="crea-salva">${o.prima ? 'Salva e corri' : 'Salva'}</button></div>
+      <div class="crea-testa"><h2>Il tuo pilota</h2>${o.prima ? '<button type="button" class="crea-dopo chiudi-prima">Più tardi</button>' : '<button type="button" class="chiudi" aria-label="Chiudi">✕</button>'}</div>
+      <div class="crea-schede" role="tablist">${SCHEDE.map(([n], i) => `<button type="button" role="tab" data-scheda-v="${i}">${n}</button>`).join('')}</div>
+      <div class="crea-corpo"><div class="crea-io" role="tabpanel">
+        <label class="crea-nome">Come ti chiami?<input type="text" maxlength="${NOME_MAX}" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Il tuo nome in gara"></label><p class="crea-manca" role="alert"></p>
+        <fieldset class="crea-genere"><legend>Da dove partiamo?</legend><div>${GENERI.map(([g, n]) => `<button type="button" data-g="${g}" aria-pressed="${g === genere}">${n}</button>`).join('')}</div><small>Ti propone un volto e i tagli per iniziare. Poi puoi scegliere tutto quello che vuoi.</small></fieldset>
+        <button type="button" class="crea-mia" aria-label="Scegli la tua auto"></button>
+        ${haGiocatore() && o.classifica ? '<button type="button" class="crea-record"><span>Le tue gare<small>In quante sei in testa, i tuoi record e chi hai davanti.</small></span></button>' : ''}
+        ${o.classifica ? `<button type="button" class="crea-online" role="switch" aria-checked="${!!inClassificaDaSolo()}"><span>Entra in classifica da solo<small>A ogni arrivo si vedranno online nome, volto, tempo, auto e meteo.</small></span><i></i></button>` : ''}
+        ${haGiocatore() ? '<div class="crea-porta"><b>Giochi anche su un altro apparecchio?</b><p>Mandati un link: aprendolo di là ritrovi il pilota, le vittorie, i record e il posto in classifica. È una copia di adesso. Tienilo per te: chi lo apre corre al posto tuo.</p><button type="button">Crea il link</button></div>' : ''}
+      </div><div class="crea-pezzi" role="tabpanel" hidden></div></div>
+      <div class="crea-fine"><button type="button" class="crea-avanti"></button><button class="crea-salva">${o.prima ? 'Salva e corri' : 'Salva'}</button></div>
     </form></div>`
   const q = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!
-  const input = q<HTMLInputElement>('input'), volto = q('.crea-volto'), pezzi = q('.crea-pezzi'), online = el.querySelector<HTMLElement>('.crea-online'), manca = el.querySelector<HTMLElement>('.crea-manca')
+  const input = q<HTMLInputElement>('input'), volto = q('.crea-volto'), pezzi = q('.crea-pezzi'), online = el.querySelector<HTMLElement>('.crea-online'), manca = el.querySelector<HTMLElement>('.crea-manca'), io = q('.crea-io')
   input.value = leggiNome()
   const ritratto = (salta = true) => {
-    volto.innerHTML = svg(v); el.style.setProperty('--fondo', FONDI[v.fondo][0])
+    volto.innerHTML = svg(v); el.style.setProperty('--fondo', coloriDi(v).fondo)
     if (salta) { volto.classList.remove('salta'); void volto.offsetWidth; volto.classList.add('salta') }
   }
   // ogni pezzo si vede già addosso al proprio volto; i colori sono tinte piene. Le miniature si costruiscono una volta per scheda
   // e poi si ritoccano sul posto: chi sta scorrendo non perde il punto
   const mini = (k: Parte, i: number) => svg({ ...v, [k]: i, ...scopre(k) })
-  const riempi = () => {
-    pezzi.innerHTML = !schede[scheda][1].length ? '<div class="crea-porta"><b>Giochi anche su un altro apparecchio?</b><p>Mandati un link: aprendolo di là ritrovi il pilota, le vittorie, i record e il posto in classifica. Vale com’è adesso, dopo i due apparecchi vanno ognuno per conto suo.</p><p>Tienilo per te: chi lo apre corre al posto tuo.</p><button type="button">Crea il link</button></div>' : schede[scheda][1].map(([k, titolo]) => `<fieldset><legend>${titolo}</legend><div class="${pallino[k] ? 'tinte' : `volti ${k === 'tuta' ? '' : 'primo-piano'}`}">${NOMI[k].map((n, i) =>
-      `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${v[k] === i}" aria-label="${titolo}: ${n}" title="${n}"${pallino[k] ? ` style="--t:${pallino[k]!(i)}"` : ''}>${pallino[k] ? '' : mini(k, i)}</button>`).join('')}</div></fieldset>`).join('')
-    pezzi.scrollTop = 0
-    el.querySelectorAll<HTMLElement>('[role=tab]').forEach((b, i) => { b.setAttribute('aria-selected', String(i === scheda)); if (i === scheda) { const f = b.parentElement!; f.scrollLeft = b.offsetLeft - f.offsetLeft - (f.clientWidth - b.offsetWidth) / 2 } })
+  const dentro = (k: Parte, i: number) => !i && TOGLIBILI.includes(k) ? '<span class="crea-niente"><i></i>Niente</span>' : mini(k, i)
+  // sotto le tinte pronte, la tavolozza per un colore qualunque (della tuta anche il secondo)
+  const valore = (k: Libero) => { const c = coloriDi(v); return k === 'tinta' ? c.capelli[0] : k === 'tuta' ? c.tuta[0] : k === 'tuta2' ? c.tuta[2] : c[k as 'iride' | 'fondo'] }
+  const inEsa6 = (c: string) => c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c
+  const tavolozza = (k: Parte) => !(LIBERI as readonly string[]).includes(k) ? '' : `<div class="crea-tavolozza">${(k === 'tuta' ? [['tuta', 'Un altro colore'], ['tuta2', 'Il secondo colore']] : [[k, 'Un altro colore']]).map(([l, n]) =>
+    `<label class="${v.liberi?.[l as Libero] ? 'scelto' : ''}" style="--t:${valore(l as Libero)}"><input type="color" data-l="${l}" value="${inEsa6(valore(l as Libero))}"><i></i>${n}</label>`).join('')}</div>`
+  const mia = () => { q('.crea-mia').innerHTML = `<img src="./auto/${forma}.webp" alt="" width="480" height="300"><span>La tua auto<b>${AUTO[forma].nome}</b></span><i style="--t:${COLORI_AUTO[colore]}" title="${NOMI_COLORI[colore] ?? colore}"></i>` }
+  const mostraViva = () => {
+    const qui = scheda === AUTO_QUI, box = q('.crea-auto')
+    volto.hidden = qui; box.hidden = !qui
+    if (!qui) return
+    if (viva) { void viva.mostra(forma, COLORI_AUTO[colore]); return }
+    if (inArrivo) return
+    inArrivo = true
+    void import('./auto-profilo').then((m) => { inArrivo = false; if (chiuso) return; viva = m.autoViva(box); void viva.mostra(forma, COLORI_AUTO[colore]) }).catch(() => { inArrivo = false })
   }
-  const ritocca = (cambiata: Parte) => pezzi.querySelectorAll<HTMLElement>('[data-k]').forEach((b) => {
+  const schedaAuto = () => `<fieldset><legend>Colore</legend><div class="tinte">${Object.entries(COLORI_AUTO).map(([k, c]) => `<button type="button" data-col="${k}" aria-pressed="${k === colore}" aria-label="Colore: ${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}" style="--t:${c}"></button>`).join('')}</div></fieldset>
+    <fieldset><legend>Con quale auto corri</legend><div class="macchine">${autoAperte().map((f) => `<button type="button" data-f="${f}" aria-pressed="${f === forma}"><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b></button>`).join('')}</div>${inCarriera() ? '<p class="crea-nota">Le altre si vincono correndo: quando ne vinci una la trovi qui.</p>' : ''}</fieldset>`
+  const riempi = () => {
+    io.hidden = scheda > 0; pezzi.hidden = !scheda
+    mia(); mostraViva()
+    pezzi.innerHTML = scheda === AUTO_QUI ? schedaAuto() : (SCHEDE[scheda][0] === 'Addosso' ? `<button type="button" class="crea-tifo" aria-pressed="${conTifo(v)}">Tutto bluceleste, da stadio</button>` : '') + SCHEDE[scheda][1].map(([k, titolo]) => `<fieldset><legend>${titolo}</legend><div class="${pallino[k] ? 'tinte' : 'volti'}">${(k === 'capelli' ? ordineTagli(genere) : NOMI[k].map((_, i) => i)).map((i) => [NOMI[k][i], i] as const).map(([n, i]) =>
+      `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${v[k] === i && !v.liberi?.[k as Libero]}" aria-label="${titolo}: ${n}" title="${n}"${pallino[k] ? ` style="--t:${pallino[k]!(i)}"` : ''}>${pallino[k] ? '' : dentro(k, i)}</button>`).join('')}</div>${tavolozza(k)}</fieldset>`).join('')
+    pezzi.scrollTop = io.scrollTop = 0
+    el.querySelectorAll<HTMLElement>('[role=tab]').forEach((b, i) => b.setAttribute('aria-selected', String(i === scheda)))
+    // sul telefono le schede sono una striscia che si scorre: quella aperta sta sempre in mezzo
+    const striscia = q('.crea-schede'), aperta = striscia.children[scheda] as HTMLElement
+    striscia.scrollTo({ left: aperta.offsetLeft - striscia.offsetLeft - (striscia.clientWidth - aperta.offsetWidth) / 2, behavior: menoMovimento() ? 'auto' : 'smooth' })
+    q('.crea-avanti').textContent = scheda < SCHEDE.length - 1 ? `Avanti: ${SCHEDE[scheda + 1][0].toLowerCase()}` : 'Da capo'
+    sotto()
+  }
+  /** Finché sotto c'è altro, il bordo basso sfuma: si capisce che si può scorrere. */
+  const sotto = () => { for (const p of [io, pezzi]) p.classList.toggle('altro-sotto', p.scrollTop + p.clientHeight < p.scrollHeight - 6) }
+  io.addEventListener('scroll', sotto, { passive: true }); pezzi.addEventListener('scroll', sotto, { passive: true })
+  const guarda = new ResizeObserver(sotto); guarda.observe(io); guarda.observe(pezzi)
+  const ritoccaAuto = () => { pezzi.querySelectorAll<HTMLElement>('[data-col], [data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.col ? b.dataset.col === colore : b.dataset.f === forma))); mostraViva() }
+  const ritocca = (cambiata: Parte | null) => { pezzi.querySelector('.crea-tifo')?.setAttribute('aria-pressed', String(conTifo(v))); pezzi.querySelectorAll<HTMLElement>('[data-k]').forEach((b) => {
     const k = b.dataset.k as Parte, i = Number(b.dataset.i)
-    b.setAttribute('aria-pressed', String(v[k] === i))
-    if (!pallino[k] && k !== cambiata) b.innerHTML = mini(k, i)
+    b.setAttribute('aria-pressed', String(v[k] === i && !v.liberi?.[k as Libero]))
+    if (!pallino[k] && k !== cambiata) b.innerHTML = dentro(k, i)
   })
+    pezzi.querySelectorAll<HTMLInputElement>('[data-l]').forEach((x) => { const l = x.dataset.l as Libero, e = x.parentElement!; e.classList.toggle('scelto', !!v.liberi?.[l]); e.style.setProperty('--t', valore(l)); if (document.activeElement !== x) x.value = inEsa6(valore(l)) })
+  }
+  pezzi.addEventListener('input', (e) => {
+    const x = e.target as HTMLInputElement, l = x.dataset.l as Libero | undefined
+    if (!l) return
+    v = { ...v, liberi: { ...v.liberi, [l]: daEsa(x.value) } }; toccato = true
+    ritratto(false); ritocca(null)
+  })
+  pezzi.addEventListener('pointerover', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-f]')?.dataset.f; if (f && e.pointerType === 'mouse') viva?.prepara(f as Forma) })
   pezzi.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-col], [data-f]')
+    if (a) {
+      if (a.dataset.col) colore = a.dataset.col; else forma = a.dataset.f as Forma
+      ritoccaAuto(); return
+    }
+    if ((e.target as HTMLElement).closest('.crea-tifo')) {
+      v = conTifo(v) ? { ...v, cappello: 0, collo: 0, segni: 0, abito: 0, tuta: 0 } : { ...v, ...TIFO, liberi: { ...v.liberi, tuta: undefined, tuta2: undefined } }; toccato = true
+      ritratto(); ritocca(null); return
+    }
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')
     if (!b) return
     const k = b.dataset.k as Parte
-    v = { ...v, [k]: Number(b.dataset.i) }
+    const i = Number(b.dataset.i)
+    v = { ...v, [k]: TOGLIBILI.includes(k) && v[k] === i ? 0 : i, liberi: { ...v.liberi, [k]: undefined, ...(k === 'tuta' ? { tuta2: undefined } : {}) } }; toccato = true
     // un taglio nuovo si deve vedere: via il cappello che lo copre. Lo stesso per gli occhi sotto occhiali scuri
     if (k === 'capelli' && CAPPELLI[v.cappello][2]) v.cappello = 0
     if ((k === 'occhi' || k === 'iride') && v.occhiali > 3) v.occhiali = 0
     ritratto(); ritocca(k)
   })
   el.querySelectorAll<HTMLElement>('[role=tab]').forEach((b) => b.addEventListener('click', () => { scheda = Number(b.dataset.schedaV); riempi() }))
-  q('.crea-caso').addEventListener('click', () => { v = aCaso(); ritratto(); riempi() })
+  q('.crea-avanti').addEventListener('click', () => { scheda = (scheda + 1) % SCHEDE.length; riempi() })
+  // «A caso» lascia dove si è: stessa scheda, stesso punto
+  el.querySelector('.crea-record')?.addEventListener('click', () => void import('./classifiche').then((m) => m.apriClassifiche(dove, 'tu')))
+  q('.crea-mia').addEventListener('click', () => { scheda = AUTO_QUI; riempi() })
+  q('.crea-caso').addEventListener('click', () => {
+    if (scheda === AUTO_QUI) {
+      const uno = <T,>(x: readonly T[]) => x[Math.floor(Math.random() * x.length)]
+      forma = uno(autoAperte()); colore = uno(Object.keys(COLORI_AUTO)); ritoccaAuto(); return
+    }
+    v = aCaso(Math.random, genere); toccato = true; ritratto(); if (scheda) ritocca(null) })
+  io.querySelectorAll<HTMLElement>('[data-g]').forEach((b) => b.addEventListener('click', () => {
+    genere = b.dataset.g as Genere
+    io.querySelectorAll('[data-g]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+    // un volto già ritoccato non si butta via
+    if (!toccato) { v = aCaso(Math.random, genere); ritratto() }
+  }))
   online?.addEventListener('click', () => { online.setAttribute('aria-checked', String(online.getAttribute('aria-checked') !== 'true')); manca!.textContent = '' })
-  pezzi.addEventListener('click', async (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('.crea-porta button')
-    if (b) mostraEsito(b, await condividi({ titolo: 'Il mio pilota di Quel Ramo', testo: 'Il mio pilota, da aprire sull’altro apparecchio:', url: await linkProfilo() }))
+  io.querySelector<HTMLElement>('.crea-porta button')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement
+    mostraEsito(b, await condividi({ titolo: 'Il mio pilota di Quel Ramo', testo: 'Il mio pilota, da aprire sull’altro apparecchio:', url: await linkProfilo() }))
   })
-  const chiudi = (salvato = false) => { el.remove(); removeEventListener('keydown', tasti, true); fuoco?.focus(); o.poi?.(salvato) }
-  q('.chiudi').addEventListener('click', () => chiudi())
-  el.querySelector('.crea-dopo')?.addEventListener('click', () => chiudi())
-  q('form').addEventListener('submit', (e) => {
+  const chiudi = (salvato = false) => { chiuso = true; viva?.chiudi(); guarda.disconnect(); el.remove(); removeEventListener('keydown', tasti, true); fuoco?.focus(); o.poi?.(salvato) }
+  q('.chiudi, .chiudi-prima').addEventListener('click', () => chiudi())
+  q('form').addEventListener('submit', async (e) => {
     e.preventDefault()
     const nome = pulisciNome(input.value).replace(/[<>]/g, ''), si = online?.getAttribute('aria-checked') === 'true'
-    if (si && [...nome].length < 2) { manca!.textContent = 'Per la classifica serve un nome di almeno 2 lettere.'; input.focus(); return }
-    memoria.scrivi(CHIAVE, codifica(v)); scriviNome(nome)
+    if (si && [...nome].length < 2) { manca!.textContent = 'Per la classifica serve un nome di almeno 2 lettere.'; scheda = 0; riempi(); input.focus(); return }
+    if (!nomePulito(nome)) { manca!.textContent = SCONVENIENTE; scheda = 0; riempi(); input.focus(); input.select(); return }
+    const salva = q<HTMLButtonElement>('.crea-salva')
+    if (salva.disabled) return
+    if (si) {
+      // in classifica i nomi sono unici: si chiede prima di salvare
+      const scritta = salva.textContent
+      salva.disabled = true; salva.textContent = 'Un momento…'
+      const libero = await prenotaNome(nome, codifica(v))
+      salva.disabled = false; salva.textContent = scritta
+      if (!el.isConnected) return
+      if (!libero) { manca!.textContent = `«${nome}» è già di un altro pilota: scegli un nome diverso. Se sei tu, dal tuo altro apparecchio crea il link e aprilo qui.`; scheda = 0; riempi(); input.focus(); input.select(); return }
+    }
+    memoria.scrivi(CHIAVE, codifica(v)); memoria.scrivi(GENERE, genere); scriviNome(nome)
     if (online && (si || inClassificaDaSolo() !== null)) scegliClassifica(si)
+    const altra = forma !== autoScelta() || colore !== (memoria.leggi('giro.colore') || 'rosso')
+    memoria.scrivi('giro.forma', forma); memoria.scrivi('giro.colore', colore)
+    if (altra) dispatchEvent(new Event(AUTO_CAMBIATA)) // il gioco la mette in griglia (main.ts)
     ridisegna(); chiudi(true)
   })
   // i tasti del gioco non devono scattare qui sotto; Esc chiude, Tab resta dentro
   const tasti = (e: KeyboardEvent) => {
+    if (dove.querySelector('.classifiche.sopra')) return // ci pensa lei
     e.stopPropagation()
     if (e.key === 'Escape') chiudi()
     if (e.key !== 'Tab') return
-    const f = [...el.querySelectorAll<HTMLElement>('button, input')], i = f.indexOf(document.activeElement as HTMLElement)
+    const f = [...el.querySelectorAll<HTMLElement>('button, input')].filter((x) => x.offsetParent), i = f.indexOf(document.activeElement as HTMLElement)
     if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() }
   }
   addEventListener('keydown', tasti, true)
-  ritratto(false); riempi()
   dove.appendChild(el)
+  ritratto(false); riempi()
   q('.crea-salva').focus({ preventScroll: true })
 }
 
@@ -314,3 +498,4 @@ export async function arrivaProfilo(dove: HTMLElement, codice: string) {
   dove.appendChild(el)
   el.querySelector<HTMLElement>('button')!.focus()
 }
+export { STRISCE }

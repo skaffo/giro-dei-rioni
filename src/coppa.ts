@@ -17,11 +17,12 @@ export interface Coppa { id: string; numero: number; nome: string; gare: GaraCop
 const GARE = [...programma.map((t) => ({ id: t.id, nome: t.nome, numero: t.numero, km: t.km })), ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, km: r.km }))]
 const fai = (id: string, numero: number, nome: string, gare: [string, Condizione][]): Coppa => ({ id, numero, nome, gare: gare.map(([g, meteo]) => ({ ...GARE.find((x) => x.id === g)!, meteo })) })
 const CIELI: Condizione[] = ['sole', 'pioggia', 'tramonto', 'notte', 'nebbia']
+// dentro ogni coppa si segue l'ordine delle gare: un giro della città, dal centro su per il Gerenzone e giù fino a Chiuso
 export const COPPE: Coppa[] = [
   fai('coppa-lago', 1, 'Coppa del Lago', [['centro', 'sole'], ['pescarenico', 'pioggia'], ['maggianico', 'tramonto'], ['chiuso', 'notte']]),
-  fai('coppa-ferro', 2, 'Coppa del Ferro', [['castello', 'sole'], ['olate', 'nebbia'], ['malavedo', 'pioggia'], ['caleotto', 'notte']]),
-  fai('coppa-monti', 3, 'Coppa dei Monti', [['rancio', 'sole'], ['laorca', 'pioggia'], ['sangiovanni', 'tramonto'], ['ballabio-resinelli', 'nebbia']]),
-  fai('coppa-rioni', 4, 'Gran Giro dei Rioni', programma.map((t, i) => [t.id, CIELI[i % CIELI.length]] as [string, Condizione])),
+  fai('coppa-ferro', 2, 'Coppa del Ferro', [['castello', 'sole'], ['malavedo', 'nebbia'], ['olate', 'pioggia'], ['caleotto', 'notte']]),
+  fai('coppa-monti', 3, 'Coppa dei Monti', [['sangiovanni', 'sole'], ['rancio', 'pioggia'], ['laorca', 'tramonto'], ['ballabio-resinelli', 'nebbia']]),
+  fai('coppa-rioni', 4, 'Gran Giro dei Rioni', [...programma].sort((a, b) => a.numero - b.numero).map((t, i) => [t.id, CIELI[i % CIELI.length]] as [string, Condizione])),
 ]
 /** L'oro delle livree che si vincono con le coppe. */
 export const ORO = '#d9a21b'
@@ -110,6 +111,6 @@ export function schedaCoppa(r: CoppaInCorso, colorePilota: (chi: string) => stri
     <ol class="prove">${gare.map((g, k) => { const i = da + k, fatta = r.arrivi[i], posto = fatta ? fatta.indexOf('io') : -1
       return `<li class="${i === n ? 'ora' : ''}"><b>${i + 1}</b><span>${esc(g.nome)}</span><i>${fatta ? `${posto + 1}°, +${puntiDi(c, i, posto)}` : `${NOMI_METEO[g.meteo]}${i === c.gare.length - 1 ? ', punti doppi' : ''}`}</i></li>` }).join('')}</ol>
     ${n ? `<ol class="ordine generale">${mostra.map((x) => `<li class="${x.chi === 'io' ? 'tu' : ''}" style="counter-set:pos ${righe.indexOf(x) + 1}"><i style="background:${esc(colorePilota(x.chi))}"></i>${esc(nome(x.chi))}${x.chi === punta ? '<em>ce l’ha con te</em>' : ''}<span>${x.punti}</span></li>`).join('')}</ol>`
-      : `<p>Stessi sette avversari, stessa auto, punti a ogni arrivo. Chi è in testa parte in fondo.${vinteCoppa(c.id) ? ` Già vinta${vinteCoppa(c.id) > 1 ? ` ${vinteCoppa(c.id)} volte` : ''}.` : ` In palio la livrea d’oro${palio ? ` e l’auto ${esc(palio)}` : ''}.`}</p>`}
+      : `<p>Stessi sette avversari, stessa auto, punti a ogni arrivo. Chi è in testa parte in fondo.${vinteCoppa(c.id) ? ` Già vinta${vinteCoppa(c.id) > 1 ? ` ${vinteCoppa(c.id)} volte` : ''}.` : ` In palio il disegno d’oro per la tua auto${palio ? ` e l’auto ${esc(palio)}` : ''}.`}</p>`}
     <div class="coppa-fondo">${n ? `<button class="coppa-azzera">Ricomincia</button>` : ''}<button class="coppa-esci">Esci dalla coppa</button></div></div>`
 }

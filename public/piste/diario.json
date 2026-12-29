@@ -2053,5 +2053,280 @@
    }
   ],
   "porte": {}
+ },
+ "garlate-1": {
+  "vie": [
+   {
+    "nome": "Via Archimede",
+    "s0": 0.0,
+    "s1": 274.0
+   },
+   {
+    "nome": "Via Padri Serviti",
+    "s0": 276.0,
+    "s1": 489.9
+   },
+   {
+    "nome": "Via Lavello",
+    "s0": 491.9,
+    "s1": 801.9
+   },
+   {
+    "nome": "Viale Alcide De Gasperi",
+    "s0": 803.9,
+    "s1": 1089.8
+   },
+   {
+    "nome": "Viale Alcide de Gasperi",
+    "s0": 1091.8,
+    "s1": 2091.7
+   },
+   {
+    "nome": "Via Alcide de Gasperi",
+    "s0": 2093.7,
+    "s1": 2145.7
+   },
+   {
+    "nome": "Via Gaetano Donizetti",
+    "s0": 2173.7,
+    "s1": 2331.7
+   },
+   {
+    "nome": "Via Trento",
+    "s0": 2335.7,
+    "s1": 2443.6
+   },
+   {
+    "nome": "Via Moggio",
+    "s0": 2445.6,
+    "s1": 2493.6
+   },
+   {
+    "nome": "Via Piave",
+    "s0": 2495.6,
+    "s1": 2603.6
+   },
+   {
+    "nome": "Piazza Alessandro Manzoni",
+    "s0": 2605.6,
+    "s1": 2661.6
+   },
+   {
+    "nome": "Via San Mauro",
+    "s0": 2673.6,
+    "s1": 2741.6
+   },
+   {
+    "nome": "Via Adda",
+    "s0": 2743.6,
+    "s1": 3069.6
+   },
+   {
+    "nome": "Lungo Lago Aldo Moro",
+    "s0": 3071.6,
+    "s1": 3669.5
+   },
+   {
+    "nome": "Via Venezia",
+    "s0": 3671.5,
+    "s1": 3857.4
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 3859.4,
+    "s1": 4151.4
+   }
+  ],
+  "porte": {}
+ },
+ "garlate-2": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 254.0
+   },
+   {
+    "nome": "Corso Bergamo",
+    "s0": 256.0,
+    "s1": 1837.7
+   },
+   {
+    "nome": "Corso Emanuele Filiberto",
+    "s0": 1839.7,
+    "s1": 2141.7
+   },
+   {
+    "nome": "Via Carlo Gomez",
+    "s0": 2143.7,
+    "s1": 2341.7
+   },
+   {
+    "nome": "Via al Lago",
+    "s0": 2343.7,
+    "s1": 2661.6
+   },
+   {
+    "nome": "Via Overijse",
+    "s0": 2663.6,
+    "s1": 2853.6
+   },
+   {
+    "nome": "Viale Don Giovanni Ticozzi",
+    "s0": 2855.6,
+    "s1": 3627.5
+   }
+  ],
+  "porte": {}
+ },
+ "garlate-3": {
+  "vie": [
+   {
+    "nome": "Viale Don Giovanni Ticozzi",
+    "s0": 0.0,
+    "s1": 461.9
+   },
+   {
+    "nome": "Via Macon",
+    "s0": 463.9,
+    "s1": 537.9
+   },
+   {
+    "nome": "Viale Don Giovanni Ticozzi",
+    "s0": 539.9,
+    "s1": 841.8
+   },
+   {
+    "nome": "Strada statale 36 del Lago di Como e dello Spluga",
+    "s0": 843.8,
+    "s1": 1009.8
+   },
+   {
+    "nome": "Via Bruno Buozzi",
+    "s0": 1011.8,
+    "s1": 1607.7
+   },
+   {
+    "nome": "Piazza Bione",
+    "s0": 1609.7,
+    "s1": 1717.7
+   },
+   {
+    "nome": "Via Guado",
+    "s0": 1719.7,
+    "s1": 1891.6
+   },
+   {
+    "nome": "Corso Carlo Alberto",
+    "s0": 1893.6,
+    "s1": 2249.6
+   },
+   {
+    "nome": "Corso Martiri della Liberazione",
+    "s0": 2251.6,
+    "s1": 2843.5
+   },
+   {
+    "nome": "Via Giovanni Amendola",
+    "s0": 2845.5,
+    "s1": 3061.4
+   },
+   {
+    "nome": "Ponte Vecchio",
+    "s0": 3063.4,
+    "s1": 3193.4
+   },
+   {
+    "nome": "Via Ettore Monti",
+    "s0": 3235.4,
+    "s1": 3679.3
+   }
+  ],
+  "porte": {}
+ },
+ "garlate-4": {
+  "vie": [
+   {
+    "nome": "Via Ettore Monti",
+    "s0": 0.0,
+    "s1": 298.0
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 300.0,
+    "s1": 1443.9
+   },
+   {
+    "nome": "Via Belvedere",
+    "s0": 1445.9,
+    "s1": 1699.9
+   },
+   {
+    "nome": "Via Papa Giovanni Ventitreesimo",
+    "s0": 1701.9,
+    "s1": 2187.9
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 2189.9,
+    "s1": 2945.8
+   },
+   {
+    "nome": "Via Statale",
+    "s0": 2947.8,
+    "s1": 3631.8
+   }
+  ],
+  "porte": {}
+ },
+ "garlate-5": {
+  "vie": [
+   {
+    "nome": "Via Statale",
+    "s0": 0.0,
+    "s1": 487.9
+   },
+   {
+    "nome": "Via Filatoio",
+    "s0": 503.9,
+    "s1": 579.9
+   },
+   {
+    "nome": "Via Antonio Stoppani",
+    "s0": 581.9,
+    "s1": 1255.9
+   },
+   {
+    "nome": "Via Cios",
+    "s0": 1257.9,
+    "s1": 1347.9
+   },
+   {
+    "nome": "Via Statale",
+    "s0": 1359.9,
+    "s1": 1793.8
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 1823.8,
+    "s1": 2083.8
+   },
+   {
+    "nome": "Via Professore Mario Redaelli",
+    "s0": 2085.8,
+    "s1": 2541.7
+   },
+   {
+    "nome": "Via Barozzi",
+    "s0": 2543.7,
+    "s1": 2655.7
+   },
+   {
+    "nome": "Lungolago Martiri della Libertà",
+    "s0": 2657.7,
+    "s1": 2737.7
+   }
+  ],
+  "porte": {}
  }
 }

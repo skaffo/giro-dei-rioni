@@ -4,10 +4,9 @@ import * as THREE from 'three'
 import { AIUTI, Assistenza, Ritorno } from './assistenza'
 import { chiusura, Audio } from './audio'
 import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, pulisci, trameLeggere, trameAStrisce, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
-import { FORME } from './auto-dati'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
-import { apriImpostazioni, condividi, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento } from './impostazioni'
+import { apriImpostazioni, condividi, scegliGuida, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento } from './impostazioni'
 import { forzaOrlo, illuminaFantasma, leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
@@ -21,8 +20,10 @@ import { disegnoCoppa } from './coppe-disegni'
 import { Intro } from './intro'
 import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, aChePunto, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, titoloCoppa, TROFEO, ultimaCoppa, type CoppaInCorso, rivaleCoppa } from './coppa'
 import { apriLivree, livreaDi, livreaScelta, scegliLivrea } from './livree'
+import { RIONI, storiaDi } from './rioni'
+import { aggiornaPodio, type SulPodio } from './podio'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
-import { elastico, estraiPiloti, Pilota, PILOTI } from './pilota'
+import { elastico, estraiPiloti, Pilota, PILOTI, schiera } from './pilota'
 import { caricaTappa, Pista, siglaDi, INIZIO_SETTORE } from './pista'
 import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
@@ -39,7 +40,7 @@ import { aggiornaFrancobollo, collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, ri
 import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type MeteoVero } from './meteo-vero'
 import { SuonoPioggia } from './pioggia-audio'
 import { conClassifica, mostraClassifica } from './classifica'
-import { apriGiocatore, arrivaProfilo, chiSono } from './giocatore'
+import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiSono } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
@@ -47,6 +48,17 @@ import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENT
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore' | 'replay'
 type Vista = 'alto' | 'drone' | 'elicottero' | 'dietro'
+/** Le riprese della presentazione: dove (frazione del percorso), per quanto, a che velocità (m/s), da dove, da soli o in gruppo. */
+type Ripresa = { vista: 'lecco' | 'drone' | 'dietro' | 'basso' | 'davanti' | 'elicottero' | 'bordo'; da: number; dura: number; vel: number; gara: boolean }
+const RIPRESE_HOME: Ripresa[] = [
+  { vista: 'dietro', da: 0.3, dura: 7, vel: 23, gara: false },
+  { vista: 'davanti', da: 0.6, dura: 8, vel: 20, gara: true },
+  { vista: 'bordo', da: 0.12, dura: 5, vel: 26, gara: false },
+  { vista: 'elicottero', da: 0.42, dura: 8, vel: 21, gara: true },
+  { vista: 'basso', da: 0.75, dura: 6, vel: 25, gara: false },
+  { vista: 'bordo', da: 0.03, dura: 7, vel: 20, gara: true },
+  { vista: 'lecco', da: 0.3, dura: 10, vel: 0, gara: false },
+]
 const VISTE: [Vista, string][] = [['drone', 'Drone'], ['elicottero', 'Elicottero'], ['alto', 'Dall’alto'], ['dietro', 'Da dietro']] // la prima è quella di partenza
 
 /** Un'auto in pista, del giocatore o del computer. */
@@ -281,6 +293,7 @@ class Gioco {
     this.fotogramma()
     await this.digerita()
     if (!this.landing) { trattieniAuto(false); void this.scaldaGriglia() }
+    else if (!this.veduta3D) void this.sottoFilm()
     // mentre si guarda la presentazione, sempre di giorno, si prepara il tempo che si troverà nel menu
     else { const [c, sf, opzioni] = this.tempoDi(false); void this.scalda({ tempo: { c, sf, opzioni } }).catch(console.error) }
     if (this.sfida && !this.cartellinoVisto) this.mostraCartellino()
@@ -293,7 +306,7 @@ class Gioco {
   private risorse(id: string, passo = <T,>(p: Promise<T>, _cosa: string) => p) {
     const leggera = this.q.nome === 'bassa'
     return Promise.all([passo(caricaTappa(id), 'le strade'), passo(caricaDiario(id), 'le foto delle vie'), passo(caricaArredo(id), 'lampioni e panchine'),
-      passo(caricaFacciate(id, leggera ? 2048 : Infinity), 'le facciate'), passo(caricaPanorama(id, leggera ? 1024 : Infinity), 'il cielo'), passo(caricaTerritorio(id), 'le montagne'), passo(caricaAmbiente().catch(() => null), 'il pubblico'), passo(caricaAuto(this.forma).catch(() => null), 'la tua auto')])
+      passo(caricaFacciate(id, leggera ? 2048 : Infinity), 'le facciate'), passo(caricaPanorama(id, leggera ? 1024 : Infinity), 'il cielo'), passo(caricaTerritorio(id, this.q.nome === 'alta'), 'le montagne'), passo(caricaAmbiente().catch(() => null), 'il pubblico'), passo(caricaAuto(this.forma).catch(() => null), 'la tua auto')])
   }
 
   /** Scarica e costruisce una pista: metà della barra è la rete, metà la città che si monta. */
@@ -398,7 +411,9 @@ class Gioco {
 
   /** Libera la memoria della scheda grafica prima di cambiare tappa. */
   /** Pioggia, notte, neve…: la scena, l'aderenza e i suoni (meteo.ts, pioggia-audio.ts). */
-  private applicaMeteo() { this.meteo.imposta(...this.tempoDi(!!this.landing)) }
+  /** La presentazione mostra il 3D (di giorno); se invece va il filmato, sotto si prepara già il menu com'è. */
+  private get veduta3D() { return !!this.landing && !this.landing.film() }
+  private applicaMeteo() { this.meteo.imposta(...this.tempoDi(this.veduta3D)) }
   private tempoDi(landing: boolean): Parameters<Meteo['imposta']> {
     const a = landing ? 'sole' : this.condizione // la presentazione è sempre di giorno
     // le sfumature del tempo vero valgono finché la condizione è la sua (sfide e prove fisse la cambiano); nel rally
@@ -524,6 +539,7 @@ class Gioco {
   // ---------------------------------------------------------------- stati
   /** `seguono`: gli avversari che arrivano dal settore prima, a gara lunga in corso. */
   private preparaCorsa(seguono?: Concorrente[]) {
+    this.io.modello.gruppo.visible = true // la veduta della presentazione l'aveva nascosta
     this.applicaLivello()
     this.gasAuto = gasAutomatico()
     // avversari solo in gara
@@ -684,7 +700,7 @@ class Gioco {
       box.innerHTML = `<div class="cambio-tempo"><i></i>${esc(NOMI_METEO[this.condizione])} in arrivo</div>`
     }, 150)
     return (this.tempoInArrivo = (async () => {
-      const [c, sf, opzioni] = this.tempoDi(!!this.landing)
+      const [c, sf, opzioni] = this.tempoDi(this.veduta3D)
       await this.scalda({ tempo: { c, sf, opzioni } }).catch(console.error)
       clearTimeout(attesa)
       if (turno !== this.turnoTempo) return
@@ -696,6 +712,19 @@ class Gioco {
   private tempoInArrivo: Promise<void> = Promise.resolve()
 
   /** Nel menu, appena gli avversari sono arrivati, li si prepara: così a PARTI il semaforo si accende subito. */
+  /** Mentre va il filmato: tempo, griglia e un disegno vero del menu, così «Corri» trova tutto già sulla scheda grafica. */
+  private async sottoFilm() {
+    const scena = this.scena, valida = () => this.landing && !this.veduta3D && this.scena === scena && this.stato === 'menu'
+    trattieniAuto(false); this.preparaCorsa()
+    await Promise.allSettled([this.cambiaTempo(), ...[...new Set(this.tutti.map((c) => c.modello.forma))].map((f) => caricaAuto(f))])
+    if (!valida()) return
+    await this.scalda().catch(console.error)
+    if (!valida()) return
+    this.coperto = false; this.prova3D = true
+    try { this.ultimoT = performance.now(); this.fotogramma() } finally { this.prova3D = false }
+  }
+  private prova3D = false
+
   private async scaldaGriglia() {
     const scena = this.scena
     await Promise.allSettled([...new Set(this.tutti.map((c) => c.modello.forma))].map((f) => caricaAuto(f)))
@@ -710,19 +739,11 @@ class Gioco {
 
   /** I sette avversari della gara, ognuno con una delle sue auto: diversa a ogni tappa e mai due uguali in griglia. */
   private iscritti(): Iscritto[] {
-    const prese = new Set<Forma>([this.forma]), giro = this.coppa ? coppaDi(this.coppa.id)!.numero : this.rally?.numero ?? this.pista.dati.numero ?? 0 // in una coppa sempre gli stessi, con la stessa auto
+    const giro = this.coppa ? coppaDi(this.coppa.id)!.numero : this.rally?.numero ?? this.pista.dati.numero ?? 0 // in una coppa sempre gli stessi, con la stessa auto
     // in gara si è in otto: il giocatore e sette piloti estratti a sorte. In coppa restano quelli dell'inizio
-    const piloti = (this.coppa?.piloti ?? this.sorteggio()).map((n) => PILOTI.find((p) => p.nome === n)!)
-    return piloti.map((c, i) => {
-      // chi ha il colore scelto dal giocatore corre con una vernice di riserva
-      if (c.colore === this.io.colore) c = { ...c, colore: '#4a5560' }
-      // ogni auto in gara è un modello diverso: prima il garage del pilota, poi una delle 42 a rotazione
-      const mie = c.garage.map((_, k) => c.garage[(giro + k) % c.garage.length])
-      const altre = FORME.map((_, k) => FORME[(giro * 7 + i * 5 + k) % FORME.length])
-      const forma = mie.find((f) => !prese.has(f)) ?? altre.find((f) => !prese.has(f))!
-      prese.add(forma)
-      return { c, forma }
-    })
+    const piloti = (this.coppa?.piloti ?? this.sorteggio()).map((n) => PILOTI.find((p) => p.nome === n)!), auto = schiera(piloti, this.forma, giro)
+    // chi ha il colore scelto dal giocatore corre con una vernice di riserva
+    return piloti.map((c, i) => ({ c: c.colore === this.io.colore ? { ...c, colore: '#4a5560' } : c, forma: auto[i] }))
   }
 
   /** `inizio`: dal menu, quindi con la qualifica (se è accesa); altrimenti si rifà quello che si stava correndo. */
@@ -879,7 +900,7 @@ class Gioco {
       comandi: comandiReplay(this.ui, r.durata, { rione: colore, su: suColore(colore) }, {
         pausa: () => (nuovo.ferma = !nuovo.ferma),
         vai: (t) => { nuovo.t = t; nuovo.regia.taglia(); this.scena.staccaSegni() },
-        ripresa: () => { const i = RIPRESE.findIndex(([k]) => k === nuovo.regia.scelta), [k, nome] = RIPRESE[(i + 1) % RIPRESE.length]; nuovo.regia.scelta = k; nuovo.regia.taglia(); return nome },
+        ripresa: () => { const i = RIPRESE.findIndex(([k]) => k === nuovo.regia.scelta), [k, nome] = RIPRESE[(i + 1) % RIPRESE_HOME.length]; nuovo.regia.scelta = k; nuovo.regia.taglia(); return nome },
         passo: () => { nuovo.passo = nuovo.passo === 1 ? 2 : nuovo.passo === 2 ? 0.5 : 1; return nuovo.passo === 0.5 ? '½×' : `${nuovo.passo}×` },
         esci: () => this.fineReplay(),
       }) }
@@ -914,6 +935,7 @@ class Gioco {
   private riprendi() { this.stato = this.statoPrimaPausa; $('.pannello')?.remove(); this.audio.sospendi(false); this.fluidità.azzera() }
 
   // ---------------------------------------------------------------- ciclo
+  private coperto = false
   private fotogramma() {
     const ora = performance.now()
     const dt = Math.min((ora - this.ultimoT) / 1000, 0.1)
@@ -923,6 +945,9 @@ class Gioco {
     // in pausa la scena è ferma: basta averla disegnata una volta
     if (this.stato === 'pausa' && this.pausaDisegnata) return
     if (this.landing && !this.landing.inVista()) return
+    // una schermata piena copre tutto (classifica, compositore, il filmato della presentazione): niente 3D sotto. Al ritorno la qualità non si ritocca
+    if (document.querySelector('.classifiche, .crea') || this.landing?.film()) { if (!this.prova3D) { this.coperto = true; return } }
+    if (this.coperto) { this.coperto = false; this.fluidità.azzera(); if (this.landing) void this.cambiaTempo() } // il filmato non va più: si torna al volo di giorno
     if (this.stato !== 'menu' && this.stato !== 'pausa') this.sim?.avanza(this.stato === 'arrivo' ? 8 : 2.5) // al semaforo non ruba il fotogramma
 
     if (this.stato !== 'via') this.togliIntro()
@@ -931,7 +956,7 @@ class Gioco {
       this.attesa -= dtVero
       const dopo = Math.ceil(this.attesa)
       if (dopo !== prima && dopo >= 1 && dopo <= 3) { this.audio.semaforo(false); this.semaforo(4 - dopo) }
-      if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa' }
+      if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa'; this.ingressi.calibra() }
     }
 
     const inCorsa = this.stato === 'corsa' || this.stato === 'arrivo'
@@ -939,7 +964,7 @@ class Gioco {
     if (this.stato !== 'pausa' && this.stato !== 'replay') {
       this.io.cmd = this.ingressi.leggi(dt)
       // gas automatico (impostazioni): si sterza soltanto, il freno toglie il gas
-      if (this.gasAuto && this.stato === 'corsa') this.io.cmd = { ...this.io.cmd, gas: this.io.cmd.freno > 0 ? 0 : 1 }
+      if ((this.gasAuto || this.ingressi.senzaPulsanti) && this.stato === 'corsa') this.io.cmd = { ...this.io.cmd, gas: this.io.cmd.freno > 0 ? 0 : 1 }
       this.accumulo += dt
       while (this.accumulo >= PASSO) {
         this.accumulo -= PASSO
@@ -955,6 +980,7 @@ class Gioco {
     const fermo = this.stato === 'pausa' || !!this.replay?.ferma
     this.scena.particelle.aggiorna(fermo ? 0 : dt)
     this.scena.aggiorna(fermo ? 0 : dt, this.camera.position)
+    this.scena.uccelli?.aggiorna(fermo ? 0 : dt, this.camera.position, this.tutti.map((c) => c.modello.gruppo.position))
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via' || this.stato === 'settore') this.aggiornaHud(this.audio.marcia, dt)
@@ -1058,7 +1084,7 @@ class Gioco {
       if (c.pilota) c.cmd = cmd
       const sPrima = c.auto.pos.s
       c.auto.passo(cmd, this.pista)
-      vivi(c.modello, c.auto, PASSO) // polvere, bozzi e molleggio
+      vivi(c.modello, c.auto, PASSO, this.meteo.clima) // polvere, fango, neve, bozzi e molleggio
       for (const q of c.auto.contatti) this.scena.pieghe.premi(q)
       if (c.auto.urto) {
         const u = c.auto.urto
@@ -1118,7 +1144,7 @@ class Gioco {
             if (this.pista.dati.fondo?.some(([s0, s1]) => a.pos.s >= s0 && a.pos.s <= s1)) this.scena.particelle.polvere(x, a.y, z, a.slittamento)
             else this.scena.particelle.fumo(x, a.y, z, a.slittamento)
           }
-        } else this.scena.segno(x, a.y, z, n * 2 + k, 0)
+        } else this.scena.segno(x, a.y, z, n * 2 + k, c.cmd.freno > 0.7 && a.vx > 8 ? 0.42 : 0) // una frenata forte lascia due righe più leggere
       }
       // le foglie secche ai bordi si alzano al passaggio
       const secche = this.scena.veste.secche
@@ -1234,7 +1260,7 @@ class Gioco {
       if (pulita && this.gioco === 'crono') this.bonus += BONUS_PORTA
       this.porteFatte.push({ nome: p.nome, pulita })
       this.audio.campanella()
-      this.cartiglio(p.nome, p.riga, pulita)
+      this.cartiglio(p.nome, RIONI[this.pista.dati.id]?.luoghi[p.nome] ?? p.riga, pulita)
       this.prossimaPorta++
     }
   }
@@ -1307,9 +1333,17 @@ class Gioco {
   /** Apre la pagina di presentazione sopra il gioco (che intanto si carica o resta fermo nel menu). */
   presenta() {
     this.ui.inert = true
-    this.volo = 0; this.voloAuto = -1
+    this.volo = 0; this.voloAuto = this.voloRipresa = -1
+    // una strada che con ogni probabilità si aprirà fra poco: si scarica mentre si guarda la presentazione
+    addEventListener('giro:arriva', (e) => {
+      const id = (e as CustomEvent<string>).detail
+      void this.pronto.then(() => {
+        if (!this.landing || this.scorta || this.pista?.dati.id === id || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+        const r = this.risorse(id); r.catch(() => { if (this.scorta?.id === id) this.scorta = null }); this.scorta = { id, r }
+      }).catch(() => {})
+    }, { once: true })
     this.landing = apriLanding((scelta) => {
-      const giorno = scelta === SCELTA_GIORNO, coppa = scelta?.startsWith(SCELTA_COPPA) ? scelta.slice(SCELTA_COPPA.length) : '', id = scelta && !giorno && !coppa ? scelta : memoria.leggi('giro.tappa') ?? 'laorca'
+      const giorno = scelta === SCELTA_GIORNO, coppa = scelta?.startsWith(SCELTA_COPPA) ? scelta.slice(SCELTA_COPPA.length) : '', id = scelta && !giorno && !coppa ? scelta : memoria.leggi('giro.tappa') ?? 'centro'
       this.landing?.chiudi()
       this.landing = null
       if (!this.caricando) { trattieniAuto(false); this.preparaCorsa(); void this.scaldaGriglia() } // le auto tornano in griglia
@@ -1322,7 +1356,8 @@ class Gioco {
       this.camDist = 0; this.orbita = 0
       cambia()
     })
-    if (this.pista) { this.audio.sospendi(true); void this.cambiaTempo() }
+    this.audio.sospendi(true)
+    if (this.pista) void this.cambiaTempo()
   }
 
   /** Un avversario entra nel volo solo quando è tutto sulla scheda grafica: le trame a strisce, gli shader in parallelo.
@@ -1349,32 +1384,64 @@ class Gioco {
     if (valido()) this.inVolo.add(c)
   }
 
-  /** Sfondo della presentazione: riprese in volo lungo la tappa, una dopo l'altra, con uno stacco sulla foto. */
+  /** Sfondo della presentazione. Si apre su Lecco dall'alto (il campanile, i tetti, il lago; nelle altre tappe la stessa veduta
+   *  in foto), poi pezzi di corsa con stacchi netti da regia televisiva: un'auto sola a cronometro, poi il gruppo in gara. */
   private cameraVolo(dt: number) {
     if (this.camera.view?.enabled) this.camera.clearViewOffset()
-    const RIPRESE = [[0.3, 13, 13, 34], [0.06, 3.4, 17, 24], [0.62, 22, 15, 50]], DURATA = 11 // punto della tappa, altezza, metri al secondo, quanto guarda avanti
-    const fermo = menoMovimento(), t0 = this.volo
+    const p = this.pista, fermo = menoMovimento(), t0 = this.volo
     if (!fermo) this.volo += dt
-    const n = Math.floor(this.volo / DURATA), t = this.volo - n * DURATA, [f, alto, vel, avanti] = RIPRESE[n % RIPRESE.length]
-    const s = f * this.pista.traguardo + t * vel, a = this.pista.a(s), b = this.pista.a(s + avanti * 0.5), c = this.pista.a(s + avanti)
-    // le auto già arrivate sfilano davanti alla camera e pian piano se ne vanno. Gli avversari
-    // si scaricano uno alla volta, dopo la prima ripresa: tutti insieme il volo farebbe uno scatto
-    const tocca = Math.floor((this.volo - DURATA) / 3.5)
-    if (tocca >= 0 && tocca !== this.voloAuto && !this.caricando && !fermo) { this.voloAuto = tocca; const r = this.rivali[tocca]; if (r) void this.preparaVolo(r).catch(() => {}) }
-    this.tutti.forEach((c, i) => {
-      c.auto.metti(this.pista, s + avanti * 0.42 + i * 10 + t * (2.2 + (i % 3) * 0.35), (i % 2 ? 1 : -1) * a.w * (0.17 + Math.sin(t * 0.5 + i * 2) * 0.05))
-      c.auto.vx = fermo ? 0 : vel + 2.5; this.copiaPrec(c)
+    let resto = this.volo, n = 0
+    while (resto >= this.riprese[n % this.riprese.length].dura) resto -= this.riprese[n++ % this.riprese.length].dura
+    const r = this.riprese[n % this.riprese.length], t = resto, nuova = t0 === 0 || n !== this.voloRipresa
+    // gli avversari si scaricano uno alla volta: tutti insieme il volo farebbe uno scatto
+    const tocca = Math.floor((this.volo - 1.5) / 3)
+    if (tocca >= 0 && tocca !== this.voloAuto && !this.caricando && !fermo) { this.voloAuto = tocca; const c = this.rivali[tocca]; if (c) void this.preparaVolo(c).catch(() => {}) }
+    const veduta = r.vista === 'lecco', dalVivo = p.dati.id === 'centro'
+    const corrono = this.tutti.filter((c, i) => !i || (r.gara && this.inVolo.has(c)))
+    const s0 = 20 + r.da * (p.traguardo - 60), testa = s0 + (corrono.length - 1) * 5 + t * r.vel
+    corrono.forEach((c, i) => {
+      // in fila per due, ognuna col suo passo: chi si avvicina, chi perde qualche metro
+      const d = corrono.length > 1 ? (i % 2 ? 1 : -1) * 0.19 : 0
+      c.auto.metti(p, Math.max(4, testa - i * 8 + (i ? Math.sin(t * 0.7 + i * 2) * 1.6 : 0)), p.a(testa).w * (d + Math.sin(t * 0.6 + i * 2) * 0.05))
+      c.auto.vx = fermo ? 0 : r.vel; this.copiaPrec(c)
     })
-    // il punto di vista taglia le curve: media fra qui e poco più avanti, ammorbidita nel tempo
-    const pos = new THREE.Vector3(a.x * 0.8 + b.x * 0.2, a.y + alto, a.z * 0.8 + b.z * 0.2), guarda = new THREE.Vector3((b.x + c.x) / 2, (b.y + c.y) / 2 + alto * 0.35 + 1, (b.z + c.z) / 2)
-    const k = t0 === 0 || Math.floor(t0 / DURATA) !== n ? 1 : 1 - Math.exp(-dt * 1.6)
+    this.io.modello.gruppo.visible = !veduta
+    for (const c of this.rivali) c.modello.gruppo.visible = !veduta && corrono.includes(c)
+    const pos = new THREE.Vector3(), guarda = new THREE.Vector3(), alto = this.camera.aspect < 1
+    const punto = (v: THREE.Vector3, s: number, d: number, su: number) => { const a = p.a(THREE.MathUtils.clamp(s, 2, p.lunghezza - 2)); return v.set(a.x - a.tz * d, a.y + su, a.z + a.tx * d) }
+    let fov = alto ? 68 : 50, molle = 5
+    const w = p.a(testa).w, mezzo = testa - (corrono.length - 1) * 4
+    if (r.vista === 'drone') { punto(pos, testa - 15, 0, alto ? 8 : 7.5); punto(guarda, testa + 22, 0, 1.5) }
+    else if (veduta) {
+      // una volta col lago dietro il campanile, la volta dopo coi monti
+      const o = p.dati.origine, x = (9.389084 - o[1]) * 111320 * Math.cos((o[0] * Math.PI) / 180), z = -(45.85697 - o[0]) * 110574, y = p.quotaTerreno(x, z)
+      const a = THREE.MathUtils.degToRad(Math.floor(n / this.riprese.length) % 2 ? 236 + t * 2.4 : 52 + t * 2.4), dist = alto ? 270 : 235
+      pos.set(x + Math.sin(a) * dist, y + 62, z - Math.cos(a) * dist)
+      // il campanile un po' a destra del centro: a sinistra c'è il logo
+      const l = alto ? 0 : 22; guarda.set(x + Math.cos(a) * l, y + (alto ? 28 : 40), z + Math.sin(a) * l)
+      molle = 1e3
+    } else if (r.vista === 'dietro') { punto(pos, testa - (alto ? 13 : 10), 0, 3.8); punto(guarda, testa + 7, 0, 0.9) }
+    else if (r.vista === 'basso') { punto(pos, testa - (alto ? 9 : 6.8), w * 0.16, 1.35); punto(guarda, testa + 6, 0, 0.8) }
+    else if (r.vista === 'davanti') { punto(pos, testa + (alto ? 15 : 11), w * 0.1, 3.1); punto(guarda, testa - 7, 0, 0.5) }
+    else if (r.vista === 'elicottero') { punto(pos, mezzo - 16, 9, alto ? 30 : 24); punto(guarda, mezzo + 5, 0, 0); molle = 2.5 }
+    else { punto(pos, s0 + r.vel * r.dura * 0.55, w / 2 - 0.7, 1.7); punto(guarda, r.gara ? mezzo : testa, 0, 0.8); fov = alto ? 62 : 44; molle = 1e3 } // a bordo strada: passano davanti
+    const k = nuova ? 1 : 1 - Math.exp(-dt * molle)
     this.camPos.lerp(pos, k); this.camGuarda.lerp(guarda, k)
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camGuarda)
-    const fov = this.camera.aspect < 1 ? 70 : 52
     if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix() }
-    for (const r of this.rivali) r.modello.gruppo.visible = this.inVolo.has(r)
-    this.landing?.copri(Math.max(0, 1 - t / 0.7, fermo ? 0 : 1 - (DURATA - t) / 0.7))
+    if (nuova) {
+      this.voloRipresa = n
+      const metà = testa + (r.vel * r.dura) / 2, porta = p.dati.porte.reduce<(typeof p.dati.porte)[number] | null>((m, o) => (!m || Math.abs(p.sPorta(o) - metà) < Math.abs(p.sPorta(m) - metà) ? o : m), null)
+      const posto = porta && Math.abs(p.sPorta(porta) - metà) < 400 ? porta.nome : p.dati.nome
+      this.landing?.dove(/^(lario|valsassina|resinelli)-/.test(p.dati.id) && !veduta ? 'Territorio di Lecco' : 'Lecco', veduta ? 'Il Matitone di San Nicolò e il lago' : `${posto}, ${corrono.length > 1 ? `gara a ${corrono.length} auto` : 'a cronometro'}`)
+    }
+    // la prima volta la veduta dal vivo aspetta sotto la stessa veduta in foto: il primo disegno della città intera è lento
+    const via = 0.7, foto = veduta && dalVivo ? (n ? 0 : 1 - (t - 2.4) / 0.9) : veduta ? (t > r.dura - via ? (r.dura - t) / via : n ? Math.min(1, t / via) : 1) : n ? 0 : 1 - t / via
+    this.landing?.copri(fermo ? 1 : THREE.MathUtils.clamp(foto, 0, 1))
   }
+  private voloRipresa = -1
+  /** le riprese in giro: il filmato della presentazione (scripts/film.mjs) ci mette le sue */
+  private riprese = RIPRESE_HOME
 
   private cameraVetrina(dt: number) {
     const g = this.io.modello.gruppo, a = g.position, θa = g.rotation.y
@@ -1512,7 +1579,7 @@ class Gioco {
     const θa = this.io.modello.gruppo.rotation.y
     // nel menu: l'auto in vetrina, inquadrata nel riquadro vuoto del menu, con la camera che le gira intorno piano
     this.scena.cartelli.vista(this.vista === 'alto' && !this.intro && (this.stato === 'corsa' || this.stato === 'via' || this.stato === 'pausa'))
-    if (this.landing) { this.cameraVolo(dt); return }
+    if (this.landing && !this.prova3D) { this.cameraVolo(dt); return }
     if (this.stato === 'menu') { this.cameraVetrina(dt); return }
     if (this.camera.view?.enabled) this.camera.clearViewOffset()
     if (this.replay) {
@@ -1588,6 +1655,18 @@ class Gioco {
   }
 
   // ---------------------------------------------------------------- interfaccia
+  /** Dal profilo è arrivata un'altra auto (o un altro colore): si mette in griglia, se non si sta correndo qualcosa di già deciso. */
+  autoDalProfilo() {
+    if (this.caricando) { void this.pronto.then(() => this.autoDalProfilo()); return }
+    if (this.stato !== 'menu' || this.corso || this.coppa || this.giorno || this.sfida) return
+    this.colore = memoria.leggi('giro.colore') || 'rosso'
+    this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore)
+    const f = autoScelta()
+    if (f !== this.forma) this.cambiaForma(f); else this.vestiIo()
+    if (!this.landing) this.preparaCorsa()
+    this.menu() // anche sotto la presentazione: quando si entra è già quello giusto
+  }
+
   private menu() {
     this.stato = 'menu'
     this.scena.sfondoPanorama(false)
@@ -1624,7 +1703,7 @@ class Gioco {
         this.preparaCorsa()
       },
       coppa: (id) => void this.entraCoppa(id ?? ultimaCoppa().id),
-      parti: () => void this.via(true),
+      parti: () => scegliGuida(this.ui, this.ingressi, () => void this.via(true)),
       qualifica: (si) => { this.conQualifica = si; memoria.scrivi('giro.qualifica', si ? 'si' : 'no') },
       livrea: () => { const c = this.pista.dati.colore; apriLivree(this.ui, this.vociLivree(), this.io.colore, { rione: c, su: suColore(c) }, () => this.vestiIo()) },
       impostazioni: () => apriImpostazioni(this.ui, this.ingressi),
@@ -1836,9 +1915,11 @@ class Gioco {
     el.innerHTML = `<div class="soprattitolo">${finito ? `Arrivo · Gara ${r.numero} · ${esc(r.nome)}` : `Prova ${n + 1} di ${r.prove.length} · ${esc(r.prove[n].nome)}`}</div>
       <div class="grande">${finito ? (mio === 1 ? 'Primo!' : `${mio}° posto`) : tempoTesto(tempo)}</div>
       ${finito ? `<div class="vecchio">${esc(r.prove.length > 1 ? `Tempo totale ${tempoTesto(totale)} in ${r.prove.length} prove` : `Il tuo tempo: ${tempoTesto(totale)}`)}</div>` : ''}
+      ${finito ? '<div class="podio" aria-hidden="true"></div>' : ''}
       <div class="tabelle ${n ? '' : 'una'}">${tabella(r.prove.length > 1 ? 'La prova' : 'La classifica', prova)}${n ? tabella('Generale', generale) : ''}</div>
       <div class="bottoni">${finito ? '<button class="riparti ancora">Corri di nuovo</button>' : `<button class="riparti avanti">Prossima: ${esc(r.prove[n + 1].nome)}</button>`}<button class="menu-b">Menu</button>${finito ? '<button class="condividi">Condividi</button>' : ''}</div>`
     this.ui.appendChild(el)
+    if (finito) aggiornaPodio($('.podio', el), generale.slice(0, 3).map((x) => ({ nome: x.nome, io: !!x.io, colore: x.io ? COLORI_AUTO[x.colore] : x.colore, tempo: x.tempo })))
     if (finito) mostraClassifica(el, { gara: r.id, giorno: 0, tempo: totale, auto: corso.forma, meteo: corso.meteo })
     this.offriReplay()
     this.offriAuto(el)
@@ -1882,7 +1963,8 @@ class Gioco {
       const v = `giro.vittorie.${this.rally?.id ?? d.id}`
       if (pos === 1) memoria.scrivi(v, String(Number(memoria.leggi(v) || 0) + 1))
       titolo = pos === 1 ? 'Primo!' : `${pos}° posto`
-      sotto = `<div class="${pos === 1 ? 'nuovo' : 'vecchio'}">${pos === 1 ? 'Hai vinto la gara' : pos === 2 ? 'Per un soffio…' : 'La prossima volta va meglio'} · ${tempoTesto(tempo)}</div>${suo >= 0 ? this.ultimaParola(battuto) : ''}
+      sotto = `<div class="${pos === 1 ? 'nuovo' : 'vecchio'}">${pos === 1 ? 'Hai vinto la gara' : pos === 2 ? 'Per un soffio…' : 'La prossima volta va meglio'} · ${tempoTesto(tempo)}</div>
+        <div class="podio" aria-hidden="true"></div>${suo >= 0 ? this.ultimaParola(battuto) : ''}
         <ol class="ordine"></ol>`
     }
     const album: string[] = JSON.parse(memoria.leggi('giro.album') || '[]')
@@ -1909,6 +1991,7 @@ class Gioco {
         }).join('')}</div>
         ${!this.rally && Object.keys(foto).length ? '<p class="nota">Le cartoline raccolte aprono la foto vera del posto.</p>' : ''}
         ${vieConFoto.length ? `<div class="vie"><small>Le vie della tappa · guarda le strade vere</small>${vieConFoto.map((v, i) => `<button class="via" data-v="${i}">${esc(v.nome)}</button>`).join('')}</div>` : ''}
+        ${!this.rally && RIONI[d.id] ? `<div class="storia"><small>Lo sapevi?</small><p>${esc(storiaDi(d.id))}</p></div>` : ''}
         ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}
         <div class="bottoni">${corsa ? `<button class="riparti sfida-b">${sfida ? 'Rilancia la sfida' : 'Sfida un amico'}</button>` : ''}<button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
       this.ui.appendChild(el)
@@ -1923,7 +2006,7 @@ class Gioco {
       this.offriAuto(el)
       el.querySelectorAll<HTMLElement>('.con-foto').forEach((b) => b.addEventListener('click', () => {
         const p = d.porte.find((x) => x.nome === b.dataset.porta)!
-        apriFoto(this.ui, p.nome, p.riga ?? '', foto[p.nome])
+        apriFoto(this.ui, p.nome, RIONI[d.id]?.luoghi[p.nome] ?? p.riga ?? '', foto[p.nome])
       }))
       el.querySelectorAll<HTMLElement>('.via').forEach((b) => b.addEventListener('click', () => {
         const v = vieConFoto[Number(b.dataset.v)]
@@ -1946,6 +2029,7 @@ class Gioco {
         const aggiorna = () => {
           if (!ordine.isConnected) return
           ordine.innerHTML = this.classifica().map((c) => `<li class="${c === this.io ? 'tu' : ''}"><i style="background:${c.colore}"></i>${esc(c === this.io ? chiSono() : c.nome)}<span>${c.arrivo !== null ? tempoTesto(c.arrivo) : 'in corsa…'}</span></li>`).join('')
+          aggiornaPodio($('.podio', el), this.classifica().slice(0, 3).map((c) => ({ nome: c.nome, io: c === this.io, colore: c.colore, tempo: c.arrivo })))
           setTimeout(aggiorna, 400)
         }
         aggiorna()
@@ -2039,12 +2123,16 @@ class Gioco {
       el.innerHTML = `${disegnoCoppa(c.id)}<div class="soprattitolo">${esc(c.nome)} · ${finita ? 'classifica finale' : `gara ${n + 1} di ${c.gare.length}, ${esc(c.gare[n].nome)}`}</div>
         <div class="grande">${finita ? (vinta ? 'La coppa è tua!' : `${mio}° nella coppa`) : posto ? `${posto + 1}° posto` : 'Primo!'}</div>
         <div class="${vinta || (!finita && !posto) ? 'nuovo' : 'vecchio'}">${esc(finita ? (vinta ? `${righe[0].punti} punti in ${c.gare.length} gare` : `La vince ${primo} con ${righe[0].punti} punti, tu ne hai ${righe[mio - 1].punti}`) : `+${puntiDi(c, n, posto)} punti. ${situazione(righe, nome)}`)}</div>
+        <div class="podio" aria-hidden="true"></div>
         ${this.ultimaParola(finita ? righe.findIndex((x) => x.chi === this.nemico) > mio - 1 : this.esitoDuello)}
         <div class="tabelle"><div><h3>Classifica</h3>${tabellaCoppa(righe, nome, colore, prima)}</div>
           <div><h3>${finita ? 'L’ultima gara, punti doppi' : 'La gara'}</h3><ol class="ordine">${arrivi.map((x, i) => `<li class="${x === 'io' ? 'tu' : ''}"><i style="background:${colore(x)}"></i>${esc(nome(x))}<em>${tempi.get(x) != null ? tempoTesto(tempi.get(x)!) : ''}</em><span>+${puntiDi(c, n, i)}</span></li>`).join('')}</ol></div></div>
         ${poi ? `<p class="nota">Adesso ${esc(poi.nome)}, ${virgola(poi.km)} km, ${esc(NOMI_METEO[poi.meteo].toLowerCase())}. ${n + 1 === c.gare.length - 1 ? 'È l’ultima: punti doppi.' : mio === 1 ? 'Sei in testa, quindi parti in fondo.' : `Parti ${righe.length - mio + 1}° in griglia.`}</p>` : ''}
         <div class="bottoni"><button class="riparti">${poi ? 'Prossima gara' : 'Rifai la coppa'}</button><button class="menu-b">Menu</button>${finita ? '<button class="condividi">Condividi</button>' : ''}</div>`
       this.ui.appendChild(el)
+      const saliti: SulPodio[] = finita ? righe.slice(0, 3).map((x) => ({ nome: x.chi, io: x.chi === 'io', colore: colore(x.chi), tempo: null, dice: `${x.punti} punti` }))
+        : arrivi.slice(0, 3).map((x, i) => ({ nome: x, io: x === 'io', colore: colore(x), tempo: tempi.get(x) ?? null, dice: tempi.get(x) == null ? `+${puntiDi(c, n, i)} punti` : undefined }))
+      aggiornaPodio($('.podio', el), saliti)
       this.offriReplay()
       if (vinta || (!finita && !posto)) this.offriCartolina(vinta ? c.nome : 'Primo posto', tempo)
       const premi = [...(vinta && memoria.leggi(v) === '1' ? [c.id] : []), ...(!posto && memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) === '1' ? [this.rally?.id ?? d.id] : [])]
@@ -2071,8 +2159,8 @@ class Gioco {
   /** Il premio sul pannello d'arrivo: la livrea appena vinta, da montare con un tocco. */
   private offriLivrea(id: string, el: HTMLElement) {
     const l = livreaDi(this.vociLivree().find((x) => x.id === id)!), b = document.createElement('button')
-    b.className = 'premio'; b.innerHTML = `<b>Nuova livrea: ${esc(l.nome)}</b><small>Tocca per metterla sull’auto</small>`
-    b.addEventListener('click', () => { scegliLivrea(l.id); this.vestiIo(); b.innerHTML = `<b>Livrea ${esc(l.nome)}</b><small>Montata ✓</small>`; b.disabled = true })
+    b.className = 'premio'; b.innerHTML = `<b>Nuovo disegno: ${esc(l.nome)}</b><small>Tocca per metterla sull’auto</small>`
+    b.addEventListener('click', () => { scegliLivrea(l.id); this.vestiIo(); b.innerHTML = `<b>Disegno ${esc(l.nome)}</b><small>Sull’auto ✓</small>`; b.disabled = true })
     $('.bottoni', el).before(b)
   }
 
@@ -2267,7 +2355,7 @@ void sfida.then((l) => {
   else if (!richiesta && !delGiorno) gioco.presenta()
   if (profilo !== null) void arrivaProfilo(document.querySelector<HTMLElement>('#landing:not([hidden])') ?? $('#interfaccia'), profilo)
   // un collegamento a una tappa precisa va dritto al gioco; tutti gli altri passano dalla presentazione
-  const tappa = (l?.ok && l.sfida.tappa) || (delGiorno && !richiesta && gioco.apriGiorno()) || richiesta || memoria.leggi('giro.tappa') || 'laorca'
+  const tappa = (l?.ok && l.sfida.tappa) || (delGiorno && !richiesta && gioco.apriGiorno()) || richiesta || memoria.leggi('giro.tappa') || 'centro'
   return gioco.avvia(tappa)
 }).catch((e) => {
   $('#interfaccia').innerHTML = `<div class="caricamento"><p>Non riesco a caricare la tappa: ${esc(String(e.message))}</p></div>`
@@ -2282,4 +2370,5 @@ addEventListener('hashchange', () => {
   history.replaceState(null, '', location.pathname + location.search)
   void decodificaSfida(f).then((l) => l.ok ? gioco.riceviSfida(l.sfida) : avvisoLink(document.body, l.motivo)).catch(console.error)
 })
+addEventListener(AUTO_CAMBIATA, () => gioco.autoDalProfilo())
 ;(window as unknown as { gioco: Gioco }).gioco = gioco

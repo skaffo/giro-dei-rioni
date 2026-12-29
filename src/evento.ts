@@ -31,7 +31,7 @@ export function tavolozza(colore: string, veste?: Veste): Tavolozza {
 }
 
 /** Uniformi dell'allestimento, in comune; meteo.ts scrive notte e bagnato, scena.ts il tempo. */
-export const uniformiEvento = () => ({ uTempo: { value: 0 }, uNotte: { value: 0 }, uBagnato: { value: 0 }, uNebbia: { value: 0.00015 }, uNeve: { value: 0 } })
+export const uniformiEvento = () => ({ uTempo: { value: 0 }, uNotte: { value: 0 }, uBagnato: { value: 0 }, uNebbia: { value: 0.00015 }, uNeve: { value: 0 }, uAria: { value: new THREE.Vector2(0.9, 0.42) } })
 export type UniformiEvento = ReturnType<typeof uniformiEvento>
 
 // ---------------------------------------------------------------- colore delle superfici

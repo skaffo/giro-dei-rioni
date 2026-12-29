@@ -8,6 +8,7 @@ export const FORME = [
   'gerenzone', 'caldone', 'bione', 'griso', 'varrone', 'gertrude', 'tonio', 'adda', 'medale', 'tivano', 'breva', 'menaggino', 'erna', 'coltignone', 'barro', 'resegone',
   'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina', 'innominato', 'rodrigo', 'cristoforo', 'prassede', 'abbondio', 'menico',
   'nibbio', 'attilio', 'ferrante', 'bettina', 'azzecca', 'ambrogio', 'egidio', 'bortolo', 'ferrer',
+  'perpetua', 'fiumelatte', 'troggia', 'pioverna', 'legnone', 'esino',
 ] as const
 export type Forma = (typeof FORME)[number]
 
@@ -117,4 +118,27 @@ export const AUTO: Record<Forma, DatiAuto> = {
     luci: { davanti: [[0.54, 0.63, 0.09, 0.09], [0.155, 0.65, 0.1, 0.1]], dietro: [0.54, 0.62, 0.06, 0.06] }, tetto: [-0.08, 0.26], porta: [0.15, 0.6, 0.17] },
   ferrer: { nome: 'Ferrer', tipo: 'Rally anni Novanta', tinta: '#12318f', descrizione: '«adelante, con juicio»: larga, bassa e nervosa, il giudizio mettilo tu',
     luci: { davanti: [[0.6, 0.64, 0.2, 0.1]], dietro: [0.68, 0.766, 0.2, 0.085] }, tetto: [-0.3, 0.28], porta: [0.1, 0.56, 0.18] },
+  perpetua: { nome: 'Perpetua', tipo: 'Tre ruote', tinta: '#3f9e5a', descrizione: 'porta la verdura e i pettegolezzi: tre ruote, cassone vuoto e nessuna intenzione di tacere',
+    luci: { davanti: [[0.31, 0.92, 0.1, 0.1], [0, 1.66, 0.36, 0.06]], dietro: [0.56, 0.72, 0.07, 0.05], disegna: 'dietro' }, tetto: [0.33, 0.17], porta: [0.3, 0.72, 0.16] },
+  fiumelatte: { nome: 'Fiumelatte', tipo: 'Monoposto', tinta: '#e10600', descrizione: 'come il fiume di Varenna: corsissima, bianca di schiuma e finisce prima che te ne accorga',
+    luci: { davanti: [[0.1, 0.42, 0.06, 0.03]], dietro: [0.05, 0.5, 0.05, 0.09], disegna: 'entrambe' }, tetto: [1.25, 0.16] },
+  troggia: { nome: 'Troggia', tipo: 'Monoposto anni Sessanta', tinta: '#1f6b3a', descrizione: 'un sigaro con quattro ruote: niente alettoni, scarichi lucidi e tanto coraggio',
+    luci: { davanti: [[0.12, 0.5, 0.05, 0.04]], dietro: [0.1, 0.36, 0.04, 0.035], disegna: 'entrambe' }, tetto: [1.1, 0.17] },
+  pioverna: { nome: 'Pioverna', tipo: 'Barchetta da cronoscalata', tinta: '#ff6a13', descrizione: 'scende dalla Valsassina e ci risale più in fretta: ali larghe e casco al vento',
+    luci: { davanti: [[0.8, 0.52, 0.05, 0.12]], dietro: [0.86, 0.55, 0.06, 0.12], disegna: 'entrambe' }, tetto: [1.3, 0.22] },
+  legnone: { nome: 'Legnone', tipo: 'Prototipo di durata', tinta: '#2456d6', descrizione: 'la cima più alta del lago: fatta per correre un giorno intero senza fermarsi',
+    luci: { davanti: [[0.84, 0.62, 0.1, 0.16]], dietro: [0.9, 0.6, 0.1, 0.03], disegna: 'dietro' }, tetto: [0.2, 0.2] },
+  esino: { nome: 'Esino', tipo: 'Turismo da pista', tinta: '#f2c200', descrizione: 'larga come i suoi tornanti: scarichi di lato, alettone a collo di cigno e modi poco gentili',
+    luci: { davanti: [[0.72, 0.68, 0.17, 0.07]], dietro: [0.66, 0.8, 0.22, 0.05] }, tetto: [-0.3, 0.28], porta: [0, 0.62, 0.19] },
 }
+
+/** Chi corre con chi: in griglia si mettono auto della stessa razza di quella scelta (`schiera` in pilota.ts). Un'auto può stare in due classi. */
+export const CLASSI: Record<string, Forma[]> = {
+  corsa: ['fiumelatte', 'troggia', 'pioverna', 'legnone', 'esino', 'erna', 'breva', 'menaggino', 'egidio'],
+  rally: ['gerenzone', 'bione', 'griso', 'adda', 'nibbio', 'ferrer', 'innominato', 'bortolo', 'varrone', 'grigna', 'azzecca'],
+  granturismo: ['tivano', 'medale', 'egidio', 'ferrante', 'coltignone', 'barro', 'attilio', 'cristoforo', 'rodrigo', 'adda', 'breva'],
+  città: ['caldone', 'gertrude', 'tonio', 'menico', 'cinquina', 'centina', 'tassi', 'bettina', 'pizzetti', 'azzecca', 'prassede', 'lariana'],
+  lavoro: ['perpetua', 'abbondio', 'ambrogio', 'orsa', 'magnodeno', 'sanmartino', 'resegone', 'prassede', 'pizzetti', 'pattuglia', 'moregallo', 'grigna', 'lariana'],
+}
+/** Le auto della stessa razza, prima quelle della sua classe principale. */
+export const compagne = (f: Forma): Forma[] => [...new Set(Object.values(CLASSI).filter((c) => c.includes(f)).slice(0, 1).flat())].filter((x) => x !== f)

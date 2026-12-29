@@ -5,7 +5,7 @@
 import { fondoStrada, type Auto, type Comandi } from './fisica'
 import type { Pista } from './pista'
 import type { Livello } from './assistenza'
-import type { Forma } from './auto'
+import { compagne, FORME, type Forma } from './auto-dati'
 
 export interface Carattere {
   nome: string
@@ -22,17 +22,17 @@ export const PILOTI: Carattere[] = [
   { nome: 'la Pina', colore: '#ffc800', coraggio: 0.93, precisione: 0.95, corsia: 0.2, garage: ['menaggino', 'caldone', 'cinquina', 'medale', 'barro', 'tassi', 'lariana', 'gertrude'] },
   { nome: 'Bepi', colore: '#00a850', coraggio: 1.03, precisione: 0.75, corsia: 0, garage: ['resegone', 'grigna', 'magnodeno', 'moregallo', 'abbondio', 'bortolo'] },
   { nome: 'il Gianni', colore: '#7a22d8', coraggio: 0.99, precisione: 0.85, corsia: 0.1, garage: ['medale', 'erna', 'pizzetti', 'barro', 'orsa', 'griso'] },
-  { nome: 'la Rosi', colore: '#ff5a00', coraggio: 1.0, precisione: 0.92, corsia: 0.05, garage: ['innominato', 'gerenzone', 'breva', 'nibbio', 'ferrer'] },
+  { nome: 'la Rosi', colore: '#ff5a00', coraggio: 1.0, precisione: 0.92, corsia: 0.05, garage: ['innominato', 'gerenzone', 'breva', 'nibbio', 'ferrer', 'fiumelatte'] },
   { nome: 'il Carletto', colore: '#e23a6e', coraggio: 0.95, precisione: 0.85, corsia: -0.1, garage: ['cristoforo', 'griso', 'bione', 'attilio'] },
-  { nome: 'Nando', colore: '#9aa4ae', coraggio: 0.9, precisione: 0.9, corsia: 0.15, garage: ['rodrigo', 'varrone', 'coltignone', 'ferrante'] },
-  { nome: 'la Marisa', colore: '#00b8a9', coraggio: 0.97, precisione: 0.95, corsia: -0.15, garage: ['gerenzone', 'tivano', 'menaggino', 'bettina', 'egidio'] },
+  { nome: 'Nando', colore: '#9aa4ae', coraggio: 0.9, precisione: 0.9, corsia: 0.15, garage: ['rodrigo', 'varrone', 'coltignone', 'ferrante', 'troggia'] },
+  { nome: 'la Marisa', colore: '#00b8a9', coraggio: 0.97, precisione: 0.95, corsia: -0.15, garage: ['gerenzone', 'tivano', 'menaggino', 'bettina', 'egidio', 'esino'] },
   { nome: 'Peppo', colore: '#1a3fe0', coraggio: 0.92, precisione: 0.8, corsia: 0.25, garage: ['tonio', 'magnodeno', 'grigna', 'menico', 'azzecca'] },
   { nome: 'il Dino', colore: '#8a5a2b', coraggio: 0.88, precisione: 0.88, corsia: 0, garage: ['tassi', 'centina', 'rodrigo', 'prassede', 'ambrogio'] },
-  { nome: 'il Giuanin', colore: '#1d6b5a', coraggio: 0.94, precisione: 0.93, corsia: -0.2, garage: ['menaggino', 'breva', 'tivano', 'cristoforo'] },
+  { nome: 'il Giuanin', colore: '#1d6b5a', coraggio: 0.94, precisione: 0.93, corsia: -0.2, garage: ['menaggino', 'breva', 'tivano', 'cristoforo', 'legnone'] },
   { nome: 'la Teresina', colore: '#ff8f7a', coraggio: 0.96, precisione: 0.86, corsia: 0.12, garage: ['tonio', 'menico', 'grigna', 'bettina'] },
-  { nome: 'il Luisin', colore: '#8e1b3a', coraggio: 0.91, precisione: 0.94, corsia: 0.05, garage: ['abbondio', 'cristoforo', 'centina', 'prassede'] },
+  { nome: 'il Luisin', colore: '#8e1b3a', coraggio: 0.91, precisione: 0.94, corsia: 0.05, garage: ['abbondio', 'cristoforo', 'centina', 'prassede', 'perpetua'] },
   { nome: 'la Carmen', colore: '#8fb51c', coraggio: 1.01, precisione: 0.9, corsia: -0.05, garage: ['adda', 'orsa', 'innominato', 'nibbio'] },
-  { nome: 'Ercole', colore: '#6fc3f0', coraggio: 1.02, precisione: 0.8, corsia: -0.12, garage: ['bione', 'erna', 'coltignone', 'ferrer'] },
+  { nome: 'Ercole', colore: '#6fc3f0', coraggio: 1.02, precisione: 0.8, corsia: -0.12, garage: ['bione', 'erna', 'coltignone', 'ferrer', 'pioverna'] },
 ]
 
 const g = 9.81
@@ -47,6 +47,15 @@ export function estraiPiloti(seme: string, sempre = '', quanti = 7): string[] {
   const presi = altri.slice(0, sempre ? quanti - 1 : quanti)
   if (sempre) presi.splice(Math.floor(caso() * quanti), 0, sempre)
   return presi
+}
+
+/** Che auto prende ognuno: una della razza di quella del giocatore (prima fra le sue, poi fra le altre della classe), mai due uguali. `giro` le fa ruotare da una gara all'altra. */
+export function schiera(piloti: Carattere[], mia: Forma, giro: number): Forma[] {
+  const prese = new Set<Forma>([mia]), classe = compagne(mia), ruota = <T,>(L: readonly T[], di: number) => L.map((_, k) => L[(di + k) % L.length])
+  return piloti.map((c, i) => {
+    const sue = ruota(c.garage, giro), f = [...sue.filter((x) => classe.includes(x)), ...ruota(classe, giro * 3 + i * 2), ...sue, ...ruota(FORME, giro * 7 + i * 5)].find((x) => !prese.has(x))!
+    prese.add(f); return f
+  })
 }
 
 export class Pilota {

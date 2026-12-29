@@ -144,7 +144,8 @@ const divInt = (a: number, b: number) => Math.floor(a / b)
 const resto = (a: number, b: number) => ((a % b) + b) % b
 
 // ---------------------------------------------------------------- tappa e auto
-const TAPPE = programma.map((t) => t.id)
+/** L'ordine di partenza del mescolamento, fisso: non segue i numeri delle gare, che possono cambiare, o cambierebbero le sfide già uscite. */
+const TAPPE = ['castello', 'centro', 'rancio', 'laorca', 'acquate', 'germanedo', 'belledo', 'pescarenico', 'maggianico', 'sangiovanni', 'chiuso', 'bonacina', 'santostefano', 'olate', 'malavedo', 'caleotto']
 /** Le auto della sfida: tutte, tranne i mezzi di servizio (soccorso e pattuglia), che in una gara non correrebbero. */
 export const AUTO_GIORNO: Forma[] = FORME.filter((f) => f !== 'pattuglia' && f !== 'sanmartino')
 /** Come per le tappe: il primo ciclo è partito con 38 auto, quelle aggiunte dopo (sempre in coda a FORME) entrano dal secondo. */
@@ -368,12 +369,12 @@ export function fasciaLanding(su: (colore: string) => string): string {
     ? `<p class="l-sfida-stato">Il tuo tempo: <b>${tempoTesto(voce.t)}</b>, ${tentativi(voce.k)}${serie > 1 ? `. Serie di ${giorni(serie)}` : ''}</p>${rif ? htmlQuadretti(voce.s, rif, false) : ''}`
     : `<p class="l-sfida-stato">Una prova sola, uguale per tutti. Si ritenta quanto si vuole e conta il tempo migliore.${serie ? ` Sei a ${giorni(serie)} di fila.` : ''}</p>`
   return `<section class="l-sfida" style="--c:${p.colore};--sc:${su(p.colore)}">
-    <svg class="l-sfida-via" viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/><path class="corre" pathLength="1" d="${t.d}"/></svg>
     <div class="l-sfida-testo"><h2>Sfida del giorno <span>#${p.n}</span></h2>
       <p class="l-sfida-dove"><b>${esc(dove(p))}</b>${esc(maiuscola(meteoTesto(p.meteo)))}, con ${esc(a.nome)}</p>${stato}
       <p class="l-sfida-primo" hidden></p>
       <div class="l-sfida-vai"><button data-t="${SCELTA_GIORNO}" aria-label="Gioca la sfida del giorno numero ${p.n}: ${esc(dove(p))}">${voce ? 'Riprova' : 'Gioca'}</button><p>La prossima tra <b data-manca>${tempoMancante(msAllaProssima())}</b></p></div></div>
-    <img src="./auto/${p.auto}.webp" alt="${esc(a.nome)}" width="480" height="300" loading="lazy" decoding="async">
+    <div class="l-sfida-cosa"><svg class="l-sfida-via" viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" role="img" aria-label="Il percorso di ${esc(dove(p))}"><path d="${t.d}"/><path class="corre" pathLength="1" d="${t.d}"/></svg>
+      <img src="./auto/${p.auto}.webp" alt="${esc(a.nome)}" width="480" height="300" loading="lazy" decoding="async"></div>
   </section>`
 }
 

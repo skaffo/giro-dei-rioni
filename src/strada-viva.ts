@@ -18,6 +18,27 @@ const TENDE = ['#a3262b', '#2c5b45', '#d8c9a4', '#2b4a78', '#c9702c']
 const VERNICI = ['#dfe1e2', '#8d949b', '#23272d', '#a8242a', '#2d4f80', '#c7cbcc', '#5b6b5e', '#d9d3c2']
 const INSEGNE = ['BAR', 'PANIFICIO', 'ALIMENTARI', 'FERRAMENTA', 'FIORI', 'TABACCHI', 'EDICOLA', 'GELATERIA']
 
+/** La quota di quello che si vede per terra. Le vie laterali sono strisce tese da un punto all'altro sopra il terreno:
+ *  chi ci sta sopra va appoggiato a quelle, o affonda (o resta per aria dove la via fa un dosso). */
+function superficie(scena: THREE.Scene, p: Pista) {
+  const m = scena.getObjectByName('altreStrade') as THREE.Mesh | undefined, LATO = 10, celle = new Map<string, number[]>()
+  const P = m?.geometry.attributes.position, I = m?.geometry.index
+  if (P && I) for (let t = 0; t < I.count; t += 3) {
+    const v = [0, 1, 2].map((k) => I.getX(t + k)), X = v.map((i) => P.getX(i)), Z = v.map((i) => P.getZ(i))
+    for (let i = Math.floor(Math.min(...X) / LATO); i <= Math.floor(Math.max(...X) / LATO); i++) for (let j = Math.floor(Math.min(...Z) / LATO); j <= Math.floor(Math.max(...Z) / LATO); j++) { const k = `${i},${j}`, c = celle.get(k); if (c) c.push(t); else celle.set(k, [t]) }
+  }
+  return (x: number, z: number) => {
+    let y = p.quotaTerreno(x, z)
+    for (const t of celle.get(`${Math.floor(x / LATO)},${Math.floor(z / LATO)}`) ?? []) {
+      const a = I!.getX(t), b = I!.getX(t + 1), c = I!.getX(t + 2), ax = P!.getX(a), az = P!.getZ(a), bx = P!.getX(b) - ax, bz = P!.getZ(b) - az, cx = P!.getX(c) - ax, cz = P!.getZ(c) - az, det = bx * cz - cx * bz
+      if (Math.abs(det) < 1e-6) continue
+      const u = ((x - ax) * cz - cx * (z - az)) / det, v = (bx * (z - az) - (x - ax) * bz) / det
+      if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, P!.getY(a) * (1 - u - v) + P!.getY(b) * u + P!.getY(c) * v)
+    }
+    return y
+  }
+}
+
 export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Parete[], tetti: Tetto[], quanta: number): [number, number, number][] {
   const camini: { p: [number, number, number]; lontano: number }[] = [] // la bocca dei comignoli, per il fumo d'inverno
   let seme = 77
@@ -28,6 +49,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
   // intorno al traguardo il posto per terra serve a gazebo, mezzi e pubblico
   const arrivo = (s: number) => s > p.traguardo - 50
   const insegne: THREE.BufferGeometry[] = []
+  g.superficie = superficie(scena, p)
 
   for (const w of pareti) {
     if (w.l < 3.4 || w.h < 4) continue
@@ -68,7 +90,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
         insegne.push(s.rotateY(θ).translate(x + nx * 0.05, y + 3.32, z + nz * 0.05))
         if ((i === 0 || i === 7) && !arrivo(q.s)) for (const l of [-1.3, 1.3]) {
           const ox = x + nx * 2.1 + tx * l * 1.1, oz = z + nz * 2.1 + tz * l * 1.1
-          if (g.libero(ox, oz, 1.5) && g.libero(ox + nx, oz + nz, 0.6)) { g.metti('tavolino', ox, p.quotaTerreno(ox, oz), oz, θ + r() * 0.8, undefined, 0.95); g.occupa(ox, oz, 1.3) }
+          if (g.libero(ox, oz, 1.5) && g.libero(ox + nx, oz + nz, 0.6)) { if (g.appoggia('tavolino', ox, oz, θ + r() * 0.8, undefined, 0.95)) g.occupa(ox, oz, 1.3) }
         }
       } else if (w.stile === STILI.pietra && caso > 0.5 && caso <= 0.8 && !arrivo(q.s)) {
         // la legna per l'inverno, in catasta contro le case di pietra
@@ -77,7 +99,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
       } else if (caso > 0.8 && !arrivo(q.s)) {
         // scooter o cassonetti contro il muro
         const scooter = caso > 0.88, ox = x + nx * (scooter ? 1.25 : 0.55), oz = z + nz * (scooter ? 1.25 : 0.55)
-        if (r() < quanta && g.libero(ox, oz, scooter ? 1.3 : 0.9)) { g.metti(scooter ? 'scooter' : 'cassonetti', ox, p.quotaTerreno(ox, oz), oz, scooter ? θ + 0.35 : θ, scooter ? uno(VERNICI) : undefined); g.occupa(ox, oz, 1.2) }
+        if (r() < quanta && g.libero(ox, oz, scooter ? 1.3 : 0.9)) { if (g.appoggia(scooter ? 'scooter' : 'cassonetti', ox, oz, scooter ? θ + 0.35 : θ, scooter ? uno(VERNICI) : undefined)) g.occupa(ox, oz, 1.2) }
       }
     }
   }
@@ -113,8 +135,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
         if (!bene) continue
         const y0 = p.quotaTerreno(x - tx * 1.3, z - tz * 1.3), y1 = p.quotaTerreno(x + tx * 1.3, z + tz * 1.3), su = lato > 0
         if (Math.abs(y1 - y0) > 0.75) continue
-        g.metti(r() < 0.2 ? 'furgone' : 'utilitaria', x, (y0 + y1) / 2 + 0.12, z, Math.atan2(tx, tz) + (su ? 0 : Math.PI), uno(VERNICI).lerp(new THREE.Color(1, 1, 1), 0), 1, 1, Math.atan2(y1 - y0, 2.6) * (su ? 1 : -1))
-        g.occupa(x, z, 2.6)
+        if (g.appoggia(r() < 0.2 ? 'furgone' : 'utilitaria', x, z, Math.atan2(tx, tz) + (su ? 0 : Math.PI), uno(VERNICI))) g.occupa(x, z, 2.6)
       }
       resto -= l
     }

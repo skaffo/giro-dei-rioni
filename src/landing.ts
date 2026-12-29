@@ -13,6 +13,7 @@ import { fasciaLanding, msAllaProssima, provaDiOggi, tempoMancante, tempoTesto }
 import { apriGiocatore, bottoneMio, haGiocatore } from './giocatore'
 import { apriInfo, type Scheda } from './info'
 import { logo, scritta } from './marchio'
+import riprese from './film.json'
 import { memoria } from './memoria'
 import { suColore } from './menu'
 import { avviaServiceWorker, installa, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
@@ -26,7 +27,7 @@ const LUNGHE = RALLY.map((r) => ({ ...r.prove[0], numero: r.numero, lunga: true,
 const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE].sort((a, b) => a.numero - b.numero)
 const posto = (t: { id: string }) => GARE.findIndex((g) => g.id === t.id)
 /** I paesi scritti sulla carta grande: nome, dove, e se la scritta finisce lì invece di cominciare. */
-const PAESI: [string, number, number, boolean?][] = [['Lecco', 440, 1000, true], ['Vercurago', 520, 1232, true], ['Mandello', 246, 716], ['Ballabio', 520, 838, true], ['Introbio', 656, 482], ['Premana', 556, 118], ['Resinelli', 452, 752]]
+const PAESI: [string, number, number, boolean?][] = [['Lecco', 444, 929, true], ['Vercurago', 566, 1148], ['Olginate', 508, 1222, true], ['Mandello', 264, 666], ['Ballabio', 519, 779, true], ['Introbio', 645, 448], ['Premana', 552, 110], ['Resinelli', 455, 699]]
 /** Il profilo in fondo alla pagina è una salita vera: Ballabio – Piani Resinelli. */
 const SALITA = GARE.find((g) => g.id === 'ballabio-resinelli')!
 /** Quanto è alta l'altimetria nel suo disegno (un'unità ogni due metri, sette nelle gare lunghe): si mostra solo quella, senza vuoto sopra. */
@@ -39,20 +40,26 @@ export interface Landing {
   inVista(): boolean
   /** 0 = si vede il 3D, 1 = coperto dalla foto (prima del caricamento e negli stacchi) */
   copri(quanto: number): void
+  /** il filmato sta andando: il 3D sotto non serve */
+  film(): boolean
+  /** che posto si sta guardando, scritto in alto */
+  dove(citta: string, posto: string): void
   chiudi(): void
 }
 
 /** Le sezioni della pagina, per la barra in alto. */
 const SEZIONI = [['l-programma', 'Gare'], ['l-sfida', 'Sfida'], ['l-coppe', 'Coppe'], ['l-piloti', 'Piloti'], ['l-luoghi', 'Luoghi'], ['l-cime', 'Monti'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
 /** Le foto dei luoghi: la gara, il file, cosa si vede. La prima è la grande. */
-const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti nel bosco d’autunno'], ['centro', 'centro', 'Il lungolago visto dall’alto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['somasca-maggiana', 'somasca', 'La strada in discesa verso il lago']]
+const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti d’autunno, con le pareti dietro'], ['centro', 'centro', 'Il lungolago al tramonto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['acquate', 'acquate', 'La gara vista dal drone, sotto le montagne']]
 /** Le livree in mostra: il rione che le regala. */
 const LIVREE = ['laorca', 'pescarenico', 'castello', 'belledo', 'rancio', 'chiuso']
-/** La stessa strada di Laorca, con ogni cielo e in ogni stagione (public/landing/tempo-*.webp). */
+/** La stessa strada di Santo Stefano, con ogni cielo e in ogni stagione (public/landing/tempo-*.webp). */
 const CIELI: [string, [string, string][]][] = [['Tempo', [['sole', 'Sole'], ['tramonto', 'Tramonto'], ['nebbia', 'Nebbia'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']]], ['Stagione', [['primavera', 'Primavera'], ['autunno', 'Autunno'], ['inverno', 'Inverno']]]]
 
 /** Le voci in fondo alla pagina, in tre gruppi. */
 const IN_FONDO: [string, string[]][] = [['Si corre', ['l-programma', 'l-sfida', 'l-coppe', 'l-auto']], ['Si guarda', ['l-luoghi', 'l-cime', 'l-tempo', 'l-piloti', 'l-premi']]]
+
+const APRI = '<button class="l-apri" aria-haspopup="dialog" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span>Menu</span></button>'
 
 export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   // la prima volta che si corre si passa dal proprio pilota; se si salta non lo si chiede più
@@ -65,13 +72,17 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   el.hidden = false
   el.innerHTML = `
     <header class="l-barra" inert><div><button class="l-su" aria-label="Torna all’inizio">${scritta()}</button>
-      <nav aria-label="Sezioni">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}</nav><button class="l-gioca">Corri</button></div></header>
+      <nav aria-label="Sezioni">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}</nav>${conClassifica ? '<button class="l-classifica" data-classifica>Classifica</button>' : ''}${bottoneMio()}${APRI}<button class="l-gioca">Corri</button></div></header>
+    <div class="l-tendina" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="capo">${scritta()}<button class="chiudi" aria-label="Chiudi il menu"><svg viewBox="0 0 24 24"><path d="M4 4 20 20M20 4 4 20"/></svg></button></div>
+      <div class="corpo">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}${conClassifica ? '<button data-classifica>Classifica</button>' : ''}<hr><button class="altro" data-info="gioco">Come si gioca</button><button class="altro l-condividi">Condividi</button><button class="altro" data-info="crediti">Crediti</button></div>
+      <button class="l-gioca">Corri</button></div>
     <section class="l-eroe">
-      <div class="l-foto"></div>
-      <nav>${bottoneMio()}<button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
+      <div class="l-foto"></div><video class="l-film" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video>
+      <nav>${bottoneMio()}${conClassifica ? '<button data-classifica>Classifica</button>' : ''}<button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button>${APRI}</nav>
       ${suggerisciIOS() ? '<p class="l-ios"><span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button></p>' : ''}
+      <p class="l-dove"><b>Santo Stefano</b><span>Gara a 8 auto in riva al lago</span></p>
       <h1>${logo()}</h1>
-      <div class="l-invito"><p>Corse sulle strade vere di Lecco: ${GARE.length} gare tra i rioni, lungo il lago e su per le montagne.</p><button class="l-gioca">Corri</button></div>
+      <div class="l-invito"><p>Si corre a Lecco, sulle strade vere: ${GARE.length} gare tra i rioni, il lago dei Promessi Sposi e i tornanti della Grigna.</p><button class="l-gioca">Corri</button></div>
     </section>
     <section class="l-programma">
       <div class="l-carta"><div class="citta">
@@ -84,7 +95,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
         <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
-          ${LUNGHE.map((t, i) => numero(posto(t), [[598, 1180], [590, 800], [408, 752], [566, 1058]][i])).join('')}</svg>
+          ${LUNGHE.map((t, i) => numero(posto(t), [[591, 1097], [584, 744], [414, 699], [561, 983], [418, 1032]][i])).join('')}</svg>
       </div></div>
       <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
         ${[false, true].map((extra) => `${extra ? '<h3>Extra, le più lunghe</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
@@ -101,10 +112,10 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
       <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
     ${sezioneCime((id) => esc(GARE.find((g) => g.id === id)!.nome))}
-    <section class="l-premi"><div class="l-premi-testo"><h2>Chi vince si tiene i colori</h2><p>Ogni gara vinta regala alla tua auto la livrea di quel posto. E una cartolina, da mandare a chi è arrivato dietro.</p></div>
-      <ul>${LIVREE.map((id) => `<li><img src="./landing/livrea-${id}.webp" alt="Un’auto con la livrea di ${esc(GARE.find((t) => t.id === id)!.nome)}" width="640" height="400" loading="lazy" decoding="async"><b>${esc(GARE.find((t) => t.id === id)!.nome)}</b></li>`).join('')}</ul>
+    <section class="l-premi"><div class="l-premi-testo"><h2>Vinci e ridipingi l’auto</h2><p>Ogni gara ha il suo disegno. La vinci, e lo metti sull’auto che vuoi. C’è anche una cartolina, da mandare a chi è arrivato dietro.</p></div>
+      <ul>${LIVREE.map((id) => `<li><img src="./landing/livrea-${id}.webp" alt="Un’auto con il disegno di ${esc(GARE.find((t) => t.id === id)!.nome)}" width="640" height="400" loading="lazy" decoding="async"><b>${esc(GARE.find((t) => t.id === id)!.nome)}</b></li>`).join('')}</ul>
       <img class="l-cartolina" src="./landing/cartolina.webp" alt="La cartolina di una vittoria a Pescarenico, al tramonto" width="1000" height="813" loading="lazy" decoding="async"></section>
-    <section class="l-tempo"><div class="l-cielo"><img src="./landing/tempo-sole.webp" alt="Una strada di Laorca nel gioco: sole" width="1600" height="800" loading="lazy" decoding="async"></div>
+    <section class="l-tempo"><div class="l-cielo"><img src="./landing/tempo-sole.webp" alt="La strada sul lago a Santo Stefano nel gioco: sole" width="1600" height="800" loading="lazy" decoding="async"></div>
       <div class="l-cieli"><h2>Stessa strada, altro cielo</h2>${CIELI.map(([n, v]) => `<div role="group" aria-label="${n}">${v.map(([f, t]) => `<button data-cielo="${f}" aria-pressed="${f === 'sole'}">${t}</button>`).join('')}</div>`).join('')}</div></section>
     <section class="l-auto"><h2>Le ${FORME.length} auto</h2><p>In carriera si parte con quattro e le altre si vincono. In libera ci sono tutte da subito.</p>
       <ul>${FORME.map((f) => `<li><button data-auto="${f}" style="--c:${AUTO[f].tinta};--sc:${suColore(AUTO[f].tinta)}" aria-label="Guarda da vicino ${esc(AUTO[f].nome)}"><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b> ${AUTO[f].tipo}</button></li>`).join('')}</ul></section>
@@ -122,12 +133,13 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
   attivaCime(el)
+  el.querySelectorAll('[data-classifica]').forEach((b) => b.addEventListener('click', () => void import('./classifiche').then((m) => m.apriClassifiche(el))))
   el.querySelectorAll('[data-mio], [data-pilota]').forEach((b) => b.addEventListener('click', () => apriGiocatore(el, { classifica: conClassifica })))
   // il cielo: la foto nuova entra di taglio sopra la vecchia, solo quando è pronta. Le altre si scaricano quando si arriva lì
   const cielo = el.querySelector<HTMLElement>('.l-cielo')!, bottoni = [...el.querySelectorAll<HTMLElement>('[data-cielo]')], pronte = new Map<string, HTMLImageElement>()
   const prendi = (f: string, nome: string) => {
     let i = pronte.get(f)
-    if (!i) { i = new Image(); i.src = `./landing/tempo-${f}.webp`; i.alt = `Una strada di Laorca nel gioco: ${nome.toLowerCase()}`; pronte.set(f, i) }
+    if (!i) { i = new Image(); i.src = `./landing/tempo-${f}.webp`; i.alt = `La strada sul lago a Santo Stefano nel gioco: ${nome.toLowerCase()}`; pronte.set(f, i) }
     return i
   }
   let voluto = 'sole'
@@ -150,15 +162,17 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   // la barra: scende quando la prima schermata sta per finire e segna in che sezione si è
   const barra = el.querySelector<HTMLElement>('.l-barra')!, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
   const voci = SEZIONI.map(([s]) => ({ b: barra.querySelector<HTMLElement>(`[data-vai="${s}"]`)!, s: el.querySelector<HTMLElement>(`.${s}`)! }))
-  let ora: (typeof voci)[number] | undefined
   const segna = () => {
     const y = el.scrollTop, giù = y > eroe.offsetHeight * 0.6, qui = voci.filter((v) => v.s.offsetTop <= y + el.clientHeight * 0.4).pop()
     barra.classList.toggle('giu', giù); barra.inert = !giù
-    if (qui && qui !== ora) { ora = qui; const nav = qui.b.parentElement!; nav.scrollLeft = qui.b.offsetLeft - nav.offsetLeft - 60 } // sul telefono la voce accesa resta in vista
     for (const v of voci) if (v === qui) v.b.setAttribute('aria-current', 'true'); else v.b.removeAttribute('aria-current')
   }
   el.addEventListener('scroll', segna, { passive: true })
   const vai = (y: number) => el.scrollTo({ top: y, behavior: calmo ? 'auto' : 'smooth' })
+  // la tendina: un tocco apre tutte le voci insieme, e si chiude da sola quando se ne sceglie una
+  const tendina = el.querySelector<HTMLElement>('.l-tendina')!, chiudiT = () => { tendina.hidden = true; removeEventListener('keydown', escT) }, escT = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudiT() }
+  el.querySelectorAll('.l-apri').forEach((b) => b.addEventListener('click', () => { tendina.hidden = false; addEventListener('keydown', escT); tendina.querySelector<HTMLElement>('.chiudi')!.focus() }))
+  tendina.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button:not(.l-condividi)')) chiudiT() })
   el.querySelectorAll('.l-su').forEach((b) => b.addEventListener('click', () => vai(0)))
   el.querySelectorAll<HTMLElement>('[data-vai]').forEach((b) => b.addEventListener('click', () => vai(el.querySelector<HTMLElement>(`.${b.dataset.vai}`)!.offsetTop - barra.firstElementChild!.clientHeight + 1)))
   // le gare: una aperta alla volta, la stessa accesa in rosso sulla carta. Per quelle fuori città la carta si allarga fino alla Valsassina
@@ -205,7 +219,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     b.addEventListener('click', () => mostra(i, b.classList.contains('riga')))
     b.addEventListener('pointerenter', () => sopra(true)); b.addEventListener('pointerleave', () => sopra(false))
   })
-  apri(Math.max(0, GARE.findIndex((t) => t.id === (memoria.leggi('giro.tappa') ?? 'laorca'))))
+  apri(Math.max(0, GARE.findIndex((t) => t.id === (memoria.leggi('giro.tappa') ?? 'centro'))))
   // gioco installabile: pulsante «Installa» quando il browser lo offre, suggerimento una volta sola su iPhone
   const inst = el.querySelector<HTMLButtonElement>('.l-installa')!
   const stacca = quandoInstallabile((si) => { inst.hidden = !si })
@@ -220,13 +234,35 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     if (!v.some((x) => x.isIntersecting)) return
     guarda.disconnect()
     const p = provaDiOggi()
+    dispatchEvent(new CustomEvent('giro:arriva', { detail: p.tappa })) // la strada di oggi si scarica già (main.ts)
     if (conClassifica) leggiClassifica(p.tappa, p.n, 1).then(([r]) => { if (r) { primo.innerHTML = `Da battere: <b>${esc(r.nome)}</b>, ${tempoTesto(Number(r.tempo))}`; primo.hidden = false } }).catch(() => {})
   }, { root: el, rootMargin: '300px' })
   guarda.observe(primo.parentElement!)
+  // il filmato: pezzi di gare diverse girati nel gioco (scripts/film.mjs). Chi vuole meno movimento tiene la foto; se il telefono non
+  // lo fa partire (risparmio di energia, risparmio dati) resta il volo dal vivo sulla propria tappa
+  const film = el.querySelector<HTMLVideoElement>('.l-film')!, risparmia = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData, inPiedi = matchMedia('(orientation: portrait)')
+  let gira = false, qualeRipresa = -1
+  const dove = (citta: string, posto: string) => { const d = el.querySelector('.l-dove'); if (d) d.innerHTML = `<b>${esc(citta)}</b><span>${esc(posto)}</span>` }
+  const didascalia = () => {
+    let i = riprese.length - 1; while (i && film.currentTime < Number(riprese[i][0])) i--
+    if (gira && i !== qualeRipresa) { qualeRipresa = i; dove(String(riprese[i][1]), String(riprese[i][2])) }
+  }
+  const senza = () => { gira = false; film.remove() }
+  const carica = () => { const t = film.currentTime; film.src = `./landing/film-${inPiedi.matches ? 'alto' : 'largo'}.mp4`; film.currentTime = t; film.play().catch((e: Error) => { if (e.name !== 'AbortError') senza() }) }
+  const vista = new IntersectionObserver(([v]) => { if (!film.isConnected || !film.src) return; if (v.isIntersecting) void film.play().catch(() => {}); else film.pause() }, { root: el })
+  if (calmo || risparmia) film.remove()
+  else {
+    film.muted = true
+    film.addEventListener('playing', () => { gira = true; film.classList.add('va'); didascalia() })
+    film.addEventListener('timeupdate', didascalia); film.addEventListener('error', senza)
+    inPiedi.addEventListener('change', carica); carica(); vista.observe(eroe)
+  }
   let scritto = ''
   return {
+    film: () => gira,
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { clearInterval(orologio); guarda.disconnect(); misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
+    dove: (citta, posto) => { if (!gira) dove(citta, posto) },
+    chiudi: () => { gira = false; inPiedi.removeEventListener('change', carica); vista.disconnect(); film.pause(); film.removeAttribute('src'); film.load(); clearInterval(orologio); guarda.disconnect(); misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
   }
 }

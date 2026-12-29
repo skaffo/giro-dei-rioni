@@ -143,7 +143,7 @@ function centrato(g: CanvasRenderingContext2D, testo: string, x: number, y: numb
 }
 
 /** Teli delle transenne: bande e punte del colore dell'evento, nome del rione, numero di tappa. 2048 px = 16 m. */
-export function transenna(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Corse a Lecco']) {
+export function transenna(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Che volge a tutto gas']) {
   const [c, g] = canvas(2048, 128)
   const SCURO = '#1a1e26', CHIARO = '#f4f4f2'
   const obliquo = (x0: number, x1: number, col: string, k = 40) => {
@@ -268,7 +268,7 @@ export function rete() {
 }
 
 /** Fondale del podio: nome della gara, tappa e rione. */
-export function fondale(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Corse a Lecco']) {
+export function fondale(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Che volge a tutto gas']) {
   const [c, g] = canvas(1024, 512)
   g.fillStyle = '#12151b'; g.fillRect(0, 0, 1024, 512)
   g.fillStyle = colore; g.beginPath(); g.moveTo(0, 0); g.lineTo(300, 0); g.lineTo(120, 512); g.lineTo(0, 512); g.fill()

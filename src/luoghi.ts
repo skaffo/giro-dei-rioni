@@ -5,12 +5,14 @@
 // I modelli nascono con Meshy da foto libere di Commons (autori e licenze qui sotto e nei crediti) e si preparano con
 // scripts/luoghi-meshy.mjs; si scaricano solo quelli della tappa in corso. I ponti si disegnano qui, sopra l'acqua vera.
 
+import { matitone } from './matitone'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { DatiTappa, Pista } from './pista'
 import type { Scena } from './scena'
+import { mettiIsola, preparaIsola } from './isola'
 import { mettiCartelloni } from './cartelloni'
 
 export interface Luogo {
@@ -28,6 +30,8 @@ export interface Luogo {
   /** quanti metri affonda nel terreno (pendii, gradini) */
   affonda?: number
   file: string
+  /** costruito nel codice, al posto del file */
+  fatto?: () => THREE.Group
   tappe: string[]
   /** punti dentro le case del rilievo che il modello sostituisce: quelle case non si disegnano */
   togli?: [number, number][]
@@ -48,9 +52,9 @@ export const LUOGHI: Luogo[] = [
   {
     // il «Matitone»: la base tonda è una torre delle antiche mura, sopra sale il campanile
     id: 'san-nicolo', nome: 'Campanile di San Nicolò', lat: 45.856970, lon: 9.389084, verso: 247, alto: 96, pianta: [19.5, 19.5], affonda: 1,
-    file: 'san-nicolo.glb', tappe: ['centro', 'pescarenico', 'castello', 'sangiovanni', 'lario-2', 'lario-3', 'manzoniana-1', 'manzoniana-4'],
-    togli: [[45.856970, 9.389084]], illuminato: true, chiaro: 1.45,
-    fonte: 'Commons, «San Nicolò (Lecco) - Church tower»; pianta del DBGT (torre di 9 m su base tonda di 18 m)',
+    file: '', fatto: matitone, tappe: ['centro', 'pescarenico', 'castello', 'sangiovanni', 'lario-2', 'lario-3', 'manzoniana-1', 'manzoniana-4'],
+    togli: [[45.856970, 9.389084]], illuminato: true,
+    fonte: 'costruito nel codice (matitone.ts) sulle foto di Commons, categoria «San Nicolò (Lecco)»; pianta del DBGT (torre di 9 m su base tonda di 18 m)',
     foto: '«Basilica San Nicolo Matitone» di Maurizio Moro5153, CC BY-SA 4.0',
   },
   {
@@ -83,7 +87,7 @@ export interface Ormeggio {
 export const BARCHE: Ormeggio[] = [
   {
     // la «lucia», la barca a remi del lago coi tre archi per il telone: al porticciolo di Pescarenico e sul lungolago
-    id: 'lucie', file: 'lucia.glb', lungo: 7, tappe: ['pescarenico', 'centro', 'lario-2', 'lario-3', 'manzoniana-1'],
+    id: 'lucie', file: 'lucia.glb', lungo: 7, tappe: ['pescarenico', 'centro', 'lario-2', 'lario-3', 'manzoniana-1', 'garlate-3'],
     posti: [{ lat: 45.84550, lon: 9.39660, n: 6 }, { lat: 45.85497, lon: 9.38909, n: 4 }],
     foto: 'disegnata con Meshy dalla descrizione della barca tradizionale',
   },
@@ -92,7 +96,7 @@ export const BARCHE: Ormeggio[] = [
 /** Le righe dei crediti (info.ts): da quali foto libere nascono i modelli dei luoghi. */
 export const creditiLuoghi = () => LUOGHI.map((l) => `${l.nome}: ${l.foto}`).join('; ') + '; le «lucie»: ' + BARCHE[0].foto + `; ${STADIO.nome}: ${STADIO.foto}`
 
-const visibili = (id: string) => LUOGHI.filter((l) => l.tappe.includes(id))
+export const visibili = (id: string) => LUOGHI.filter((l) => l.tappe.includes(id))
 
 /** Gli edifici del rilievo al posto dei quali c'è un luogo vero: da togliere prima di costruire le case. */
 export function togliEdifici(dati: DatiTappa) {
@@ -121,11 +125,11 @@ export interface Caricati { luoghi: { luogo: Luogo; scena: THREE.Group }[]; barc
 let caricatore: GLTFLoader | null = null
 /** Scarica i modelli della tappa (insieme al resto) e toglie dal rilievo le case che sostituiscono. */
 export function caricaLuoghi(dati: DatiTappa): Promise<Caricati> {
-  togliEdifici(dati)
+  togliEdifici(dati); preparaIsola(dati)
   caricatore ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const c = caricatore
-  return Promise.all(visibili(dati.id).map((luogo) => c.loadAsync(`./luoghi/${luogo.file}`)
-    .then((g) => ({ luogo, scena: g.scene }))
+  return Promise.all(visibili(dati.id).map((luogo) => (luogo.fatto ? Promise.resolve().then(() => luogo.fatto!()) : c.loadAsync(`./luoghi/${luogo.file}`).then((g) => g.scene))
+    .then((scena) => ({ luogo, scena }))
     .catch((e) => { console.warn('[luoghi] manca', luogo.file, e); return null })))
     .then(async (l) => ({
       luoghi: l.filter((x): x is { luogo: Luogo; scena: THREE.Group } => !!x),
@@ -152,7 +156,7 @@ function radura(scena: Scena, x: number, z: number, r: number, dentro?: (x: numb
 /** Mette i luoghi nella scena: modelli, ponti e il cartellino col nome. `dove()` = metri percorsi, o null fuori gara. */
 export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove: () => number | null) {
   const pista = scena.pista, leggera = scena.q.nome === 'bassa'
-  ponti(scena)
+  ponti(scena); mettiIsola(scena)
   const stadio = STADIO.tappe.includes(pista.dati.id) ? mettiStadio(scena) : null
   mettiCartelloni(scena, STADIO)
   let caricati: Caricati

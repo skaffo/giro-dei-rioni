@@ -33,8 +33,12 @@ function impagina(foto: CanvasImageSource, t: Testi) {
   // il logo a sinistra, il risultato a destra
   const k = 172 / LOGO.h, y = A + B + 32
   g.save(); g.translate(B + 8, y); g.scale(k, k); g.fillStyle = '#12151b'
-  for (const d of [LOGO.cresta, LOGO.parole]) g.fill(new Path2D(d))
-  g.fillStyle = t.colore; g.fill(new Path2D(LOGO.targhetta)); g.fillStyle = t.su; g.fill(new Path2D(LOGO.lecco)); g.restore()
+  g.fill(new Path2D(LOGO.cresta))
+  // strada e stacco del campanile: il colore della carta, solo sopra la linea dei monti
+  g.save(); g.beginPath(); g.rect(0, 0, LOGO.w, LOGO.monte + 1); g.clip(); g.fillStyle = '#f6f5f1'; g.fill(new Path2D(LOGO.via)); g.restore()
+  for (const d of [LOGO.parole, LOGO.torre, LOGO.scafo]) g.fill(new Path2D(d))
+  g.strokeStyle = '#12151b'; g.lineWidth = LOGO.tratto; g.stroke(new Path2D(LOGO.tratti))
+  g.fillStyle = t.colore; g.fill(new Path2D(LOGO.targhetta)); g.fillStyle = t.su; g.fill(new Path2D(LOGO.motto)); g.restore()
   g.textAlign = 'right'; g.fillStyle = '#12151b'
   const riga = (s: string, stile: string, px: number, yy: number) => { g.font = F(stile, px); const m = g.measureText(s).width, max = L - LOGO.w * k - 60; g.save(); g.translate(L + B - 6, yy); if (m > max) g.scale(max / m, 1); g.fillText(s, 0, 0); g.restore() }
   riga(t.esito, 'italic 900', 104, y + 44); riga(t.gara, '800', 50, y + 118); g.fillStyle = '#565d68'; riga(t.sotto, '500', 36, y + 164)
