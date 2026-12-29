@@ -35,15 +35,35 @@ function strada(P, passi = 8) {
 }
 
 // ---- il marchio completo, largo 1000
-const W = 1000, r1 = riga('QUEL RAMO', W, 0)
-const monte = 250, y2 = monte + 24 + r1.alto
-const A = riga('QUEL RAMO', W, y2).d
+// le lettere sono disegnate qui, non prese da un carattere: Q e O sono la tabella del numero di gara (due angoli tagliati),
+// la A è una cima, la M ha i denti del Resegone. Ogni lettera: larghezza e poligoni in una griglia alta 100 (0 = in alto),
+// i vuoti girati al contrario; poi si stirano in altezza e si inclinano tutte insieme
+const PIENA = [[16, 0], [74, 0], [74, 84], [58, 100], [0, 100], [0, 16]], VUOTO = [[27, 27], [27, 80], [42, 80], [47, 75], [47, 20], [33, 20]]
+const LETTERE = {
+  Q: [92, PIENA, VUOTO, [[37, 58], [60, 58], [99, 113], [72, 113]]],
+  U: [73, [[0, 0], [27, 0], [27, 75], [32, 80], [46, 80], [46, 0], [73, 0], [73, 84], [57, 100], [0, 100]]],
+  E: [57, [[0, 0], [57, 0], [57, 20], [27, 20], [27, 39], [51, 39], [51, 59], [27, 59], [27, 80], [57, 80], [57, 100], [0, 100]]],
+  L: [54, [[0, 0], [27, 0], [27, 79], [54, 79], [54, 100], [0, 100]]],
+  R: [76, [[0, 0], [58, 0], [74, 16], [74, 46], [62, 59], [78, 100], [49, 100], [35, 63], [27, 63], [27, 100], [0, 100]], [[27, 20], [27, 44], [42, 44], [47, 39], [47, 25], [42, 20]]],
+  A: [86, [[43, -7], [58, 14], [87, 100], [58, 100], [53, 82], [32, 82], [27, 100], [-2, 100], [27, 14]], [[43, 34], [36, 64], [49, 64]]],
+  M: [100, [[0, 0], [24, 0], [50, 42], [76, 0], [100, 0], [100, 100], [74, 100], [74, 47], [56, 78], [44, 78], [26, 47], [26, 100], [0, 100]]],
+  O: [74, PIENA, VUOTO],
+}
+const W = 1000, STACCO = 7, SPAZIO = 27, INCLINA = 0.17, ALTA = 1.36
+const parola = (testo, y) => {
+  let x = 0; const forme = []
+  for (const c of testo) { if (c === ' ') { x += SPAZIO - STACCO; continue } const [w, ...P] = LETTERE[c]; for (const p of P) forme.push(p.map(([a, b]) => [x + a + (100 - b) * INCLINA * ALTA, b])); x += w + STACCO - (c === 'R' ? 4 : 0) }
+  const X = forme.flat().map((p) => p[0]), x0 = Math.min(...X), k = W / (Math.max(...X) - x0)
+  return { alto: 100 * k * ALTA, d: forme.map((p) => 'M' + p.map(([a, b]) => `${n((a - x0) * k)} ${n(y + (b - 100) * k * ALTA)}`).join('L') + 'Z').join('') }
+}
+const monte = 250, y2 = monte + 26 + parola('QUEL RAMO', 0).alto
+const A = parola('QUEL RAMO', y2).d
 // il Resegone da Lecco: i denti della sega, la punta più alta a destra del centro
 const denti = [[40, 250], [160, 178], [214, 186], [286, 118], [318, 136], [372, 74], [402, 100], [446, 52], [476, 84], [536, 14], [574, 62], [612, 40], [650, 92], [694, 70], [736, 130], [786, 116], [850, 182], [904, 180], [996, 250]]
 const cresta = 'M' + denti.map((p) => p.join(' ')).join('L') + 'Z'
 const via = strada([[296, 300, 92], [318, 252, 84], [440, 221, 62], [590, 197, 46], [588, 168, 34], [500, 152, 27], [455, 134, 21], [500, 116, 15], [556, 100, 11], [545, 80, 7], [538, 58, 3]])
 // la targhetta «CORSE A LECCO», con gli angoli tagliati come i numeri di gara
-const lt = 560, ht = 112, yt = y2 + 24, C = riga('CORSE A LECCO', lt - 76, yt + ht / 2 + 29.5, 38, 0.01).d
+const lt = 560, ht = 112, yt = y2 + 38, C = riga('CORSE A LECCO', lt - 76, yt + ht / 2 + 29.5, 38, 0.01).d
 const targhetta = `M26 ${n(yt)}H${lt}V${n(yt + ht - 26)}L${lt - 26} ${n(yt + ht)}H0V${n(yt + 26)}Z`
 const H = Math.ceil(yt + ht)
 

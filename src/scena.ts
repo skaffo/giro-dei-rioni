@@ -14,6 +14,7 @@ import { siglaDi, type Pista } from './pista'
 import type { Territorio } from './territorio'
 import { dettiDi, PER_TAPPA } from './detti'
 import { fineTratto } from './giorno'
+import { creaLago, type Lago } from './lago'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
 import * as T from './trame'
 import { allestisciArrivo, type Arrivo } from './arrivo'
@@ -53,7 +54,9 @@ export class Scena {
   particelle!: Particelle
   private cielo: Sky
   private panorama: THREE.Texture | null = null
-  private onde: THREE.Texture | null = null
+  /** l'acqua, le luci delle sponde, le vele e il battello (lago.ts) */
+  lago: Lago | null = null
+  private piediLampioni: THREE.Vector3[] = []
   /** i colori della tappa, dal colore del rione (evento.ts) */
   readonly tavolozza: Tavolozza
   /** notte, bagnato e tempo per i pezzi luminosi dell'allestimento (li scrive meteo.ts) */
@@ -139,6 +142,7 @@ export class Scena {
       ['le case', () => this.case(this.facciate)],
       ['gli alberi', () => this.alberi()],
       ['i lampioni', () => { this.lampioni(this.arredo); creaArredo(sc, pista, this.arredo); this.portali() }],
+      ['il lago', () => { this.lago = creaLago(sc, pista, q, this.territorio?.onde ?? null, this.territorio?.lontano ?? null, this.piediLampioni, q.ombre > 0) }],
       ['le transenne', () => {
         const all = allestisci(sc, pista, this.curve, this.tavolozza, this.festa, q.nome === 'bassa')
         this.luminosi.push(...all.luminosi)
@@ -176,7 +180,7 @@ export class Scena {
 
   /** Animazioni della scena: onde del lago, nuvole che passano piano. */
   aggiorna(dt: number) {
-    if (this.onde) { this.onde.offset.x += dt * 0.012; this.onde.offset.y += dt * 0.007 }
+    this.lago?.aggiorna(dt)
     this.cielo.material.uniforms.time.value += dt
     this.festa.uTempo.value += dt
   }
@@ -195,28 +199,8 @@ export class Scena {
 
   // ---------------------------------------------------------------- montagne lontane e lago
   private montagne() {
-    const L = this.pista.dati.lontano
     const foto = this.territorio?.lontano ?? null, monti = this.territorio?.monti
     this.scena.add(monti ? creaMonti(monti, this.pista, foto, this.macchie, this.tavolozza, this.q.nome) : this.montagneSemplici(foto))
-
-    // il lago e l'Adda (dove il terreno scende sotto la quota dell'acqua): verde-blu del Lario, onde che
-    // si muovono, riflessi del cielo vero e luccichii del sole; nessun rendering in più per i riflessi
-    const lato = (L.n - 1) * L.cella
-    const onde = this.territorio?.onde ?? null
-    if (onde) {
-      onde.wrapS = onde.wrapT = THREE.RepeatWrapping
-      onde.repeat.set(lato / 22, lato / 22)
-      this.onde = onde
-    }
-    const acquaMat = new THREE.MeshStandardMaterial({
-      color: '#175a6b', roughness: onde ? 0.08 : 0.12, metalness: 0, envMapIntensity: 1.4,
-      normalMap: onde, normalScale: new THREE.Vector2(0.32, 0.32),
-    })
-    const acqua = new THREE.Mesh(new THREE.PlaneGeometry(lato, lato).rotateX(-Math.PI / 2), acquaMat)
-    acqua.position.set(L.x0 + lato / 2, this.pista.dati.acqua ?? 198.5, L.z0 + lato / 2)
-    acqua.receiveShadow = this.q.ombre > 0
-    acqua.name = 'acqua'
-    this.scena.add(acqua)
   }
 
   /** Senza il rilievo fine: la griglia larga della tappa. */
@@ -594,6 +578,7 @@ export class Scena {
       lampioni.push(m)
       lato = -lato
     }
+    this.piediLampioni = lampioni.map((m) => new THREE.Vector3().setFromMatrixPosition(m))
     const palo = mergeGeometries([
       new THREE.CylinderGeometry(0.07, 0.11, 5.2, 6).translate(0, 2.6, 0),
       new THREE.CylinderGeometry(0.04, 0.04, 1.3, 5).rotateX(Math.PI / 2).translate(0, 5.05, 0.6),

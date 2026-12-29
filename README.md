@@ -32,6 +32,8 @@ Un campionato solo di diciotto gare nello stesso elenco e con un solo pulsante �
 - **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
 - **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
+- **Il lago:** i monti si specchiano nell'acqua, la riva bassa è più chiara, di sera si accendono i paesi sull'altra sponda con la scia delle luci; vele, battello di linea e «lucie» all'ormeggio.
+- **Replay** a fine corsa, con tutte le auto: regia automatica (bordo strada con lo zoom, drone, da davanti, ruota, a bordo) o una telecamera a scelta, linea del tempo, ½×, 1×, 2×. Nelle gare a settori si rivede l'ultimo.
 - **Suono** tutto sintetizzato: motori, gomme, eco tra le case, pioggia e vento.
 - **Qualità proporzionata al telefono** e barre di caricamento con l'avanzamento vero.
 - Record, album, risultati e preferenze restano nel browser di chi gioca: per ora non c'è un server.
@@ -360,7 +362,7 @@ src/rally.json             indice delle gare lunghe, scritto da piste-rioni.py
 src/risultati.ts           archivio dei risultati: oggi nel browser, domani un database (vedi § 6)
 src/qualita.ts             qualità di partenza secondo il telefono, e il gradino imparato dalle corse precedenti
 src/info.ts                finestra «Come si gioca» e crediti, dal menu (?) e dalla presentazione
-src/logo.ts, marchio.ts    il logo: tracciati generati da scripts/logo.mjs e SVG che prende il colore del rione
+src/logo.ts, marchio.ts    il logo: «Quel Ramo» a lettere disegnate in scripts/logo.mjs (non un carattere), tracciati generati e SVG che prende il colore del rione
 src/tracciati.json         tracciati, chilometri e luoghi del programma (scripts/tracciati.mjs, da rilanciare se cambia una pista)
 src/menu.ts                schermata d'ingresso: caricamento e menu (tappa, auto, parco chiuso, meteo)
 src/pista.ts               dati della tappa e domande sulla strada (dove sono, quanto è larga, a che quota)
@@ -391,6 +393,8 @@ src/audio.ts               mix e suoni: motori (anche degli avversari, spazializ
 src/motore.ts              un motore per forma d'auto (cilindri, giri, timbro) e il cambio automatico a 4 marce
 src/motore.worklet.js      sintesi del motore campione per campione (AudioWorklet, caricato da un blob)
 src/comandi.ts             tastiera, gamepad, pulsanti touch
+src/lago.ts                l'acqua (riflesso dei monti cercato sul rilievo, fondale), le luci delle sponde, le vele e il battello
+src/replay.ts              registrazione di tutte le auto, regia delle telecamere e comandi del replay
 src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
 src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati,
                            ritmo ed elastico secondo il livello, in «Facile» lasciano passare
@@ -486,6 +490,9 @@ Tre livelli nelle ⚙ Impostazioni (valgono dalla partenza successiva; per le pr
 - Strada bagnata con riflessi quando piove davvero (meteo reale), fari accesi di notte.
 - **Livelli di dettaglio**: la pista divisa a tratti caricati man mano, edifici lontani semplificati,
   qualità scelta da sola misurando i primi secondi di gioco.
+
+**Caratteri.** Un carattere solo, Barlow Condensed. Il corsivo nerissimo (900) è per titoli, numeri e pulsanti; elenchi, nomi e testi
+stanno a 600 o 800 diritto. La presentazione ha una barra in alto con le sezioni, che scende dopo la prima schermata.
 
 ### Meteo e ora (`src/meteo.ts`)
 

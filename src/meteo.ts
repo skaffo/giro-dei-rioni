@@ -535,6 +535,7 @@ export class Meteo {
   private raffiche = 1.6
   /** durante un cambio previsto le luci che serviranno restano accese (a zero) dall'inizio: niente shader nuovi in corsa */
   private unione = { lampioni: false, fari: false }
+  private lagoVivo: Scena['lago'] = null
   private acquaMat: THREE.MeshStandardMaterial | null
   private lampadeMat: THREE.MeshStandardMaterial | null
   private nGocce: number
@@ -591,6 +592,7 @@ export class Meteo {
     const per = (nome: string) => this.sc.getObjectByName(nome) as THREE.Mesh | undefined
     const acqua = per('acqua')?.material as THREE.MeshStandardMaterial | undefined
     const lampade = per('lampade')?.material as THREE.MeshStandardMaterial | undefined
+    this.lagoVivo = scena.lago
     this.acquaMat = acqua ?? null; this.lampadeMat = lampade ?? null
     const fog = this.sc.fog as THREE.FogExp2
     const u = this.sky?.material.uniforms
@@ -821,6 +823,7 @@ export class Meteo {
       acqua.normalScale.setScalar(THREE.MathUtils.lerp(o.acqua[2] * (1 + v.vento * 0.3), 0.75, p))
       acqua.envMapIntensity = o.acqua[3] * THREE.MathUtils.lerp(1.3, 1, v.foto)
     }
+    this.lagoVivo?.tempo({ notte: v.notte, nebbia: v.nebbiaD, pioggia: Math.min(1, v.pioggia) })
     if (this.lampadeMat) this.lampadeMat.emissiveIntensity = v.lampade
     // pozze di luce e luci vere dei lampioni: da notte 0,3 a 0,5 si accendono piano (prima di colpo; uguale per le
     // condizioni ferme, che stanno tutte sotto 0,3 o sopra 0,5)

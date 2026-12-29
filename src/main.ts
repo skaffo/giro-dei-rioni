@@ -23,6 +23,7 @@ import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
 import { caricaLuoghi, mettiLuoghi } from './luoghi'
 import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
+import { comandiReplay, Regia, Registro, RIPRESE } from './replay'
 import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, RALLY, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
 import { Scena, type Qualità } from './scena'
@@ -33,7 +34,7 @@ import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida,
 import { caricaTerritorio } from './territorio'
 import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENTO, PASSO_RIFERIMENTO, PILOTI_RIFERIMENTO, provaDiOggi, registraTentativo, riferimentoDi, salvaRiferimento, SCELTA_GIORNO, schedaMenu, type ProvaGiorno } from './giorno'
 
-type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore'
+type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore' | 'replay'
 type Vista = 'dietro' | 'alto'
 
 /** Un'auto in pista, del giocatore o del computer. */
@@ -52,6 +53,8 @@ interface Concorrente {
   /** gara lunga: in che settore corre (da 0). Chi non è in quello del giocatore corre lo stesso, ma non si vede */
   settore: number
 }
+
+interface InReplay { t: number; ferma: boolean; passo: number; regia: Regia; presenti: boolean[]; comandi: ReturnType<typeof comandiReplay>; rimetti: () => void }
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const tempoTesto = (t: number) => {
@@ -99,6 +102,9 @@ class Gioco {
   private fantasma: ModelloAuto | null = null
   private recFantasma: Registrazione | null = null
   private registratore = new Registratore()
+  /** tutte le auto, per il replay: si riempie fino a tre secondi dopo l'arrivo */
+  private registro: Registro | null = null
+  private replay: InReplay | null = null
   /** la sfida di un amico arrivata con un link (sfida.ts): tappa, meteo e fantasma sono i suoi */
   private sfida: Sfida | null = null
   private cartellinoVisto = false
@@ -536,6 +542,7 @@ class Gioco {
     this.passaggi = []
     this.porteFatte = []; this.prossimaPorta = 0; this.viaMostrata = null
     this.registratore = new Registratore()
+    this.registro = null
     this.scena.staccaSegni()
     this.camθ = this.auto.θ
     this.disegnaTutte(1)
@@ -717,6 +724,11 @@ class Gioco {
   }
 
   private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada') {
+    if (this.replay) {
+      if (a === 'vista') { this.replay.comandi.cambia(); return }
+      if (a === 'pausa') { this.fineReplay(); return }
+      if (a === 'ricomincia') this.fineReplay()
+    }
     if (a === 'strada' && this.stato === 'corsa' && this.io.arrivo === null && this.dissolvenza === 0) this.dissolvenza = 1
     if (a === 'vista') { this.vista = this.vista === 'dietro' ? 'alto' : 'dietro'; memoria.scrivi('giro.vista', this.vista) }
     if (a === 'audio') { this.audio.alterna(); this.aggiornaPulsanti() }
@@ -726,6 +738,59 @@ class Gioco {
       else if (this.stato === 'pausa') this.riprendi()
     }
   }
+  // ---------------------------------------------------------------- replay
+  /** Il pulsante sul pannello d'arrivo. In una gara a settori si rivede l'ultimo. */
+  private offriReplay() {
+    const dove = $('.pannello.arrivo .bottoni', this.ui)
+    if (!dove || !this.registro || this.registro.durata < 5) return
+    const b = document.createElement('button')
+    b.className = 'replay-b'; b.textContent = this.piste.length > 1 ? 'Replay del finale' : 'Replay'
+    b.addEventListener('click', () => this.apriReplay())
+    dove.insertBefore(b, dove.children[1] ?? null)
+  }
+  private apriReplay() {
+    const r = this.registro
+    if (!r || this.replay || this.stato !== 'arrivo') return
+    // la corsa resta ferma dov'è (gli altri possono essere ancora in strada) e poi riprende da lì
+    const com = this.tutti.map((c) => ({ c, cmd: c.cmd, auto: { ...c.auto } as Partial<Auto> })), tetto = new THREE.Box3().setFromObject(this.io.modello.scocca).max.y - this.io.modello.gruppo.position.y
+    const prima = document.activeElement as HTMLElement | null
+    const colore = this.pista.dati.colore, nuovo: InReplay = { t: 0, ferma: false, passo: 1, regia: new Regia(this.pista, this.fineCorsa, tetto), presenti: this.tutti.map(() => true),
+      rimetti: () => { for (const { c, cmd, auto } of com) { Object.assign(c.auto, auto); c.cmd = cmd; this.copiaPrec(c) } prima?.focus({ preventScroll: true }) },
+      comandi: comandiReplay(this.ui, r.durata, { rione: colore, su: suColore(colore) }, {
+        pausa: () => (nuovo.ferma = !nuovo.ferma),
+        vai: (t) => { nuovo.t = t; nuovo.regia.taglia(); this.scena.staccaSegni() },
+        ripresa: () => { const i = RIPRESE.findIndex(([k]) => k === nuovo.regia.scelta), [k, nome] = RIPRESE[(i + 1) % RIPRESE.length]; nuovo.regia.scelta = k; nuovo.regia.taglia(); return nome },
+        passo: () => { nuovo.passo = nuovo.passo === 1 ? 2 : nuovo.passo === 2 ? 0.5 : 1; return nuovo.passo === 0.5 ? '½×' : `${nuovo.passo}×` },
+        esci: () => this.fineReplay(),
+      }) }
+    this.replay = nuovo
+    this.stato = 'replay'
+    this.ui.classList.add('in-replay')
+    this.scena.staccaSegni()
+  }
+  private fineReplay() {
+    const r = this.replay
+    if (!r) return
+    this.replay = null
+    r.comandi.togli(); this.ui.classList.remove('in-replay'); r.rimetti()
+    this.scena.staccaSegni()
+    this.camTaglio = false; this.accumulo = 0
+    this.stato = 'arrivo'
+  }
+  /** Un fotogramma di replay: ogni auto torna com'era in quel momento. */
+  private passoReplay(dt: number) {
+    const r = this.replay!, reg = this.registro!
+    if (!r.ferma) r.t += dt * r.passo
+    if (r.t >= reg.durata) { this.fineReplay(); return }
+    this.tutti.forEach((c, i) => {
+      r.presenti[i] = reg.posa(i, r.t, c, this.pista)
+      this.copiaPrec(c)
+      const a = c.auto
+      if (r.presenti[i] && !r.ferma && a.slittamento > 0.3 && Math.random() < a.slittamento * 0.4) this.scena.particelle.fumo(a.x - Math.sin(a.θ) * 1.3, a.y, a.z - Math.cos(a.θ) * 1.3, a.slittamento)
+    })
+    r.comandi.segna(r.t)
+  }
+
   private riprendi() { this.stato = this.statoPrimaPausa; $('.pannello')?.remove(); this.audio.sospendi(false); this.fluidità.azzera() }
 
   // ---------------------------------------------------------------- ciclo
@@ -749,7 +814,8 @@ class Gioco {
     }
 
     const inCorsa = this.stato === 'corsa' || this.stato === 'arrivo'
-    if (this.stato !== 'pausa') {
+    if (this.replay) this.passoReplay(dt)
+    if (this.stato !== 'pausa' && this.stato !== 'replay') {
       this.io.cmd = this.ingressi.leggi(dt)
       // gas automatico (impostazioni): si sterza soltanto, il freno toglie il gas
       if (this.gasAuto && this.stato === 'corsa') this.io.cmd = { ...this.io.cmd, gas: this.io.cmd.freno > 0 ? 0 : 1 }
@@ -765,12 +831,13 @@ class Gioco {
     this.disegnaFantasma(α)
     this.scossa = Math.max(0, this.scossa - dt * 2.5)
     this.posaCamera(dt)
-    this.scena.particelle.aggiorna(this.stato === 'pausa' ? 0 : dt)
-    this.scena.aggiorna(this.stato === 'pausa' ? 0 : dt)
+    const fermo = this.stato === 'pausa' || !!this.replay?.ferma
+    this.scena.particelle.aggiorna(fermo ? 0 : dt)
+    this.scena.aggiorna(fermo ? 0 : dt)
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via' || this.stato === 'settore') this.aggiornaHud(this.audio.marcia, dt)
-    this.meteo.aggiorna(this.stato === 'pausa' ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
+    this.meteo.aggiorna(fermo ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
     if (!this.renderer.shadowMap.autoUpdate && this.renderer.shadowMap.enabled && this.scena.sole.shadow.intensity > 0) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
     this.effetti.disegna(dt)
     this.pausaDisegnata = this.stato === 'pausa'
@@ -790,7 +857,7 @@ class Gioco {
 
   /** Motori, gomme e vento: il cambio automatico dell'audio dà anche la marcia del cruscotto. */
   private suoni(dt: number) {
-    const a = this.auto, [wx, wz] = a.velMondo(), corre = this.stato === 'corsa'
+    const a = this.auto, [wx, wz] = a.velMondo(), corre = this.stato === 'corsa' || this.stato === 'replay'
     const cmd = this.io.cmd
     const pietra = !!this.pista.dati.fondo?.some(([s0, s1]) => a.pos.s >= s0 && a.pos.s <= s1)
     const rivale = (c: Concorrente) => {
@@ -799,11 +866,11 @@ class Gioco {
         slittamento: c.auto.slittamento, forma: c.forma }
     }
     this.audio.aggiorna(dt, {
-      stato: this.stato === 'settore' ? 'pausa' : this.stato,
+      stato: this.stato === 'settore' || this.replay?.ferma ? 'pausa' : this.stato === 'replay' ? 'corsa' : this.stato,
       io: { x: a.x, z: a.z, wx, wz, vx: a.vx, gas: corre || this.stato === 'via' ? cmd.gas : 0, freno: corre ? cmd.freno : 0.5,
         slittamento: this.stato === 'via' ? 0 : a.slittamento, forma: this.forma, pietra },
       avanti: [this.camGuarda.x - this.camPos.x, this.camGuarda.z - this.camPos.z],
-      rivali: this.rivali.filter((r) => this.qui(r)).map(rivale),
+      rivali: this.rivali.filter((r) => (this.replay ? r.modello.gruppo.visible : this.qui(r))).map(rivale),
       vista: this.vista,
       strada: { dati: this.pista.dati, i: a.pos.i, d: a.pos.d },
     })
@@ -908,6 +975,8 @@ class Gioco {
       while (this.passaggiGiorno.length < this.confini.length - 1 && this.auto.pos.s >= this.confini[this.passaggiGiorno.length]) this.passaggiGiorno.push(this.passi * PASSO)
     }
 
+    if (this.dopo < 180 && this.gioco !== 'qualifica') (this.registro ??= new Registro(this.tutti.length)).passo(this.tutti, (i) => this.qui(this.tutti[i]))
+
     // segni delle gomme posteriori, fumo delle gomme e dello scarico, per tutte le auto
     this.tutti.forEach((c, n) => {
       const a = c.auto, s = Math.sin(a.θ), co = Math.cos(a.θ), m = c.modello
@@ -982,7 +1051,8 @@ class Gioco {
   private disegnaTutte(α: number) {
     for (const c of this.tutti) {
       const a = c.auto, m = c.modello, p = c.prec
-      if (this.piste.length && this.stato !== 'menu') { m.gruppo.visible = this.qui(c); if (!m.gruppo.visible) continue }
+      if (this.replay) { m.gruppo.visible = this.replay.presenti[this.tutti.indexOf(c)]; if (!m.gruppo.visible) continue }
+      else if (this.piste.length && this.stato !== 'menu') { m.gruppo.visible = this.qui(c); if (!m.gruppo.visible) continue }
       const dθ = angolo(a.θ - p.θ)
       m.gruppo.position.set(p.x + (a.x - p.x) * α, p.y + (a.y - p.y) * α, p.z + (a.z - p.z) * α)
       m.gruppo.rotation.order = 'YXZ'
@@ -998,7 +1068,7 @@ class Gioco {
       m.stop.emissiveIntensity = c.cmd.freno > 0 && !indietro ? 3.2 : 0.35
       m.retro.emissiveIntensity = indietro ? 2.2 : 0
       const lampo = Math.floor(performance.now() / 380) % 2 === 0
-      const quattro = c.arrivo !== null
+      const quattro = c.arrivo !== null && !this.replay
       const sx = quattro || (a.velocità < 9 && c.cmd.sterzo < -0.45), dx = quattro || (a.velocità < 9 && c.cmd.sterzo > 0.45)
       m.frecce[0].emissiveIntensity = sx && lampo ? 2.6 : 0
       m.frecce[1].emissiveIntensity = dx && lampo ? 2.6 : 0
@@ -1140,6 +1210,13 @@ class Gioco {
     if (this.landing) { this.cameraVolo(dt); return }
     if (this.stato === 'menu') { this.cameraVetrina(dt); return }
     if (this.camera.view?.enabled) this.camera.clearViewOffset()
+    if (this.replay) {
+      const r = this.replay
+      r.regia.muovi(r.ferma ? 0 : dt, this.auto, this.tutti.filter((c, i) => c !== this.io && r.presenti[i]).map((c) => c.auto), this.camera)
+      this.camPos.copy(r.regia.pos); this.camGuarda.copy(r.regia.guarda)
+      this.scena.particelle.auto.value = this.camPos.distanceTo(a)
+      return
+    }
     // dopo il traguardo: ripresa bassa da davanti, con l'auto che arriva e la struttura alle spalle
     if (this.stato === 'arrivo' && !this.aPortale) { this.cameraArrivo(dt); return }
     // segue la direzione dell'auto con calma (e quella del movimento quando derapa)
@@ -1436,6 +1513,7 @@ class Gioco {
       <div class="tabelle ${n ? '' : 'una'}">${tabella(r.prove.length > 1 ? 'La prova' : 'La classifica', prova)}${n ? tabella('Generale', generale) : ''}</div>
       <div class="bottoni">${finito ? '<button class="riparti ancora">Corri di nuovo</button>' : `<button class="riparti avanti">Prossima: ${esc(r.prove[n + 1].nome)}</button>`}<button class="menu-b">Menu</button>${finito ? '<button class="condividi">Condividi</button>' : ''}</div>`
     this.ui.appendChild(el)
+    this.offriReplay()
     // la prossima prova (o il rally da capo) si apre nel menu, che fa da parco assistenza
     const apri = () => void this.avvia(r.prove[0].id)
     el.querySelectorAll('.riparti, .menu-b').forEach((b) => b.addEventListener('click', apri))
@@ -1497,6 +1575,7 @@ class Gioco {
         ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}
         <div class="bottoni">${corsa ? `<button class="riparti sfida-b">${sfida ? 'Rilancia la sfida' : 'Sfida un amico'}</button>` : ''}<button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
       this.ui.appendChild(el)
+      this.offriReplay()
       el.querySelectorAll<HTMLElement>('.con-foto').forEach((b) => b.addEventListener('click', () => {
         const p = d.porte.find((x) => x.nome === b.dataset.porta)!
         apriFoto(this.ui, p.nome, p.riga ?? '', foto[p.nome])
@@ -1646,6 +1725,7 @@ class Gioco {
       riprova: () => void this.via(),
       menu: () => { this.preparaCorsa(); this.menu() },
     })
+    this.offriReplay()
   }
 
   private pausa() {

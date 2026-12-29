@@ -5,7 +5,7 @@ import { AUTO, FORME, type Forma } from './auto'
 import { condividi, mostraEsito } from './condividi'
 import { riquadroLanding } from './giorno'
 import { apriInfo, type Scheda } from './info'
-import { logo } from './marchio'
+import { logo, scritta } from './marchio'
 import { memoria } from './memoria'
 import { suColore } from './menu'
 import { avviaServiceWorker, installa, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
@@ -33,10 +33,15 @@ export interface Landing {
   chiudi(): void
 }
 
+/** Le sezioni della pagina, per la barra in alto. */
+const SEZIONI = [['l-programma', 'Gare'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
+
 export function apriLanding(entra: (tappa?: string) => void): Landing {
   const el = document.getElementById('landing')!
   el.hidden = false
   el.innerHTML = `
+    <header class="l-barra" inert><div><button class="l-su" aria-label="Torna all’inizio">${scritta()}</button>
+      <nav aria-label="Sezioni">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}</nav><button class="l-gioca">Corri</button></div></header>
     <section class="l-eroe">
       <div class="l-foto"></div>
       <nav><button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
@@ -76,6 +81,18 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
+  // la barra: scende quando la prima schermata sta per finire e segna in che sezione si è
+  const barra = el.querySelector<HTMLElement>('.l-barra')!, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const voci = SEZIONI.map(([s]) => ({ b: barra.querySelector<HTMLElement>(`[data-vai="${s}"]`)!, s: el.querySelector<HTMLElement>(`.${s}`)! }))
+  const segna = () => {
+    const y = el.scrollTop, giù = y > eroe.offsetHeight * 0.6, qui = voci.filter((v) => v.s.offsetTop <= y + el.clientHeight * 0.4).pop()
+    barra.classList.toggle('giu', giù); barra.inert = !giù
+    for (const v of voci) if (v === qui) v.b.setAttribute('aria-current', 'true'); else v.b.removeAttribute('aria-current')
+  }
+  el.addEventListener('scroll', segna, { passive: true })
+  const vai = (y: number) => el.scrollTo({ top: y, behavior: calmo ? 'auto' : 'smooth' })
+  barra.querySelector('.l-su')!.addEventListener('click', () => vai(0))
+  for (const v of voci) v.b.addEventListener('click', () => vai(v.s.offsetTop - barra.firstElementChild!.clientHeight + 1))
   // le gare: una aperta alla volta, la stessa accesa in rosso sulla carta. Per quelle lunghe la carta si allarga fino alla Valsassina
   const prog = el.querySelector<HTMLElement>('.l-programma')!, carta = prog.querySelector<HTMLElement>('.l-carta')!
   const apri = (i: number) => {
@@ -103,6 +120,6 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   return {
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { stacca(); el.hidden = true; el.innerHTML = '' },
+    chiudi: () => { stacca(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
   }
 }

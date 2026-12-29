@@ -88,5 +88,6 @@ export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null
   }
   const m = new THREE.Mesh(geo, mat)
   m.name = 'montagne' // i nomi servono a meteo.ts
+  m.userData.altezza = altezza // lago.ts ci appoggia le luci dei paesi
   return m
 }
