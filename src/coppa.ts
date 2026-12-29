@@ -2,7 +2,8 @@
 // un tempo diverso a ogni gara, e si parte in ordine rovesciato: chi è in testa deve rimontare. L'ultima gara vale doppio.
 // Restano nel browser: si può smettere a metà e riprendere. Qui ci sono le regole e i pezzi di pagina; le corse le fa main.ts.
 
-import { AUTO, formaValida, type Forma } from './auto'
+import { formaValida, type Forma } from './auto'
+import { disegnoCoppa } from './coppe-disegni'
 import { memoria } from './memoria'
 import { NOMI_METEO, type Condizione } from './meteo'
 import { PILOTI } from './pilota'
@@ -64,6 +65,16 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const maiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const punti = (n: number) => (n === 1 ? '1 punto' : `${n} punti`)
 
+/** La coppa disegnata, del colore del testo. */
+export const TROFEO = '<svg class="trofeo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h4v3c0 3-2 5-4.700 5.200A6 6 0 0 1 13.500 14.900V18H17l1 4H6l1-4h3.500v-3.100A6 6 0 0 1 6.700 12.200C4 12 2 10 2 7V4h4zM4 6v1c0 1.600.8 2.700 2.100 3.100L6 8V6zm16 0h-2v2l-.1 2.100C19.200 9.700 20 8.600 20 7z"/></svg>'
+/** «gara 2 di 4», per la prossima gara da correre. */
+export const aChePunto = (r: CoppaInCorso) => { const c = coppaDi(r.id)!, n = r.arrivi.length + 1; return n === c.gare.length ? `ultima gara, punti doppi` : `gara ${n} di ${c.gare.length}` }
+/** Il titolo del menu in una coppa: al posto della tappa, che diventa la gara da correre adesso. */
+export function titoloCoppa(r: CoppaInCorso) {
+  const c = coppaDi(r.id)!, n = r.arrivi.length
+  return `<div class="coppa-titolo">${disegnoCoppa(c.id)}<h2>${esc(c.nome)}</h2><p>${maiuscola(aChePunto(r))}</p><div class="passi" aria-hidden="true">${c.gare.map((_, i) => `<i class="${i < n ? 'fatta' : i === n ? 'ora' : ''}"></i>`).join('')}</div></div>`
+}
+
 /** Com'è messa la coppa, in una frase. */
 export function situazione(righe: RigaCoppa[], nome: (chi: string) => string) {
   const i = righe.findIndex((x) => x.chi === 'io'), altro = righe[i ? i - 1 : 1], d = Math.abs(altro.punti - righe[i].punti), chi = maiuscola(nome(altro.chi))
@@ -87,10 +98,9 @@ export function schedaCoppa(r: CoppaInCorso, colorePilota: (chi: string) => stri
   const mostra = righe.filter((_, i) => i < 3 || i === io)
   return `<div class="coppa-scheda">
     <div class="coppa-scelta" role="radiogroup" aria-label="Quale coppa">${COPPE.map((x) => `<button data-coppa="${x.id}" role="radio" aria-checked="${x.id === c.id}">${esc(x.nome.replace(/^Coppa d(el|ei) /, '').replace(' dei Rioni', ''))}</button>`).join('')}</div>
-    <div class="coppa-capo"><b>${esc(c.nome)}</b><span>${n ? `gara ${n + 1} di ${c.gare.length}` : `${c.gare.length} gare`}</span></div>
     <ol class="prove">${gare.map((g, k) => { const i = da + k, fatta = r.arrivi[i], posto = fatta ? fatta.indexOf('io') : -1
       return `<li class="${i === n ? 'ora' : ''}"><b>${i + 1}</b><span>${esc(g.nome)}</span><i>${fatta ? `${posto + 1}°, +${puntiDi(c, i, posto)}` : `${NOMI_METEO[g.meteo]}${i === c.gare.length - 1 ? ', punti doppi' : ''}`}</i></li>` }).join('')}</ol>
     ${n ? `<ol class="ordine generale">${mostra.map((x) => `<li class="${x.chi === 'io' ? 'tu' : ''}" style="counter-set:pos ${righe.indexOf(x) + 1}"><i style="background:${esc(colorePilota(x.chi))}"></i>${esc(nome(x.chi))}<span>${x.punti}</span></li>`).join('')}</ol>`
       : `<p>Sempre gli stessi sette avversari e la stessa auto. Punti a ogni arrivo, chi è in testa parte in fondo.${vinteCoppa(c.id) ? ` Già vinta${vinteCoppa(c.id) > 1 ? ` ${vinteCoppa(c.id)} volte` : ''}.` : ' Chi vince ha la livrea d’oro.'}</p>`}
-    <div class="coppa-fondo">${n ? `<span>Con ${esc(AUTO[r.forma].nome)}</span><button class="coppa-azzera">Ricomincia</button>` : ''}<button class="coppa-esci">Gara singola</button></div></div>`
+    <div class="coppa-fondo">${n ? `<button class="coppa-azzera">Ricomincia</button>` : ''}<button class="coppa-esci">Esci dalla coppa</button></div></div>`
 }

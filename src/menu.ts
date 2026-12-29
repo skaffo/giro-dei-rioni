@@ -33,7 +33,7 @@ export interface DatiMenu {
   /** la sfida del giorno (giorno.ts): al posto di modi e meteo la sua scheda, e l'auto non si cambia */
   giorno?: { html: string; esci(): void }
   /** una coppa (coppa.ts): la sua scheda al posto di modi e meteo; `iniziata` = l'auto non si cambia più */
-  coppa?: { html: string; iniziata: boolean; esci(): void; azzera(): void }
+  coppa?: { titolo: string; colore: string; html: string; iniziata: boolean; esci(): void; azzera(): void }
 }
 export interface AzioniMenu {
   tappa(id: string): void
@@ -124,10 +124,10 @@ function bottoneTappa(t: VoceIndice, scelta: boolean) {
 
 // ---------------------------------------------------------------- caricamento
 /** La schermata di caricamento. Con `voce` dice anche dove si va (cambio di tappa dal menu). */
-export function htmlCaricamento(voce?: VoceIndice) {
+export function htmlCaricamento(voce?: VoceIndice, coppa = '') {
   return `<div class="caricamento" style="${voce ? `--rione:${esc(voce.colore)};--su:${suColore(voce.colore)}` : ''}">
     <div class="carico">
-      ${voce ? `<div class="si-va"><b>${String(voce.numero ?? '').padStart(2, '0')}</b><span>${esc(voce.nome)}</span></div>` : `<div class="titolo">${logo()}</div><div class="si-va vuoto"></div>`}
+      ${coppa ? `<div class="coppa-targa">${coppa}</div>` : ''}${voce ? `<div class="si-va"><b>${String(voce.numero ?? '').padStart(2, '0')}</b><span>${esc(voce.nome)}</span></div>` : `<div class="titolo">${logo()}</div><div class="si-va vuoto"></div>`}
       <div class="conto"><i></i></div>
       <p>Preparo le strade…</p>
     </div></div>`
@@ -142,11 +142,12 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   let forma = d.forma, modo = d.modo
   const R = d.inRally, P = R?.rally.prove[R.prova], bloccata = !!R?.generale.length, ferma = bloccata || !!d.coppa?.iniziata
   ui.innerHTML = `
-    <div class="menu ${R ? 'in-rally' : ''} ${ferma ? 'in-corso' : ''} ${d.coppa ? 'in-coppa' : ''} ${d.giorno ? 'in-giorno' : ''}" style="--rione:${esc(t.colore)};--su:${suColore(t.colore)}">
+    <div class="menu ${R ? 'in-rally' : ''} ${ferma ? 'in-corso' : ''} ${d.coppa ? 'in-coppa' : ''} ${d.giorno ? 'in-giorno' : ''}" style="--rione:${esc(d.coppa?.colore ?? t.colore)};--su:${suColore(d.coppa?.colore ?? t.colore)}">
       <div class="strumenti"><button class="imposta" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button><button class="aiuto" aria-label="Come si gioca e crediti" title="Come si gioca e crediti">?</button></div>
       <header class="testata"><h1><button class="al-logo" aria-label="Quel Ramo: torna alla presentazione">${logo()}</button></h1></header>
-      <section class="scheda-tappa" aria-label="La tappa">
-        <div class="capo"><b>${String(R?.rally.numero ?? t.numero ?? '').padStart(2, '0')}</b><h2>${esc(t.nome)}</h2></div>
+      <section class="scheda-tappa" aria-label="${d.coppa ? 'La coppa' : 'La tappa'}">
+        ${d.coppa?.titolo ?? ''}
+        <div class="capo"><b>${String(R?.rally.numero ?? t.numero ?? '').padStart(2, '0')}</b><${d.coppa ? 'h3' : 'h2'}>${esc(t.nome)}</${d.coppa ? 'h3' : 'h2'}></div>
         ${tracciato(t, P)}
         <p class="sotto">${esc(P?.sottotitolo ?? t.sottotitolo)}</p>
         <ul class="dati">

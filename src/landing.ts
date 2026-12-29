@@ -3,6 +3,7 @@
 
 import { AUTO, FORME, type Forma } from './auto'
 import { COPPE, SCELTA_COPPA, vinteCoppa } from './coppa'
+import { disegnoCoppa } from './coppe-disegni'
 import { condividi, mostraEsito } from './condividi'
 import { riquadroLanding } from './giorno'
 import { apriInfo, type Scheda } from './info'
@@ -78,7 +79,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
             <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : `a ${esc(t.nome)}`}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Quattro coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
-      <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span></button>`).join('')}</div></section>
+      <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
     <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
       <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
     <section class="l-premi"><div class="l-premi-testo"><h2>Chi vince si tiene i colori</h2><p>Ogni gara vinta regala alla tua auto la livrea di quel posto. E una cartolina, da mandare a chi è arrivato dietro.</p></div>
@@ -141,15 +142,43 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   el.querySelectorAll<HTMLElement>('[data-vai]').forEach((b) => b.addEventListener('click', () => vai(el.querySelector<HTMLElement>(`.${b.dataset.vai}`)!.offsetTop - barra.firstElementChild!.clientHeight + 1)))
   // le gare: una aperta alla volta, la stessa accesa in rosso sulla carta. Per quelle fuori città la carta si allarga fino alla Valsassina
   const prog = el.querySelector<HTMLElement>('.l-programma')!, carta = prog.querySelector<HTMLElement>('.l-carta')!
+  // sul computer la carta resta accanto all'elenco e si sposta finché il percorso scelto è in mezzo alla parte che si vede
+  const affianco = matchMedia('(min-width: 901px)')
+  let scelta = 0
+  const inquadra = () => {
+    for (const foglio of carta.querySelectorAll<HTMLElement>(':scope > div')) {
+      const via = foglio.querySelector<SVGPathElement>(`.via[data-i="${scelta}"]`)
+      if (!affianco.matches || !via) { if (!affianco.matches) foglio.style.transform = ''; continue }
+      const r = via.getBBox(), alta = foglio.offsetHeight, vista = carta.clientHeight, sopra = 58
+      const y = Math.max(vista - alta, Math.min(0, sopra + (vista - sopra) / 2 - ((r.y + r.height / 2) / 1290) * alta))
+      foglio.style.transform = `translateY(${Math.round(y)}px)`
+    }
+  }
+  const misura = new ResizeObserver(inquadra); misura.observe(carta)
+  /** La gara scelta si vede tutta. Dall'elenco la riga resta sotto il puntatore, anche se sopra se ne chiude un'altra. */
+  const mostra = (i: number, daRiga: boolean) => {
+    const riga = prog.querySelectorAll<HTMLElement>('.riga')[i], prima = riga.getBoundingClientRect().top
+    apri(i)
+    if (daRiga) el.scrollTop += riga.getBoundingClientRect().top - prima
+    else if (!affianco.matches) return // sul telefono chi tocca un numero sta guardando la carta
+    // prima la sezione riempie lo schermo (così la carta si vede intera), poi la gara aperta ci sta tutta
+    const P = prog.getBoundingClientRect(), fondo = P.bottom - el.clientHeight
+    let d = !affianco.matches ? 0 : P.top > 0 ? P.top : fondo < 0 ? fondo : 0
+    const a = riga.getBoundingClientRect().top - 74 - d, b = riga.parentElement!.getBoundingClientRect().bottom - el.clientHeight + 16 - d
+    if (a < 0) d += a; else if (b > 0) d += Math.min(a, b)
+    if (Math.abs(d) > 1) vai(el.scrollTop + d)
+  }
   const apri = (i: number) => {
+    scelta = i
     prog.querySelectorAll<HTMLElement>('.riga').forEach((b, k) => { b.setAttribute('aria-expanded', String(k === i)); (b.nextElementSibling as HTMLElement).hidden = k !== i })
     prog.querySelectorAll<SVGElement>('g[data-i]').forEach((g) => g.classList.toggle('accesa', Number(g.dataset.i) === i))
     carta.classList.toggle('larga', GARE[i].lunga)
     carta.querySelectorAll(`.${GARE[i].lunga ? 'territorio' : 'citta'} .scelta`).forEach((p) => { p.setAttribute('d', GARE[i].m); p.classList.remove('corre'); void p.getBoundingClientRect(); p.classList.add('corre') })
+    inquadra()
   }
   prog.querySelectorAll<HTMLElement | SVGElement>('[data-i]').forEach((b) => {
     const i = Number(b.dataset.i), sopra = (sì: boolean) => prog.querySelectorAll(`[data-i="${i}"]`).forEach((x) => x.classList.toggle('sopra', sì))
-    b.addEventListener('click', () => apri(i))
+    b.addEventListener('click', () => mostra(i, b.classList.contains('riga')))
     b.addEventListener('pointerenter', () => sopra(true)); b.addEventListener('pointerleave', () => sopra(false))
   })
   apri(Math.max(0, GARE.findIndex((t) => t.id === (memoria.leggi('giro.tappa') ?? 'laorca'))))
@@ -165,6 +194,6 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   return {
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
+    chiudi: () => { misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
   }
 }

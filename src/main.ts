@@ -17,8 +17,9 @@ import { apriInfo } from './info'
 import { apriLanding, type Landing } from './landing'
 import { memoria } from './memoria'
 import { apriCartolina, FOTO, momenti } from './cartolina'
+import { disegnoCoppa } from './coppe-disegni'
 import { Intro } from './intro'
-import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, ultimaCoppa, type CoppaInCorso } from './coppa'
+import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, aChePunto, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, titoloCoppa, TROFEO, ultimaCoppa, type CoppaInCorso } from './coppa'
 import { apriLivree, livreaDi, livreaScelta, scegliLivrea } from './livree'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
 import { elastico, Pilota, PILOTI } from './pilota'
@@ -257,7 +258,7 @@ class Gioco {
     if (this.giorno) { this.condizione = this.giorno.meteo; this.modo = 'crono'; this.forma = this.giorno.auto }
     if (this.coppa) { this.condizione = this.garaCoppa!.meteo; this.modo = 'gara'; if (this.coppa.arrivi.length) { this.forma = this.coppa.forma; this.colore = this.coppa.colore } }
     this.renderer.setAnimationLoop(null)
-    this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: r.numero, colore: r.colore } : this.indice.find((t) => t.id === id))
+    this.ui.innerHTML = htmlCaricamento(!this.scena ? undefined : r ? { id, nome: this.prova!.nome, numero: r.numero, colore: r.colore } : this.indice.find((t) => t.id === id), this.targaCoppa())
     try {
       if (!this.indice.length) this.indice = await (await fetch('./piste/indice.json')).json()
     } catch { this.indice = [{ id, nome: id, numero: null, colore: '#b5502f' }] }
@@ -584,7 +585,7 @@ class Gioco {
     const prepara = async () => { await this.tempoInArrivo; await this.scalda() }
     if (subito) return prepara()
     const d = this.pista.dati
-    this.ui.innerHTML = htmlCaricamento({ id: d.id, nome: d.nome, numero: d.numero ?? null, colore: d.colore })
+    this.ui.innerHTML = htmlCaricamento({ id: d.id, nome: d.nome, numero: d.numero ?? null, colore: d.colore }, this.targaCoppa())
     mostra()
     await Promise.race([tutte, new Promise((r) => setTimeout(r, 20000))])
     await prepara()
@@ -739,7 +740,7 @@ class Gioco {
     this.hud()
     if (inizio && conIntro()) {
       const d = this.pista.dati, R = this.rally, P = this.prova
-      this.intro = new Intro(this.pista, this.ui, { numero: String(R?.numero ?? d.numero ?? '').padStart(2, '0'), nome: R?.nome ?? d.nome, colore: d.colore, su: suColore(d.colore), km: virgola(P?.km ?? d.lunghezza / 1000) })
+      this.intro = new Intro(this.pista, this.ui, { numero: String(R?.numero ?? d.numero ?? '').padStart(2, '0'), nome: R?.nome ?? d.nome, colore: d.colore, su: suColore(d.colore), km: virgola(P?.km ?? d.lunghezza / 1000), coppa: this.targaCoppa() })
     }
   }
   /** la presentazione in volo prima del semaforo (intro.ts) */
@@ -1455,7 +1456,7 @@ class Gioco {
       indice: [...this.indice, ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, colore: r.colore, extra: true }))], inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
       vittorie: Number(memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) || 0),
-      coppa: this.coppa ? { html: schedaCoppa(this.coppa, (x) => this.colorePilota(x)), iniziata: this.coppa.arrivi.length > 0,
+      coppa: this.coppa ? { titolo: titoloCoppa(this.coppa), colore: ORO, html: schedaCoppa(this.coppa, (x) => this.colorePilota(x)), iniziata: this.coppa.arrivi.length > 0,
         esci: () => { if (this.rally) { const id = this.prova!.id; this.lasciaCoppa(false); void this.avvia(id); return } this.lasciaCoppa(true); this.preparaCorsa(); this.menu() },
         azzera: () => { const id = this.coppa!.id; chiudiCoppa(id); void this.entraCoppa(id) } } : undefined,
       giorno: this.giorno ? { html: schedaMenu(this.giorno, this.fineCorsa - 11), esci: () => { this.lasciaGiorno(true); this.preparaCorsa(); this.menu() } } : undefined,
@@ -1504,6 +1505,7 @@ class Gioco {
           <div class="percorso"><div class="linea"></div>${tacche.map((x) => `<i class="tacca" style="left:${x * 100}%"></i>`).join('')}
             ${this.rivali.map((r, i) => `<b class="rivale" data-i="${i}" style="background:${r.colore}"></b>`).join('')}<b class="io"></b><b class="ombra"></b></div>
           ${this.gioco === 'gara' ? `<div class="posizione"><b>${this.tutti.length}°</b><small>su ${this.tutti.length}</small></div><ol class="classifica"></ol>` : ''}
+          ${this.coppa ? `<div class="coppa-targa">${this.targaCoppa()}</div>` : ''}
         </div>
         <div class="tachimetro"><span class="marcia">1</span><span class="kmh">0</span><small>km/h</small><i class="spia-frena" title="Frenata automatica">curva</i></div>
         <div class="dissolvenza"></div>
@@ -1796,6 +1798,8 @@ class Gioco {
   }
 
   // ---------------------------------------------------------------- le coppe (coppa.ts)
+  /** Il nome della coppa e a che gara si è, da mostrare fuori dal menu (caricamento, presentazione, gara, pausa); vuoto se non si è in una coppa. */
+  private targaCoppa() { return this.coppa ? `${TROFEO}<b>${esc(coppaDi(this.coppa.id)!.nome)}</b><span>${aChePunto(this.coppa)}</span>` : '' }
   private colorePilota(chi: string) {
     if (chi === 'io') return this.io.colore
     return this.rivali.find((r) => r.nome === chi)?.colore ?? PILOTI.find((p) => p.nome === chi)?.colore ?? '#4a5560'
@@ -1859,7 +1863,7 @@ class Gioco {
       const el = document.createElement('div'), primo = nome(righe[0].chi)
       el.className = 'pannello arrivo rally coppa'
       el.style.setProperty('--rione', d.colore); el.style.setProperty('--su', suColore(d.colore))
-      el.innerHTML = `<div class="soprattitolo">${esc(c.nome)} · ${finita ? 'classifica finale' : `gara ${n + 1} di ${c.gare.length}, ${esc(c.gare[n].nome)}`}</div>
+      el.innerHTML = `${disegnoCoppa(c.id)}<div class="soprattitolo">${esc(c.nome)} · ${finita ? 'classifica finale' : `gara ${n + 1} di ${c.gare.length}, ${esc(c.gare[n].nome)}`}</div>
         <div class="grande">${finita ? (vinta ? 'La coppa è tua!' : `${mio}° nella coppa`) : posto ? `${posto + 1}° posto` : 'Primo!'}</div>
         <div class="${vinta || (!finita && !posto) ? 'nuovo' : 'vecchio'}">${esc(finita ? (vinta ? `${righe[0].punti} punti in ${c.gare.length} gare` : `La vince ${primo} con ${righe[0].punti} punti, tu ne hai ${righe[mio - 1].punti}`) : `+${puntiDi(c, n, posto)} punti. ${situazione(righe, nome)}`)}</div>
         <div class="tabelle"><div><h3>Classifica</h3>${tabellaCoppa(righe, nome, colore, prima)}</div>
@@ -2018,7 +2022,7 @@ class Gioco {
     const el = document.createElement('div')
     el.className = 'pannello'
     el.style.setProperty('--rione', this.pista.dati.colore); el.style.setProperty('--su', suColore(this.pista.dati.colore))
-    el.innerHTML = `<div class="grande piccolo">Pausa</div>
+    el.innerHTML = `${this.coppa ? `<div class="coppa-targa">${this.targaCoppa()}</div>` : ''}<div class="grande piccolo">Pausa</div>
       <div class="bottoni"><button class="continua">Continua</button><button class="riparti">Riparti</button><button class="menu-b">Menu</button></div>
       <button class="imposta-b">⚙ Impostazioni</button>`
     this.ui.appendChild(el)

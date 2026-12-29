@@ -6,7 +6,7 @@ import type { Pista } from './pista'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const RIPRESE = [1.9, 1.9, 1.7]
-export interface DatiIntro { numero: string; nome: string; colore: string; su: string; km: string }
+export interface DatiIntro { numero: string; nome: string; colore: string; su: string; km: string; /** in una coppa: quale, e a che gara si è */ coppa?: string }
 
 export class Intro {
   private t = 0
@@ -26,7 +26,7 @@ export class Intro {
     this.punti = [{ ...primo, alto: 11, vel: 15 }, { ...secondo, alto: 19, vel: 12 }]
     const min = Math.round(Math.min(...p.Y)), max = Math.round(Math.max(...p.Y))
     this.el.className = 'intro'; this.el.style.setProperty('--rione', d.colore); this.el.style.setProperty('--su', d.su)
-    this.el.innerHTML = `<i class="fascia su"></i><i class="fascia giu"></i><div class="intro-nome"><b>${esc(d.numero)}</b><h2>${esc(d.nome)}</h2></div>
+    this.el.innerHTML = `<i class="fascia su"></i><i class="fascia giu"></i><div class="intro-nome">${d.coppa ? `<div class="coppa-targa">${d.coppa}</div>` : ''}<b>${esc(d.numero)}</b><h2>${esc(d.nome)}</h2></div>
       <p class="intro-dati"><span>${d.km} km</span><span>da ${min} a ${max} m</span></p><p class="intro-luogo"></p><button class="intro-salta">Salta</button>`
     this.didascalia = this.el.querySelector('.intro-luogo')!
     ui.appendChild(this.el); ui.classList.add('in-intro')
