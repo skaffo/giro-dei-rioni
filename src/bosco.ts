@@ -215,6 +215,13 @@ export class Bordo {
       const k = 0.7 + r() * 0.9, m = new THREE.Matrix4().compose(V(d.x, d.y - 0.12, d.z), new THREE.Quaternion().setFromAxisAngle(SU, r() * 6.28), V(k * 1.15, k * (0.75 + r() * 0.5), k * 1.15))
       ;(r() < v.spoglie * 0.6 ? nudi : vivi).push(m)
     }
+    // e più in là, sui prati in pendio: macchie di rovi e noccioli, che altrimenti sono teli lisci
+    for (const lato of [-1, 1]) for (let s = 20; s < this.p.traguardo - 20; s += (2.6 + r() * 3) / quanti) {
+      const oltre = 14 + r() * 40; if (rumore(s / 21 + lato * 5, oltre / 12 + 8) < 0.45) continue
+      const d = this.prato(s, lato, oltre); if (!d || this.suolo.uso(d.x, d.z) === 'g' || this.copre(d.x, d.z)) continue
+      const k = 0.8 + r() ** 2 * 1.7, m = new THREE.Matrix4().compose(V(d.x, d.y - 0.15, d.z), new THREE.Quaternion().setFromAxisAngle(SU, r() * 6.28), V(k * 1.2, k * (0.7 + r() * 0.5), k * 1.2))
+      ;(r() < v.spoglie * 0.6 ? nudi : vivi).push(m)
+    }
     const mat = new THREE.MeshStandardMaterial({ map: T.fronda(), vertexColors: true, alphaTest: 0.4, roughness: 0.95, envMapIntensity: 0.4, side: THREE.DoubleSide }), c = new THREE.Color()
     // lauro, agrifoglio e rovi restano verdi tutto l'anno; gli altri seguono la stagione
     const verdi = ['#41663a', '#4d7340', '#5c7a3c', ...(v.spoglie > 0.5 ? [] : v.chiome)]

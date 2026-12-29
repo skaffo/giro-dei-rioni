@@ -61,6 +61,11 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
   In sviluppo `?oggi=AAAA-MM-GG` finge un altro giorno.
 - **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
 - **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
+- **Superfici vissute:** intonaci con colature, umido al piede e ombra di gronda, vetri che specchiano il cielo e tende diverse
+  da finestra a finestra (`src/case.ts`); prati con zone verdi, paglia, terra nuda e macchie di rovi (`src/scena.ts`, `src/bosco.ts`);
+  versanti con chiome, conifere, strati di roccia e canaloni (`src/monti.ts`); asfalto con rappezzi, crepe sigillate, olio e tombini.
+  Tutto calcolato negli shader, senza file in più. I dettagli fini dei muri ci sono solo in qualità alta; in leggera mancano anche
+  crepe, rappezzi e tombini.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
 - **Il lago:** i monti si specchiano nell'acqua, la riva bassa è più chiara, di sera si accendono i paesi sull'altra sponda con la scia delle luci; vele, battello di linea e «lucie» all'ormeggio.
 - **Tre telecamere** in gara (tasto C, pulsante in alto o Select): **drone**, quella di partenza (sopra la strada, dietro l'auto, guarda avanti come il volo della presentazione), dall'alto e da dietro.

@@ -281,6 +281,14 @@ export class Scena {
       float verde = max(smoothstep(0.0, 0.06, (F.g - F.r) / (F.g + F.r + 0.001) + (m1.r - 0.5) * 0.3), smoothstep(0.35, 0.6, S.g));
       vec3 erba = mix(uPrato, uBosco, 0.15 + 0.5 * smoothstep(0.35, 0.65, m1.r)) * (0.86 + 0.28 * m3);
       erba = mix(erba, uBosco * 0.8, m2.g * 0.45);
+      // un prato vero non ha un colore solo: zone più verdi dove l'acqua ristagna, paglia sui dossi, terra nuda a chiazze
+      float m0 = texture2D(tMacchie, vManP.zx / 173.0 + 0.37).r, m4 = texture2D(tMacchie, vManP.xz / 19.0 + 0.61).r;
+      erba *= mix(vec3(1.0), vec3(0.62, 0.9, 0.5), smoothstep(0.46, 0.7, m0 * 0.6 + m4 * 0.4));
+      erba *= mix(vec3(1.0), vec3(1.16, 1.06, 0.84), smoothstep(0.54, 0.34, m0 * 0.5 + m1.r * 0.5));
+      erba = mix(erba, uTerra * (0.62 + 0.3 * m3), 0.6 * smoothstep(0.62, 0.72, m4 * 0.7 + m3 * 0.3));
+      // fili d'erba: grana fine che da lontano sparisce da sola
+      float filo = texture2D(tMacchie, vManP.xz / vec2(1.3, 1.9)).g + texture2D(tMacchie, vManP.zx / 0.83).r - 0.5;
+      erba *= 1.0 + 0.32 * filo * (1.0 - smoothstep(18.0, 60.0, distance(vManP, cameraPosition)));
       // fuori dai giardini, dove la foto dice «costruito»: erba rada e ghiaia
       vec3 terra = mix(uTerra, uPrato * 0.95, 0.35 + 0.45 * smoothstep(0.35, 0.65, m1.r)) * (0.88 + 0.2 * m3);
       terra = mix(terra, terra * 0.8, m2.b * 0.5);
@@ -357,7 +365,9 @@ export class Scena {
         .replace('#include <common>', '#include <common>\nattribute float larg;\nvarying vec2 vStrada;\nvarying float vLarg;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvStrada = uv; vLarg = larg;')
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vStrada;\nvarying float vLarg;')
+        .replace('#include <common>', `#include <common>\nvarying vec2 vStrada;\nvarying float vLarg;
+float strH(vec2 p) { return fract(sin(dot(p, vec2(63.7, 157.3))) * 31415.927); }
+float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(strH(i), strH(i + vec2(1.0, 0.0)), f.x), mix(strH(i + vec2(0.0, 1.0)), strH(i + 1.0), f.x), f.y); }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
         {
           float d = abs(vStrada.x), s = vStrada.y, W = vLarg;
@@ -377,10 +387,40 @@ export class Scena {
           vec2 cel = floor(vec2(vStrada.x / 1.6, vStrada.y / 5.0));
           float h = fract(sin(dot(cel, vec2(12.9898, 78.233))) * 43758.5453);
           float tono = 1.0 + 0.06 * sin(s * 0.043) * sin(vStrada.x * 0.6 + s * 0.011);
-          diffuseColor.rgb *= (1.0 - 0.12 * lungoBordo) * (1.0 - 0.09 * ruote) * tono * (h > 0.96 ? 0.9 : 1.0);
+          diffuseColor.rgb *= (1.0 - 0.16 * lungoBordo) * (1.0 - 0.09 * ruote) * tono;
+          ${this.q.nome === 'bassa' ? 'diffuseColor.rgb *= h > 0.96 ? 0.9 : 1.0;' : `
+          float px = fwidth(vStrada.x) + fwidth(s) * 0.5;
+          // rappezzi: dove hanno scavato, un rettangolo più scuro col bordo di bitume
+          vec2 cR = floor(vec2(vStrada.x / 2.3 + 0.5, s / 9.0)), qR = (fract(vec2(vStrada.x / 2.3 + 0.5, s / 9.0)) - 0.5) * vec2(2.3, 9.0);
+          float hR = strH(cR + 3.0), lR = 0.7 + 3.2 * strH(cR + 8.0), dR = max(abs(qR.x) - 0.85, abs(qR.y) - lR * 0.5);
+          if (hR > 0.8) { diffuseColor.rgb *= mix(1.0, 0.8 + 0.1 * strH(cR + 5.0), 1.0 - smoothstep(-px, px, dR)); diffuseColor.rgb *= 1.0 - 0.24 * (1.0 - smoothstep(0.03, 0.03 + px + 0.01, abs(dR))) ; }
+          // crepe sigillate: linee di bitume che vagano, solo a tratti
+          float dove = smoothstep(0.5, 0.62, strR(vec2(s * 0.031, 4.0)));
+          if (dove > 0.0 && px < 0.12) {
+            // distanza in metri dalla linea (valore diviso pendenza): così la crepa è larga uguale dappertutto
+            vec2 pc = vec2(vStrada.x, s) + (vec2(strR(vec2(vStrada.x, s) * 3.7), strR(vec2(s, vStrada.x) * 3.7 + 9.0)) - 0.5) * 0.34;
+            vec2 kc = vec2(0.75, 0.17); float c0 = strR(pc * kc + 20.0);
+            vec2 gc = vec2(strR((pc + vec2(0.05, 0.0)) * kc + 20.0) - c0, strR((pc + vec2(0.0, 0.05)) * kc + 20.0) - c0) / 0.05;
+            float mc = abs(c0 - 0.5) / max(length(gc), 0.12);
+            diffuseColor.rgb *= 1.0 - 0.27 * dove * (1.0 - smoothstep(0.012, 0.022 + px, mc)) * (1.0 - smoothstep(0.03, 0.12, px));
+          }
+          // macchie d'olio al centro della corsia
+          float olio = smoothstep(0.7, 0.9, strR(vec2(vStrada.x * 1.4, s * 0.55))) * exp(-pow((d - W * 0.25) / 0.5, 2.0));
+          diffuseColor.rgb *= 1.0 - 0.22 * olio;
+          // tombini di ghisa: uno ogni ventina di metri, tondi, col loro collare di cemento
+          float kT = floor(s / 21.0), hT = strH(vec2(kT, 7.0)); vec2 qT = vec2(vStrada.x - (hT - 0.5) * W * 0.55, s - (kT + 0.2 + 0.6 * strH(vec2(kT, 2.0))) * 21.0);
+          float rT = length(qT);
+          if (rT < 0.6 && strH(vec2(kT, 11.0)) > 0.25) {
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.275), (1.0 - smoothstep(0.42, 0.42 + px + 0.01, rT)) * 0.75);
+            vec2 g2 = abs(fract(qT * 11.0) - 0.5); float rilievo = step(0.2, max(g2.x, g2.y)) * (1.0 - smoothstep(0.02, 0.08, px));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.098, 0.1) * (1.0 + 0.7 * rilievo), 1.0 - smoothstep(0.32, 0.32 + px + 0.008, rT));
+            diffuseColor.rgb *= 1.0 - 0.6 * (1.0 - smoothstep(0.012, 0.02 + px, abs(rT - 0.325)));
+            riga *= smoothstep(0.32, 0.34, rT);
+          }`}
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.9, 0.87), riga);
         }`)
     }
+    asfalto.customProgramCacheKey = () => `asfalto-${this.q.nome === 'bassa'}`
     const asf = carreggiata.asfalto
     const ga = geo(asf.P, asf.U, asf.I); ga.setAttribute('larg', new THREE.Float32BufferAttribute(asf.L, 1))
     const strada = new THREE.Mesh(ga, asfalto)
@@ -454,7 +494,7 @@ export class Scena {
 
   // ---------------------------------------------------------------- case
   private case(facciate: Facciate | null) {
-    const { mesh, pareti, tetti, FP, FU } = creaCase(this.pista, facciate)
+    const { mesh, pareti, tetti, FP, FU } = creaCase(this.pista, facciate, this.q.nome !== 'alta')
     if (mesh.length) this.scena.add(...mesh)
     if (this.gente) vitaDiStrada(this.scena, this.pista, this.gente, pareti, tetti, this.q.nome === 'bassa' ? 0.45 : this.q.nome === 'media' ? 0.8 : 1)
     if (FP.length && facciate?.trama) {

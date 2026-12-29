@@ -72,9 +72,15 @@ export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null
     float g1 = texture2D(tMacchie, vManP.xz / 900.0).r, g2 = texture2D(tMacchie, vManP.zx / 210.0).g, g3 = texture2D(tMacchie, vManP.xz / 47.0).r;
     float verde = smoothstep(0.0, 0.14, (F.g - F.r) / (F.g + F.r + 0.001));
     vec3 bosco = mix(uBosco, uPrato, smoothstep(0.1, 0.3, l) * 0.8 + (g1 - 0.5) * 0.25) * (0.6 + l * 2.2) * (0.74 + 0.3 * g2 + 0.26 * g3);
+    // il bosco è fatto di chiome: ombra fra l'una e l'altra, macchie di conifere più scure, radure
+    vec3 r1 = moR(vManP.xz / 210.0), r2 = moR(vManP.xz / 64.0 + 7.3), r3 = moR(vManP.xz / 19.0 + 3.1);
+    float lontana = fwidth(vManP.x) + fwidth(vManP.z), v2 = 1.0 - smoothstep(12.0, 40.0, lontana), v3 = 1.0 - smoothstep(4.0, 13.0, lontana);
+    float chiome = smoothstep(0.3, 0.68, 0.5 + (r2.x - 0.5) * 0.7 * v2 + (r3.x - 0.5) * 0.8 * v3);
+    bosco *= mix(0.58, 1.12, chiome);
+    bosco = mix(bosco, uBosco * vec3(0.42, 0.56, 0.44), 0.6 * smoothstep(0.5, 0.68, r1.x * 0.7 + 0.3 * mix(0.5, r2.x, v2)));
     float strati = texture2D(tMacchie, vec2(vManP.y / 170.0 + g2 * 0.12, (vManP.x + vManP.z) / 1400.0)).r;
     float canali = texture2D(tMacchie, vec2((vManP.x - vManP.z) / 330.0 + g1 * 0.3, vManP.y / 1500.0)).g;
-    vec3 roccia = uRoccia * (0.95 + 0.36 * strati + 0.34 * canali) * (0.72 + l * 1.4);
+    vec3 roccia = uRoccia * (0.62 + 0.75 * smoothstep(0.3, 0.7, strati) + 0.34 * canali) * (0.66 + l * 1.3) * (0.72 + 0.56 * chiome);
     float parete = smoothstep(0.80, 0.66, N.y + (g2 - 0.5) * 0.12 + (g3 - 0.5) * 0.02);
     diffuseColor.rgb = mix(mix(roccia, bosco, verde), F * 1.3, 0.2);
     diffuseColor.rgb = mix(diffuseColor.rgb, roccia, parete * 0.92);
@@ -86,8 +92,22 @@ export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null
   const prima = mat.onBeforeCompile
   mat.onBeforeCompile = (sh, r) => {
     prima.call(mat, sh, r)
+    // rumore calcolato (valore e pendenza): una trama ripetuta, su versanti di chilometri, si vedrebbe a squame
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      float moH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 17.0); }
+      vec3 moR(vec2 p) {
+        p = mat2(0.8, 0.6, -0.6, 0.8) * p; vec2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+        float a = moH(i), b = moH(i + vec2(1.0, 0.0)), c = moH(i + vec2(0.0, 1.0)), d = moH(i + 1.0);
+        vec2 g = du * vec2(mix(b - a, d - c, u.y), mix(c - a, d - b, u.x));
+        return vec3(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), vec2(0.8 * g.x + 0.6 * g.y, -0.6 * g.x + 0.8 * g.y));
+      }`)
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec3 nM = texture2D(tNormali, (vManP.xz + uDove.xz) / ${LATO.toFixed(1)} + 0.5).xyz * 2.0 - 1.0; nM.xz *= 1.5; normal = normalize((viewMatrix * vec4(nM, 0.0)).xyz); }`)
+      { vec3 nM = texture2D(tNormali, (vManP.xz + uDove.xz) / ${LATO.toFixed(1)} + 0.5).xyz * 2.0 - 1.0; nM.xz *= 1.75;
+        // canaloni e costole più piccoli della mappa, più marcati dove il versante è ripido
+        float lontana = fwidth(vManP.x) + fwidth(vManP.z);
+        vec2 gA = moR(vManP.xz / 210.0).yz * 0.22 + moR(vManP.xz / 64.0 + 7.3).yz * 0.2 * (1.0 - smoothstep(12.0, 40.0, lontana));
+        nM.xz -= gA * (0.3 + 1.6 * (1.0 - clamp(nM.y, 0.0, 1.0)));
+        normal = normalize((viewMatrix * vec4(nM, 0.0)).xyz); }`)
   }
   const m = new THREE.Mesh(geo, mat)
   m.name = 'montagne' // i nomi servono a meteo.ts

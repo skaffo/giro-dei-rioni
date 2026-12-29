@@ -18,9 +18,9 @@ export const STILI = { verdi: 0, brune: 1, grigie: 2, tapparelle: 3, condominio:
 
 function casuale(seme: number) { return () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 } }
 
-export function creaCase(pista: Pista, facciate: Facciate | null) {
+export function creaCase(pista: Pista, facciate: Facciate | null, leggera = false) {
   const r = casuale(11), c = new THREE.Color(), ct = new THREE.Color()
-  const M = { P: [] as number[], U: [] as number[], C: [] as number[], S: [] as number[] } // muri disegnati
+  const M = { P: [] as number[], U: [] as number[], C: [] as number[], S: [] as number[], N: [] as number[] } // muri disegnati
   const K = { P: [] as number[], U: [] as number[], C: [] as number[] } // coppi
   const L = { P: [] as number[], C: [] as number[] } // coperture piane
   const FP: number[] = [], FU: number[] = [] // i muri con la facciata vera
@@ -66,7 +66,7 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
       M.P.push(ax, fondo, az, bx, fondo, bz, bx, top, bz, ax, fondo, az, bx, top, bz, ax, top, az)
       // le pareti cortissime prendono la striscia d'intonaco fra due finestre
       const u0 = n ? 0 : 0.02, u1 = n || 0.05; M.U.push(u0, v0, u1, v0, u1, piani, u0, v0, u1, piani, u0, piani)
-      for (let k = 0; k < 6; k++) { M.C.push(c.r, c.g, c.b); M.S.push(S) }
+      for (let k = 0; k < 6; k++) { M.C.push(c.r, c.g, c.b); M.S.push(S); M.N.push(piani) }
       return n
     }
     for (let i = 0; i < pts.length; i++) {
@@ -88,7 +88,7 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
         if (!rr) { muro(A[0], A[1], B[0], B[1], l / foto.n); continue }
         // la foto parte da terra; sotto, nel pendio, solo zoccolo
         M.P.push(A[0], fondo, A[1], B[0], fondo, B[1], B[0], e.b, B[1], A[0], fondo, A[1], B[0], e.b, B[1], A[0], e.b, A[1])
-        for (let k = 0; k < 6; k++) { M.U.push(0.02, -0.5); M.C.push(c.r, c.g, c.b); M.S.push(S) }
+        for (let k = 0; k < 6; k++) { M.U.push(0.02, -0.5); M.C.push(c.r, c.g, c.b); M.S.push(S); M.N.push(piani) }
         FP.push(A[0], e.b, A[1], B[0], e.b, B[1], B[0], top, B[1], A[0], e.b, A[1], B[0], top, B[1], A[0], top, A[1])
         const uA = aSinistra ? rr[0] : rr[2], uB = aSinistra ? rr[2] : rr[0], vb = 1 - rr[3], vt = vb + (1 - rr[1] - vb) * Math.min(1, taglio) // se la casa è più bassa del creduto, via il cielo in cima
         FU.push(uA, vb, uB, vb, uB, vt, uA, vb, uB, vt, uA, vt)
@@ -169,7 +169,7 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
     const g = new THREE.BufferGeometry(); for (const [k, v, n] of attr) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); g.computeVertexNormals()
     const m = new THREE.Mesh(g, mat); m.name = nome; m.castShadow = m.receiveShadow = true; out.push(m)
   }
-  mesh('muri', materialeMuri(), [['position', M.P, 3], ['uv', M.U, 2], ['color', M.C, 3], ['stile', M.S, 1]])
+  mesh('muri', materialeMuri(leggera), [['position', M.P, 3], ['uv', M.U, 2], ['color', M.C, 3], ['stile', M.S, 1], ['piani', M.N, 1]])
   mesh('tetti', new THREE.MeshStandardMaterial({ map: T.coppi(), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), [['position', K.P, 3], ['uv', K.U, 2], ['color', K.C, 3]])
   mesh('coperture', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), [['position', L.P, 3], ['color', L.C, 3]])
   if (impianti.length) { const m = new THREE.Mesh(mergeGeometries(impianti)!, new THREE.MeshStandardMaterial({ color: '#b4b6b5', roughness: 0.6, metalness: 0.3 })); m.castShadow = true; m.name = 'impianti'; out.push(m) }
@@ -177,14 +177,20 @@ export function creaCase(pista: Pista, facciate: Facciate | null) {
 }
 
 /** Una trama sola con 8 tipi di casa in colonna e 4 righe: due piani alti e due piani terra, scelti a caso cella per cella. */
-function materialeMuri() {
+function materialeMuri(leggera: boolean) {
   const mat = new THREE.MeshStandardMaterial({ map: T.facciate(), vertexColors: true, roughness: 0.92 })
   mat.onBeforeCompile = (sh) => {
     // «flat»: lo stile e il seme della casa sono uguali in tutti i vertici, ma interpolati arrivavano al pixel con
     // qualche milionesimo di differenza, e il caso (un seno moltiplicato per 43758) cambiava da un pixel all'altro:
     // finestre accese a puntini, che di notte sfarfallavano a ogni movimento (sui telefoni ancora di più)
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float stile;\nflat varying float vStile;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvStile = stile;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vStile;\nvec3 facciata; vec2 cella;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float stile, piani;\nflat varying float vStile; varying float vPiani; varying vec3 vMuroP; flat varying vec3 vMuroN;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvStile = stile; vPiani = piani;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvMuroP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMuroN = normalize(mat3(modelMatrix) * objectNormal);')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+flat varying float vStile; varying float vPiani; varying vec3 vMuroP; flat varying vec3 vMuroN;
+vec3 facciata; vec2 cella; float vetro = 0.0;
+float muH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 27183.27); }
+float muR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(muH(i), muH(i + vec2(1.0, 0.0)), f.x), mix(muH(i + vec2(0.0, 1.0)), muH(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
         {
           vec2 fU = vMapUv, dx = dFdx(vMapUv) * vec2(0.125, 0.25), dy = dFdy(vMapUv) * vec2(0.125, 0.25);
@@ -195,8 +201,34 @@ function materialeMuri() {
           vec2 uv = vec2((floor(vStile) + clamp(f.x, 0.008, 0.992)) * 0.125, (riga + clamp(f.y, 0.008, 0.992)) * 0.25);
           facciata = textureGrad(map, uv, dx, dy).rgb;
           diffuseColor.rgb *= facciata;
+          // i vetri sono l'unica cosa blu della trama (la stessa regola di meteo.ts per le finestre accese)
+          vetro = smoothstep(1.35, 1.9, facciata.b / (facciata.r + 0.004));
+          float lungo = dot(vMuroP.xz, vec2(-vMuroN.z, vMuroN.x)), alto = vMuroP.y, pixel = fwidth(lungo) + fwidth(alto);
+          // ---- intonaco vissuto: chiazze larghe, colature sotto gronde e davanzali, umido al piede, grana fine da vicino
+          float chiazze = muR(vec2(lungo, alto) * 0.32 + seme * 91.0);
+          float muro = 0.93 + 0.13 * chiazze;
+          ${leggera ? '' : `
+          float cola = muR(vec2(lungo * 2.6 + seme * 37.0, alto * 0.16)) * muR(vec2(lungo * 7.5, alto * 0.33 + seme * 11.0));
+          float sotto = smoothstep(0.62, 1.0, fract(fU.y + 0.24)) + smoothstep(vPiani - 1.3, vPiani, fU.y); // sotto il davanzale e sotto la gronda
+          muro *= 1.0 - 0.34 * smoothstep(0.2, 0.62, cola) * clamp(sotto, 0.25, 1.0) * (1.0 - smoothstep(0.12, 0.5, pixel));
+          muro *= 1.0 + (muR(vec2(lungo, alto) * 23.0) - 0.5) * 0.09 * (1.0 - smoothstep(0.012, 0.05, pixel));`}
+          float piede = 1.0 - smoothstep(0.0, 0.34 + 0.3 * chiazze, fU.y);
+          muro *= 1.0 - 0.2 * piede; // schizzi e umidità
+          muro *= 1.0 - 0.26 * smoothstep(vPiani - 0.2, vPiani, fU.y); // ombra della gronda
+          vec3 tinta = mix(vec3(1.0), vec3(0.93, 0.98, 0.95), piede * 0.7); // verso il verde dell'umido
+          diffuseColor.rgb *= mix(vec3(1.0), muro * tinta, 1.0 - vetro);
+          // ---- dietro il vetro: buio, o la tenda chiara con le sue pieghe, diversa da finestra a finestra
+          float tende = step(0.52, muH(cella * 1.7 + 5.0)), pieghe = 0.82 + 0.18 * sin(f.x * 150.0) * (1.0 - smoothstep(0.01, 0.04, fwidth(f.x)));
+          vec3 dentro = mix(vec3(0.03, 0.036, 0.045), vec3(0.25, 0.255, 0.26) * pieghe * (0.7 + 0.5 * muH(cella + 9.0)), tende * smoothstep(0.2, 0.55, abs(f.x - 0.5) * 2.0 * 1.6 + step(0.86, muH(cella * 2.3))));
+          diffuseColor.rgb = mix(diffuseColor.rgb, dentro, vetro);
         }`)
+      // i vetri specchiano il cielo vero della scena; ogni anta è appena storta, così ognuna riflette un pezzo diverso
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.07, 0.5, smoothstep(0.03, 0.2, max(length(dFdx(vMapUv)), length(dFdy(vMapUv))))), vetro);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (vetro > 0.01) { vec2 st = vec2(muH(cella + 1.0), muH(cella + 2.0)) - 0.5; normal = normalize(normal + (viewMatrix * vec4(-vMuroN.z * st.x, st.y, vMuroN.x * st.x, 0.0)).xyz * 0.09 * vetro); }`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        material.specularColor = mix(material.specularColor, vec3(0.3), vetro); // doppio vetro: riflette molto più dell'intonaco`)
   }
-  mat.customProgramCacheKey = () => 'muri-stili-flat'
+  mat.customProgramCacheKey = () => `muri-vissuti-${leggera}`
   return mat
 }
