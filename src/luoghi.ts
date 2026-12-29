@@ -7,6 +7,7 @@
 
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { DatiTappa, Pista } from './pista'
 import type { Scena } from './scena'
@@ -108,6 +109,13 @@ export function togliEdifici(dati: DatiTappa) {
   dati.edifici = dati.edifici.filter((e) => !punti.some(([x, z]) => dentro(e.p, x, z)))
 }
 
+/** I campanili della tappa, per le ore che battono (main.ts): quelli del rilievo e quelli dei luoghi veri. */
+export function campaniliDi(dati: DatiTappa) {
+  const [lat0, lon0] = dati.origine, kx = 111320 * Math.cos((lat0 * Math.PI) / 180)
+  const veri = visibili(dati.id).filter((l) => /campanil|chiesa|nicol/i.test(l.nome)).map((l) => ({ x: (l.lon - lon0) * kx, z: -(l.lat - lat0) * 110574 }))
+  return [...veri, ...dati.edifici.filter((e) => e.u === 't').map((e) => ({ x: e.p.reduce((s, q) => s + q[0], 0) / e.p.length, z: e.p.reduce((s, q) => s + q[1], 0) / e.p.length }))]
+}
+
 export interface Caricati { luoghi: { luogo: Luogo; scena: THREE.Group }[]; barche: { barca: Ormeggio; scena: THREE.Group }[] }
 
 let caricatore: GLTFLoader | null = null
@@ -199,7 +207,7 @@ export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove:
     if (l.cartellino !== 0) nomi.push({ nome: l.nome, x, z, r: l.cartellino ?? Math.max(45, l.alto * 1.2), visto: false })
   }
   const ognuno: ((t: number) => void)[] = []
-  for (const b of caricati.barche) ognuno.push(ormeggia(scena, b.barca, b.scena))
+  for (const b of caricati.barche) ognuno.push(ormeggia(scena, b.barca, b.scena), attraversa(scena, b.barca, b.scena))
   if (nomi.length) ognuno.push(cartellino(scena, nomi, dove))
   // una volta per fotogramma (la scena chiama onBeforeRender a ogni disegno, anche col composer: basta il primo)
   const prima = scena.scena.onBeforeRender
@@ -287,6 +295,64 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
   }
   posa(0)
   return leggera ? () => {} : posa
+}
+
+/** Una lucia che attraversa il lago a remi, avanti e indietro, davanti al posto d'ormeggio. Di notte ha la lanterna accesa. */
+function attraversa(scena: Scena, b: Ormeggio, g: THREE.Group): (t: number) => void {
+  const p = scena.pista, acqua = p.dati.acqua ?? 198.5, [lat0, lon0] = p.dati.origine, kx = 111320 * Math.cos((lat0 * Math.PI) / 180)
+  const sorg = (g.getObjectByName('vicino') ?? g.getObjectByName('lontano')) as THREE.Mesh | undefined
+  if (!sorg) return () => {}
+  // il giro è un ovale stretto e lungo: si cerca il più lungo che stia tutto in acqua, partendo dalla riva degli ormeggi
+  // fra tutti vince quello che passa più vicino alla strada, a parità di lunghezza: dev'essere una cosa che si vede correndo
+  let giro: { x: number; z: number; ux: number; uz: number; a: number; b: number } | null = null, voto = -1e9
+  const partenze = b.posti.map((q) => [(q.lon - lon0) * kx, -(q.lat - lat0) * 110574]).filter(([x, z]) => Math.abs(p.trova(x, z).d) < 220)
+  for (let s = 120; s < p.traguardo - 60; s += 60) for (const l of [-34, 34, -58, 58]) { const a = p.a(s), x = a.x - a.tz * l, z = a.z + a.tx * l; if (p.quotaTerreno(x, z) <= acqua - 0.8) partenze.push([x, z]) }
+  for (const [cx, cz] of partenze) for (const lungo of [95, 65, 42]) for (let k = 0; k < 16; k++) {
+    const θ = (k / 16) * 2 * Math.PI, ux = Math.cos(θ), uz = Math.sin(θ), x = cx + ux * (lungo + 8), z = cz + uz * (lungo + 8)
+    let bene = true, vicina = 1e9, media = 0
+    for (let i = 0; i < 28 && bene; i++) {
+      const f = ((i * 11) % 28 / 28) * 2 * Math.PI, l = Math.cos(f) * (lungo + 5), m = Math.sin(f) * 17, X = x + ux * l - uz * m, Z = z + uz * l + ux * m
+      bene = p.quotaTerreno(X, Z) <= acqua - 0.8
+      if (bene) { const q = p.trova(X, Z), d = Math.abs(q.d) - q.larghezza / 2; if (d < 9) bene = false; vicina = Math.min(vicina, d); media += d / 28 }
+    }
+    const v = lungo * 0.5 - vicina - media * 0.6
+    if (bene && v > voto) { voto = v; giro = { x, z, ux, uz, a: lungo, b: 12 } }
+  }
+  if (!giro) return () => {}
+  const box = new THREE.Box3().setFromObject(sorg), dim = box.getSize(new THREE.Vector3()), centro = box.getCenter(new THREE.Vector3()), k = b.lungo / Math.max(dim.x, dim.z)
+  const geo = sorg.geometry.clone().applyMatrix4(sorg.matrixWorld); if (!geo.attributes.normal) geo.computeVertexNormals()
+  geo.translate(-centro.x, -box.min.y, -centro.z)
+  const barca = new THREE.Group(), scafo = new THREE.Mesh(geo, sorg.material), ombre = scena.q.nome !== 'bassa'
+  // la scala sta sull'oggetto: nel file i vertici sono compressi fra -1 e 1 e ingranditi lì si schiaccerebbero
+  scafo.scale.setScalar(k); if (dim.z > dim.x) scafo.rotation.y = Math.PI / 2
+  const tinta = (o: THREE.BufferGeometry, c: string) => { const n = o.toNonIndexed(), q = new THREE.Color(c), a = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([q.r, q.g, q.b], i); n.deleteAttribute('uv'); return n.setAttribute('color', new THREE.BufferAttribute(a, 3)) }
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
+  // chi rema: camicia chiara, gilè e cappello di paglia; si piega avanti e indietro coi remi
+  const uomo = new THREE.Mesh(mergeGeometries([
+    tinta(new THREE.CapsuleGeometry(0.19, 0.42, 3, 8).translate(0, 0.42, 0), '#e9e4d6'), tinta(new THREE.CylinderGeometry(0.21, 0.2, 0.34, 8).translate(0, 0.42, 0), '#5b2f2a'),
+    tinta(new THREE.SphereGeometry(0.125, 10, 8).translate(0, 0.94, 0), '#c98f68'), tinta(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 12).translate(0, 1.02, 0), '#d8bd7a'), tinta(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 10).translate(0, 1.09, 0), '#d8bd7a'),
+    ...[-1, 1].map((l) => tinta(new THREE.CapsuleGeometry(0.06, 0.42, 2, 6).rotateZ(Math.PI / 2 - 0.35).rotateY(l * 0.5).translate(0.26, 0.56, l * 0.2), '#e9e4d6')),
+    ...[-1, 1].map((l) => tinta(new THREE.CapsuleGeometry(0.08, 0.5, 2, 6).rotateZ(Math.PI / 2).translate(0.3, 0.1, l * 0.12), '#30343c')),
+  ])!, mat)
+  const remo = mergeGeometries([tinta(new THREE.CylinderGeometry(0.028, 0.035, 3.3, 6).rotateX(Math.PI / 2).translate(0, 0, 1.15), '#9a7448'), tinta(new THREE.BoxGeometry(0.17, 0.03, 0.7).translate(0, 0, 2.9), '#b98d58')])!
+  const remi = [-1, 1].map((l) => { const r = new THREE.Mesh(remo, mat), perno = new THREE.Group(); perno.position.set(0.5, 0.72, l * 0.62); r.rotation.y = l > 0 ? 0 : Math.PI; perno.add(r); return { perno, l } })
+  uomo.position.set(-0.1, 0.42, 0)
+  const luce = new THREE.MeshStandardMaterial({ color: '#ffe2ad', emissive: '#ffb24d', emissiveIntensity: 0 }), lanterna = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), luce)
+  lanterna.position.set(b.lungo * 0.4, 1.15, 0)
+  scena.luminosi.push({ mat: luce, giorno: 0, notte: 4 })
+  barca.add(scafo, uomo, lanterna, ...remi.map((r) => r.perno))
+  for (const o of [scafo, uomo]) o.castShadow = ombre
+  barca.name = 'lucia-in-viaggio'; scena.scena.add(barca)
+  const o = giro, perimetro = Math.PI * (3 * (o.a + o.b) - Math.sqrt((3 * o.a + o.b) * (o.a + 3 * o.b)))
+  return (t) => {
+    // 1,9 metri al secondo; alle punte dell'ovale rallenta e gira largo
+    const f = ((t * 1.9) / perimetro) * 2 * Math.PI + 2.2, l = Math.cos(f) * o.a, m = Math.sin(f) * o.b, dl = -Math.sin(f) * o.a, dm = Math.cos(f) * o.b, colpo = t * 2.1
+    const vx = o.ux * dl - o.uz * dm, vz = o.uz * dl + o.ux * dm
+    barca.position.set(o.x + o.ux * l - o.uz * m, acqua - 0.25 + Math.sin(t * 1.1) * 0.03, o.z + o.uz * l + o.ux * m)
+    barca.rotation.set(Math.sin(t * 0.9) * 0.02, Math.atan2(-vz, vx), Math.sin(colpo) * 0.012, 'YXZ')
+    uomo.rotation.z = Math.sin(colpo) * 0.28
+    for (const { perno, l: lato } of remi) perno.rotation.set(lato * (0.2 + Math.max(0, Math.cos(colpo)) * -0.16), lato * Math.sin(colpo) * -0.55, 0, 'YXZ')
+  }
 }
 
 // ---------------------------------------------------------------- il cartellino col nome

@@ -19,14 +19,16 @@ import { memoria } from './memoria'
 import { apriCartolina, FOTO, momenti } from './cartolina'
 import { disegnoCoppa } from './coppe-disegni'
 import { Intro } from './intro'
-import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, aChePunto, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, titoloCoppa, TROFEO, ultimaCoppa, type CoppaInCorso } from './coppa'
+import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, aChePunto, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, titoloCoppa, TROFEO, ultimaCoppa, type CoppaInCorso, rivaleCoppa } from './coppa'
 import { apriLivree, livreaDi, livreaScelta, scegliLivrea } from './livree'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
 import { elastico, Pilota, PILOTI } from './pilota'
 import { caricaTappa, Pista, siglaDi, INIZIO_SETTORE } from './pista'
 import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
-import { caricaLuoghi, mettiLuoghi } from './luoghi'
+import { creaFuochi } from './fuochi'
+import { battuta, parla, segnaDuello, duelli, vintiInTutto, type Momento } from './rivali'
+import { caricaLuoghi, mettiLuoghi, campaniliDi } from './luoghi'
 import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
 import { comandiReplay, Regia, Registro, RIPRESE } from './replay'
 import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, RALLY, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
@@ -310,6 +312,7 @@ class Gioco {
     this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio, ambiente)
     await this.scena.monta((f, cosa) => this.progresso(0.5 + f * 0.42, `Monto ${cosa}…`))
     await mettiLuoghi(this.scena, luoghi, () => (this.stato === 'corsa' ? this.auto.pos.s : null))
+    this.campanili = campaniliDi(dati).map((c, i) => ({ ...c, nota: [262, 294, 330, 247, 349][i % 5] }))
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q) && this.q.ao !== false)
     this.effetti.minimoPixel = èTelefono() ? 0.8 : 1
     this.meteo = new Meteo(this.scena, this.renderer, this.q, this.effetti.composer ? { composer: this.effetti.composer } : null)
@@ -524,6 +527,7 @@ class Gioco {
     if (seguono) {
       for (const r of seguono) {
         if (r.pilota!.cedi) r.pilota!.cedi = this.io.auto
+        if (r.pilota!.punta) r.pilota!.punta = this.io.auto
         this.rivali.push({ ...this.nuovoConcorrente(r.nome, r.colore, r.pilota, NUMERI[this.rivali.length], r.forma as Forma), settore: r.settore, arrivo: r.arrivo, posto: r.posto })
       }
     } else if (this.gioco === 'gara') {
@@ -534,9 +538,13 @@ class Gioco {
         pilota.cedi = this.livello === 'facile' ? this.io.auto : null
         this.rivali.push(this.nuovoConcorrente(c.nome, c.colore, pilota, NUMERI[i], forma))
       })
+      // uno ce l'ha con te: in coppa lo dice la classifica (all'inizio è il più veloce); in una gara sola resta lo stesso finché non lo batti
+      const forte = [...this.rivali].sort((a, b) => b.pilota!.c.coraggio - a.pilota!.c.coraggio)[0].nome
+      this.nemico = this.coppa ? rivaleCoppa(this.coppa) ?? forte : this.rivali[((this.rally?.numero ?? this.pista.dati.numero ?? 0) + vintiInTutto()) % this.rivali.length].nome
+      const lui = this.rivali.find((r) => r.nome === this.nemico); if (lui) lui.pilota!.punta = this.io.auto
     }
-    // griglia: l'ordine della qualifica; senza, il giocatore parte ultimo
-    const posto = (c: Concorrente) => this.griglia?.indexOf(c === this.io ? 'io' : c.pilota!.c.nome) ?? (c === this.io ? 99 : 0)
+    // griglia: l'ordine della qualifica; senza, il giocatore parte ultimo e chi ce l'ha con lui subito davanti
+    const posto = (c: Concorrente) => this.griglia?.indexOf(c === this.io ? 'io' : c.pilota!.c.nome) ?? (c === this.io ? 99 : c.pilota!.punta ? 98 : 0)
     const griglia = [...(seguono ? [] : this.rivali), this.io].sort((a, b) => posto(a) - posto(b))
     if (this.scena.qualifica) this.scena.qualifica.visible = this.gioco === 'qualifica'
     if (this.scena.tratto) this.scena.tratto.visible = !!this.giorno?.tratto
@@ -555,6 +563,9 @@ class Gioco {
     this.ritorno.azzera()
     this.dissolvenza = 0
     this.passi = 0; this.dopo = 0; this.bonus = 0; this.ultimoUrto = -99
+    if (!seguono) { this.dette.clear(); this.ultimaBattuta = -99; this.davanti = null; this.suonate.clear() }
+    this.ultimeOre = -99
+    this.fuochi?.togli(); this.fuochi = null; this.ui.classList.remove('in-festa')
     this.passaggi = []
     this.porteFatte = []; this.prossimaPorta = 0; this.viaMostrata = null
     this.registratore = new Registratore()
@@ -741,11 +752,11 @@ class Gioco {
     if (inizio && conIntro()) {
       const d = this.pista.dati, R = this.rally, P = this.prova
       this.intro = new Intro(this.pista, this.ui, { numero: String(R?.numero ?? d.numero ?? '').padStart(2, '0'), nome: R?.nome ?? d.nome, colore: d.colore, su: suColore(d.colore), km: virgola(P?.km ?? d.lunghezza / 1000), coppa: this.targaCoppa() })
-    }
+    } else this.dice('via')
   }
   /** la presentazione in volo prima del semaforo (intro.ts) */
   private intro: Intro | null = null
-  private togliIntro() { if (this.intro) { this.intro.togli(); this.intro = null; this.camTaglio = false; this.fluidità.azzera(); this.posaCamera(0, true) } }
+  private togliIntro() { if (this.intro) { this.intro.togli(); this.intro = null; this.camTaglio = false; this.fluidità.azzera(); this.posaCamera(0, true); if (this.stato === 'via') this.dice('via') } }
 
   /** La livrea vinta e scelta, sull'auto del giocatore (non nella sfida del giorno: lì l'auto è uguale per tutti). */
   private vestiIo() {
@@ -1012,7 +1023,7 @@ class Gioco {
     // la gara resta combattuta: chi è molto dietro spinge un po' di più, chi è molto avanti rallenta
     for (const r of this.rivali) {
       if (!r.pilota) continue
-      r.pilota.elastico = giàArrivato ? 1 : elastico(this.metri(r) - this.metri(this.io) - r.pilota.scarto, this.livello)
+      r.pilota.elastico = giàArrivato ? 1 : elastico(this.metri(r) - this.metri(this.io) - (r.pilota.punta ? 0 : r.pilota.scarto), this.livello, !!r.pilota.punta)
     }
 
     for (const c of this.tutti) {
@@ -1060,6 +1071,7 @@ class Gioco {
 
     if (!giàArrivato) {
       this.passi++
+      if (this.passi % 15 === 0) { this.duello(); this.battiOre() }
       if (this.gioco === 'crono') this.registratore.registra(this.auto.x, this.auto.y, this.auto.z, this.auto.θ)
       // sfida del giorno: il passaggio a ogni confine di settore (l'ultimo è l'arrivo)
       while (this.passaggiGiorno.length < this.confini.length - 1 && this.auto.pos.s >= this.confini[this.passaggiGiorno.length]) this.passaggiGiorno.push(this.passi * PASSO)
@@ -1096,7 +1108,70 @@ class Gioco {
     })
   }
 
+  // ---------------------------------------------------------------- chi ce l'ha con te (rivali.ts) e le ore dei campanili
+  private nemico = ''
+  private dette = new Set<Momento>()
+  private ultimaBattuta = -99
+  /** il rivale è davanti? null finché non si è capito */
+  private davanti: boolean | null = null
+  /** Il rivale parla: una volta sola per ogni momento, e mai due battute attaccate. */
+  private dice(m: Momento) {
+    const box = $('.cartigli', this.ui), t = this.passi * PASSO
+    if (!box || this.gioco !== 'gara' || !this.nemico || this.dette.has(m) || (m !== 'via' && t - this.ultimaBattuta < 9)) return
+    this.dette.add(m); this.ultimaBattuta = t
+    const [v, p] = duelli(this.nemico), el = document.createElement('div')
+    el.className = 'cartiglio'
+    el.innerHTML = parla(this.nemico, battuta(this.nemico, m, v + p), m === 'via' ? (v + p ? `Ce l’ha con te, siete ${v} a ${p}` : 'Ce l’ha con te') : '')
+    box.appendChild(el)
+    setTimeout(() => el.classList.add('via'), m === 'via' ? 4600 : 3000)
+    setTimeout(() => el.remove(), m === 'via' ? 5200 : 3600)
+  }
+  /** Quattro volte al secondo: chi è davanti fra me e il rivale? Il sorpasso conta quando ci sono quattro metri. */
+  private duello() {
+    const r = this.gioco === 'gara' ? this.rivali.find((x) => x.nome === this.nemico) : null
+    if (!r || this.passi * PASSO < 6) return
+    const d = this.metri(r) - this.metri(this.io)
+    if (Math.abs(d) < 4) return
+    const ora = d > 0
+    if (this.davanti !== null && ora !== this.davanti && this.qui(r)) this.dice(ora ? 'passa' : 'passato')
+    this.davanti = ora
+  }
+  private campanili: { x: number; z: number; nota: number }[] = []
+  private suonate = new Set<string>()
+  private ultimeOre = -99
+  /** Passando vicino a un campanile, batte l'ora vera. Uno alla volta: in centro sono quattro. */
+  private battiOre() {
+    const a = this.auto, t = this.passi * PASSO
+    if (t - this.ultimeOre < 30) return
+    for (const c of this.campanili) {
+      const d = Math.hypot(c.x - a.x, c.z - a.z), k = `${Math.round(c.x)},${Math.round(c.z)}`
+      if (d > 90 || this.suonate.has(k)) continue
+      this.suonate.add(k); this.ultimeOre = t
+      suonoFolla.ore(new Date().getHours() % 12 || 12, c.nota, 0.95 - d / 180)
+      return
+    }
+  }
+  private fuochi: ReturnType<typeof creaFuochi> | null = null
+  /** La coppa è vinta: fuochi d'artificio sulla strada appena fatta (è lì che guarda la camera d'arrivo). */
+  private festeggia() {
+    if (menoMovimento()) return
+    const L = this.fineCorsa, P = this.pista, punti = [55, 75, 95].map((d) => P.a(Math.max(5, L - d))).map((a) => ({ x: a.x, y: a.y, z: a.z }))
+    const f = creaFuochi(punti, this.scena.festa, this.pista.dati.colore, this.q.nome === 'bassa', innerWidth < innerHeight ? 1.35 : 1), r = this.renderer, scena = this.scena, era = r.getRenderTarget()
+    this.fuochi = f; this.ui.classList.add('in-festa')
+    // lo shader si prepara prima di mostrarli: niente scatto sul traguardo
+    r.setRenderTarget(this.effetti.composer?.inputBuffer ?? null)
+    const pronti = r.compileAsync(f.pezzo, this.camera, scena.scena)
+    r.setRenderTarget(era)
+    void pronti.catch(() => {}).then(() => {
+      if (this.fuochi !== f || this.scena !== scena) return
+      scena.scena.add(f.pezzo); f.via()
+      for (const s of f.scoppi) { const d = Math.hypot(s.x - this.auto.x, s.y - this.auto.y, s.z - this.auto.z); suonoFolla.scoppio(s.t + d / 340, Math.min(0.9, 45 / d)) }
+      setTimeout(() => { if (this.fuochi === f) { f.togli(); this.fuochi = null } }, (f.scoppi[f.scoppi.length - 1].t + 4) * 1000)
+    })
+  }
+
   private colpo(u: Urto, mio: boolean, coppia: Concorrente[] = []) {
+    if (mio && !u.striscia && u.forza > 0.3 && this.io.arrivo === null && coppia.some((c) => c.nome === this.nemico)) this.dice('urto')
     const dist = Math.hypot(u.x - this.auto.x, u.z - this.auto.z), y = coppia[0]?.auto.y ?? (mio ? this.auto.y : this.pista.trova(u.x, u.z).y), P = this.scena.particelle
     if (u.striscia) {
       if (Math.random() < 0.4) P.scintille(u.x, y, u.z, -0.25)
@@ -1326,14 +1401,16 @@ class Gioco {
       if (!this.camTaglio) { this.camTaglio = true; this.camPos.copy(pos) }
       this.camPos.lerp(pos, 1 - Math.exp(-dt * 3))
     }
-    this.camGuarda.lerp(new THREE.Vector3(a.x, a.y + 0.9, a.z), this.orbita > 1.1 && this.orbita < 1.2 ? 1 : 1 - Math.exp(-dt * 8))
+    // coi fuochi d'artificio si guarda più in alto: l'auto scende in basso e sopra resta il cielo
+    this.camGuarda.lerp(new THREE.Vector3(a.x, a.y + (this.fuochi ? 2.9 : 0.9), a.z), this.orbita > 1.1 && this.orbita < 1.2 ? 1 : 1 - Math.exp(-dt * 8))
     this.camera.position.copy(this.camPos)
     this.camera.lookAt(this.camGuarda)
     // il pannello sta a sinistra (sugli schermi larghi) o in basso: l'auto si centra nello spazio che resta
     if (this.orbita > 1.1) {
       const W = innerWidth, H = innerHeight
-      if (W > 1000) this.camera.setViewOffset(W, H, -W * 0.19, 0, W, H)
-      else if (W < H) this.camera.setViewOffset(W, H, 0, H * 0.3, W, H)
+      this.scosta = this.fuochi && !this.pannelloFuochi ? 0 : this.fuochi ? this.scosta + (1 - this.scosta) * (1 - Math.exp(-dt * 4)) : 1
+      if (W > 1000) this.camera.setViewOffset(W, H, -W * 0.19 * this.scosta, 0, W, H)
+      else if (W < H) this.camera.setViewOffset(W, H, 0, H * 0.3 * this.scosta, W, H)
     }
     const fov = this.camera.aspect < 1 ? 66 : 46
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = this.orbita > 1.1 ? fov : this.camera.fov; this.camera.updateProjectionMatrix() }
@@ -1711,6 +1788,9 @@ class Gioco {
     this.audio.arrivo()
     const d = this.pista.dati
     const tempo = this.io.arrivo! - this.bonus
+    // il conto con chi ce l'aveva con te
+    const cl = this.gioco === 'gara' ? this.classifica() : [], suo = cl.findIndex((x) => x.nome === this.nemico), battuto = suo > cl.indexOf(this.io)
+    if (suo >= 0) { segnaDuello(this.nemico, battuto); this.esitoDuello = battuto }
     let titolo = '', sotto = ''
     const corsa = this.gioco === 'crono' ? this.registratore.chiudi(tempo) : null
     const sfida = this.gioco === 'crono' ? this.sfida : null, esito = sfida ? esitoSfida(sfida, tempo) : null
@@ -1728,7 +1808,7 @@ class Gioco {
       const v = `giro.vittorie.${this.rally?.id ?? d.id}`
       if (pos === 1) memoria.scrivi(v, String(Number(memoria.leggi(v) || 0) + 1))
       titolo = pos === 1 ? 'Primo!' : `${pos}° posto`
-      sotto = `<div class="${pos === 1 ? 'nuovo' : 'vecchio'}">${pos === 1 ? 'Hai vinto la gara' : pos === 2 ? 'Per un soffio…' : 'La prossima volta va meglio'} · ${tempoTesto(tempo)}</div>
+      sotto = `<div class="${pos === 1 ? 'nuovo' : 'vecchio'}">${pos === 1 ? 'Hai vinto la gara' : pos === 2 ? 'Per un soffio…' : 'La prossima volta va meglio'} · ${tempoTesto(tempo)}</div>${suo >= 0 ? this.ultimaParola(battuto) : ''}
         <ol class="ordine"></ol>`
     }
     const album: string[] = JSON.parse(memoria.leggi('giro.album') || '[]')
@@ -1797,6 +1877,16 @@ class Gioco {
     }, 1300)
   }
 
+  private esitoDuello = false
+  /** quanto l'auto si sposta per lasciare posto al pannello d'arrivo; coi fuochi solo quando il pannello arriva */
+  private scosta = 1
+  private pannelloFuochi = false
+  /** Il rivale sul pannello d'arrivo: che cosa dice, e a quanto siete. */
+  private ultimaParola(battuto: boolean) {
+    const [v, p] = duelli(this.nemico)
+    return parla(this.nemico, battuta(this.nemico, battuto ? 'perde' : 'vince', v + p), `Ce l’aveva con te, siete ${v} a ${p}`)
+  }
+
   // ---------------------------------------------------------------- le coppe (coppa.ts)
   /** Il nome della coppa e a che gara si è, da mostrare fuori dal menu (caricamento, presentazione, gara, pausa); vuoto se non si è in una coppa. */
   private targaCoppa() { return this.coppa ? `${TROFEO}<b>${esc(coppaDi(this.coppa.id)!.nome)}</b><span>${aChePunto(this.coppa)}</span>` : '' }
@@ -1850,6 +1940,7 @@ class Gioco {
     const v = `giro.vittorie.${c.id}`, vinta = finita && mio === 1
     if (finita) { chiudiCoppa(c.id); if (vinta) memoria.scrivi(v, String(Number(memoria.leggi(v) || 0) + 1)) } else salvaCoppa(fatta)
     const poi = finita ? null : c.gare[n + 1], vista = this.pista
+    if (vinta) this.festeggia()
     // la prossima strada si scarica già mentre si guarda la classifica
     if (poi) {
       const id = rallyDi(poi.id)?.prova.settori[0].id ?? poi.id, risorse = this.risorse(id)
@@ -1857,15 +1948,22 @@ class Gioco {
       this.scorta = { id, r: risorse }
     }
     // da qui la coppa è alla gara dopo; finita, è pronta da rifare
+    // coppa vinta: prima cinque secondi di fuochi a tutto schermo (un tocco o un tasto li accorcia), poi il pannello
+    const attesa = vinta && this.fuochi ? 6200 : 1300; this.pannelloFuochi = false
     const avanti = () => { this.coppa = finita ? { id: c.id, forma: this.forma, colore: this.colore, arrivi: [] } : fatta }
-    setTimeout(() => {
+    let mostrato = false
+    const mostra = () => {
+      if (mostrato) return
+      mostrato = true; removeEventListener('pointerdown', salta); removeEventListener('keydown', salta)
       if (this.stato !== 'arrivo' || this.pista !== vista || this.coppa !== r) return
+      this.pannelloFuochi = true; this.ui.classList.remove('in-festa')
       const el = document.createElement('div'), primo = nome(righe[0].chi)
       el.className = 'pannello arrivo rally coppa'
       el.style.setProperty('--rione', d.colore); el.style.setProperty('--su', suColore(d.colore))
       el.innerHTML = `${disegnoCoppa(c.id)}<div class="soprattitolo">${esc(c.nome)} · ${finita ? 'classifica finale' : `gara ${n + 1} di ${c.gare.length}, ${esc(c.gare[n].nome)}`}</div>
         <div class="grande">${finita ? (vinta ? 'La coppa è tua!' : `${mio}° nella coppa`) : posto ? `${posto + 1}° posto` : 'Primo!'}</div>
         <div class="${vinta || (!finita && !posto) ? 'nuovo' : 'vecchio'}">${esc(finita ? (vinta ? `${righe[0].punti} punti in ${c.gare.length} gare` : `La vince ${primo} con ${righe[0].punti} punti, tu ne hai ${righe[mio - 1].punti}`) : `+${puntiDi(c, n, posto)} punti. ${situazione(righe, nome)}`)}</div>
+        ${this.ultimaParola(finita ? righe.findIndex((x) => x.chi === this.nemico) > mio - 1 : this.esitoDuello)}
         <div class="tabelle"><div><h3>Classifica</h3>${tabellaCoppa(righe, nome, colore, prima)}</div>
           <div><h3>${finita ? 'L’ultima gara, punti doppi' : 'La gara'}</h3><ol class="ordine">${arrivi.map((x, i) => `<li class="${x === 'io' ? 'tu' : ''}"><i style="background:${colore(x)}"></i>${esc(nome(x))}<em>${tempi.get(x) != null ? tempoTesto(tempi.get(x)!) : ''}</em><span>+${puntiDi(c, n, i)}</span></li>`).join('')}</ol></div></div>
         ${poi ? `<p class="nota">Adesso ${esc(poi.nome)}, ${virgola(poi.km)} km, ${esc(NOMI_METEO[poi.meteo].toLowerCase())}. ${n + 1 === c.gare.length - 1 ? 'È l’ultima: punti doppi.' : mio === 1 ? 'Sei in testa, quindi parti in fondo.' : `Parti ${righe.length - mio + 1}° in griglia.`}</p>` : ''}
@@ -1887,7 +1985,11 @@ class Gioco {
       const cond = $<HTMLButtonElement>('.condividi', el)
       cond?.addEventListener('click', async () => { if (await condividi(`Quel Ramo · ${c.nome}: ${vinta ? 'vinta' : `${mio}° posto`} con ${righe[mio - 1].punti} punti in ${c.gare.length} gare`) === 'copiato') cond.textContent = 'Copiato ✓' })
       $<HTMLButtonElement>('.riparti', el).focus({ preventScroll: true })
-    }, 1300)
+    }
+    // i tasti con cui si guidava sono ancora premuti: conta solo un tocco nuovo, dopo un paio di secondi
+    const inizio = performance.now(), salta = (e: Event) => { if (performance.now() - inizio > 2200 && !(e as KeyboardEvent).repeat && !(e.target as HTMLElement).closest?.('.pulsanti')) mostra() }
+    if (attesa > 1300) { addEventListener('pointerdown', salta); addEventListener('keydown', salta) }
+    setTimeout(mostra, attesa)
   }
   /** Il premio sul pannello d'arrivo: la livrea appena vinta, da montare con un tocco. */
   private offriLivrea(id: string, el: HTMLElement) {

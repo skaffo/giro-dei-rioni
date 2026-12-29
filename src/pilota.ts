@@ -44,6 +44,8 @@ export class Pilota {
   /** in «Facile» gli avversari lasciano passare il giocatore quando arriva da dietro */
   cedi: Auto | null = null
   private cedendo = false
+  /** il giocatore, per chi ce l'ha con lui (rivali.ts): gli resta attaccato, cerca il varco per passarlo e gli chiude un po' la strada */
+  punta: Auto | null = null
 
   /** metri davanti (o dietro) al giocatore a cui tende l'elastico: dieci auto non devono stare tutte in un mucchio */
   readonly scarto: number
@@ -85,6 +87,12 @@ export class Pilota {
         voluta = io.pos.d > 0 ? -0.6 : 0.6
         this.cedendo = ds < 10
       }
+    }
+    // il rivale: da dietro si affaccia dal lato libero, da davanti si mette verso la corsia di chi lo insegue (mai fino in fondo)
+    if (this.punta && !this.cedi) {
+      const io = this.punta, ds = io.pos.s - p.s, suo = io.pos.d / (p.larghezza / 2)
+      if (ds > 0 && ds < 22) voluta = suo > 0 ? -0.5 : 0.5
+      else if (ds < -5 && ds > -18) voluta = Math.max(-0.32, Math.min(0.32, suo))
     }
     this.corsia += (voluta - this.corsia) * Math.min(1, dt * 1.5)
 
@@ -129,7 +137,12 @@ export class Pilota {
  * avanti rallenta. In «Facile» è più dolce ma tiene gli avversari a portata di vista; in «Esperto» quasi non c'è.
  * `distacco` = metri del rivale davanti al giocatore (negativo se è dietro).
  */
-export function elastico(distacco: number, livello: Livello) {
+export function elastico(distacco: number, livello: Livello, rivale = false) {
+  // chi ti punta non si fa staccare: recupera prima degli altri e, davanti, ti aspetta un po'
+  if (rivale && livello !== 'facile') {
+    const e = livello === 'esperto'
+    return distacco < -25 ? (e ? 1.05 : 1.09) : distacco > (e ? 70 : 18) ? Math.max(e ? 0.88 : 0.74, 1 - (distacco - (e ? 70 : 18)) * (e ? 0.002 : 0.005)) : 1.01
+  }
   if (livello === 'facile') {
     if (distacco > 0) return Math.max(0.7, 1 - Math.max(0, distacco - 6) * 0.008)
     return distacco < -45 ? 1.05 : 1

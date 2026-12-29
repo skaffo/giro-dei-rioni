@@ -40,6 +40,15 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
   riprendere. Chi vince ha una livrea d'oro. In una coppa il titolo del menu è la coppa, si vedono
   solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le quattro coppe
   sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
+- **I piloti e il rivale** (`src/rivali.ts`): i dieci piloti del computer hanno un volto disegnato (SVG a facce piatte), un mestiere e le loro battute;
+  sono personaggi inventati. In ogni gara uno «ce l'ha con te»: in coppa è chi ti sta appena davanti in classifica (il secondo, se sei in testa;
+  alla prima gara il più veloce), in una gara sola resta lo stesso finché non lo batti. Senza qualifica parte subito davanti, non si fa staccare, si
+  affaccia per passare e copre un po' la corsia (`punta` in `src/pilota.ts`; in «Facile» lascia passare come gli altri). Parla al via, al sorpasso,
+  a un urto e all'arrivo, ogni volta una sola. Il conto delle sfide resta nel browser (`giro.duelli`).
+- **Fuochi d'artificio** (`src/fuochi.ts`): quando si vince una coppa, sei secondi a tutto schermo prima della classifica (un tocco li accorcia).
+  Spenti con «movimento ridotto».
+- **La lucia e le campane**: a Pescarenico, in centro, sulla litoranea per Mandello e nella Manzoniana una lucia attraversa il lago a remi, di notte con
+  la lanterna (`attraversa` in `src/luoghi.ts`). Passando vicino a un campanile, batte l'ora vera (`battiOre` in `src/main.ts`).
 - **Sfida del giorno** (`src/giorno.ts`, link `#giorno`): ogni giorno, uguale per tutti, una tappa o un tratto di 30–60 s con auto e meteo
   scelti dalla data di Lecco (meteo plausibile per il mese, mai il meteo vero). Cronometro a livello Normale, tentativi illimitati, conta il migliore;
   cinque settori colorati (✓ verde, ≈ giallo, ✕ nero) contro il miglior pilota del computer simulato, risultato da condividere, serie di giorni.
@@ -423,7 +432,10 @@ src/arrivo.ts              il traguardo: traliccio col cronometro, cronometristi
 src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo BatchedMesh; il pubblico
                            si muove nel vertex shader (testa che segue l'auto, applausi, braccia alzate, chi si sporge,
                            bandiere, festa all'arrivo), apre l'ombrello con la pioggia e mette il giaccone con la neve
-src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta gente c'è vicino; campane a festa all'arrivo
+src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta gente c'è vicino; campane a festa all'arrivo,
+                           le ore dei campanili e gli scoppi dei fuochi
+src/rivali.ts              i dieci piloti: volti, battute e il conto con chi ce l'ha con te
+src/fuochi.ts              i fuochi d'artificio di chi vince una coppa, tutti nello shader
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta
 src/case.ts                le case: tipo scelto da uso vero, area e altezza (persiane, tapparelle, condominio, capannone, pietra,
                            rimessa), finestre sempre intere, tetti col colmo o piani; sui pendii almeno un piano a monte
@@ -845,7 +857,7 @@ Regole: niente schermate che bloccano la corsa, ripartenza in un tasto, comandi 
 
 Proponile come aggiunte piccole e provabili, una alla volta:
 - **ora e meteo reali** di Lecco (Open-Meteo): nebbia sul lago la mattina, fari accesi la sera, strade bagnate;
-- **dettagli vivi a strade chiuse:** bandierine del rione, campane che suonano all'ora giusta, gabbiani sul
+- **dettagli vivi a strade chiuse:** bandierine del rione, gabbiani sul
   lungolago, panni stesi, gatti sui muretti (mai persone o traffico da investire);
 - **scorciatoie segrete** sulle strade vere (una scalinata, un vicolo), che valgono la pena solo a chi le conosce;
 - **fantasma** del proprio record e di quello del primo in classifica;

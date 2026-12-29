@@ -110,6 +110,26 @@ export class SuonoFolla {
     }
   }
 
+  /** Il campanile batte le ore: `n` rintocchi lenti, sulla nota di quella campana. */
+  ore(n: number, nota: number, forza: number) {
+    if (!this.bus || this.festa > 0) return
+    const t0 = this.bus.ctx.currentTime + 0.1
+    for (let k = 0; k < n; k++) this.rintocco(nota, t0 + k * 1.7, forza)
+  }
+
+  /** Lo scoppio di un fuoco d'artificio fra `fra` secondi: il colpo sordo e, dopo, il crepitio. */
+  scoppio(fra: number, forza: number) {
+    if (!this.bus) return
+    const { ctx, marrone, bianco, ambiente } = this.bus, t = ctx.currentTime + fra
+    for (const [buf, tipo, f, vol, dopo, dura] of [[marrone, 'lowpass', 190, 1.5, 0, 0.7], [bianco, 'bandpass', 3400, 0.1, 0.5, 1.1]] as const) {
+      const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain()
+      s.buffer = buf; q.type = tipo; q.frequency.value = f
+      g.gain.setValueAtTime(0, t + dopo); g.gain.linearRampToValueAtTime(vol * forza, t + dopo + (dopo ? 0.15 : 0.008)); g.gain.exponentialRampToValueAtTime(0.0005, t + dopo + dura)
+      s.connect(q).connect(g).connect(ambiente)
+      s.start(t + dopo, Math.random() * Math.max(0, buf.duration - dura - 0.1)); s.stop(t + dopo + dura + 0.05)
+    }
+  }
+
   /** Campane a festa: tre campane che si rincorrono per una ventina di secondi, sempre un po' fuori tempo. */
   private campane() {
     if (!this.bus) return
