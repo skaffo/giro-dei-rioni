@@ -16,7 +16,7 @@ import type { DatiTappa } from './pista'
 import type { InCorso, Rally, Riga } from './rally'
 
 export type Modo = 'gara' | 'crono'
-export interface VoceIndice { id: string; nome: string; numero: number | null; colore: string }
+export interface VoceIndice { id: string; nome: string; numero: number | null; colore: string; /** fuori dai rioni: staccata in fondo alla fila */ extra?: boolean }
 
 export interface DatiMenu {
   indice: VoceIndice[]
@@ -162,14 +162,14 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <button class="apri-parco">Tutte le ${FORME.length} auto</button>
       </section>
       <section class="opzioni">
-        ${R ? `<p class="formato"><b>Da soli contro il cronometro</b>Gli altri 7 partono uno alla volta: vince il tempo più basso.</p>${foglioRally(R)}` : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
+        ${bloccata ? foglioRally(R!) : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
           <button class="modo" data-m="gara" role="radio"><b>Gara</b><small>contro 7 piloti</small></button>
-          <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>contro il tuo record</small></button>
+          <button class="modo" data-m="crono" role="radio"><b>Cronometro</b><small>${R ? 'da soli, vince il tempo' : 'contro il tuo record'}</small></button>
         </div>
-        <button class="con-qualifica" role="switch" aria-checked="${d.qualifica}"><i></i>Qualifica prima della gara</button>`}
+        ${R ? '' : `<button class="con-qualifica" role="switch" aria-checked="${d.qualifica}"><i></i>Qualifica prima della gara</button>`}`}
         ${bloccata || d.giorno ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
       </section>
-      <nav class="tappe" aria-label="Le gare">${tappe.map((v) => bottoneTappa(v, v.id === (P?.id ?? t.id))).join('')}</nav>
+      <nav class="tappe" aria-label="Le gare">${tappe.map((v) => `${v.extra && !tappe[tappe.indexOf(v) - 1]?.extra ? '<i class="stacco">Extra</i>' : ''}${bottoneTappa(v, v.id === (P?.id ?? t.id))}`).join('')}</nav>
       <button class="parti"><span>Parti</span></button>
     </div>`
   const radice = ui.querySelector<HTMLElement>('.menu')!

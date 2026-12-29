@@ -1,6 +1,6 @@
-// Le gare lunghe (13 e 14): da soli contro il cronometro, su strade divise in settori. Una gara può avere più prove
+// Le gare extra (17 e 18): lunghe, su strade divise in settori, in gara o da soli a cronometro. Una gara può avere più prove
 // (allora i tempi si sommano), ma oggi ognuna ne ha una.
-// Gli avversari non sono in strada: i loro tempi escono dalla stessa fisica del gioco, con lo stesso meteo e lo stesso
+// In gara gli avversari corrono davvero, anche nei settori che non si vedono (main.ts). A cronometro non sono in strada: i loro tempi escono dalla stessa fisica del gioco, con lo stesso meteo e lo stesso
 // livello, simulati a pezzetti mentre si gioca. Il percorso è in rally.json (scripts/tracciati.mjs).
 
 import type { Forma } from './auto'
@@ -25,7 +25,7 @@ export function rallyDi(id: string) {
 
 /** Porta l'auto dal settore `da` al seguente, nello stesso punto della strada vera e alla stessa velocità. */
 export function passaSettore(auto: Auto, da: Pista, a: Pista) {
-  const p = auto.pos, storto = auto.θ - Math.atan2(p.tx, p.tz), { vx, vy, r } = auto, oltre = Math.max(0, p.s - da.traguardo)
+  const p = auto.pos, storto = auto.θ - Math.atan2(p.tx, p.tz), { vx, vy, r } = auto, oltre = Math.max(4 - INIZIO_SETTORE, p.s - da.traguardo)
   const s = INIZIO_SETTORE + oltre, mezza = a.a(s).w / 2 - 1
   auto.metti(a, s, Math.max(-mezza, Math.min(mezza, p.d)))
   auto.θ += storto; auto.vx = vx; auto.vy = vy; auto.r = r

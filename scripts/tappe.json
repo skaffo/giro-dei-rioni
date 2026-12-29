@@ -1025,5 +1025,304 @@
     "lon": 9.39668
    }
   ]
+ },
+ {
+  "id": "santostefano",
+  "pendenza": 0.07,
+  "numero": 13,
+  "nome": "Santo Stefano",
+  "colore": "#1f9bff",
+  "citazione": null,
+  "sottotitolo": "Per viale Turati fino a San Francesco, giù per via Capodistria e poi tutto lungolago, sotto il San Martino, fino al Pradello",
+  "passaggi": [
+   [
+    45.8589,
+    9.3908,
+    "Viale Filippo Turati"
+   ],
+   [
+    45.8612,
+    9.3885,
+    "Viale Filippo Turati"
+   ],
+   [
+    45.8624,
+    9.3854,
+    "Via Capodistria"
+   ],
+   [
+    45.8641,
+    9.38225,
+    "Lungolario Piave"
+   ],
+   [
+    45.868,
+    9.3786,
+    "Lungolario Piave"
+   ],
+   [
+    45.872,
+    9.3778,
+    "Lungolario Piave"
+   ],
+   [
+    45.87655,
+    9.3746,
+    "Lungolario Piave"
+   ],
+   [
+    45.8778,
+    9.3722,
+    "Lungolario Piave"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Chiesa di San Francesco d'Assisi",
+    "riga": "In fondo a viale Turati, del 1951",
+    "fonte": "Comune di Lecco, scheda Santo Stefano",
+    "lat": 45.864,
+    "lon": 9.3853
+   },
+   {
+    "nome": "Le Caviate",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8673,
+    "lon": 9.38051
+   },
+   {
+    "nome": "Spiaggia Orsa Maggiore",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87696,
+    "lon": 9.37337
+   }
+  ]
+ },
+ {
+  "id": "olate",
+  "pendenza": 0.12,
+  "numero": 14,
+  "nome": "Olate",
+  "colore": "#ff7a1a",
+  "citazione": null,
+  "sottotitolo": "Da corso Promessi Sposi per via Ugo Foscolo e via Marsala, il giro di corso Matteotti e via Bainsizza, davanti alla chiesa di don Abbondio e su per via allo Zucco",
+  "passaggi": [
+   [
+    45.8556,
+    9.404,
+    "Via Ponte Alimasco"
+   ],
+   [
+    45.857,
+    9.403,
+    "Via Ponte Alimasco"
+   ],
+   [
+    45.859,
+    9.4021,
+    "Via Ugo Foscolo"
+   ],
+   [
+    45.8599,
+    9.40475,
+    "Via Ugo Foscolo"
+   ],
+   [
+    45.86065,
+    9.4035,
+    "Via Marsala"
+   ],
+   [
+    45.861,
+    9.4001,
+    "Viale Rimembranza"
+   ],
+   [
+    45.863,
+    9.4005,
+    "Corso Giacomo Matteotti"
+   ],
+   [
+    45.8625,
+    9.4025,
+    "Via Bainsizza"
+   ],
+   [
+    45.8623,
+    9.4046,
+    "Via Caldone"
+   ],
+   [
+    45.863,
+    9.4059,
+    "Via allo Zucco"
+   ],
+   [
+    45.8651,
+    9.4079,
+    "Via allo Zucco"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Via Ugo Foscolo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8594,
+    "lon": 9.4035
+   },
+   {
+    "nome": "Chiesa dei Santi Vitale e Valeria",
+    "riga": "La «chiesa di don Abbondio»",
+    "fonte": "italia.it",
+    "lat": 45.86176,
+    "lon": 9.40394
+   },
+   {
+    "nome": "Via allo Zucco",
+    "riga": "Verso il Palazzotto di don Rodrigo",
+    "fonte": "Wikivoyage, Luoghi manzoniani",
+    "lat": 45.8637,
+    "lon": 9.4064
+   }
+  ]
+ },
+ {
+  "id": "malavedo",
+  "pendenza": 0.105,
+  "numero": 15,
+  "nome": "Malavedo",
+  "colore": "#c9a400",
+  "citazione": null,
+  "sottotitolo": "Su per corso Monte Santo e corso San Michele del Carso fino a Sant'Antonio, il tornante e l'ultimo strappo sopra le case di Malavedo",
+  "passaggi": [
+   [
+    45.865,
+    9.40495,
+    "Corso Giacomo Matteotti"
+   ],
+   [
+    45.8665,
+    9.4031,
+    "Corso Monte Santo"
+   ],
+   [
+    45.8692,
+    9.40285,
+    "Corso San Michele del Carso"
+   ],
+   [
+    45.872,
+    9.404,
+    "Corso San Michele del Carso"
+   ],
+   [
+    45.8745,
+    9.4041
+   ],
+   [
+    45.8738,
+    9.4027,
+    "Corso Monte San Gabriele"
+   ],
+   [
+    45.8774,
+    9.4048,
+    "Corso Monte San Gabriele"
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Corso Monte Santo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.868,
+    "lon": 9.4038
+   },
+   {
+    "nome": "Chiesa di Sant'Antonio Abate",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.87509,
+    "lon": 9.40424
+   },
+   {
+    "nome": "Malavedo",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8759,
+    "lon": 9.4038
+   }
+  ]
+ },
+ {
+  "id": "caleotto",
+  "pendenza": 0.06,
+  "numero": 16,
+  "nome": "Caleotto",
+  "colore": "#e0447c",
+  "citazione": null,
+  "sottotitolo": "Per via Amendola davanti a Villa Manzoni, corso Promessi Sposi, via Baracca e via Besonda, poi il ritorno per via Fiandra",
+  "passaggi": [
+   [
+    45.85,
+    9.3953,
+    "Via Giovanni Amendola"
+   ],
+   [
+    45.8524,
+    9.3981,
+    "Via Giovanni Amendola"
+   ],
+   [
+    45.8537,
+    9.401,
+    "Corso Promessi Sposi"
+   ],
+   [
+    45.8528,
+    9.403,
+    "Via Francesco Baracca"
+   ],
+   [
+    45.8512,
+    9.4042,
+    "Via Besonda Inferiore"
+   ],
+   [
+    45.8514,
+    9.4015,
+    "Via Fiandra"
+   ],
+   [
+    45.8523,
+    9.4004
+   ]
+  ],
+  "porte": [
+   {
+    "nome": "Villa Manzoni",
+    "riga": "Museo manzoniano",
+    "fonte": "Comune di Lecco, scheda Centro e Pescarenico",
+    "lat": 45.85254,
+    "lon": 9.39901
+   },
+   {
+    "nome": "Chiesa di San Giuseppe",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.85289,
+    "lon": 9.4022
+   },
+   {
+    "nome": "Via Besonda Inferiore",
+    "riga": "",
+    "fonte": "OpenStreetMap",
+    "lat": 45.8512,
+    "lon": 9.4042
+   }
+  ]
  }
 ]

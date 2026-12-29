@@ -3,7 +3,7 @@
 // dal numero del giorno, quindi chiunque apra il gioco oggi, in qualunque parte del mondo, trova la stessa prova.
 //
 // Come si sceglie (tutto deterministico):
-//   - la tappa: le dodici in un ordine mescolato a cicli di dodici giorni (ognuna una volta per ciclo), mai la
+//   - la tappa: le gare in città in un ordine mescolato a cicli (ognuna una volta per ciclo), mai la
 //     stessa due giorni di fila, nemmeno a cavallo fra due cicli;
 //   - l'auto: lo stesso, a cicli lunghi quanto il parco; mai la stessa entro sette giorni;
 //   - il meteo: estratto coi pesi del mese vero (neve solo da novembre a marzo, temporali soprattutto d'estate,
@@ -149,13 +149,18 @@ export const AUTO_GIORNO: Forma[] = FORME.filter((f) => f !== 'pattuglia' && f !
 /** Nessuna auto torna prima di tanti giorni. */
 const SETTIMANA = 7
 
-/** Ordine delle tappe nel ciclo `c` (12 giorni): mai la stessa dell'ultimo giorno del ciclo prima. */
+/** Il primo ciclo (12 giorni) è partito con dodici gare; quelle aggiunte dopo entrano dal ciclo seguente, così le
+ *  sfide già uscite non cambiano. Se si aggiungono altre gare serve un altro scaglione. */
+const PRIME = 12
+const elencoTappe = (c: number) => (c > 0 ? TAPPE : TAPPE.slice(0, PRIME))
+/** Ordine delle tappe nel ciclo `c`: mai la stessa dell'ultimo giorno del ciclo prima. */
 function cicloTappe(c: number): string[] {
-  const v = mescola(TAPPE, generatore(semeDi('tappe', c)))
-  const prima = mescola(TAPPE, generatore(semeDi('tappe', c - 1)))
+  const v = mescola(elencoTappe(c), generatore(semeDi('tappe', c)))
+  const prima = mescola(elencoTappe(c - 1), generatore(semeDi('tappe', c - 1)))
   if (v[0] === prima[prima.length - 1]) [v[0], v[1]] = [v[1], v[0]]
   return v
 }
+const tappaDi = (n: number) => (n <= PRIME ? cicloTappe(0)[resto(n - 1, PRIME)] : cicloTappe(1 + divInt(n - 1 - PRIME, TAPPE.length))[resto(n - 1 - PRIME, TAPPE.length)])
 
 /** Ordine delle auto nel ciclo `c`: i primi sei giorni non ripetono le ultime sei del ciclo prima. Gli scambi
  *  si fanno solo con la parte di mezzo, così la coda di ogni ciclo resta quella mescolata (e non serve risalire). */
@@ -201,7 +206,7 @@ export function provaDelGiorno(n: number): ProvaGiorno {
   const giàFatta = cache.get(n)
   if (giàFatta) return giàFatta
   const data = dataDi(n), mese = Number(data.slice(5, 7))
-  const tappa = cicloTappe(divInt(n - 1, TAPPE.length))[resto(n - 1, TAPPE.length)]
+  const tappa = tappaDi(n)
   const auto = cicloAuto(divInt(n - 1, AUTO_GIORNO.length))[resto(n - 1, AUTO_GIORNO.length)]
   const tratto = generatore(semeDi('tratto', n))() < PARTE_TRATTI
   const t = programma.find((x) => x.id === tappa)!

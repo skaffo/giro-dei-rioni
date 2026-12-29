@@ -14,9 +14,10 @@ import programma from './tracciati.json'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const elenco = (v: string[]) => v.map(esc).join(', ')
-/** Tutte le gare in un elenco solo: dodici in città e, dal 13, quelle lunghe (rally.ts). */
+/** Tutte le gare in un elenco solo, per numero: quelle in città e quelle lunghe (rally.ts). */
 const LUNGHE = RALLY.map((r) => ({ ...r.prove[0], numero: r.numero, lunga: true, luoghi: r.prove[0].luoghi.filter((l) => l !== 'Metà salita') }))
-const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE]
+const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE].sort((a, b) => a.numero - b.numero)
+const posto = (t: { id: string }) => GARE.findIndex((g) => g.id === t.id)
 /** I paesi scritti sulla carta grande: nome, dove, e se la scritta finisce lì invece di cominciare. */
 const PAESI: [string, number, number, boolean?][] = [['Lecco', 440, 1000, true], ['Vercurago', 520, 1232, true], ['Mandello', 246, 716], ['Ballabio', 520, 838, true], ['Introbio', 656, 482], ['Premana', 556, 118]]
 /** Quanto è alta l'altimetria nel suo disegno (un'unità ogni due metri, sette nelle gare lunghe): si mostra solo quella, senza vuoto sopra. */
@@ -46,22 +47,22 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
     <section class="l-programma">
       <div class="l-carta"><div class="citta">
         <img src="./landing/mappa-giro.webp" alt="Carta in rilievo di Lecco, tra il lago e le montagne, con i percorsi delle gare in città" width="1500" height="1935" loading="lazy" decoding="async">
-        <svg viewBox="0 0 1000 1290" aria-hidden="true">${programma.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${programma.map((t, i) => `<path class="via" data-i="${i}" d="${t.m}"/>`).join('')}
+        <svg viewBox="0 0 1000 1290" aria-hidden="true">${programma.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${programma.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
-          ${programma.map((t, i) => numero(i, t.n)).join('')}</svg>
+          ${programma.map((t) => numero(posto(t), t.n)).join('')}</svg>
       </div><div class="territorio">
         <img src="./landing/mappa-territorio.webp" alt="Carta in rilievo del ramo lecchese del lago e della Valsassina, con i percorsi delle gare lunghe" width="1200" height="1550" loading="lazy" decoding="async">
-        <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t, i) => `<path class="via" data-i="${programma.length + i}" d="${t.m}"/>`).join('')}
+        <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
-          ${LUNGHE.map((t, i) => numero(programma.length + i, i ? [590, 800] : [598, 1180])).join('')}</svg>
+          ${LUNGHE.map((t, i) => numero(posto(t), i ? [590, 800] : [598, 1180])).join('')}</svg>
       </div></div>
       <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
-        <ol>${GARE.map((t, i) => `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
+        ${[false, true].map((extra) => `${extra ? '<h3>Extra, fuori città</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
           <div class="dentro" id="gara-${t.id}" hidden>
             <svg viewBox="0 ${76 - alto(t)} 300 ${alto(t) + 2}" style="height:${Math.round(alto(t) * 1.35) + 3}px" preserveAspectRatio="none" role="img" aria-label="Altimetria: da ${t.quote[0]} a ${t.quote[1]} metri"><path d="${t.alt}L300 78L0 78Z"/></svg>
-            <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. ${t.lunga ? 'Da soli, contro il cronometro' : 'Contro 7 avversari o a cronometro'}${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
-            <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : `a ${esc(t.nome)}`}</button></div></li>`).join('')}</ol></div></section>
+            <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
+            <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : `a ${esc(t.nome)}`}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
     <section class="l-tempo"><h2>Si corre con ogni tempo</h2>
       <div>${[['sole', 'Sole'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']].map(([f, n]) => `<figure><img src="./landing/${f}.webp" alt="La stessa strada del gioco: ${n.toLowerCase()}" width="960" height="1080" loading="lazy" decoding="async"><figcaption>${n}</figcaption></figure>`).join('')}</div></section>
     <section class="l-auto"><h2>Le ${FORME.length} auto</h2>
@@ -79,7 +80,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   const prog = el.querySelector<HTMLElement>('.l-programma')!, carta = prog.querySelector<HTMLElement>('.l-carta')!
   const apri = (i: number) => {
     prog.querySelectorAll<HTMLElement>('.riga').forEach((b, k) => { b.setAttribute('aria-expanded', String(k === i)); (b.nextElementSibling as HTMLElement).hidden = k !== i })
-    prog.querySelectorAll('g[data-i]').forEach((g, k) => g.classList.toggle('accesa', k === i))
+    prog.querySelectorAll<SVGElement>('g[data-i]').forEach((g) => g.classList.toggle('accesa', Number(g.dataset.i) === i))
     carta.classList.toggle('larga', GARE[i].lunga)
     carta.querySelectorAll(`.${GARE[i].lunga ? 'territorio' : 'citta'} .scelta`).forEach((p) => { p.setAttribute('d', GARE[i].m); p.classList.remove('corre'); void p.getBoundingClientRect(); p.classList.add('corre') })
   }

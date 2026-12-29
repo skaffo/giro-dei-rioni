@@ -13,12 +13,12 @@ del Crapun 3D, con guida credibile, auto moderne inventate e luoghi riconoscibil
 
 ## Cosa c'è nel gioco
 
-Un campionato solo di quattordici gare, dalla 1 alla 14, nello stesso elenco e con un solo pulsante «Corri».
+Un campionato solo di diciotto gare nello stesso elenco e con un solo pulsante «Corri».
 
-| | In città (1–12) | Lunghe (13–14) |
+| | Rioni (1–16) | Extra, fuori città (17–18) |
 |---|---|---|
 | Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette |
-| Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | da soli contro il cronometro, con la classifica degli stessi 7 piloti |
+| Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | **gara** con i 7 piloti, che corrono anche nei settori che non si vedono, o **cronometro** da soli con la loro classifica |
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, gara che si riprende dal settore raggiunto |
 
@@ -103,7 +103,7 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 `territorio-sentinel.py`, `fondo-strade.py`.
 
 Tappe fatte così: Castello (1), Centro (2), Rancio (3), Laorca (4), Acquate (5), Germanedo (6), Belledo (7),
-Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12). Il menu le prende da
+Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12), Santo Stefano (13), Olate (14), Malavedo (15), Caleotto (16); 17 e 18 sono le gare lunghe. Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
 
 ### Il rally: aggiungere una prova
@@ -158,7 +158,7 @@ Tutte le tappe e il rally seguono vie vere, prese da OpenStreetMap. Cosa cambia 
 - **zona pedonale**: circa 352 m in Centro (piazze Garibaldi, XX Settembre e Cermenati);
 - carreggiata larga almeno 6 m, spigoli delle curve arrotondati di qualche metro, alcune case rifilate dove toccavano la strada;
 - quote da un modello del terreno, con un limite di pendenza dove il modello sbagliava;
-- nel rally le case sono disegnate: niente facciate dalle foto né arredo rilevato, che ci sono nelle dodici tappe;
+- nelle gare lunghe e nei rioni 13–16 le case sono disegnate: niente facciate dalle foto né arredo rilevato, che ci sono nelle prime dodici gare;
 - in Valsassina altezze e usi delle case sono quelli di OpenStreetMap o stimati (il DBGT della Regione non è stato scaricato per
   quei Comuni); nei tornanti della SP67 la strada taglia l'ansa dell'asse OSM fino a 8 m e lì la pendenza arriva al 14–16 %;
   il tratto Primaluna – Taceno non si corre (trasferimento).
@@ -354,7 +354,7 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
-src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le 14 gare su due carte (Lecco e territorio) con le altimetrie, auto (con ?tappa=<id> si salta)
+src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le gare su due carte (Lecco e territorio) con le altimetrie, auto (con ?tappa=<id> si salta)
 src/rally.ts               prove, settori, equipaggi, tempi dei piloti simulati, note del navigatore, prova in corso
 src/rally.json             indice delle gare lunghe, scritto da piste-rioni.py
 src/risultati.ts           archivio dei risultati: oggi nel browser, domani un database (vedi § 6)
@@ -414,7 +414,7 @@ scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su
 scripts/larghezze.py       larghezza vera delle strade di gara dallo stesso rilievo
 scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
-scripts/rally.json         percorsi, settori e porte delle gare lunghe (13 e 14)
+scripts/rally.json         percorsi, settori e porte delle gare extra (17 e 18)
 public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
 
@@ -613,7 +613,7 @@ ricorrente, la tabella del numero di gara con due angoli tagliati (`--tabella`).
 - **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata; trascinare la gira. Le doti sono barre a dieci
   tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 40 auto» apre il parco chiuso.
 - **Tappe:** una striscia che scorre (da `piste/indice.json`); la scelta mostra il tracciato vero. Classe `.tappa-b[data-t]`.
-  Le gare lunghe sono in fondo alla stessa striscia e hanno il riquadro «Da soli contro il cronometro».
+  Le extra sono in fondo alla stessa striscia, staccate; anche lì si sceglie fra gara e cronometro (senza qualifica).
 - **Modo e meteo:** interruttore Gara/Cronometro, qualifica sì o no (solo nelle gare in città) e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).
 - **Parti:** classe `.parti`, anche Invio. Crediti obbligatori in basso, piccoli ma leggibili.
 - **Impaginazioni:** computer (tre colonne), tablet (due), telefono in verticale (titolo in alto, auto al

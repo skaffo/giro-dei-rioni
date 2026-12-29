@@ -30,7 +30,7 @@ export interface DatiTappa {
   /** tratti di pietra (porfido, cubetti) secondo OpenStreetMap: [s0, s1, 'pietra'] (scripts/fondo-strade.py) */
   fondo?: [number, number, string][]
   crediti: string[]
-  /** gara lunga (rally.ts): «Gara 13» */
+  /** gara lunga (rally.ts): «Gara 17» */
   sigla?: string
   gara?: [string, string]
   /** le prove lunghe sono divise in settori: si passa dall'uno all'altro in corsa (main.ts) */

@@ -27,7 +27,11 @@ const POSTI: Record<string, [string, number, number, number]> = {
   pescarenico: ['Pescarenico', 45.8437, 9.3988, 201],
   rancio: ['Rancio', 45.8693, 9.3967, 347],
   sangiovanni: ['San Giovanni', 45.8664, 9.4005, 297],
-  // i settori del rally del lago
+  santostefano: ['Santo Stefano', 45.8588, 9.3912, 225],
+  olate: ['Olate', 45.8556, 9.4042, 234],
+  malavedo: ['Malavedo', 45.8650, 9.4049, 294],
+  caleotto: ['Caleotto', 45.8501, 9.3954, 212],
+  // i settori della gara lungo il lago
   'lario-1': ['Vercurago', 45.8118, 9.4288, 288],
   'lario-2': ['Pescarenico', 45.8319, 9.4069, 199],
   'lario-3': ['Lungolago', 45.85, 9.3943, 212],

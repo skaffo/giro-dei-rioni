@@ -18,7 +18,7 @@ import { apriLanding, type Landing } from './landing'
 import { memoria } from './memoria'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
 import { elastico, Pilota, PILOTI } from './pilota'
-import { caricaTappa, Pista, siglaDi } from './pista'
+import { caricaTappa, Pista, siglaDi, INIZIO_SETTORE } from './pista'
 import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
 import { caricaLuoghi, mettiLuoghi } from './luoghi'
@@ -49,6 +49,8 @@ interface Concorrente {
   cmd: Comandi
   /** forma dell'auto: per il suono del motore */
   forma: string
+  /** gara lunga: in che settore corre (da 0). Chi non è in quello del giocatore corre lo stesso, ma non si vede */
+  settore: number
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T
@@ -153,8 +155,15 @@ class Gioco {
   /** dove si ferma il cronometro: al portale nella qualifica e nel tratto della sfida del giorno, altrimenti al traguardo */
   private get aPortale() { return this.gioco === 'qualifica' || !!this.giorno?.tratto }
   private get fineCorsa() { return this.gioco === 'qualifica' ? this.pista.fineQualifica : this.giorno?.tratto && this.confini.length ? this.confini[this.confini.length - 1] : this.pista.traguardo }
-  private get gioco(): Modo | 'rally' | 'qualifica' { return this.rally ? 'rally' : this.modo === 'gara' && this.inQualifica ? 'qualifica' : this.modo }
+  private get gioco(): Modo | 'rally' | 'qualifica' { return this.rally && this.modo !== 'gara' ? 'rally' : this.modo === 'gara' && !this.rally && this.inQualifica ? 'qualifica' : this.modo }
   private prova: Prova | null = null
+  /** gara lunga con gli avversari: le strade di tutti i settori, per far correre anche chi è già avanti o ancora indietro */
+  private piste: Pista[] = []
+  private get quale() { return (this.pista.dati.settore?.n ?? 1) - 1 }
+  private pistaDi(c: Concorrente) { return c.settore === this.quale ? this.pista : this.piste[c.settore] ?? this.pista }
+  /** metri dalla partenza, anche attraverso i settori */
+  private metri(c: Concorrente) { return this.primaDi(c.settore) + c.auto.pos.s }
+  private qui(c: Concorrente) { return c.settore === this.quale }
   private get nProva() { return this.rally && this.prova ? this.rally.prove.indexOf(this.prova) : -1 }
   /** i file del prossimo settore, chiesti in anticipo mentre si corre */
   private scorta: { id: string; r: ReturnType<Gioco['risorse']> } | null = null
@@ -302,11 +311,11 @@ class Gioco {
 
   /** Fine di un settore: lo schermo si copre, il cronometro si ferma, si monta il pezzo seguente e si riparte alla stessa velocità. */
   private async cambiaSettore() {
-    const da = this.pista, vecchia = this.io.auto, k = da.dati.settore!.n, prossimo = this.prova!.settori[k], { passi, passaggi, prova } = this
+    const da = this.pista, vecchia = this.io.auto, k = da.dati.settore!.n, prossimo = this.prova!.settori[k], { passi, passaggi, prova } = this, seguono = this.gioco === 'gara' ? [...this.rivali] : undefined
     this.stato = 'settore'
     const el = document.createElement('div')
     el.className = 'cambio-settore'
-    el.innerHTML = `<div class="caricamento" style="--rione:${this.rally!.colore};--su:${suColore(this.rally!.colore)}"><div class="carico"><small>Settore ${k + 1} di ${prova!.settori.length}, cronometro fermo</small><div class="si-va"><span>${esc(prossimo.nome)}</span></div><div class="conto"><i></i></div><p></p></div></div>`
+    el.innerHTML = `<div class="caricamento" style="--rione:${this.rally!.colore};--su:${suColore(this.rally!.colore)}"><div class="carico"><small>Settore ${k + 1} di ${prova!.settori.length}, ${seguono ? 'gara ferma' : 'cronometro fermo'}</small><div class="si-va"><span>${esc(prossimo.nome)}</span></div><div class="conto"><i></i></div><p></p></div></div>`
     document.body.appendChild(el)
     await new Promise((r) => setTimeout(r, 280))
     this.renderer.setAnimationLoop(null)
@@ -321,13 +330,16 @@ class Gioco {
       $('button', el)?.addEventListener('click', () => { el.remove(); void this.cambiaSettore() })
       return
     }
-    this.preparaCorsa()
+    this.preparaCorsa(seguono)
+    // chi è a ridosso passa insieme al giocatore; gli altri quando ci arrivano
+    if (seguono) for (const r of this.rivali) { if (r.settore === k - 1 && r.auto.pos.s >= da.traguardo - INIZIO_SETTORE + 6) this.avantiUnSettore(r) }
     passaSettore(vecchia, da, this.pista)
     const io = this.io.auto
     Object.assign(io, { x: vecchia.x, y: vecchia.y, z: vecchia.z, θ: vecchia.θ, vx: vecchia.vx, vy: vecchia.vy, r: vecchia.r, pos: vecchia.pos })
     this.passi = passi; this.passaggi = passaggi
-    this.copiaPrec(this.io)
+    for (const c of this.tutti) this.copiaPrec(c)
     this.camθ = io.θ
+    if (seguono) await this.scalda()
     this.hud()
     this.disegnaTutte(1); this.posaCamera(1, true)
     this.caricando = false
@@ -432,7 +444,7 @@ class Gioco {
     const auto = pilota ? pilota.auto : this.autoGiocatore(forma)
     const modello = creaAuto(colore, numero, false, forma)
     this.scena.scena.add(modello.gruppo)
-    return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, posto: 0, cmd: fermo, forma }
+    return { nome, colore, auto, modello, pilota, prec: { x: 0, y: 0, z: 0, θ: 0 }, arrivo: null, posto: 0, cmd: fermo, forma, settore: this.quale }
   }
 
   /** Gradini della qualità automatica dopo quelli degli effetti: ombre un fotogramma sì e uno no, poi via. Non si tocca
@@ -480,13 +492,19 @@ class Gioco {
   }
 
   // ---------------------------------------------------------------- stati
-  private preparaCorsa() {
+  /** `seguono`: gli avversari che arrivano dal settore prima, a gara lunga in corso. */
+  private preparaCorsa(seguono?: Concorrente[]) {
     this.applicaLivello()
     this.gasAuto = gasAutomatico()
     // avversari solo in gara
     for (const r of this.rivali) congeda(r.modello)
     this.rivali = []
-    if (this.gioco === 'gara') {
+    if (seguono) {
+      for (const r of seguono) {
+        if (r.pilota!.cedi) r.pilota!.cedi = this.io.auto
+        this.rivali.push({ ...this.nuovoConcorrente(r.nome, r.colore, r.pilota, NUMERI[this.rivali.length], r.forma as Forma), settore: r.settore, arrivo: r.arrivo, posto: r.posto })
+      }
+    } else if (this.gioco === 'gara') {
       this.iscritti().forEach(({ c, forma }, i) => {
         const auto = new Auto(caratteristicheDi(forma))
         const pilota = new Pilota(c, auto, i + 1)
@@ -497,7 +515,7 @@ class Gioco {
     }
     // griglia: l'ordine della qualifica; senza, il giocatore parte ultimo
     const posto = (c: Concorrente) => this.griglia?.indexOf(c === this.io ? 'io' : c.pilota!.c.nome) ?? (c === this.io ? 99 : 0)
-    const griglia = [...this.rivali, this.io].sort((a, b) => posto(a) - posto(b))
+    const griglia = [...(seguono ? [] : this.rivali), this.io].sort((a, b) => posto(a) - posto(b))
     if (this.scena.qualifica) this.scena.qualifica.visible = this.gioco === 'qualifica'
     if (this.scena.tratto) this.scena.tratto.visible = !!this.giorno?.tratto
     this.confini = this.giorno ? confiniDi(this.pista, this.giorno) : []
@@ -637,7 +655,7 @@ class Gioco {
 
   /** I sette avversari della gara, ognuno con una delle sue auto: diversa a ogni tappa e mai due uguali in griglia. */
   private iscritti(): Iscritto[] {
-    const prese = new Set<Forma>([this.forma]), giro = this.pista.dati.numero ?? 0
+    const prese = new Set<Forma>([this.forma]), giro = this.rally?.numero ?? this.pista.dati.numero ?? 0
     // in gara si è in otto: il giocatore e sette piloti, che cambiano da una tappa all'altra
     const piloti = PILOTI.map((_, k) => PILOTI[(giro * 3 + k) % PILOTI.length]).slice(0, RIVALI)
     return piloti.map((c, i) => {
@@ -669,7 +687,13 @@ class Gioco {
       this.scena.scena.add(this.io.modello.gruppo)
     }
     this.preparaCorsa()
-    if (this.rally) {
+    if (this.rally && this.gioco === 'gara') {
+      this.corso = null; this.sim = null
+      const prova = this.prova!
+      try { if (this.piste.length !== prova.settori.length || this.piste[0].dati.id !== prova.settori[0].id) this.piste = (await Promise.all(prova.settori.map((s) => caricaTappa(s.id)))).map((x) => new Pista(x)) }
+      catch (e) { console.error(e); this.partendo = false; if (parti) { parti.textContent = 'La rete non risponde: riprova'; $('.parti').removeAttribute('aria-busy') } return }
+      this.prenota()
+    } else if (this.rally) {
       if (this.corso?.livello !== undefined && this.corso.livello !== this.livello) this.sim = null
       this.corso ??= { rally: this.rally.id, forma: this.forma, colore: this.colore, meteo: this.condizione, sfumature: this.vero?.condizione === this.condizione ? this.vero.sfumature : undefined, livello: this.livello, miei: [], loro: [] }
       this.corso.livello = this.livello
@@ -696,7 +720,7 @@ class Gioco {
     if (a === 'strada' && this.stato === 'corsa' && this.io.arrivo === null && this.dissolvenza === 0) this.dissolvenza = 1
     if (a === 'vista') { this.vista = this.vista === 'dietro' ? 'alto' : 'dietro'; memoria.scrivi('giro.vista', this.vista) }
     if (a === 'audio') { this.audio.alterna(); this.aggiornaPulsanti() }
-    if (a === 'ricomincia' && this.stato !== 'menu' && !(this.rally && this.stato === 'arrivo')) this.via()
+    if (a === 'ricomincia' && this.stato !== 'menu' && !(this.gioco === 'rally' && this.stato === 'arrivo')) this.via()
     if (a === 'pausa') {
       if (this.stato === 'corsa' || this.stato === 'via') { this.statoPrimaPausa = this.stato; this.stato = 'pausa'; this.pausa() }
       else if (this.stato === 'pausa') this.riprendi()
@@ -779,7 +803,7 @@ class Gioco {
       io: { x: a.x, z: a.z, wx, wz, vx: a.vx, gas: corre || this.stato === 'via' ? cmd.gas : 0, freno: corre ? cmd.freno : 0.5,
         slittamento: this.stato === 'via' ? 0 : a.slittamento, forma: this.forma, pietra },
       avanti: [this.camGuarda.x - this.camPos.x, this.camGuarda.z - this.camPos.z],
-      rivali: this.rivali.map(rivale),
+      rivali: this.rivali.filter((r) => this.qui(r)).map(rivale),
       vista: this.vista,
       strada: { dati: this.pista.dati, i: a.pos.i, d: a.pos.d },
     })
@@ -787,9 +811,9 @@ class Gioco {
 
   /** Dopo il traguardo: chi arriva prima va più in fondo, uno di qua e uno di là, sotto il podio. */
   private parcheggia(c: Concorrente): Comandi {
-    const a = c.auto, n = c.posto, passo = Math.min(5.6, (this.pista.fine - this.pista.traguardo - 12) / this.tutti.length), s = this.pista.fine - 3.4 - n * passo, manca = s - a.pos.s
+    const a = c.auto, pista = this.pistaDi(c), n = c.posto, passo = Math.min(5.6, (pista.fine - pista.traguardo - 12) / this.tutti.length), s = pista.fine - 3.4 - n * passo, manca = s - a.pos.s
     if (manca < 0.5 || (a.vx < 0.7 && manca < 3)) return a.vx > 0.7 ? { sterzo: 0, gas: 0, freno: 1, frenoAMano: false } : { sterzo: 0, gas: 0, freno: 0, frenoAMano: false }
-    const q = this.pista.a(a.pos.s + 4 + a.vx * 0.35), d = (n % 2 ? 1 : -1) * Math.max(0, q.w / 2 - 1.65)
+    const q = pista.a(a.pos.s + 4 + a.vx * 0.35), d = (n % 2 ? 1 : -1) * Math.max(0, q.w / 2 - 1.65)
     const err = angolo(Math.atan2(q.x - q.tz * d - a.x, q.z + q.tx * d - a.z) - a.θ)
     const vMax = Math.min(14, Math.sqrt(2 * 5.5 * Math.max(0, manca - 0.4)))
     return { sterzo: Math.max(-1, Math.min(1, -err * 2.4 + a.r * 0.25)), gas: a.vx < vMax - 0.6 ? 0.45 : 0, freno: a.vx > 0.7 && a.vx > vMax ? Math.min(1, (a.vx - vMax) / 2) : 0, frenoAMano: false }
@@ -803,8 +827,28 @@ class Gioco {
 
   private copiaPrec(c: Concorrente) { const a = c.auto; c.prec = { x: a.x, y: a.y, z: a.z, θ: a.θ } }
 
+  /** Gara lunga: passa un avversario al settore seguente, nello stesso punto della strada vera. */
+  private avantiUnSettore(c: Concorrente) {
+    const da = this.pistaDi(c), a = c.settore + 1 === this.quale ? this.pista : this.piste[c.settore + 1]
+    passaSettore(c.auto, da, a)
+    c.settore++
+    this.copiaPrec(c)
+  }
+
+  /** Un avversario in un altro settore: stessa guida e stessa fisica, senza vederlo né sentirlo. */
+  private passoLontano(c: Concorrente, t: number) {
+    const p = this.pistaDi(c), a = c.auto
+    c.cmd = c.arrivo !== null ? this.parcheggia(c) : c.pilota!.guida(p, this.rivali.filter((x) => x.settore === c.settore).map((x) => x.auto), PASSO)
+    a.passo(c.cmd, p)
+    a.pos = p.trova(a.x, a.z, a.pos.i)
+    if (c.arrivo !== null) return
+    if (p.ultimo) { if (a.pos.s >= p.traguardo) { c.arrivo = t; c.posto = this.tutti.filter((x) => x.arrivo !== null).length - 1 } }
+    // chi insegue entra nel settore del giocatore appena la strada comincia, così lo si vede nello specchio
+    else if (a.pos.s >= p.traguardo - (c.settore + 1 === this.quale ? INIZIO_SETTORE - 6 : 0)) this.avantiUnSettore(c)
+  }
+
   private passo() {
-    const tutte = this.tutti.map((c) => c.auto)
+    const tutte = this.tutti.filter((c) => this.qui(c)).map((c) => c.auto)
     const giàArrivato = this.io.arrivo !== null
     // il mio cronometro si ferma al traguardo, quello della gara va avanti finché arrivano gli altri
     if (giàArrivato) this.dopo++
@@ -813,10 +857,11 @@ class Gioco {
     // la gara resta combattuta: chi è molto dietro spinge un po' di più, chi è molto avanti rallenta
     for (const r of this.rivali) {
       if (!r.pilota) continue
-      r.pilota.elastico = giàArrivato ? 1 : elastico(r.auto.pos.s - this.auto.pos.s - r.pilota.scarto, this.livello)
+      r.pilota.elastico = giàArrivato ? 1 : elastico(this.metri(r) - this.metri(this.io) - r.pilota.scarto, this.livello)
     }
 
     for (const c of this.tutti) {
+      if (!this.qui(c)) { this.passoLontano(c, t); continue }
       const arrivata = c.arrivo !== null
       let cmd: Comandi
       if (arrivata) cmd = this.aPortale ? { sterzo: this.guidaDritto(c.auto), gas: 0, freno: c.auto.vx > 0.7 ? 0.6 : 0, frenoAMano: false } : this.parcheggia(c)
@@ -829,8 +874,10 @@ class Gioco {
       if (c.auto.urto) this.colpo(c.auto.urto, c === this.io)
       if (c === this.io) this.controllaPorte(sPrima)
       if (!arrivata && this.gioco === 'qualifica' && c.auto.pos.s >= this.pista.fineQualifica) { c.arrivo = t; c.posto = 0; void this.fineQualifica(t); continue }
-      if (!arrivata && !this.pista.ultimo && c.auto.pos.s >= this.pista.traguardo) { void this.cambiaSettore(); return }
-      if (!arrivata && c.auto.pos.s >= this.fineCorsa) {
+      // un avversario che esce dal settore si vede finché la strada c'è, poi continua nel seguente
+      if (c !== this.io) { if (!this.pista.ultimo && c.auto.pos.s >= this.pista.lunghezza - 25) { this.avantiUnSettore(c); continue } }
+      else if (!arrivata && !this.pista.ultimo && c.auto.pos.s >= this.pista.traguardo) { void this.cambiaSettore(); return }
+      if (!arrivata && this.pista.ultimo && c.auto.pos.s >= this.fineCorsa) {
         c.arrivo = t; c.posto = this.tutti.filter((x) => x.arrivo !== null).length - 1
         if (c === this.io) this.arrivo()
       }
@@ -839,7 +886,7 @@ class Gioco {
       const vicino = Math.hypot(u.x - this.auto.x, u.z - this.auto.z) < 3
       this.colpo({ ...u }, vicino)
     }
-    for (const a of tutte) a.pos = this.pista.trova(a.x, a.z, a.pos.i)
+    for (const c of this.tutti) if (this.qui(c)) c.auto.pos = this.pista.trova(c.auto.x, c.auto.z, c.auto.pos.i)
 
     // ritorno in strada: fermi, incastrati o al contrario per un po' → dissolvenza e si riparte in strada
     if (!giàArrivato && this.dissolvenza === 0 && this.ritorno.controlla(this.auto, PASSO, this.io.cmd.gas > 0 || this.io.cmd.freno > 0)) this.dissolvenza = 1
@@ -927,7 +974,7 @@ class Gioco {
       if (a.arrivo !== null && b.arrivo !== null) return a.arrivo - b.arrivo
       if (a.arrivo !== null) return -1
       if (b.arrivo !== null) return 1
-      return b.auto.pos.s - a.auto.pos.s
+      return this.metri(b) - this.metri(a)
     })
   }
 
@@ -935,6 +982,7 @@ class Gioco {
   private disegnaTutte(α: number) {
     for (const c of this.tutti) {
       const a = c.auto, m = c.modello, p = c.prec
+      if (this.piste.length && this.stato !== 'menu') { m.gruppo.visible = this.qui(c); if (!m.gruppo.visible) continue }
       const dθ = angolo(a.θ - p.θ)
       m.gruppo.position.set(p.x + (a.x - p.x) * α, p.y + (a.y - p.y) * α, p.z + (a.z - p.z) * α)
       m.gruppo.rotation.order = 'YXZ'
@@ -1154,7 +1202,7 @@ class Gioco {
     const d = this.pista.dati
     this.camDist = 0; this.orbita = 0
     this.vetrina = disegnaMenu(this.ui, {
-      indice: [...this.indice, ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, colore: r.colore }))], inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
+      indice: [...this.indice, ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, colore: r.colore, extra: true }))], inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
       vittorie: Number(memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) || 0),
       giorno: this.giorno ? { html: schedaMenu(this.giorno, this.fineCorsa - 11), esci: () => { this.lasciaGiorno(true); this.preparaCorsa(); this.menu() } } : undefined,
@@ -1258,6 +1306,7 @@ class Gioco {
   }
 
   /** In una prova a settori: metri già fatti prima di questo e lunghezza di tutta la prova. */
+  private primaDi(k: number) { return this.prova && k ? this.prova.settori.slice(0, k).reduce((s, x) => s + x.metri, 0) - INIZIO_SETTORE : 0 }
   private lungoProva(): [number, number] {
     const v = this.prova?.settori, n = this.pista.dati.settore?.n ?? 1
     if (!v) return [0, 0]
@@ -1282,7 +1331,7 @@ class Gioco {
     const [prima, totale] = this.lungoProva()
     const perc = (s: number) => `${(Math.min(1, totale ? (prima + s) / totale : s / L) * 100).toFixed(1)}%`
     this.scriviHud('io', this.hudEl.io, perc(this.auto.pos.s), 'left')
-    this.rivali.forEach((r, i) => this.scriviHud(`r${i}`, this.ui.querySelector<HTMLElement>(`.rivale[data-i="${i}"]`), perc(r.auto.pos.s), 'left'))
+    this.rivali.forEach((r, i) => this.scriviHud(`r${i}`, this.ui.querySelector<HTMLElement>(`.rivale[data-i="${i}"]`), perc(this.metri(r) - prima), 'left'))
     if (this.rally) this.mostraNote()
     if (this.gioco === 'gara') {
       const cl = this.classifica()
@@ -1396,7 +1445,7 @@ class Gioco {
 
   private arrivo() {
     if (this.conteggio.t > 15) impara(this.tolti, this.conteggio.n / this.conteggio.t)
-    if (this.rally) { void this.arrivoRally(); return }
+    if (this.gioco === 'rally') { void this.arrivoRally(); return }
     if (this.giorno) { void this.arrivoGiorno(); return }
     this.stato = 'arrivo'
     this.orbita = 0; this.camTaglio = false
@@ -1417,17 +1466,18 @@ class Gioco {
       if (esito) sotto = `<div class="sfida-esito-arrivo ${esito.vinto ? 'vinto' : 'perso'}">${esc(esito.testo)}</div>${sotto}`
     } else {
       const pos = this.classifica().indexOf(this.io) + 1
-      if (pos === 1) memoria.scrivi(`giro.vittorie.${d.id}`, String(Number(memoria.leggi(`giro.vittorie.${d.id}`) || 0) + 1))
+      const v = `giro.vittorie.${this.rally?.id ?? d.id}`
+      if (pos === 1) memoria.scrivi(v, String(Number(memoria.leggi(v) || 0) + 1))
       titolo = pos === 1 ? 'Primo!' : `${pos}° posto`
-      sotto = `<div class="${pos === 1 ? 'nuovo' : 'vecchio'}">${pos === 1 ? 'Hai vinto la tappa' : pos === 2 ? 'Per un soffio…' : 'La prossima volta va meglio'} · ${tempoTesto(tempo)}</div>
+      sotto = `<div class="${pos === 1 ? 'nuovo' : 'vecchio'}">${pos === 1 ? 'Hai vinto la gara' : pos === 2 ? 'Per un soffio…' : 'La prossima volta va meglio'} · ${tempoTesto(tempo)}</div>
         <ol class="ordine"></ol>`
     }
     const album: string[] = JSON.parse(memoria.leggi('giro.album') || '[]')
-    for (const p of this.porteFatte) if (!album.includes(`${d.id}:${p.nome}`)) album.push(`${d.id}:${p.nome}`)
+    if (!this.rally) for (const p of this.porteFatte) if (!album.includes(`${d.id}:${p.nome}`)) album.push(`${d.id}:${p.nome}`)
     memoria.scrivi('giro.album', JSON.stringify(album))
 
     const foto = this.diario.porte
-    const vieConFoto = this.diario.vie.filter((v) => v.foto)
+    const vieConFoto = this.rally ? [] : this.diario.vie.filter((v) => v.foto) // in una gara lunga questo è solo l'ultimo settore
     setTimeout(() => {
       if (this.stato !== 'arrivo') return
       const el = document.createElement('div')
@@ -1437,12 +1487,12 @@ class Gioco {
         <div class="soprattitolo">Arrivo · ${siglaDi(d)} · ${esc(d.nome)}</div>
         <div class="grande">${titolo}</div>
         ${sotto}
-        <div class="album">${d.porte.map((p) => {
+        <div class="album">${(this.rally ? [] : d.porte).map((p) => {
           const f = this.porteFatte.find((x) => x.nome === p.nome)
           const conFoto = f && foto[p.nome]
           return `<${conFoto ? 'button' : 'div'} class="francobollo ${f ? 'preso' : ''} ${conFoto ? 'con-foto' : ''}" data-porta="${esc(p.nome)}"><b>${esc(p.nome)}</b><small>${f ? (f.pulita ? 'porta pulita ★' : 'raccolta') : 'mancata'}${conFoto ? '<em>📷 guarda la strada</em>' : ''}</small></${conFoto ? 'button' : 'div'}>`
         }).join('')}</div>
-        ${Object.keys(foto).length ? '<p class="nota">Le cartoline raccolte aprono la foto vera del posto.</p>' : ''}
+        ${!this.rally && Object.keys(foto).length ? '<p class="nota">Le cartoline raccolte aprono la foto vera del posto.</p>' : ''}
         ${vieConFoto.length ? `<div class="vie"><small>Le vie della tappa · guarda le strade vere</small>${vieConFoto.map((v, i) => `<button class="via" data-v="${i}">${esc(v.nome)}</button>`).join('')}</div>` : ''}
         ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}
         <div class="bottoni">${corsa ? `<button class="riparti sfida-b">${sfida ? 'Rilancia la sfida' : 'Sfida un amico'}</button>` : ''}<button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
@@ -1456,7 +1506,7 @@ class Gioco {
         apriFoto(this.ui, v.nome, `${d.nome} · ${Math.round(v.s1 - v.s0)} m di gara`, v.foto as Foto)
       }))
       $('.riparti:not(.sfida-b)', el).addEventListener('click', () => void this.via())
-      $('.menu-b', el).addEventListener('click', () => { this.preparaCorsa(); this.menu() })
+      $('.menu-b', el).addEventListener('click', () => { if (this.pista.primo) { this.preparaCorsa(); this.menu() } else void this.avvia(this.prova!.id) })
       // la corsa appena fatta diventa un link: si sfida un amico o si rilancia la sfida ricevuta
       if (corsa) $('.sfida-b', el).addEventListener('click', () => apriCreaSfida(this.ui, { rione: d.colore, su: suColore(d.colore) },
         { tappa: d.id, meteo: this.condizione, forma: this.forma, colore: this.colore, tempo, traccia: corsa }, esito?.vinto ? sfida!.nome || 'il mio amico' : undefined))
