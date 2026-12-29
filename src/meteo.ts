@@ -9,6 +9,7 @@
 // auto sono finti (una sola chiamata di disegno ciascuno, in somma additiva).
 
 import * as THREE from 'three'
+import { impostaBanco, muoviBanco } from './nebbia'
 import { BloomEffect } from 'postprocessing'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import type { ModelloAuto } from './auto'
@@ -155,6 +156,8 @@ const ASPETTI: Record<Condizione, Aspetto> = {
 /** Un aspetto «vivo»: tutti numeri, colori e vettori già risolti (anche i valori originali della scena), così due
  *  condizioni si mescolano con continuità durante la corsa. `pioggia` e `neve` sono quanto scende (0 … 1,4),
  *  `manto` la neve per terra, `foto` 1 se i riflessi vengono dalla foto vera dell'arrivo. */
+/** sopra il mare di nebbia: il sole e l'azzurro della montagna */
+const SOLE_ALTO = new THREE.Color('#fff0d2'), CIELO_ALTO = new THREE.Color('#2f78c4'), CIELO_ORIZZONTE = new THREE.Color('#d9e6ee')
 interface Vivo {
   notte: number; pioggia: number; neve: number; manto: number; bagnato: number; aderenza: number; foto: number; tramonto: number
   alto: THREE.Color; orizzonte: THREE.Color; sotto: THREE.Color; nuvole: number; stelle: number; luna: number; disco: number; tinta: THREE.Color
@@ -578,6 +581,7 @@ export class Meteo {
 
   constructor(private scena: Scena, renderer: THREE.WebGLRenderer, q: Qualità, effetti: ConComposer | null = null) {
     this.sc = scena.scena
+    this.bassa_ = Math.min(...scena.pista.Y); this.alta = Math.max(...scena.pista.Y)
     this.leggero = q.nome === 'bassa' || matchMedia('(pointer: coarse)').matches
     this.pmrem = new THREE.PMREMGenerator(renderer)
     for (const p of effetti?.composer.passes ?? []) {
@@ -794,7 +798,18 @@ export class Meteo {
     s.sole.color.copy(v.soleC); s.sole.intensity = v.soleI; s.dirSole.copy(v.dir)
     if (this.emi) { this.emi.color.copy(v.emiC); this.emi.groundColor.copy(v.emiT); this.emi.intensity = v.emiI }
     const fog = this.sc.fog as THREE.FogExp2
-    fog.color.copy(v.nebbiaC); fog.density = v.nebbiaD
+    fog.color.copy(v.nebbiaC); fog.density = this.foschia = v.nebbiaD
+    // la nebbia di valle (nebbia.ts): col tempo da nebbia un mare basso sotto il quale si sta dentro e sopra il quale si
+    // esce al sole, se la tappa sale; col sereno un velo sull'acqua e nei fondivalle, più fitto col freddo
+    const nebbiosa = rampa(v.nebbiaD, 0.0016, 0.006), sereno = (1 - nebbiosa) * (1 - Math.min(1, v.pioggia * 1.5)) * (1 - 0.7 * v.manto) * (1 - 0.6 * rampa(v.vento, 0.4, 1))
+    const velo = { primavera: 0.0011, estate: 0.0006, autunno: 0.0019, inverno: 0.0015 }[s.stagione] * sereno * (s.q.nome === 'bassa' ? 0 : 1), sale = this.alta - this.bassa_ > 150
+    this.esce = sale ? nebbiosa : 0
+    this.cimaBanco = THREE.MathUtils.lerp(this.bassa_ + 16, this.bassa_ + (this.alta - this.bassa_) * 0.42, nebbiosa)
+    if (sale && nebbiosa > 0.02) impostaBanco(this.cimaBanco, 16, 0.011 * nebbiosa, v.nebbiaC, 14)
+    else impostaBanco((s.pista.dati.acqua ?? this.bassa_) + 13, 7, velo, v.nebbiaC, 5)
+    // i raggi fra gli alberi: col sole basso si vedono di più, con la foschia ancora di più, col coperto niente
+    const basso = 1 - rampa(v.dir.y, 0.2, 0.75)
+    s.bordo?.luce(v.soleI * (1 - v.notte * 0.45) * (0.022 + 0.05 * basso + 0.05 * rampa(v.nebbiaD, 0.0003, 0.004)) * (1 - Math.min(1, v.pioggia)) * (v.notte > 0.9 ? 0 : 1), v.dir, v.soleC)
 
     // Sky.js: non si vede, ma i suoi riflessi servono alle tappe senza foto dell'arrivo
     const u = this.sky?.material.uniforms
@@ -891,6 +906,8 @@ export class Meteo {
     })
   }
   private muto = false
+  /** quote della tappa e nebbia di valle */
+  private bassa_ = 0; private alta = 0; private foschia = 0; private esce = 0; private cimaBanco = 0
 
   /** Il tempo che cambia un po' anche senza un cambio previsto: le nuvole si aprono e si chiudono, il vento va a
    *  raffiche, la pioggia o la neve crescono e calano, la nebbia fa banchi. Periodi di 20–60 s. */
@@ -953,7 +970,15 @@ export class Meteo {
       this.applica(this.ora, c)
     }
     const a = this.v
-    this.U.uTempo.value += dt
+    this.U.uTempo.value += dt; muoviBanco(dt)
+    // sopra il mare di nebbia l'aria è limpida
+    if (this.esce > 0) {
+      const k = this.esce * THREE.MathUtils.smoothstep(camera.position.y, this.cimaBanco - 4, this.cimaBanco + 46) * (1 - a.notte), cm = this.matCielo.uniforms
+      this.scena.sole.intensity = THREE.MathUtils.lerp(a.soleI, 2.6, k); this.scena.sole.color.copy(a.soleC).lerp(SOLE_ALTO, k)
+      if (this.emi) this.emi.intensity = THREE.MathUtils.lerp(a.emiI, 0.85, k)
+      cm.uAlto.value.copy(a.alto).lerp(CIELO_ALTO, k); cm.uOrizzonte.value.copy(a.orizzonte).lerp(CIELO_ORIZZONTE, k); cm.uSole.value = Math.max(a.disco, k); cm.uTintaSole.value.copy(a.tinta).lerp(SOLE_ALTO, k); cm.uNuvole.value = THREE.MathUtils.lerp(a.nuvole, 0.12, k)
+    }
+    if (this.esce > 0) (this.sc.fog as THREE.FogExp2).density = this.foschia * THREE.MathUtils.lerp(1, 0.06, this.esce * THREE.MathUtils.smoothstep(camera.position.y, this.cimaBanco - 12, this.cimaBanco + 40))
     this.matCielo.uniforms.uTempo.value += dt
 
     // il cielo disegnato (ma nel menu c'è la foto vera sullo sfondo); Sky.js serve solo ai riflessi

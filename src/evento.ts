@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Curva } from './curve'
 import type { Pista } from './pista'
+import type { Veste } from './stagioni'
 import * as T from './trame'
 
 // ---------------------------------------------------------------- tavolozza
@@ -19,12 +20,12 @@ export interface Tavolozza {
   prato: THREE.Color; bosco: THREE.Color; terra: THREE.Color; roccia: THREE.Color
 }
 
-export function tavolozza(colore: string): Tavolozza {
+export function tavolozza(colore: string, veste?: Veste): Tavolozza {
   const h = new THREE.Color(colore).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace)
   const evento = new THREE.Color().setHSL(h.h, Math.max(h.h > 0.2 && h.h < 0.45 ? 0.62 : 0.82, h.s), THREE.MathUtils.clamp(h.l, 0.47, 0.54), THREE.SRGBColorSpace)
   return {
     evento, css: `#${evento.getHexString()}`,
-    prato: new THREE.Color('#849858'), bosco: new THREE.Color('#526d47'), terra: new THREE.Color('#978a72'), roccia: new THREE.Color('#a59c90'),
+    prato: new THREE.Color(veste?.prato ?? '#849858'), bosco: new THREE.Color(veste?.bosco ?? '#526d47'), terra: new THREE.Color('#978a72'), roccia: new THREE.Color('#a59c90'),
   }
 }
 

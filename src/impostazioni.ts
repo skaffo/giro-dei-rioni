@@ -32,6 +32,8 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
     ...('vibrate' in navigator ? [{ k: 'giro.vibra', nome: 'Vibrazione negli urti', solo: 'tocco', voci: [['1', 'Sì'], ['0', 'No']] } as Scelta] : []),
     { k: 'giro.testo-grande', nome: 'Testo', voci: [['0', 'Normale'], ['1', 'Grande']] },
     { k: 'giro.meno-movimento', nome: 'Movimento', voci: [['0', 'Pieno'], ['1', 'Ridotto']], nota: 'meno scosse della telecamera e animazioni' },
+    { k: 'giro.intro', nome: 'Presentazione', voci: [['1', 'Sì'], ['0', 'No']], nota: 'il volo sul percorso prima del via; si salta con un tasto' },
+    { k: 'giro.stagione', nome: 'Stagione', voci: [['', 'Di oggi'], ['primavera', 'Primavera'], ['estate', 'Estate'], ['autunno', 'Autunno'], ['inverno', 'Inverno']], nota: 'boschi e prati; vale dalla prossima tappa caricata' },
     { k: 'giro.qualita', nome: 'Grafica', voci: [['', 'Automatica'], ['bassa', 'Leggera'], ['media', 'Media'], ['alta', 'Alta']], nota: 'vale dalla prossima tappa caricata' },
   ]
   const valore = (s: Scelta) => {

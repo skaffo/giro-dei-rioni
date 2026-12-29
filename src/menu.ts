@@ -42,6 +42,8 @@ export interface AzioniMenu {
   qualifica(si: boolean): void
   azzeraRally(): void
   impostazioni(): void
+  /** apre la scelta delle livree vinte */
+  livrea(): void
   /** come si gioca e crediti */
   info(): void
   /** torna alla pagina di presentazione */
@@ -158,7 +160,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <p class="desc-auto"></p>
         <div class="doti"></div>
         <div class="colori" role="radiogroup" aria-label="Colore">${Object.entries(COLORI_AUTO).map(([k, c]) =>
-          `<button class="colore ${k === d.colore ? 'scelto' : ''}" data-c="${k}" style="--col:${c}" role="radio" aria-checked="${k === d.colore}" aria-label="${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}"></button>`).join('')}</div>
+          `<button class="colore ${k === d.colore ? 'scelto' : ''}" data-c="${k}" style="--col:${c}" role="radio" aria-checked="${k === d.colore}" aria-label="${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}"></button>`).join('')}<button class="apri-livree" aria-label="Livree dei rioni" title="Livree dei rioni"><svg viewBox="0 0 24 24"><path d="M2 20 9 4h4L6 20zM11 20l7-16h4l-7 16z"/></svg></button></div>
         <button class="apri-parco">Tutte le ${FORME.length} auto</button>
       </section>
       <section class="opzioni">
@@ -253,6 +255,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     else { b.dataset.sicuro = '1'; b.textContent = 'Sicuro? Perdi i tempi fatti' }
   })
   q('.parti').addEventListener('click', () => az.parti())
+  q('.apri-livree').addEventListener('click', () => az.livrea())
   q('.imposta').addEventListener('click', () => az.impostazioni())
   q('.aiuto').addEventListener('click', () => az.info())
   q('.al-logo').addEventListener('click', () => az.presentazione())

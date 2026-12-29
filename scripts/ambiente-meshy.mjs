@@ -42,6 +42,8 @@ const COSE = {
   // l'organizzazione e la premiazione
   cronometristi: { largo: 1.85, dove: [1536, 3584, 256], resto: 0.3 }, tribuna: { largo: 4.6, dove: [1792, 3584, 256], duro: true, resto: 0.4 },
   podio: { alto: 0.85, dove: [1536, 3840, 256], duro: true, resto: 0.25 },
+  // lungo le strade di montagna
+  cappelletta: { alto: 2.9, dove: [1792, 2816, 256], duro: true, resto: 0.4 }, legna: { largo: 2.8, dove: [1792, 3840, 256], duro: true, resto: 0.4 },
 }
 const LARGA = 2048, ALTA = 4096
 const radice = new URL('..', import.meta.url).pathname, cartella = process.argv[2]

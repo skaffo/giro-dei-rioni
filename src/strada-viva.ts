@@ -69,6 +69,10 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
           const ox = x + nx * 2.1 + tx * l * 1.1, oz = z + nz * 2.1 + tz * l * 1.1
           if (g.libero(ox, oz, 1.5) && g.libero(ox + nx, oz + nz, 0.6)) { g.metti('tavolino', ox, p.quotaTerreno(ox, oz), oz, θ + r() * 0.8, undefined, 0.95); g.occupa(ox, oz, 1.3) }
         }
+      } else if (w.stile === STILI.pietra && caso > 0.5 && caso <= 0.8 && !arrivo(q.s)) {
+        // la legna per l'inverno, in catasta contro le case di pietra
+        const ox = x + nx * 0.42, oz = z + nz * 0.42
+        if (caso2 < quanta && g.libero(x + nx * 0.9, z + nz * 0.9, 0.7)) { g.metti('legna', ox, p.quotaTerreno(ox, oz) - 0.04, oz, θ); g.occupa(ox, oz, 1.5) }
       } else if (caso > 0.8 && !arrivo(q.s)) {
         // scooter o cassonetti contro il muro
         const scooter = caso > 0.88, ox = x + nx * (scooter ? 1.25 : 0.55), oz = z + nz * (scooter ? 1.25 : 0.55)
@@ -120,6 +124,12 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
   for (const o of p.dati.porte) {
     const s = p.sPorta(o), f = g.posto(s - 25, s + 30, 3, 2, presi)
     if (f) { g.metti('fontana', f.x, f.y, f.z, f.θ - (f.lato * Math.PI) / 2); g.occupa(f.x, f.z, 1.9) }
+  }
+
+  // ---- le cappellette votive al bordo della strada, una ogni tanto, girate verso chi passa
+  for (let s = 330; s < p.traguardo - 120; s += 900) {
+    const f = g.posto(s, s + 160, 1.4, 1, presi)
+    if (f) { g.metti('cappelletta', f.x, f.y - 0.06, f.z, f.θ + (f.lato * Math.PI) / 2); g.occupa(f.x, f.z, 1.3); presi.push({ x: f.x, z: f.z }) }
   }
 
   if (antenne.length) { const m = new THREE.Mesh(mergeGeometries(antenne)!, new THREE.MeshStandardMaterial({ color: '#8d9297', roughness: 0.5, metalness: 0.4 })); m.name = 'antenne'; scena.add(m) }

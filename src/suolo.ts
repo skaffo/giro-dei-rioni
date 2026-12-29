@@ -4,12 +4,13 @@
 import * as THREE from 'three'
 import type { DatiTappa, Pista } from './pista'
 import type { Gente } from './gente'
+import type { Veste } from './stagioni'
 
 function casuale(seme: number) { return () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 } }
 export const areaDi = (p: number[][]) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1] } return a / 2 }
 
 /** Rumore morbido 0…1, sempre uguale: dove il bosco è fitto e dove si apre. */
-function rumore(x: number, z: number) {
+export function rumore(x: number, z: number) {
   const h = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s) }
   const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b)
   return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v
@@ -75,7 +76,7 @@ export class Suolo {
   }
 }
 
-export interface Albero { x: number; y: number; z: number; k: number; tipo: 'chioma' | 'abete' | 'pioppo'; bosco: boolean }
+export interface Albero { x: number; y: number; z: number; k: number; tipo: 'chioma' | 'abete' | 'larice' | 'pioppo'; bosco: boolean }
 
 /** Dove stanno gli alberi: boschi a macchie sul verde vero, qualche albero nei prati, uno o due per giardino. */
 export function piantaAlberi(p: Pista, suolo: Suolo, quanti: number): Albero[] {
@@ -106,14 +107,16 @@ export function piantaAlberi(p: Pista, suolo: Suolo, quanti: number): Albero[] {
     if (!fitto && r() > 0.05) continue
     if (suolo.uso(x, z) || !suolo.verde(x, z)) continue
     const v = p.a(p.trova(x, z).s); const lontano = Math.hypot(v.x - x, v.z - z) > 260; if (lontano && r() < 0.5) continue
-    metti(x, z, rumore(x / 140 + 40, z / 140) + (r() - 0.5) * 0.25 > 0.66 ? 'abete' : 'chioma', (fitto ? 0.95 + r() * 0.75 : 0.7 + r() * 0.5) * (lontano ? 1.35 : 1), fitto, 8)
+    // più su, più conifere: abeti e, sopra i mille metri, larici
+    const quota = p.quotaTerreno(x, z), conifera = rumore(x / 140 + 40, z / 140) + (r() - 0.5) * 0.25 > 0.66 - 0.24 * THREE.MathUtils.smoothstep(quota, 600, 1200)
+    metti(x, z, !conifera ? 'chioma' : quota > 850 && rumore(x / 60, z / 60 + 70) > 0.55 ? 'larice' : 'abete', (fitto ? 0.95 + r() * 0.75 : 0.7 + r() * 0.5) * (lontano ? 1.35 : 1), fitto, 8)
   }
   return out
 }
 
-/** Quattro sagome ritagliate in fila: due latifoglie, un abete, una chioma vista dall'alto. Toni di grigio-verde. */
+/** Sei sagome ritagliate in fila: due latifoglie, un abete, una chioma vista dall'alto, una latifoglia spoglia di lato e dall'alto. */
 function tramaSagome() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256
+  const c = document.createElement('canvas'); c.width = 1536; c.height = 256
   const g = c.getContext('2d')!, r = casuale(63)
   const foglie = (cx: number, cy: number, rx: number, ry: number, n: number, alto: number, basso: number) => {
     for (let i = 0; i < n; i++) {
@@ -133,6 +136,18 @@ function tramaSagome() {
     g.fillStyle = `rgb(${v * 0.86 | 0},${v | 0},${v * 0.86 | 0})`; g.beginPath(); g.ellipse(x, y, 7 + r() * 5, 2.6 + r() * 2.4, u * 0.6, 0, 7); g.fill()
   }
   foglie(896, 128, 104, 104, 1100, -150, 330)
+  // rami nudi, dritti in su e poi a ventaglio
+  g.lineCap = 'round'
+  const ramo = (x: number, y: number, a: number, l: number, w: number) => {
+    const x1 = x + Math.cos(a) * l, y1 = y - Math.sin(a) * l, v = 128 + r() * 90
+    g.strokeStyle = `rgb(${v | 0},${v * 0.97 | 0},${v * 0.92 | 0})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke()
+    if (w < 2.2) return
+    for (let i = 0; i < 3; i++) ramo(x1, y1, a + (i - 1) * 0.5 + (r() - 0.5) * 0.4, l * (0.66 + r() * 0.2), Math.max(1.9, w * 0.62))
+  }
+  g.save(); g.beginPath(); g.rect(1028, 4, 248, 252); g.clip()
+  ramo(1152, 256, 1.57, 74, 13); ramo(1152, 190, 2.35, 48, 7); ramo(1152, 196, 0.8, 48, 7); g.restore()
+  g.save(); g.beginPath(); g.rect(1284, 4, 248, 248); g.clip()
+  for (let i = 0; i < 9; i++) ramo(1408, 128, i * 0.698 + r() * 0.3, 34, 6); g.restore()
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
   return t
 }
@@ -142,26 +157,27 @@ function sagoma(colonna: number, largo: number, alto: number) {
   const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = []
   const quad = (v: number[][], uv: number[][], col: number) => {
     for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { // le due facce con la stessa normale: niente retro nero
-      const [x, y, z] = v[j]; P.push(x, y, z); U.push((col + 0.01 + uv[j][0] * 0.98) / 4, uv[j][1])
+      const [x, y, z] = v[j]; P.push(x, y, z); U.push((col + 0.01 + uv[j][0] * 0.98) / 6, uv[j][1])
       const n = new THREE.Vector3(x * 0.55, 0.12 * largo + Math.max(0, y - alto * 0.35) * 0.55, z * 0.55).normalize(); N.push(n.x, n.y, n.z)
       C.push(1, 1, 1)
     }
   }
   for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3 + 0.2, x = (Math.cos(a) * largo) / 2, z = (Math.sin(a) * largo) / 2; quad([[-x, 0, -z], [x, 0, z], [x, alto, z], [-x, alto, -z]], [[0, 0], [1, 0], [1, 1], [0, 1]], colonna) }
   const l = largo * (colonna === 2 ? 0.3 : 0.44), y = alto * (colonna === 2 ? 0.45 : 0.62)
-  quad([[-l, y, l], [l, y, l], [l, y, -l], [-l, y, -l]], [[0, 0], [1, 0], [1, 1], [0, 1]], 3)
+  quad([[-l, y, l], [l, y, l], [l, y, -l], [-l, y, -l]], [[0, 0], [1, 0], [1, 1], [0, 1]], colonna === 4 ? 5 : 3)
   const g = new THREE.BufferGeometry()
   for (const [k, v, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n))
   return g
 }
 
 /** I boschi in lontananza: una InstancedMesh per sagoma. */
-export function creaBoschi(alberi: Albero[]) {
+export function creaBoschi(alberi: Albero[], veste: Veste) {
   const r = casuale(17), mat = new THREE.MeshStandardMaterial({ map: tramaSagome(), vertexColors: true, alphaTest: 0.4, roughness: 0.95, envMapIntensity: 0.5 })
-  const forme = [sagoma(0, 7.6, 7.4), sagoma(1, 6.4, 8.6), sagoma(2, 5.2, 10)], gruppi: Albero[][] = [[], [], []]
-  for (const a of alberi) gruppi[a.tipo === 'abete' ? 2 : a.tipo === 'pioppo' ? 1 : r() < 0.55 ? 0 : 1].push(a)
+  const forme = [sagoma(0, 7.6, 7.4), sagoma(1, 6.4, 8.6), sagoma(2, 5.2, 10), sagoma(4, 7.2, 7.8), sagoma(2, 4.6, 10)], gruppi: Albero[][] = [[], [], [], [], []]
+  for (const a of alberi) gruppi[a.tipo === 'abete' ? 2 : a.tipo === 'larice' ? 4 : a.tipo === 'pioppo' ? 1 : r() < veste.spoglie ? 3 : r() < 0.55 ? 0 : 1].push(a)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), su = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color()
-  const TINTE = [['#7fa04c', '#6b9145', '#93a94f', '#5f8a46'], ['#6f9a48', '#8aa552', '#5d8544'], ['#4d7a58', '#5a8560']]
+  // le tinte della stagione, un po' schiarite: la sagoma ha già le sue ombre
+  const chiare = veste.chiome.map((x) => `#${c.set(x).offsetHSL(0, -0.02, 0.07).getHexString()}`), TINTE = [chiare, chiare, ['#4d7a58', '#5a8560'], ['#a08672', '#8f7a68', '#ab927c'], veste.larici]
   return gruppi.flatMap((g, i) => {
     if (!g.length) return []
     const im = new THREE.InstancedMesh(forme[i], mat, g.length)

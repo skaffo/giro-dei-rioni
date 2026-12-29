@@ -35,7 +35,7 @@ export function caricaMonti(zona = '') {
 }
 
 /** Le montagne della tappa, o null se il rilievo non è arrivato. */
-export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null, macchie: THREE.Texture, t: Tavolozza, qualita: string) {
+export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null, macchie: THREE.Texture, t: Tavolozza, qualita: string, neve = 9000) {
   const { origine, lontano: L, terreno: T, acqua } = pista.dati, lago = acqua ?? 198, CENTRO = monti.centro
   const ox = (origine[1] - CENTRO[1]) * 111320 * Math.cos((CENTRO[0] * Math.PI) / 180), oz = -(origine[0] - CENTRO[0]) * 110574
   const quota = (x: number, z: number) => {
@@ -77,8 +77,11 @@ export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null
     vec3 roccia = uRoccia * (0.95 + 0.36 * strati + 0.34 * canali) * (0.72 + l * 1.4);
     float parete = smoothstep(0.80, 0.66, N.y + (g2 - 0.5) * 0.12 + (g3 - 0.5) * 0.02);
     diffuseColor.rgb = mix(mix(roccia, bosco, verde), F * 1.3, 0.2);
-    diffuseColor.rgb = mix(diffuseColor.rgb, roccia, parete * 0.92);`,
-  { tNormali: { value: monti.normali }, tMacchie: { value: macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uRoccia: { value: t.roccia }, uDove: { value: new THREE.Vector3(ox, 0, oz) } })
+    diffuseColor.rgb = mix(diffuseColor.rgb, roccia, parete * 0.92);
+    // la neve d'inverno: dalla quota in su, a chiazze sul bordo, meno sulle pareti e sui versanti al sole
+    float cima = smoothstep(uQuota.x - 140.0, uQuota.x + 260.0, vManP.y + (g2 - 0.5) * 320.0 + (g3 - 0.5) * 160.0 - N.z * 170.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.9), cima * (1.0 - parete * 0.72));`,
+  { tNormali: { value: monti.normali }, tMacchie: { value: macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uRoccia: { value: t.roccia }, uQuota: { value: new THREE.Vector3(neve, 0, 0) }, uDove: { value: new THREE.Vector3(ox, 0, oz) } })
   // la luce segue la mappa fine, non i triangoli
   const prima = mat.onBeforeCompile
   mat.onBeforeCompile = (sh, r) => {

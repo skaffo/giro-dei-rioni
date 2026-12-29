@@ -34,7 +34,13 @@ export interface Landing {
 }
 
 /** Le sezioni della pagina, per la barra in alto. */
-const SEZIONI = [['l-programma', 'Gare'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
+const SEZIONI = [['l-programma', 'Gare'], ['l-luoghi', 'Luoghi'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
+/** Le foto dei luoghi: la gara, il file, cosa si vede. La prima è la grande. */
+const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti nel bosco d’autunno'], ['centro', 'centro', 'Il lungolago visto dall’alto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['somasca-maggiana', 'somasca', 'La strada in discesa verso il lago']]
+/** Le livree in mostra: il rione che le regala. */
+const LIVREE = ['laorca', 'pescarenico', 'castello', 'belledo', 'rancio', 'chiuso']
+/** La stessa strada di Laorca, con ogni cielo e in ogni stagione (public/landing/tempo-*.webp). */
+const CIELI: [string, [string, string][]][] = [['Tempo', [['sole', 'Sole'], ['tramonto', 'Tramonto'], ['nebbia', 'Nebbia'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']]], ['Stagione', [['primavera', 'Primavera'], ['autunno', 'Autunno'], ['inverno', 'Inverno']]]]
 
 export function apriLanding(entra: (tappa?: string) => void): Landing {
   const el = document.getElementById('landing')!
@@ -68,8 +74,13 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
             <svg viewBox="0 ${76 - alto(t)} 300 ${alto(t) + 2}" style="height:${Math.round(alto(t) * 1.35) + 3}px" preserveAspectRatio="none" role="img" aria-label="Altimetria: da ${t.quote[0]} a ${t.quote[1]} metri"><path d="${t.alt}L300 78L0 78Z"/></svg>
             <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : `a ${esc(t.nome)}`}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
-    <section class="l-tempo"><h2>Si corre con ogni tempo</h2>
-      <div>${[['sole', 'Sole'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']].map(([f, n]) => `<figure><img src="./landing/${f}.webp" alt="La stessa strada del gioco: ${n.toLowerCase()}" width="960" height="1080" loading="lazy" decoding="async"><figcaption>${n}</figcaption></figure>`).join('')}</div></section>
+    <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
+      <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
+    <section class="l-premi"><div class="l-premi-testo"><h2>Chi vince si tiene i colori</h2><p>Ogni gara vinta regala alla tua auto la livrea di quel posto. E una cartolina, da mandare a chi è arrivato dietro.</p></div>
+      <ul>${LIVREE.map((id) => `<li><img src="./landing/livrea-${id}.webp" alt="Un’auto con la livrea di ${esc(GARE.find((t) => t.id === id)!.nome)}" width="640" height="400" loading="lazy" decoding="async"><b>${esc(GARE.find((t) => t.id === id)!.nome)}</b></li>`).join('')}</ul>
+      <img class="l-cartolina" src="./landing/cartolina.webp" alt="La cartolina di una vittoria a Pescarenico, al tramonto" width="1000" height="813" loading="lazy" decoding="async"></section>
+    <section class="l-tempo"><div class="l-cielo"><img src="./landing/tempo-sole.webp" alt="Una strada di Laorca nel gioco: sole" width="1600" height="800" loading="lazy" decoding="async"></div>
+      <div class="l-cieli"><h2>Stessa strada, altro cielo</h2>${CIELI.map(([n, v]) => `<div role="group" aria-label="${n}">${v.map(([f, t]) => `<button data-cielo="${f}" aria-pressed="${f === 'sole'}">${t}</button>`).join('')}</div>`).join('')}</div></section>
     <section class="l-auto"><h2>Le ${FORME.length} auto</h2>
       <ul>${FORME.map((f) => `<li><button data-auto="${f}" style="--c:${AUTO[f].tinta};--sc:${suColore(AUTO[f].tinta)}" aria-label="Guarda da vicino ${esc(AUTO[f].nome)}"><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b> ${AUTO[f].tipo}</button></li>`).join('')}</ul></section>
     <footer><button class="l-gioca">Corri</button><p>Nel gioco le strade sono chiuse. In città si va piano.</p>
@@ -81,6 +92,30 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
+  // il cielo: la foto nuova entra di taglio sopra la vecchia, solo quando è pronta. Le altre si scaricano quando si arriva lì
+  const cielo = el.querySelector<HTMLElement>('.l-cielo')!, bottoni = [...el.querySelectorAll<HTMLElement>('[data-cielo]')], pronte = new Map<string, HTMLImageElement>()
+  const prendi = (f: string, nome: string) => {
+    let i = pronte.get(f)
+    if (!i) { i = new Image(); i.src = `./landing/tempo-${f}.webp`; i.alt = `Una strada di Laorca nel gioco: ${nome.toLowerCase()}`; pronte.set(f, i) }
+    return i
+  }
+  let voluto = 'sole'
+  for (const b of bottoni) b.addEventListener('click', async () => {
+    const f = b.dataset.cielo!, i = prendi(f, b.textContent!)
+    if (f === voluto) return
+    voluto = f
+    for (const x of bottoni) x.setAttribute('aria-pressed', String(x === b))
+    await i.decode().catch(() => {})
+    if (voluto !== f) return
+    i.classList.remove('entra'); cielo.append(i); void i.offsetWidth; i.classList.add('entra')
+    while (cielo.children.length > 2) cielo.firstElementChild!.remove()
+  })
+  const arriva = new IntersectionObserver((v) => {
+    if (!v.some((x) => x.isIntersecting)) return
+    arriva.disconnect()
+    if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) for (const b of bottoni) prendi(b.dataset.cielo!, b.textContent!)
+  }, { root: el })
+  arriva.observe(cielo)
   // la barra: scende quando la prima schermata sta per finire e segna in che sezione si è
   const barra = el.querySelector<HTMLElement>('.l-barra')!, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
   const voci = SEZIONI.map(([s]) => ({ b: barra.querySelector<HTMLElement>(`[data-vai="${s}"]`)!, s: el.querySelector<HTMLElement>(`.${s}`)! }))
@@ -120,6 +155,6 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   return {
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { stacca(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
+    chiudi: () => { stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
   }
 }

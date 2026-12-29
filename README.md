@@ -25,6 +25,14 @@ Un campionato solo di diciannove gare nello stesso elenco e con un solo pulsante
 - **42 auto** inventate, ognuna con guida e motore suoi, otto colori: dalle auto da rally alle italiane di ogni epoca, fino al trattore, alla spiaggina e al furgoncino dei gelati
   (Innominato, Don Rodrigo, Fra Cristoforo).
 - **Meteo e ora:** di serie il **tempo vero di adesso** nella frazione della tappa (Open-Meteo), che può cambiare durante la corsa; oppure sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
+- **Quattro stagioni** (`src/stagioni.ts`): di serie quella di oggi, oppure si sceglie nelle impostazioni (`?stagione=inverno` per le prove). Cambiano prati, chiome, fiori, foglie a terra e la quota della neve sui monti.
+- **Boschi e bordi** (`src/bosco.ts`): latifoglie, betulle, abeti e larici secondo la quota, erba, cespugli, massi, reti paramassi, raggi di sole fra gli alberi; cappellette votive e cataste di legna (`src/strada-viva.ts`). Sui telefoni erba ridotta, o niente con la qualità bassa.
+- **Nebbia di valle** (`src/nebbia.ts`): è uno strato con una cima. Salendo ai Resinelli se ne esce, e sopra c'è il sole.
+- **Presentazione della gara** (`src/intro.ts`): tre riprese prima del semaforo, circa 5,5 secondi, si salta con un tocco e si spegne dalle impostazioni (`?intro=no`).
+- **Livree** (`src/livree.ts`): ogni gara vinta regala il disegno di quel posto, da mettere su qualunque auto. Non cambia come va.
+- **Cartolina della vittoria** (`src/cartolina.ts`): una foto presa dal replay, col risultato, da condividere o salvare.
+- **Urti veri** (`src/fisica.ts`): le auto si toccano per come sono fatte, con massa, punto d'urto e attrito: un tamponamento spinge, un colpo sullo spigolo fa girare. Bozzi dove si è preso il colpo, schegge, scintille e rumore di lamiera.
+- **Cartelloni coi detti lecchesi** (`src/cartelli.ts`): su due pali, girati verso chi arriva; nella vista dall'alto si sdraiano per farsi leggere.
 - **Sfida del giorno** (`src/giorno.ts`, link `#giorno`): ogni giorno, uguale per tutti, una tappa o un tratto di 30–60 s con auto e meteo
   scelti dalla data di Lecco (meteo plausibile per il mese, mai il meteo vero). Cronometro a livello Normale, tentativi illimitati, conta il migliore;
   cinque settori colorati (✓ verde, ≈ giallo, ✕ nero) contro il miglior pilota del computer simulato, risultato da condividere, serie di giorni.
@@ -510,7 +518,8 @@ Tre livelli nelle ⚙ Impostazioni (valgono dalla partenza successiva; per le pr
   qualità scelta da sola misurando i primi secondi di gioco.
 
 **Caratteri.** Un carattere solo, Barlow Condensed. Il corsivo nerissimo (900) è per titoli, numeri e pulsanti; elenchi, nomi e testi
-stanno a 600 o 800 diritto. La presentazione ha una barra in alto con le sezioni, che scende dopo la prima schermata.
+stanno a 600 o 800 diritto. La presentazione ha una barra in alto con le sezioni (Gare, Luoghi, Premi, Tempo, Auto), che scende dopo la prima schermata;
+nella prima schermata le auto corrono davanti alla camera. Le sue foto (`public/landing/`) sono riprese dal gioco: se cambia molto la grafica, vanno rifatte.
 I pesi sono quattro: 900 corsivo; 800 per nomi e pulsanti secondari; 600 per elenchi, voci da toccare e scritte sopra la scena;
 500 per descrizioni e testi piccoli su fondo pieno.
 

@@ -108,7 +108,12 @@ export const caratteristicheDi = (forma: string) => CARATTERISTICHE[forma] ?? UT
 /** Il fondo della giornata (lo imposta meteo.ts): sul bagnato e sulla neve le gomme tengono meno. */
 export const fondoStrada = { aderenza: 1 }
 
-export interface Urto { forza: number; x: number; z: number; lato: number }
+export interface Urto { forza: number; x: number; z: number; lato: number
+  /** urto fra due auto: quali (posto nell'elenco passato a urtiTraAuto), e da che parte spinge (dalla prima alla seconda) */
+  tra?: [number, number]; nx?: number; nz?: number
+  /** le lamiere strusciano senza colpirsi */
+  striscia?: boolean
+}
 
 export class Auto {
   x = 0; z = 0; y = 0
@@ -126,6 +131,9 @@ export class Auto {
   morbido = 0
   /** Peso negli urti tra auto (il giocatore in «Facile» ne ha di più: gli avversari non lo spostano) */
   peso = 1
+  /** Dopo una botta da un'altra auto (1 → 0 in poco più di mezzo secondo) il controllo di stabilità molla la presa: l'auto
+   *  scivola e gira per davvero, e chi guida la deve riprendere. */
+  scosso = 0
 
   constructor(readonly c: Caratteristiche = UTILITARIA) {}
 
@@ -133,7 +141,7 @@ export class Auto {
     const p = pista.a(s)
     this.x = p.x + -p.tz * d; this.z = p.z + p.tx * d
     this.θ = Math.atan2(p.tx, p.tz)
-    this.vx = this.vy = this.r = this.ax = this.ay = 0
+    this.vx = this.vy = this.r = this.ax = this.ay = this.scosso = 0
     this.pos = pista.trova(this.x, this.z, p.i)
     this.y = this.pos.y
   }
@@ -216,10 +224,11 @@ export class Auto {
     // controllo di stabilità: la coda segue il muso e l'auto non si mette di traverso da sola
     // (con il freno a mano si può ancora fare la sbandata apposta)
     if (c.aiuto > 0 && !cmd.frenoAMano && this.vx > 4) {
-      const rCin = (this.vx * Math.tan(δ)) / L
-      this.r += (rCin - this.r) * 0.1 * c.aiuto
-      this.vy *= 1 - 0.035 * c.aiuto
+      const rCin = (this.vx * Math.tan(δ)) / L, aiuto = c.aiuto * (1 - 0.85 * this.scosso)
+      this.r += (rCin - this.r) * 0.1 * aiuto
+      this.vy *= 1 - 0.035 * aiuto
     }
+    this.scosso = Math.max(0, this.scosso - dt * 1.7)
 
     // a passo d'uomo il modello delle gomme non vale: si guida come una bicicletta
     // (e anche in retromarcia)
@@ -337,44 +346,70 @@ export class Auto {
   }
 }
 
+/** Mezza lunghezza della scocca per gli urti: i modelli sono lunghi intorno ai quattro metri. */
+const MEZZA_LUNGA = 1.95
+
 /**
- * Urti tra le auto: ogni auto è fatta di due cerchi (davanti e dietro).
- * Le auto si spingono via, si scambiano un po' di velocità e girano un poco su se stesse.
+ * Urti tra le auto: due scatole della misura vera della scocca, col punto dove si toccano. La spinta dipende da massa e
+ * velocità, e dal braccio: un colpo sullo spigolo posteriore fa girare, uno in pieno sulla coda spinge e basta. Le lamiere
+ * assorbono quasi tutto (poco rimbalzo) e strusciando frenano.
  */
 export function urtiTraAuto(auto: Auto[]): Urto[] {
-  const R = 0.85, M = 0.75
   const urti: Urto[] = []
   for (let i = 0; i < auto.length; i++) for (let j = i + 1; j < auto.length; j++) {
     const a = auto[i], b = auto[j]
-    if (Math.abs(a.pos.s - b.pos.s) > 6) continue
-    const sa = Math.sin(a.θ), ca = Math.cos(a.θ), sb = Math.sin(b.θ), cb = Math.cos(b.θ)
-    for (const ka of [M, -M]) for (const kb of [M, -M]) {
-      const ax = a.x + sa * ka, az = a.z + ca * ka
-      const bx = b.x + sb * kb, bz = b.z + cb * kb
-      let nx = bx - ax, nz = bz - az
-      const d = Math.hypot(nx, nz)
-      if (d >= 2 * R || d < 1e-4) continue
-      nx /= d; nz /= d
-      const dentro = 2 * R - d
-      // chi pesa di più si sposta di meno (il giocatore in «Facile» pesa più degli avversari)
-      const qa = b.peso / (a.peso + b.peso), qb = a.peso / (a.peso + b.peso)
-      a.x -= nx * dentro * qa; a.z -= nz * dentro * qa
-      b.x += nx * dentro * qb; b.z += nz * dentro * qb
-      const [awx, awz] = a.velMondo(), [bwx, bwz] = b.velMondo()
-      const vrel = (bwx - awx) * nx + (bwz - awz) * nz
-      if (vrel < 0) {
-        // urti più morbidi se una delle due ha le transenne morbide (livello facile): poco rimbalzo, poco giro
-        const gentile = Math.max(a.morbido, b.morbido)
-        const imp = -vrel * (1 + 0.35 - 0.25 * gentile)
-        a.impostaVelMondo(awx - nx * imp * qa, awz - nz * imp * qa)
-        b.impostaVelMondo(bwx + nx * imp * qb, bwz + nz * imp * qb)
-        // un colpo laterale fa girare l'auto
-        const giro = Math.min(1.5, imp * 0.125) * (1 - 0.8 * gentile)
-        a.r += (ka > 0 ? -1 : 1) * giro * 2 * qa * Math.sign(nx * ca - nz * sa)
-        b.r += (kb > 0 ? -1 : 1) * giro * 2 * qb * Math.sign(-(nx * cb - nz * sb))
-        if (imp > 1.6) urti.push({ forza: Math.min(1, imp / 16), x: (ax + bx) / 2, z: (az + bz) / 2, lato: 0 })
+    if (Math.abs(a.pos.s - b.pos.s) > 7) continue
+    const dx = b.x - a.x, dz = b.z - a.z
+    if (dx * dx + dz * dz > 20) continue
+    const sa = Math.sin(a.θ), ca = Math.cos(a.θ), sb = Math.sin(b.θ), cb = Math.cos(b.θ), La = MEZZA_LUNGA, Wa = a.c.mezzaLarghezza, Lb = MEZZA_LUNGA, Wb = b.c.mezzaLarghezza
+    // assi separatori: i due di ogni scatola; vince quello dove entrano di meno
+    let meno = Infinity, nx = 0, nz = 0
+    for (const [ux, uz] of [[sa, ca], [ca, -sa], [sb, cb], [cb, -sb]]) {
+      const ra = La * Math.abs(sa * ux + ca * uz) + Wa * Math.abs(ca * ux - sa * uz), rb = Lb * Math.abs(sb * ux + cb * uz) + Wb * Math.abs(cb * ux - sb * uz)
+      const d = dx * ux + dz * uz, dentro = ra + rb - Math.abs(d)
+      if (dentro <= 0) { meno = -1; break }
+      if (dentro < meno) { meno = dentro; const v = d < 0 ? -1 : 1; nx = ux * v; nz = uz * v }
+    }
+    if (meno <= 0) continue
+    // il punto di contatto: la media degli spigoli di ognuna finiti dentro l'altra
+    let px = 0, pz = 0, quanti = 0
+    const spigoli = (o: Auto, s: number, c: number, L: number, W: number, q: Auto, qs: number, qc: number, qL: number, qW: number) => {
+      for (const l of [L, -L]) for (const w of [W, -W]) {
+        const x = o.x + s * l + c * w, z = o.z + c * l - s * w, ex = x - q.x, ez = z - q.z
+        if (Math.abs(ex * qs + ez * qc) <= qL + 0.02 && Math.abs(ex * qc - ez * qs) <= qW + 0.02) { px += x; pz += z; quanti++ }
       }
     }
+    spigoli(a, sa, ca, La, Wa, b, sb, cb, Lb, Wb); spigoli(b, sb, cb, Lb, Wb, a, sa, ca, La, Wa)
+    if (quanti) { px /= quanti; pz /= quanti } else { px = (a.x + b.x) / 2; pz = (a.z + b.z) / 2 }
+
+    // chi pesa di più si sposta di meno (il giocatore in «Facile» pesa più degli avversari)
+    const ma = a.c.massa * a.peso, mb = b.c.massa * b.peso, qa = mb / (ma + mb), qb = ma / (ma + mb)
+    a.x -= nx * meno * qa; a.z -= nz * meno * qa
+    b.x += nx * meno * qb; b.z += nz * meno * qb
+    const rax = px - a.x, raz = pz - a.z, rbx = px - b.x, rbz = pz - b.z
+    let [awx, awz] = a.velMondo(), [bwx, bwz] = b.velMondo()
+    // velocità dei due punti che si toccano (r gira verso sinistra: il punto va a (z, −x))
+    const vx = bwx + b.r * rbz - (awx + a.r * raz), vz = bwz - b.r * rbx - (awz - a.r * rax)
+    const vn = vx * nx + vz * nz
+    if (vn >= 0) continue
+    const gentile = Math.max(a.morbido, b.morbido), Ia = a.c.inerzia * a.peso, Ib = b.c.inerzia * b.peso
+    const massa = (ux: number, uz: number) => 1 / (1 / ma + 1 / mb + (raz * ux - rax * uz) ** 2 / Ia + (rbz * ux - rbx * uz) ** 2 / Ib)
+    // rimbalzo: un tocco piano è un po' elastico, una botta forte accartoccia e resta lì
+    const rimbalzo = (0.3 - 0.22 * Math.min(1, -vn / 12)) * (1 - 0.6 * gentile)
+    const J = -(1 + rimbalzo) * vn * massa(nx, nz)
+    const tx = -nz, tz = nx, vt = vx * tx + vz * tz, freno = 0.32 * (1 - 0.6 * gentile)
+    const Jt = Math.max(-freno * J, Math.min(freno * J, -vt * massa(tx, tz)))
+    const Jx = nx * J + tx * Jt, Jz = nz * J + tz * Jt
+    awx -= Jx / ma; awz -= Jz / ma; bwx += Jx / mb; bwz += Jz / mb
+    a.impostaVelMondo(awx, awz); b.impostaVelMondo(bwx, bwz)
+    const giro = 1 - 0.7 * gentile, max = 2.6 * (1 - 0.5 * gentile), dentro = (x: number) => Math.max(-max, Math.min(max, x))
+    a.r = dentro(a.r - ((raz * Jx - rax * Jz) / Ia) * giro); b.r = dentro(b.r + ((rbz * Jx - rbx * Jz) / Ib) * giro)
+    const botta = Math.min(1, -vn / 11)
+    if (-vn > 1.3) {
+      const s = Math.min(1, botta * 1.5) * (1 - 0.55 * gentile)
+      a.scosso = Math.max(a.scosso, s * Math.min(1, 2 * qa)); b.scosso = Math.max(b.scosso, s * Math.min(1, 2 * qb))
+      urti.push({ forza: botta, x: px, z: pz, lato: 0, tra: [i, j], nx, nz })
+    } else if (Math.abs(vt) > 5) urti.push({ forza: 0.06, x: px, z: pz, lato: 0, tra: [i, j], nx, nz, striscia: true })
   }
   return urti
 }

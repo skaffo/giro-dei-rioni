@@ -18,7 +18,7 @@ import { suonoFolla } from './folla-audio'
 
 export const COSE = ['ambulanza', 'carroattrezzi', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'cipresso',
   'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo',
-  'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio'] as const
+  'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio', 'cappelletta', 'legna'] as const
 const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi'])
 /** da vestire o verniciare: la parte magenta prende il colore del pezzo */
 const DIPINTI = new Set<string>(['utilitaria', 'scooter', 'tenda'])
@@ -195,7 +195,7 @@ interface Pezzo {
   pioggia?: Cosa; neve?: Cosa
 }
 /** fin dove si disegna (m): i pezzi piccoli spariscono prima */
-const VISTA: Partial<Record<Cosa, number>> = { cipresso: 1e9, comignolo: 240, balcone: 150, portone: 170, tenda: 190, fioriera: 90, scooter: 110, tavolino: 120, utilitaria: 200, furgone: 200, ambulanza: 250, carroattrezzi: 250, tribuna: 260, podio: 220 }
+const VISTA: Partial<Record<Cosa, number>> = { cipresso: 1e9, comignolo: 240, balcone: 150, portone: 170, tenda: 190, fioriera: 90, scooter: 110, tavolino: 120, legna: 110, cappelletta: 210, utilitaria: 200, furgone: 200, ambulanza: 250, carroattrezzi: 250, tribuna: 260, podio: 220 }
 
 export class Gente {
   private pezzi: Pezzo[] = []

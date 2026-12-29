@@ -512,7 +512,7 @@ export class Audio {
   }
 
   /** Urto: colpo di lamiera (modi inarmonici), botta sorda se è forte, sfregamento. forza 0 … 1. */
-  urto(forza: number, ora?: number) {
+  urto(forza: number, ora?: number, lamiera = false) {
     const ctx = this.ctx
     if (!ctx || !this.pronto) return
     const t = ora ?? ctx.currentTime
@@ -523,6 +523,13 @@ export class Audio {
     const base = 150 + Math.random() * 90
     ;[[1, 0.5, 0.35], [2.31, 0.3, 0.25], [3.87, 0.18, 0.18], [5.43, 0.1, 0.1]].forEach(([r, g, d]) =>
       this.nota(base * r * (1 + (Math.random() - 0.5) * 0.04), d + f * 0.25, 'sine', g * f * 0.5, 0, this.gioco, t))
+    // fra due auto: lo scricchiolio della plastica che cede, a scatti, e se è forte i vetri dei fari
+    if (lamiera && f > 0.15) for (let k = 0; k < 3 + f * 5; k++) {
+      const q = t + k * (0.018 + Math.random() * 0.03), s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), v = ctx.createGain(), vetro = f > 0.5 && k > 3
+      s.buffer = this.bianco; b.type = 'bandpass'; b.frequency.value = vetro ? 4200 + Math.random() * 2600 : 700 + Math.random() * 1500; b.Q.value = vetro ? 9 : 2.5
+      v.gain.setValueAtTime((vetro ? 0.22 : 0.4) * f, q); v.gain.exponentialRampToValueAtTime(0.001, q + (vetro ? 0.09 : 0.045))
+      s.connect(b).connect(v).connect(this.gioco); s.start(q, Math.random()); s.stop(q + 0.12)
+    }
     if (f > 0.35) this.nota(62, 0.25, 'sine', 0.45 * f, 0, this.gioco, t)
     const src = ctx.createBufferSource(); src.buffer = this.bianco
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600 + f * 2400
