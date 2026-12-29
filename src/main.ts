@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { AIUTI, Assistenza, Ritorno } from './assistenza'
 import { Audio } from './audio'
-import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, formaValida, pulisci, trameLeggere, trameAStrisce, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
+import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, pulisci, trameLeggere, trameAStrisce, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
 import { FORME } from './auto-dati'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
@@ -27,6 +27,7 @@ import { caricaTappa, Pista, siglaDi, INIZIO_SETTORE } from './pista'
 import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
 import { creaFuochi } from './fuochi'
+import { autoScelta, inCarriera, inPalio, mancaPilota, vinteAuto } from './carriera'
 import { battuta, parla, segnaDuello, duelli, vintiInTutto, type Momento } from './rivali'
 import { caricaLuoghi, mettiLuoghi, campaniliDi } from './luoghi'
 import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
@@ -132,7 +133,7 @@ class Gioco {
   private vista: Vista = VISTE.find(([v]) => v === memoria.leggi('giro.vista'))?.[0] ?? VISTE[0][0]
   private modo: Modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
   private colore = memoria.leggi('giro.colore') || 'rosso'
-  private forma: Forma = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'gerenzone'
+  private forma: Forma = autoScelta()
   private passi = 0
   private dopo = 0
   private bonus = 0
@@ -248,7 +249,7 @@ class Gioco {
     this.prova = r ? r.prove[this.corso?.miei.length ?? 0] ?? r.prove[0] : null
     if (this.corso) { this.forma = this.corso.forma; this.colore = this.corso.colore; this.condizione = this.corso.meteo }
     else if (prima) {
-      this.forma = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : this.forma
+      this.forma = autoScelta()
       this.colore = memoria.leggi('giro.colore') || this.colore
       this.condizione = risolviMeteo(this.sceltaMeteo)
     }
@@ -671,10 +672,19 @@ class Gioco {
   /** Cambia il tempo senza fermare il gioco: finché gli shader di quello nuovo non sono pronti resta quello di prima. */
   private cambiaTempo() {
     const turno = ++this.turnoTempo
+    // se ci mette più di un attimo si dice: una rotella sopra l'auto, col tempo che sta arrivando
+    const attesa = setTimeout(() => {
+      const box = turno === this.turnoTempo && !this.landing ? $('.menu .vetrina', this.ui) : null
+      if (!box) return
+      box.innerHTML = `<div class="cambio-tempo"><i></i>${esc(NOMI_METEO[this.condizione])} in arrivo</div>`
+    }, 150)
     return (this.tempoInArrivo = (async () => {
       const [c, sf, opzioni] = this.tempoDi(!!this.landing)
       await this.scalda({ tempo: { c, sf, opzioni } }).catch(console.error)
-      if (turno === this.turnoTempo) this.applicaMeteo()
+      clearTimeout(attesa)
+      if (turno !== this.turnoTempo) return
+      this.applicaMeteo()
+      $('.cambio-tempo')?.remove()
     })())
   }
   private turnoTempo = 0
@@ -719,6 +729,7 @@ class Gioco {
       congeda(this.io.modello)
       this.io.modello = creaAuto(this.io.colore, 7, false, this.forma)
       this.scena.scena.add(this.io.modello.gruppo)
+      this.io.auto = this.autoGiocatore(this.forma) // anche come va, non solo com'è: può essere quella appena vinta
     }
     this.vestiIo()
     this.preparaCorsa()
@@ -1533,7 +1544,8 @@ class Gioco {
       indice: [...this.indice, ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, colore: r.colore, extra: true }))], inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
       vittorie: Number(memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) || 0),
-      coppa: this.coppa ? { titolo: titoloCoppa(this.coppa), colore: ORO, html: schedaCoppa(this.coppa, (x) => this.colorePilota(x)), iniziata: this.coppa.arrivi.length > 0,
+      palio: inPalio(this.rally?.id ?? d.id),
+      coppa: this.coppa ? { titolo: titoloCoppa(this.coppa), colore: ORO, html: schedaCoppa(this.coppa, (x) => this.colorePilota(x), inPalio(this.coppa.id)), iniziata: this.coppa.arrivi.length > 0,
         esci: () => { if (this.rally) { const id = this.prova!.id; this.lasciaCoppa(false); void this.avvia(id); return } this.lasciaCoppa(true); this.preparaCorsa(); this.menu() },
         azzera: () => { const id = this.coppa!.id; chiudiCoppa(id); void this.entraCoppa(id) } } : undefined,
       giorno: this.giorno ? { html: schedaMenu(this.giorno, this.fineCorsa - 11), esci: () => { this.lasciaGiorno(true); this.preparaCorsa(); this.menu() } } : undefined,
@@ -1548,6 +1560,7 @@ class Gioco {
       azzeraRally: () => { if (this.rally) { chiudiInCorso(this.rally.id); void this.avvia(this.rally.prove[0].id) } },
       modo: (m) => { this.modo = m; memoria.scrivi('giro.modo', m); this.preparaCorsa() },
       forma: (f) => { memoria.scrivi('giro.forma', f); this.cambiaForma(f) },
+      carriera: () => inPalio(this.rally?.id ?? this.pista.dati.id),
       colore: (c) => {
         this.colore = c
         memoria.scrivi('giro.colore', c)
@@ -1772,6 +1785,7 @@ class Gioco {
       <div class="bottoni">${finito ? '<button class="riparti ancora">Corri di nuovo</button>' : `<button class="riparti avanti">Prossima: ${esc(r.prove[n + 1].nome)}</button>`}<button class="menu-b">Menu</button>${finito ? '<button class="condividi">Condividi</button>' : ''}</div>`
     this.ui.appendChild(el)
     this.offriReplay()
+    this.offriAuto(el)
     // la prossima prova (o il rally da capo) si apre nel menu, che fa da parco assistenza
     const apri = () => void this.avvia(r.prove[0].id)
     el.querySelectorAll('.riparti, .menu-b').forEach((b) => b.addEventListener('click', apri))
@@ -1779,7 +1793,10 @@ class Gioco {
     cond?.addEventListener('click', async () => { if (await condividi(`${r.nome}: ${mio}° posto in ${tempoTesto(totale)} · Quel Ramo`) === 'copiato') cond.textContent = 'Copiato ✓' })
   }
 
+  /** le auto già vinte prima di questo arrivo: quelle in più sono il premio */
+  private autoPrima: Forma[] = []
   private arrivo() {
+    this.autoPrima = vinteAuto()
     if (this.conteggio.t > 15) impara(this.tolti, this.conteggio.n / this.conteggio.t)
     if (this.gioco === 'rally') { void this.arrivoRally(); return }
     if (this.giorno) { void this.arrivoGiorno(); return }
@@ -1845,6 +1862,7 @@ class Gioco {
         const id = this.rally?.id ?? d.id
         if (memoria.leggi(`giro.vittorie.${id}`) === '1') this.offriLivrea(id, el)
       }
+      this.offriAuto(el)
       el.querySelectorAll<HTMLElement>('.con-foto').forEach((b) => b.addEventListener('click', () => {
         const p = d.porte.find((x) => x.nome === b.dataset.porta)!
         apriFoto(this.ui, p.nome, p.riga ?? '', foto[p.nome])
@@ -1884,7 +1902,7 @@ class Gioco {
   /** Il rivale sul pannello d'arrivo: che cosa dice, e a quanto siete. */
   private ultimaParola(battuto: boolean) {
     const [v, p] = duelli(this.nemico)
-    return parla(this.nemico, battuta(this.nemico, battuto ? 'perde' : 'vince', v + p), `Ce l’aveva con te, siete ${v} a ${p}`)
+    return parla(this.nemico, battuta(this.nemico, battuto ? 'perde' : 'vince', v + p), `Ce l’aveva con te, siete ${v} a ${p}`) + (battuto && mancaPilota(this.nemico) ? `<p class="nota manca">${esc(mancaPilota(this.nemico))}.</p>` : '')
   }
 
   // ---------------------------------------------------------------- le coppe (coppa.ts)
@@ -1919,7 +1937,7 @@ class Gioco {
     this.coppa = null; this.griglia = null
     this.modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
     this.colore = memoria.leggi('giro.colore') || 'rosso'
-    const f = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'gerenzone'
+    const f = autoScelta()
     this.condizione = risolviMeteo(this.sceltaMeteo)
     if (!subito || !this.pista) { this.forma = f; return }
     this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore)
@@ -1973,6 +1991,7 @@ class Gioco {
       if (vinta || (!finita && !posto)) this.offriCartolina(vinta ? c.nome : 'Primo posto', tempo)
       const premi = [...(vinta && memoria.leggi(v) === '1' ? [c.id] : []), ...(!posto && memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) === '1' ? [this.rally?.id ?? d.id] : [])]
       for (const id of premi) this.offriLivrea(id, el)
+      this.offriAuto(el)
       $('.riparti', el).addEventListener('click', async (e) => {
         (e.currentTarget as HTMLButtonElement).disabled = true
         avanti()
@@ -1997,6 +2016,19 @@ class Gioco {
     b.className = 'premio'; b.innerHTML = `<b>Nuova livrea: ${esc(l.nome)}</b><small>Tocca per metterla sull’auto</small>`
     b.addEventListener('click', () => { scegliLivrea(l.id); this.vestiIo(); b.innerHTML = `<b>Livrea ${esc(l.nome)}</b><small>Montata ✓</small>`; b.disabled = true })
     $('.bottoni', el).before(b)
+  }
+
+  /** In carriera: le auto appena aperte, subito sotto il risultato. Un tocco e nella prossima gara si corre con quella (in una coppa l'auto resta la stessa fino alla fine). */
+  private offriAuto(el: HTMLElement) {
+    if (!inCarriera() || this.gioco === 'crono') return
+    for (const f of vinteAuto().filter((x) => !this.autoPrima.includes(x))) {
+      const b = document.createElement('button'), dopo = !!this.coppa && !!leggiCoppa(this.coppa.id)
+      b.className = 'premio premio-auto'
+      b.innerHTML = `<img src="./auto/${f}.webp" alt="" width="480" height="300"><span><b>Nuova auto: ${esc(AUTO[f].nome)}</b><small>${dopo ? 'Ti aspetta nel garage, dopo la coppa' : 'Tocca per correre con questa'}</small></span>`
+      if (dopo) b.disabled = true
+      else b.addEventListener('click', () => { memoria.scrivi('giro.forma', f); this.forma = f; $('small', b).textContent = 'Pronta per la prossima gara ✓'; b.disabled = true })
+      ;($('.nuovo, .vecchio', el) ?? $('.grande', el)).after(b)
+    }
   }
 
   /** Una sfida arrivata con un link: va impostata prima di caricare la tappa. */
@@ -2037,7 +2069,10 @@ class Gioco {
   /** Cambia l'auto del giocatore. L'auto di prima resta in vetrina finché la nuova non è arrivata (e solo se è ancora quella scelta). */
   private cambiaForma(f: Forma) {
     this.forma = f
+    // subito al posto di quella di prima: mentre il modello arriva la scena continua a disegnarla
+    const era = this.io.auto.pos
     this.io.auto = this.autoGiocatore(f)
+    if (era && this.pista) { this.io.auto.metti(this.pista, era.s, era.d); this.copiaPrec(this.io) }
     this.io.forma = f
     const cambia = () => {
       if (this.forma !== f || this.stato !== 'menu' || this.io.modello.forma === f) return
@@ -2080,7 +2115,7 @@ class Gioco {
     this.giorno = null
     this.modo = (memoria.leggi('giro.modo') as Modo) || 'gara'
     this.condizione = risolviMeteo(this.sceltaMeteo)
-    const f = formaValida(memoria.leggi('giro.forma')) ? (memoria.leggi('giro.forma') as Forma) : 'gerenzone'
+    const f = autoScelta()
     if (!subito || !this.pista) { this.forma = f; return }
     if (f !== this.forma) this.cambiaForma(f)
     this.recFantasma = leggiFantasma(this.pista.dati.id)

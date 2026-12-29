@@ -90,7 +90,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
       <img class="l-cartolina" src="./landing/cartolina.webp" alt="La cartolina di una vittoria a Pescarenico, al tramonto" width="1000" height="813" loading="lazy" decoding="async"></section>
     <section class="l-tempo"><div class="l-cielo"><img src="./landing/tempo-sole.webp" alt="Una strada di Laorca nel gioco: sole" width="1600" height="800" loading="lazy" decoding="async"></div>
       <div class="l-cieli"><h2>Stessa strada, altro cielo</h2>${CIELI.map(([n, v]) => `<div role="group" aria-label="${n}">${v.map(([f, t]) => `<button data-cielo="${f}" aria-pressed="${f === 'sole'}">${t}</button>`).join('')}</div>`).join('')}</div></section>
-    <section class="l-auto"><h2>Le ${FORME.length} auto</h2>
+    <section class="l-auto"><h2>Le ${FORME.length} auto</h2><p>In carriera si parte con quattro e le altre si vincono. In libera ci sono tutte da subito.</p>
       <ul>${FORME.map((f) => `<li><button data-auto="${f}" style="--c:${AUTO[f].tinta};--sc:${suColore(AUTO[f].tinta)}" aria-label="Guarda da vicino ${esc(AUTO[f].nome)}"><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b> ${AUTO[f].tipo}</button></li>`).join('')}</ul></section>
     <footer>
       <svg class="l-profilo" viewBox="0 ${76 - alto(SALITA)} 300 ${alto(SALITA) + 2}" preserveAspectRatio="none" aria-hidden="true"><path d="${SALITA.alt}L300 84L0 84Z"/></svg>

@@ -40,6 +40,12 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
   riprendere. Chi vince ha una livrea d'oro. In una coppa il titolo del menu è la coppa, si vedono
   solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le quattro coppe
   sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
+- **Carriera e libera** (`src/carriera.ts`): in carriera si parte con quattro auto (Gerenzone, Varrone, Menico, Caldone) e le altre 38 si vincono: una
+  per ogni gara (20) e per ogni coppa (4), una da ogni pilota battuto tre volte quando ti punta (10), quattro a 5, 10, 15 e 20 gare diverse vinte.
+  Il menu dice che cosa c'è in palio, il parco chiuso mostra le auto da vincere in sagoma e come si aprono. In libera sono tutte aperte; si passa
+  dall'una all'altra dal parco chiuso e le vittorie valgono in tutte e due. Chi arriva per la prima volta comincia in carriera, chi giocava già
+  resta in libera (`giro.carriera`). Non c'è un salvataggio a parte: contano `giro.vittorie.*` e `giro.duelli`.
+- **Cambio di tempo nel menu**: se gli shader del tempo nuovo non sono pronti compare una rotella col nome del tempo che arriva (`cambiaTempo` in `src/main.ts`).
 - **I piloti e il rivale** (`src/rivali.ts`): i dieci piloti del computer hanno un volto disegnato (SVG a facce piatte), un mestiere e le loro battute;
   sono personaggi inventati. In ogni gara uno «ce l'ha con te»: in coppa è chi ti sta appena davanti in classifica (il secondo, se sei in testa;
   alla prima gara il più veloce), in una gara sola resta lo stesso finché non lo batti. Senza qualifica parte subito davanti, non si fa staccare, si
@@ -434,6 +440,7 @@ src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di
                            bandiere, festa all'arrivo), apre l'ombrello con la pioggia e mette il giaccone con la neve
 src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta gente c'è vicino; campane a festa all'arrivo,
                            le ore dei campanili e gli scoppi dei fuochi
+src/carriera.ts            le auto da vincere: quali, dove e quante mancano
 src/rivali.ts              i dieci piloti: volti, battute e il conto con chi ce l'ha con te
 src/fuochi.ts              i fuochi d'artificio di chi vince una coppa, tutti nello shader
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta

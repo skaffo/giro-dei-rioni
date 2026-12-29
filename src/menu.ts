@@ -10,6 +10,7 @@
 // senza, al suo posto resta un `<div class="meteo-scelta">` vuoto (README § 10, schermata d'ingresso).
 
 import { AUTO, COLORI_AUTO, FORME, type Forma } from './auto'
+import { autoAperte, autoScelta, comeSiApre, daVincere, inCarriera, scegliCarriera, vinteAuto } from './carriera'
 import { caratteristicheDi } from './fisica'
 import { logo } from './marchio'
 import type { DatiTappa } from './pista'
@@ -29,6 +30,8 @@ export interface DatiMenu {
   colore: string
   record: string
   vittorie: number
+  /** in carriera: l'auto che si vince qui, se manca ancora */
+  palio: string
   meteo?: { html: string; collega: (radice: ParentNode) => void }
   /** la sfida del giorno (giorno.ts): al posto di modi e meteo la sua scheda, e l'auto non si cambia */
   giorno?: { html: string; esci(): void }
@@ -41,6 +44,8 @@ export interface AzioniMenu {
   /** entra nelle coppe: in una precisa, o nell'ultima aperta */
   coppa(id?: string): void
   forma(f: Forma): void
+  /** passati da carriera a libera o viceversa: cambia che cosa c'è in palio */
+  carriera(): string
   colore(nome: string): void
   parti(): void
   qualifica(si: boolean): void
@@ -134,6 +139,8 @@ export function htmlCaricamento(voce?: VoceIndice, coppa = '') {
 }
 
 // ---------------------------------------------------------------- menu
+const testoParco = () => (inCarriera() ? `${vinteAuto().length} auto su ${FORME.length}` : `Tutte le ${FORME.length} auto`)
+
 /** Disegna il menu dentro `ui`; restituisce il riquadro dove main.ts mette l'auto in 3D. */
 export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLElement {
   const t = d.tappa
@@ -153,7 +160,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <ul class="dati">
           <li><b>${virgola(P?.km ?? t.lunghezza / 1000)}</b>km</li>
           <li><b>${P?.salita ?? salita}</b>m di ${P ? 'dislivello' : 'salita'}</li>
-          ${R ? `<li class="primato"><b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}</li>` : `<li><b>${t.porte.length}</b>luoghi</li>
+          ${R ? `<li class="primato"><b>${esc(d.palio) || d.vittorie}</b> ${d.palio ? 'in palio' : d.vittorie === 1 ? 'vittoria' : 'vittorie'}</li>` : `<li><b>${t.porte.length}</b>luoghi</li>
           <li class="primato"></li>`}
         </ul>
       </section>
@@ -166,7 +173,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <div class="doti"></div>
         <div class="colori" role="radiogroup" aria-label="Colore">${Object.entries(COLORI_AUTO).map(([k, c]) =>
           `<button class="colore ${k === d.colore ? 'scelto' : ''}" data-c="${k}" style="--col:${c}" role="radio" aria-checked="${k === d.colore}" aria-label="${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}"></button>`).join('')}<button class="apri-livree" aria-label="Livree dei rioni" title="Livree dei rioni"><svg viewBox="0 0 24 24"><path d="M2 20 9 4h4L6 20zM11 20l7-16h4l-7 16z"/></svg></button></div>
-        <button class="apri-parco">Tutte le ${FORME.length} auto</button>
+        <button class="apri-parco">${testoParco()}</button>
       </section>
       <section class="opzioni">
         ${bloccata ? foglioRally(R!) : d.coppa ? d.coppa.html : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
@@ -202,21 +209,38 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     mostraAuto()
     az.forma(forma)
   }
-  const cambiaAuto = (passo: number) => scegliAuto(FORME[(FORME.indexOf(forma) + passo + FORME.length) % FORME.length])
+  // le frecce girano fra le auto che si possono usare
+  const cambiaAuto = (passo: number) => { const mie = autoAperte(), i = mie.indexOf(forma); scegliAuto(mie[i < 0 ? 0 : (i + passo + mie.length) % mie.length]) }
   // il parco chiuso: tutte le auto in griglia, ognuna col suo colore di presentazione
   const apriParco = () => {
     const el = document.createElement('div')
     el.className = 'parco'
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Scegli l’auto')
     el.style.cssText = `--rione:${t.colore};--su:${suColore(t.colore)}`
-    el.innerHTML = `<div class="parco-testa"><h2>Parco chiuso</h2><button class="chiudi" aria-label="Chiudi">✕</button></div>
-      <div class="parco-griglia">${FORME.map((f) => `<button class="posto ${f === forma ? 'scelto' : ''}" data-f="${f}" aria-pressed="${f === forma}">
-        <img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b><small>${AUTO[f].tipo}</small></button>`).join('')}</div>`
+    // in carriera prima le auto vinte, poi quelle da vincere: la sagoma scura e che cosa bisogna fare
+    const riempi = () => {
+      const c = inCarriera(), mie = vinteAuto(), ordine = c ? [...mie, ...daVincere()] : FORME
+      el.innerHTML = `<div class="parco-testa"><h2>Parco chiuso</h2><div class="parco-modo" role="radiogroup" aria-label="Quali auto"><button data-carriera="si" role="radio" aria-checked="${c}">Carriera</button><button data-carriera="" role="radio" aria-checked="${!c}">Libera</button></div><button class="chiudi" aria-label="Chiudi">✕</button></div>
+      <div class="parco-griglia"><p class="parco-nota">${!c ? 'Tutte le auto aperte. Quello che vinci vale anche per la carriera.' : mie.length === FORME.length ? 'Il garage è completo: sono tutte tue.' : `<b>${mie.length} auto su ${FORME.length}.</b> Le altre si vincono con le gare, le coppe e le sfide coi piloti.`}</p>${ordine.map((f) => {
+        const chiusa = c && !mie.includes(f)
+        return `<button class="posto ${f === forma ? 'scelto' : ''} ${chiusa ? 'chiusa' : ''}" data-f="${f}" ${chiusa ? 'aria-disabled="true"' : `aria-pressed="${f === forma}"`}>
+        <img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b><small>${chiusa ? esc(comeSiApre(f).come) : AUTO[f].tipo}</small></button>` }).join('')}</div>`
+      el.querySelector('.chiudi')!.addEventListener('click', chiudi)
+      el.querySelectorAll<HTMLButtonElement>('.posto:not(.chiusa)').forEach((b) => b.addEventListener('click', () => { scegliAuto(b.dataset.f as Forma); chiudi() }))
+      el.querySelectorAll<HTMLButtonElement>('[data-carriera]').forEach((b) => b.addEventListener('click', () => {
+        const si = !!b.dataset.carriera
+        if (si === inCarriera()) return
+        scegliCarriera(si)
+        if (!autoAperte().includes(forma)) scegliAuto(autoScelta())
+        q('.apri-parco').textContent = testoParco()
+        d.palio = az.carriera(); mostraModo()
+        riempi(); el.querySelector<HTMLElement>('[data-carriera][aria-checked=true]')?.focus()
+      }))
+    }
     const chiudi = () => { el.remove(); removeEventListener('keydown', esci); q('.apri-parco').focus() }
     const esci = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi() }
     addEventListener('keydown', esci)
-    el.querySelector('.chiudi')!.addEventListener('click', chiudi)
-    el.querySelectorAll<HTMLButtonElement>('.posto').forEach((b) => b.addEventListener('click', () => { scegliAuto(b.dataset.f as Forma); chiudi() }))
+    riempi()
     ui.appendChild(el)
     const sc = el.querySelector<HTMLElement>('.posto.scelto')
     sc?.scrollIntoView({ block: 'nearest' }); sc?.focus()
@@ -226,10 +250,10 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     radice.querySelectorAll<HTMLElement>('.modo').forEach((b) => {
       b.classList.toggle('scelto', b.dataset.m === modo); b.setAttribute('aria-checked', String(b.dataset.m === modo))
     })
-    if (R) return
+    if (R) { q('.primato').innerHTML = d.palio ? `<b>${esc(d.palio)}</b> in palio` : `<b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}`; return }
     if (d.giorno) { q('.primato').innerHTML = `<b>${esc(d.record)}</b> oggi`; return }
     const cq = radice.querySelector<HTMLButtonElement>('.con-qualifica'); if (cq) cq.disabled = modo !== 'gara'
-    q('.primato').innerHTML = modo === 'gara' ? `<b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}` : `<b>${esc(d.record)}</b> record`
+    q('.primato').innerHTML = modo === 'gara' ? (d.palio && inCarriera()) ? `<b>${esc(d.palio)}</b> in palio` : `<b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}` : `<b>${esc(d.record)}</b> record`
   }
   mostraAuto(); mostraModo()
 

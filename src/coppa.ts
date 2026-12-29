@@ -97,7 +97,7 @@ export function tabellaCoppa(righe: RigaCoppa[], nome: (chi: string) => string, 
 }
 
 /** La scheda nel menu, al posto di modo e meteo: quale coppa, le sue gare e a che punto si è. */
-export function schedaCoppa(r: CoppaInCorso, colorePilota: (chi: string) => string) {
+export function schedaCoppa(r: CoppaInCorso, colorePilota: (chi: string) => string, palio = '') {
   const c = coppaDi(r.id)!, n = r.arrivi.length, righe = classificaCoppa(r), nome = (x: string) => (x === 'io' ? 'Tu' : x), lunga = c.gare.length > 5
   // nel Gran Giro si vedono solo le gare vicine a quella da correre
   const da = lunga ? Math.max(0, Math.min(c.gare.length - 4, n - 1)) : 0, gare = c.gare.slice(da, da + (lunga ? 4 : 5)), io = righe.findIndex((x) => x.chi === 'io'), punta = rivaleCoppa(r)
@@ -107,6 +107,6 @@ export function schedaCoppa(r: CoppaInCorso, colorePilota: (chi: string) => stri
     <ol class="prove">${gare.map((g, k) => { const i = da + k, fatta = r.arrivi[i], posto = fatta ? fatta.indexOf('io') : -1
       return `<li class="${i === n ? 'ora' : ''}"><b>${i + 1}</b><span>${esc(g.nome)}</span><i>${fatta ? `${posto + 1}°, +${puntiDi(c, i, posto)}` : `${NOMI_METEO[g.meteo]}${i === c.gare.length - 1 ? ', punti doppi' : ''}`}</i></li>` }).join('')}</ol>
     ${n ? `<ol class="ordine generale">${mostra.map((x) => `<li class="${x.chi === 'io' ? 'tu' : ''}" style="counter-set:pos ${righe.indexOf(x) + 1}"><i style="background:${esc(colorePilota(x.chi))}"></i>${esc(nome(x.chi))}${x.chi === punta ? '<em>ce l’ha con te</em>' : ''}<span>${x.punti}</span></li>`).join('')}</ol>`
-      : `<p>Sempre gli stessi sette avversari e la stessa auto. Punti a ogni arrivo, chi è in testa parte in fondo.${vinteCoppa(c.id) ? ` Già vinta${vinteCoppa(c.id) > 1 ? ` ${vinteCoppa(c.id)} volte` : ''}.` : ' Chi vince ha la livrea d’oro.'}</p>`}
+      : `<p>Stessi sette avversari, stessa auto, punti a ogni arrivo. Chi è in testa parte in fondo.${vinteCoppa(c.id) ? ` Già vinta${vinteCoppa(c.id) > 1 ? ` ${vinteCoppa(c.id)} volte` : ''}.` : ` In palio la livrea d’oro${palio ? ` e l’auto ${esc(palio)}` : ''}.`}</p>`}
     <div class="coppa-fondo">${n ? `<button class="coppa-azzera">Ricomincia</button>` : ''}<button class="coppa-esci">Esci dalla coppa</button></div></div>`
 }
