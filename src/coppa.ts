@@ -4,6 +4,7 @@
 
 import { formaValida, type Forma } from './auto'
 import { disegnoCoppa } from './coppe-disegni'
+import { chiSono } from './giocatore'
 import { memoria } from './memoria'
 import { NOMI_METEO, type Condizione } from './meteo'
 import { PILOTI } from './pilota'
@@ -32,7 +33,7 @@ export const PUNTI = [10, 8, 6, 5, 4, 3, 2, 1]
 export const puntiDi = (c: Coppa, gara: number, posto: number) => (PUNTI[posto] ?? 0) * (gara === c.gare.length - 1 ? 2 : 1)
 
 /** Una coppa iniziata. `arrivi`: per ogni gara fatta l'ordine d'arrivo, coi nomi dei piloti e 'io' per chi gioca. */
-export interface CoppaInCorso { id: string; forma: Forma; colore: string; arrivi: string[][] }
+export interface CoppaInCorso { id: string; forma: Forma; colore: string; arrivi: string[][]; /** i sette estratti all'inizio, sempre quelli fino alla fine */ piloti?: string[] }
 const CHIAVE = 'giro.coppa'
 export const coppaDi = (id: string) => COPPE.find((c) => c.id === id)
 export function leggiCoppa(id: string): CoppaInCorso | null {
@@ -41,6 +42,8 @@ export function leggiCoppa(id: string): CoppaInCorso | null {
     const nomi = new Set(['io', ...PILOTI.map((p) => p.nome)])
     const buono = r && c && r.id === id && formaValida(r.forma) && typeof r.colore === 'string' && Array.isArray(r.arrivi) && r.arrivi.length < c.gare.length
       && r.arrivi.every((a: unknown) => Array.isArray(a) && a.includes('io') && a.every((n) => nomi.has(n)))
+    // una coppa cominciata prima dei quindici piloti: i suoi sono quelli già arrivati
+    if (buono && !Array.isArray(r.piloti) && r.arrivi.length) r.piloti = PILOTI.map((p) => p.nome).filter((n) => r.arrivi[0].includes(n))
     return buono ? r : null
   } catch { return null }
 }
@@ -98,7 +101,7 @@ export function tabellaCoppa(righe: RigaCoppa[], nome: (chi: string) => string, 
 
 /** La scheda nel menu, al posto di modo e meteo: quale coppa, le sue gare e a che punto si è. */
 export function schedaCoppa(r: CoppaInCorso, colorePilota: (chi: string) => string, palio = '') {
-  const c = coppaDi(r.id)!, n = r.arrivi.length, righe = classificaCoppa(r), nome = (x: string) => (x === 'io' ? 'Tu' : x), lunga = c.gare.length > 5
+  const c = coppaDi(r.id)!, n = r.arrivi.length, righe = classificaCoppa(r), nome = (x: string) => (x === 'io' ? chiSono() : x), lunga = c.gare.length > 5
   // nel Gran Giro si vedono solo le gare vicine a quella da correre
   const da = lunga ? Math.max(0, Math.min(c.gare.length - 4, n - 1)) : 0, gare = c.gare.slice(da, da + (lunga ? 4 : 5)), io = righe.findIndex((x) => x.chi === 'io'), punta = rivaleCoppa(r)
   const mostra = righe.filter((_, i) => (io > 3 ? i < 2 || i === io - 1 : i < 3) || i === io)

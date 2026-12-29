@@ -14,12 +14,14 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { distesa } from './auto'
 import type { UniformiEvento } from './evento'
 import type { Pista } from './pista'
+import type { Suolo } from './suolo'
 import { suonoFolla } from './folla-audio'
 
 export const COSE = ['ambulanza', 'carroattrezzi', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'cipresso',
   'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo',
-  'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio', 'cappelletta', 'legna'] as const
-const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi'])
+  'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio', 'cappelletta', 'legna',
+  'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo'] as const
+const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo'])
 /** da vestire o verniciare: la parte magenta prende il colore del pezzo */
 const DIPINTI = new Set<string>(['utilitaria', 'scooter', 'tenda'])
 export type Cosa = (typeof COSE)[number]
@@ -59,7 +61,7 @@ const OSSA: Partial<Record<Cosa, Ossa>> = {
   bandiera: { asta: [-0.6, 1.95], drappo: 0.66 },
 }
 /** chi ha braccia che si alzano davvero (le ossa di Meshy) */
-const ARMATI = new Set<Cosa>(['uomo', 'donna', 'giaccone'])
+const ARMATI = new Set<Cosa>(['uomo', 'donna', 'giaccone', 'nonna', 'alpino', 'ragazzo', 'barista'])
 
 /** aRig = (peso del braccio, dell'avambraccio, della testa, lato: ±1 braccio sinistro o destro, 3 bandiera, 0 niente)
  *  e aPerno = (spalla x, spalla y, gomito x, gomito y), oppure (0, collo, …) per la testa, (mano x, mano y, …) per la bandiera. */
@@ -143,12 +145,30 @@ export function materialeGente(trama: THREE.Texture, u: UniformiEvento, v: VitaF
             q.xy = giraG(q.xy, a); objectNormal.xy = giraG(objectNormal.xy, a);
             pG = q + vec3(aPerno.xy, 0.0);
           }
+          if (dG.x > 4.5) {
+            #define ZAMPE(perno, passo, segno, ampio) { float su = smoothstep(perno, perno * 0.8, pG.y); vec2 z = giraG(vec2(pG.z, pG.y - perno), sin(t * passo + fase) * segno * ampio * su); pG.z = z.x; pG.y = z.y + perno; }
+            if (dG.x < 5.5) { // a passeggio: gambe alternate, braccia al contrario, un filo di molleggio
+              ZAMPE(0.92, 5.6, sign(pG.x), 0.42)
+              if (abs(lato) > 0.5 && abs(lato) < 1.5) { vec2 z = giraG(vec2(pG.z, pG.y - aPerno.y), -sin(t * 5.6 + fase) * sign(pG.x) * 0.38 * aRig.x); pG.z = z.x; pG.y = z.y + aPerno.y; }
+              pG.y += abs(cos(t * 5.6 + fase)) * 0.03;
+            } else if (dG.x < 6.5) { // il cane trotta: zampe in diagonale
+              ZAMPE(0.3, 9.0, sign(pG.x) * sign(pG.z), 0.5)
+              pG.y += abs(cos(t * 9.0 + fase)) * 0.015;
+            } else { // al pascolo: testa giù a brucare, ogni tanto la alza; quando passa un'auto guarda
+              float alta = dG.w, collo = smoothstep(0.1, 0.42, pG.z / alta) * smoothstep(0.38, 0.55, pG.y / alta);
+              float bruca = smoothstep(-0.25, 0.35, sin(t * 0.17 + fase)) * (1.0 - e);
+              vec2 z = giraG(vec2(pG.z - 0.2 * alta, pG.y - 0.72 * alta), -(bruca * 1.0 + 0.04 * sin(t * 2.4 + fase)) * collo);
+              pG.z = z.x + 0.2 * alta; pG.y = z.y + 0.72 * alta;
+              float coda = smoothstep(-0.55, -0.72, pG.z / alta); pG.x += sin(t * 2.1 + fase) * 0.09 * coda * alta;
+            }
+          } else {
           // tutto il corpo: il peso che passa da un piede all'altro; in prima fila ci si sporge quando arriva
           float sp = dG.z < 0.5 ? e * 0.2 : e * 0.05;
           float piega = smoothstep(0.85, 1.15, pG.y);
           vec2 qy = giraG(vec2(pG.z, pG.y - 0.95), sp * piega); pG.z = qy.x; pG.y = qy.y + 0.95;
           pG.x += sin(t * 0.55 + fase) * 0.012 * pG.y;
           if (dG.x > 2.5 && dG.x < 3.5) pG.y += abs(sin(t * 5.2 + fase)) * 0.1 * e; // salta
+          }
         }
         vSu = normalize(mat3(batchingMatrix) * objectNormal).y;
         #endif`)
@@ -181,12 +201,16 @@ const VESTITI = ['#c8232c', '#1f4fa8', '#e9e6df', '#22262e', '#e0a21b', '#2f7d4f
 /** giacconi e cappotti d'inverno, di sera: colori più spenti */
 const INVERNO = ['#22262e', '#2b3a55', '#4a4f57', '#5a2a2e', '#3b4a3a', '#6b5a48', '#1f4fa8', '#7d2f4a', '#8a8f96', '#c8232c']
 /** chi c'è dietro le transenne, con quanta probabilità: per lo più gente tranquilla che si anima quando passi */
-const TIFOSI: [Cosa, number][] = [['uomo', 5], ['donna', 5], ['giaccone', 3], ['tifoso', 1.4], ['tifosa', 1.6], ['signore', 1.6], ['ragazza', 0.9], ['spalle', 0.7], ['bandiera', 0.45]]
+const TIFOSI: [Cosa, number][] = [['uomo', 5], ['donna', 5], ['giaccone', 3], ['tifoso', 1.4], ['tifosa', 1.6], ['signore', 1.6], ['ragazza', 0.9], ['spalle', 0.8], ['bandiera', 0.45],
+  ['nonna', 1.6], ['alpino', 1.5], ['ragazzo', 2.4], ['fotografa', 0.8], ['cane', 1], ['ciclista', 0.6], ['barista', 0.9]]
 const PESO = TIFOSI.reduce((q, [, p]) => q + p, 0)
 /** chi apre l'ombrello e chi mette il giaccone; la ragazza in pantaloncini sotto la pioggia non ci sta */
-const PIOGGIA: Partial<Record<Cosa, [Cosa, number]>> = { uomo: ['ombrello', 0.55], giaccone: ['ombrello', 0.5], signore: ['ombrello', 0.5], tifoso: ['ombrello', 0.35], donna: ['impermeabile', 0.6], tifosa: ['impermeabile', 0.5], ragazza: ['impermeabile', 1] }
-const NEVE: Partial<Record<Cosa, [Cosa, number]>> = { uomo: ['giaccone', 0.65], tifoso: ['giaccone', 0.6], signore: ['giaccone', 0.35], ragazza: ['donna', 1] }
+const PIOGGIA: Partial<Record<Cosa, [Cosa, number]>> = { uomo: ['ombrello', 0.55], giaccone: ['ombrello', 0.5], signore: ['ombrello', 0.5], alpino: ['ombrello', 0.5], ragazzo: ['ombrello', 0.4], nonna: ['impermeabile', 0.6], barista: ['ombrello', 0.8], ciclista: ['impermeabile', 1], cane: ['ombrello', 0.4], tifoso: ['ombrello', 0.35], donna: ['impermeabile', 0.6], tifosa: ['impermeabile', 0.5], ragazza: ['impermeabile', 1] }
+const NEVE: Partial<Record<Cosa, [Cosa, number]>> = { uomo: ['giaccone', 0.65], tifoso: ['giaccone', 0.6], signore: ['giaccone', 0.35], ragazza: ['donna', 1], ciclista: ['giaccone', 1], barista: ['giaccone', 0.8] }
 const SU = new THREE.Vector3(0, 1, 0)
+
+/** Chi va a passeggio dietro le transenne: avanti e indietro fra s0 e s1, col suo cane. */
+interface Passeggiata { i: number; cane: number; s: number; s0: number; s1: number; verso: number; giro: number; lato: number; oltre: number; passo: number }
 
 interface Pezzo {
   cosa: Cosa; m: THREE.Matrix4; colore: THREE.Vector4; x: number; z: number; vista: number
@@ -211,6 +235,7 @@ export class Gente {
   private forme = new Map<Cosa, number>()
   private tempo: 'asciutto' | 'pioggia' | 'neve' = 'asciutto'
   private festa = 0
+  private aSpasso: Passeggiata[] = []
   constructor(private pista: Pista, private ambiente: Ambiente, private evento: THREE.Color) {
     const a = pista.a(pista.traguardo); this.vita.uArrivoG.value.set(a.x, a.y, a.z)
   }
@@ -251,7 +276,7 @@ export class Gente {
       const r = this.caso()
       // come reagisce quando passa l'auto: chi alza le braccia, chi applaude, chi salta, chi guarda e basta
       // le braccia alzate solo a chi ha la giacca corta: con il cappotto lungo l'orlo seguirebbe le mani
-      const reazione = ARMATI.has(cosa) ? (r < 0.3 && cosa === 'uomo' ? 1 : r < 0.8 ? 2 : 0) : cosa === 'tifoso' || cosa === 'ragazza' ? 3 : 0
+      const reazione = ARMATI.has(cosa) ? (r < 0.3 && cosa === 'uomo' || r < 0.7 && cosa === 'ragazzo' ? 1 : r < 0.8 ? 2 : 0) : cosa === 'tifoso' || cosa === 'ragazza' ? 3 : 0
       p.vita = [reazione, this.caso(), 1, 0]
       const pi = PIOGGIA[cosa], ne = NEVE[cosa]
       if (pi && this.caso() < pi[1]) p.pioggia = pi[0]
@@ -266,7 +291,7 @@ export class Gente {
     const a = this.pista.a(s), d = (a.w / 2 + oltre) * lato
     const x = a.x - a.tz * d, z = a.z + a.tx * d
     // un po' di spazio attorno: niente gomiti nei muri (l'ombrello e la bandiera ne vogliono di più)
-    const largo = cosa === 'bandiera' ? 0.8 : 0.45
+    const largo = cosa === 'ciclista' ? 1 : cosa === 'bandiera' || cosa === 'cane' ? 0.8 : 0.45
     if (!this.libero(x, z, largo) || this.dentroCasa(x - a.tz * 0.4 * lato, z + a.tx * 0.4 * lato) || this.dentroCasa(x + a.tx * 0.3, z + a.tz * 0.3) || this.dentroCasa(x - a.tx * 0.3, z - a.tz * 0.3)) return false
     const terra = this.pista.quotaTerreno(x, z), y = oltre < 1.4 ? a.y + 0.15 : terra
     if (Math.abs(y - a.y) > 1.6) return false
@@ -308,7 +333,7 @@ export class Gente {
       if (this.caso() > quanta) continue
       const avanti = 0.72 - g * 0.5, su = 0.28 + g * 0.42, cosa = this.scegli()
       if (this.caso() < 0.2) col.copy(this.evento); else col.set(INVERNO[Math.floor(this.caso() * 10)])
-      const p = this.metti(cosa === 'bandiera' ? 'uomo' : cosa, q.x + fx * k + ax * avanti, q.y + su, q.z + fz * k + az * avanti, θ + (this.caso() - 0.5) * 0.4, col.clone(), 0.95 + this.caso() * 0.1)
+      const p = this.metti(cosa === 'bandiera' || cosa === 'cane' || cosa === 'ciclista' ? 'uomo' : cosa, q.x + fx * k + ax * avanti, q.y + su, q.z + fz * k + az * avanti, θ + (this.caso() - 0.5) * 0.4, col.clone(), 0.95 + this.caso() * 0.1)
       if (p.vita) p.vita[2] = 1
     }
     return true
@@ -345,9 +370,74 @@ export class Gente {
     }
   }
 
+  /** Due passi col cane: un tratto di marciapiede libero, lontano dalla folla. */
+  private passeggiate(quante: number) {
+    const col = new THREE.Color(), p = this.pista
+    for (let s = 90 + this.caso() * 60; s < p.traguardo - 90 && this.aSpasso.length < quante; s += 40) {
+      const lato = this.caso() < 0.5 ? -1 : 1
+      for (const [l, oltre] of [[lato, 2.2], [-lato, 2.2], [lato, 3.4], [-lato, 3.4]]) {
+        // quanto è lungo il tratto dove si cammina senza intoppi
+        let fine = s
+        for (; fine < s + 46; fine += 1) if (![0, 0.8].every((o) => this.passaggio(fine, l, oltre + o))) break
+        if (fine - s < 16) continue
+        const cosa = (['uomo', 'donna', 'giaccone', 'donna'] as const)[Math.floor(this.caso() * 4)], i = this.pezzi.length, cane = this.caso() < 0.8
+        const uno = this.metti(cosa, 0, -99, 0, 0, col.set(INVERNO[Math.floor(this.caso() * 10)]).clone(), 0.96 + this.caso() * 0.08)
+        uno.vita = [5, this.caso(), 1, 0]; delete uno.pioggia; delete uno.neve
+        if (cane) this.metti('passeggio', 0, -99, 0, 0, undefined, 0.75 + this.caso() * 0.35).vita = [6, this.caso(), 1, 0]
+        this.aSpasso.push({ i, cane: cane ? i + 1 : -1, s: s + this.caso() * (fine - s - 2), s0: s, s1: fine - 1, verso: this.caso() < 0.5 ? 1 : -1, giro: 0, lato: l, oltre, passo: 1.15 + this.caso() * 0.25 })
+        s += 160 + this.caso() * 160
+        break
+      }
+    }
+    for (const w of this.aSpasso) this.muovi(w, 0)
+  }
+
+  /** Si passa a piedi in quel punto: terreno in piano con la strada, niente muri, oggetti o gente ferma. */
+  private passaggio(s: number, lato: number, oltre: number) {
+    const a = this.pista.a(s), d = (a.w / 2 + oltre) * lato, x = a.x - a.tz * d, z = a.z + a.tx * d
+    return this.libero(x, z, 0.7) && Math.abs(this.pista.quotaTerreno(x, z) - a.y) < 1 && !this.dentroCasa(x - a.tz * 0.5, z + a.tx * 0.5) && !this.dentroCasa(x + a.tz * 0.5, z - a.tx * 0.5) && !this.pezzi.some((p) => p.vista < 1e8 && Math.hypot(p.x - x, p.z - z) < 1.1)
+  }
+
+  private muovi(w: Passeggiata, dt: number) {
+    w.s += w.verso * w.passo * dt
+    if (w.s > w.s1 || w.s < w.s0) { w.s = Math.min(w.s1, Math.max(w.s0, w.s)); w.verso = -w.verso }
+    w.giro += (w.verso - w.giro) * Math.min(1, dt * 3 || 1) // si volta in mezzo secondo
+    for (const [k, avanti, di] of [[w.i, 0, 0], [w.cane, 0.7, 0.55]]) {
+      if (k < 0) continue
+      const p = this.pezzi[k], a = this.pista.a(Math.min(w.s1 + 1, Math.max(w.s0 - 1, w.s + avanti * w.giro))), d = (a.w / 2 + w.oltre + di) * w.lato, x = a.x - a.tz * d, z = a.z + a.tx * d
+      const θ = Math.atan2(a.tx, a.tz) + (1 - w.giro) * (Math.PI / 2), sc = Math.hypot(p.m.elements[0], p.m.elements[2]), c = Math.cos(θ) * sc, n = Math.sin(θ) * sc
+      p.m.set(c, 0, n, x, 0, sc, 0, this.pista.quotaTerreno(x, z) + 0.02, -n, 0, c, z, 0, 0, 0, 1); p.x = x; p.z = z
+      this.mesh?.setMatrixAt(k, p.m)
+    }
+  }
+
+  /** In montagna: mucche in gruppo sui prati aperti, qualche capriolo più in là, vicino al bosco. */
+  private pascoli(suolo: Suolo, quanti: number) {
+    const p = this.pista
+    const metti = (cosa: 'mucca' | 'capriolo', x: number, z: number, spazio: number) => {
+      const y = p.quotaTerreno(x, z), pende = Math.hypot(p.quotaTerreno(x + 1.5, z) - p.quotaTerreno(x - 1.5, z), p.quotaTerreno(x, z + 1.5) - p.quotaTerreno(x, z - 1.5)) / 3
+      if (pende > (cosa === 'mucca' ? 0.3 : 0.5) || suolo.uso(x, z) || !suolo.verde(x, z) || !this.libero(x, z, 3) || p.sullaStrada(x, z, 3) || y < (p.dati.acqua ?? -1e9) + 1) return false
+      if (this.pezzi.some((q) => Math.hypot(q.x - x, q.z - z) < spazio)) return false
+      const k = 0.9 + this.caso() * 0.18
+      this.metti(cosa, x, y - 0.03, z, this.caso() * 6.28, undefined, k).vita = [7, this.caso(), 1, cosa === 'mucca' ? 1.45 : 1.3]
+      return true
+    }
+    let mandrie = 0, soli = 0
+    for (let s = 50; s < p.traguardo - 40; s += 30) for (const lato of [-1, 1]) {
+      const a = p.a(s), punto = (o: number, avanti = 0) => [a.x - a.tz * (a.w / 2 + o) * lato + a.tx * avanti, a.z + a.tx * (a.w / 2 + o) * lato + a.tz * avanti] as const
+      if (mandrie < 5 * quanti && this.caso() < 0.5) {
+        let n = 0
+        for (let k = 0; k < 9 && n < 6; k++) if (metti('mucca', ...punto(9 + this.caso() * 20, (this.caso() - 0.5) * 26), 3.4)) n++
+        if (n) mandrie++
+      } else if (soli < 7 * quanti && this.caso() < 0.35) for (let k = 0; k < 2; k++) if (metti('capriolo', ...punto(14 + this.caso() * 24, (this.caso() - 0.5) * 8), 2.5)) soli++
+    }
+  }
+
   /** Da chiamare quando tutti sono al loro posto. */
-  monta(scena: THREE.Scene, u: UniformiEvento, ombre: boolean) {
+  monta(scena: THREE.Scene, u: UniformiEvento, ombre: boolean, suolo: Suolo, montagna: boolean, quanti: number) {
     this.rinforza()
+    if (montagna) this.pascoli(suolo, quanti)
+    this.passeggiate(Math.round(8 * quanti))
     if (!this.pezzi.length) return
     this.u = u
     const usate = [...new Set(this.pezzi.flatMap((p) => [p.cosa, ...(p.pioggia ? [p.pioggia] : []), ...(p.neve ? [p.neve] : [])]))], F = this.ambiente.forme
@@ -387,6 +477,7 @@ export class Gente {
     if (auto) v.uAutoG.value.copy(auto); else v.uAutoG.value.set(x, 0, z)
     this.festa = arrivato ? Math.min(1, this.festa + dt * 0.8) : Math.max(0, this.festa - dt * 0.5)
     v.uFestaG.value = this.festa
+    for (const w of this.aSpasso) if (Math.abs(this.pezzi[w.i].x - x) + Math.abs(this.pezzi[w.i].z - z) < 200) this.muovi(w, dt)
     if ((this.attesa -= dt) > 0) return
     this.attesa = 0.3
     const u = this.u!, tempo = u.uNeve.value > 0.5 ? 'neve' : u.uBagnato.value > 0.9 ? 'pioggia' : 'asciutto'
@@ -396,7 +487,7 @@ export class Gente {
     this.pezzi.forEach((p, i) => {
       const d = Math.hypot(p.x - x, p.z - z)
       if (p.vista < 1e8) this.mesh!.setVisibleAt(i, d < p.vista)
-      if (p.vita) vicini += 1 / (1 + (d / 14) ** 2)
+      if (p.vita && p.vita[0] < 5) vicini += 1 / (1 + (d / 14) ** 2)
     })
     const a = this.pista.a(this.pista.traguardo)
     suonoFolla.aggiorna(1 - Math.exp(-vicini / 14), this.festa * Math.exp(-Math.hypot(a.x - x, a.z - z) / 90))

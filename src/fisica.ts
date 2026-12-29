@@ -115,6 +115,13 @@ export interface Urto { forza: number; x: number; z: number; lato: number
   striscia?: boolean
 }
 
+export interface Contatto { x: number; z: number; nx: number; nz: number; dentro: number; vt: number }
+
+/** Mezza lunghezza della scocca per gli urti: i modelli sono lunghi intorno ai quattro metri. */
+const MEZZA_LUNGA = 1.95
+/** Le transenne: a quanti metri dal bordo strada si toccano, di quanto possono cedere, e quanto sono rigide (1/s). */
+const OLTRE_BORDO = 0.2, CORSA = 0.5, RIGIDA = 20
+
 export class Auto {
   x = 0; z = 0; y = 0
   θ = 0
@@ -126,6 +133,9 @@ export class Auto {
   giriRuote = 0
   pos!: Posizione
   urto: Urto | null = null
+  /** gli spigoli appoggiati alle transenne in questo passo, e di quanto le spingono in fuori (metri) */
+  readonly contatti: Contatto[] = []
+  private tocca = [0, 0, 0, 0] // per ogni spigolo: da quanto poco ha toccato (secondi)
   /** Transenne morbide (0 … 1, dal livello di difficoltà): a 1 l'auto struscia lungo il bordo senza
    *  rimbalzare né girarsi e quasi senza perdere velocità; a 0 rimbalza come una volta. */
   morbido = 0
@@ -141,7 +151,7 @@ export class Auto {
     const p = pista.a(s)
     this.x = p.x + -p.tz * d; this.z = p.z + p.tx * d
     this.θ = Math.atan2(p.tx, p.tz)
-    this.vx = this.vy = this.r = this.ax = this.ay = this.scosso = 0
+    this.vx = this.vy = this.r = this.ax = this.ay = this.scosso = 0; this.tocca.fill(0); this.contatti.length = 0
     this.pos = pista.trova(this.x, this.z, p.i)
     this.y = this.pos.y
   }
@@ -232,7 +242,9 @@ export class Auto {
 
     // a passo d'uomo il modello delle gomme non vale: si guida come una bicicletta
     // (e anche in retromarcia)
-    const lento = avanti ? Math.max(0, Math.min(1, (Math.abs(this.vx) - 1) / 4)) : 0
+    // (appoggiata a una transenna no: è la spinta della transenna a girarla)
+    const appoggiata = this.tocca.some((t) => t > 0) ? 0.85 : 0
+    const lento = avanti ? Math.max(appoggiata, Math.min(1, (Math.abs(this.vx) - 1) / 4)) : 0
     if (lento < 1) {
       const rCin = (this.vx * Math.tan(δ)) / L
       this.r = this.r * lento + rCin * (1 - lento)
@@ -291,46 +303,58 @@ export class Auto {
     if (v2 > 0) { this.vx *= v / v2; this.vy *= v / v2 }
   }
 
-  /** Le transenne ai lati della strada: l'auto rimbalza e perde un po' di velocità. */
+  /** I quattro spigoli della scocca contro le transenne. La transenna cede come una molla (fino a mezzo metro), assorbe
+   *  quasi tutto e resta piegata: di rimbalzo rende poco. La spinta agisce sullo spigolo che tocca, quindi è lei a far
+   *  girare l'auto: di striscio il muso si riallinea, di punta la coda parte e sbatte a sua volta. Strusciando si frena.
+   *  Nessuno raddrizza il muso da fuori. */
   private bordi(pista: Pista) {
-    const p = this.pos
-    const lim = p.larghezza / 2 - this.c.mezzaLarghezza
-    let fuori = 0, nx = 0, nz = 0
-    if (Math.abs(p.d) > lim) {
-      fuori = Math.abs(p.d) - lim
-      const lato = Math.sign(p.d)
-      nx = -p.tz * lato; nz = p.tx * lato // verso l'esterno
+    this.contatti.length = 0
+    const p = this.pos, c = this.c, m = this.morbido
+    // muro di partenza e d'arrivo: qui l'auto si ferma e basta
+    const oltre = p.s < 3 ? 3 - p.s : p.s > pista.fine ? p.s - pista.fine : 0
+    if (oltre > 0) {
+      const v = p.s < 3 ? -1 : 1, nx = p.tx * v, nz = p.tz * v
+      this.x -= nx * oltre; this.z -= nz * oltre
+      const [wx, wz] = this.velMondo(), vn = wx * nx + wz * nz
+      if (vn > 0) this.impostaVelMondo(wx - nx * vn, wz - nz * vn)
     }
-    // muro di partenza e d'arrivo
-    if (p.s < 3) { fuori = Math.max(fuori, 3 - p.s); nx = -p.tx; nz = -p.tz }
-    if (p.s > pista.fine) { fuori = p.s - (pista.fine); nx = p.tx; nz = p.tz }
-    if (fuori <= 0) return
-
-    this.x -= nx * fuori; this.z -= nz * fuori
-    const s = Math.sin(this.θ), co = Math.cos(this.θ)
-    let wx = this.vx * s + this.vy * co, wz = this.vx * co - this.vy * s
-    const vn = wx * nx + wz * nz
-    if (vn > 0) {
-      const m = this.morbido
-      // con l'aiuto si struscia invece di rimbalzare; morbide: la velocità contro il bordo sparisce e basta,
-      // quella lungo il bordo resta quasi tutta (di striscio si perde pochissimo)
-      const elastico = this.c.aiuto > 0 ? 1.12 - 0.12 * m : 1.35
-      wx -= nx * vn * elastico; wz -= nz * vn * elastico
-      const strusciata = 0.985 + 0.012 * m
-      wx *= strusciata; wz *= strusciata
-      this.vx = wx * s + wz * co
-      this.vy = wx * co - wz * s
-      this.r *= (0.7 - 0.3 * this.c.aiuto) * (1 - 0.7 * m)
-      const a = this.angoloStrada()
-      if (this.c.aiuto > 0 && Math.abs(a) < Math.PI / 2 && p.s >= 3 && p.s <= pista.fine) {
-        this.θ -= a * (0.2 + 0.35 * m) * this.c.aiuto // raddrizza il muso lungo la transenna
-        this.vx = wx * Math.sin(this.θ) + wz * Math.cos(this.θ)
-        this.vy = wx * Math.cos(this.θ) - wz * Math.sin(this.θ)
+    for (let k = 0; k < 4; k++) this.tocca[k] = Math.max(0, this.tocca[k] - PASSO)
+    if (Math.abs(p.d) + MEZZA_LUNGA + 0.3 > p.larghezza / 2) {
+      const s = Math.sin(this.θ), co = Math.cos(this.θ), k = c.massa * RIGIDA * RIGIDA
+      let spingiX = 0, spingiZ = 0
+      for (let i = 0; i < 4; i++) {
+        const l = i < 2 ? MEZZA_LUNGA : -MEZZA_LUNGA, w = i % 2 ? c.mezzaLarghezza : -c.mezzaLarghezza
+        const rx = s * l + co * w, rz = co * l - s * w, q = pista.trova(this.x + rx, this.z + rz, p.i)
+        const dentro = Math.abs(q.d) - q.larghezza / 2 - OLTRE_BORDO
+        if (dentro <= 0) continue
+        const lato = Math.sign(q.d), nx = -q.tz * lato, nz = q.tx * lato // verso l'esterno
+        let [wx, wz] = this.velMondo()
+        // velocità dello spigolo: verso la transenna e lungo la strada
+        const vx = wx + this.r * rz, vz = wz - this.r * rx, vn = vx * nx + vz * nz, vt = vx * q.tx + vz * q.tz
+        const braccio = rz * nx - rx * nz, pesoN = 1 / (1 / c.massa + (braccio * braccio) / c.inerzia)
+        // piegandosi spinge forte, tornando indietro rende poco (la lamiera e i piedi si sono spostati)
+        let J = (vn > 0 ? k * dentro + 5 * c.massa * vn : k * dentro * 0.12) * PASSO
+        // finita la corsa, dietro c'è il muro: quello che resta si ferma lì
+        const troppo = dentro - CORSA
+        if (troppo > 0) { spingiX = nx * Math.max(troppo, spingiX * nx + spingiZ * nz); spingiZ = nz * troppo; J = Math.max(J, vn * pesoN) }
+        J = Math.max(0, Math.min(J, Math.max(vn, 0) * pesoN + c.massa * 0.12))
+        const bt = rz * q.tx - rx * q.tz, pesoT = 1 / (1 / c.massa + (bt * bt) / c.inerzia), μ = 0.34 * (1 - 0.55 * m)
+        const Jt = Math.max(-μ * J, Math.min(μ * J, vt * pesoT))
+        const Jx = nx * J + q.tx * Jt, Jz = nz * J + q.tz * Jt
+        wx -= Jx / c.massa; wz -= Jz / c.massa
+        this.impostaVelMondo(wx, wz)
+        this.r = Math.max(-2.4, Math.min(2.4, this.r - ((rz * Jx - rx * Jz) / c.inerzia) * (0.8 - 0.5 * m)))
+        const x = this.x + rx, z = this.z + rz
+        this.contatti.push({ x, z, nx, nz, dentro, vt })
+        // la botta si conta quando lo spigolo arriva; finché resta appoggiato è uno striscio
+        if (vn > 1.2 && this.tocca[i] === 0) {
+          const forza = Math.min(1, vn / 12)
+          if (!this.urto || this.urto.striscia || this.urto.forza < forza) this.urto = { forza, x, z, lato, nx, nz }
+          this.scosso = Math.max(this.scosso, Math.min(1, forza * 1.5) * (1 - 0.6 * m))
+        } else if (!this.urto && Math.abs(vt) > 4) this.urto = { forza: Math.min(0.1, 0.03 + Math.abs(vt) * 0.002), x, z, lato, nx, nz, striscia: true }
+        this.tocca[i] = 0.25
       }
-      if (vn > 1.2) {
-        const lato = Math.sign(p.d) || 1
-        this.urto = { forza: Math.min(1, vn / 12), x: this.x + nx * 0.9, z: this.z + nz * 0.9, lato }
-      }
+      this.x -= spingiX; this.z -= spingiZ
     }
     this.pos = pista.trova(this.x, this.z, p.i)
   }
@@ -345,9 +369,6 @@ export class Auto {
     return { marcia: m + 1, giri: 900 + Math.min(1, t) * 5200 * (m === 3 ? 0.9 : 1) }
   }
 }
-
-/** Mezza lunghezza della scocca per gli urti: i modelli sono lunghi intorno ai quattro metri. */
-const MEZZA_LUNGA = 1.95
 
 /**
  * Urti tra le auto: due scatole della misura vera della scocca, col punto dove si toccano. La spinta dipende da massa e

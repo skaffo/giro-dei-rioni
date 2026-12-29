@@ -28,9 +28,26 @@ export const PILOTI: Carattere[] = [
   { nome: 'la Marisa', colore: '#00b8a9', coraggio: 0.97, precisione: 0.95, corsia: -0.15, garage: ['gerenzone', 'tivano', 'menaggino', 'bettina', 'egidio'] },
   { nome: 'Peppo', colore: '#1a3fe0', coraggio: 0.92, precisione: 0.8, corsia: 0.25, garage: ['tonio', 'magnodeno', 'grigna', 'menico', 'azzecca'] },
   { nome: 'il Dino', colore: '#8a5a2b', coraggio: 0.88, precisione: 0.88, corsia: 0, garage: ['tassi', 'centina', 'rodrigo', 'prassede', 'ambrogio'] },
+  { nome: 'il Giuanin', colore: '#1d6b5a', coraggio: 0.94, precisione: 0.93, corsia: -0.2, garage: ['menaggino', 'breva', 'tivano', 'cristoforo'] },
+  { nome: 'la Teresina', colore: '#ff8f7a', coraggio: 0.96, precisione: 0.86, corsia: 0.12, garage: ['tonio', 'menico', 'grigna', 'bettina'] },
+  { nome: 'il Luisin', colore: '#8e1b3a', coraggio: 0.91, precisione: 0.94, corsia: 0.05, garage: ['abbondio', 'cristoforo', 'centina', 'prassede'] },
+  { nome: 'la Carmen', colore: '#8fb51c', coraggio: 1.01, precisione: 0.9, corsia: -0.05, garage: ['adda', 'orsa', 'innominato', 'nibbio'] },
+  { nome: 'Ercole', colore: '#6fc3f0', coraggio: 1.02, precisione: 0.8, corsia: -0.12, garage: ['bione', 'erna', 'coltignone', 'ferrer'] },
 ]
 
 const g = 9.81
+
+/** I sette di una gara, estratti a sorte fra tutti: lo stesso `seme` dà sempre gli stessi. `sempre` = chi non può mancare. */
+export function estraiPiloti(seme: string, sempre = '', quanti = 7): string[] {
+  let h = 0x811c9dc5
+  for (const c of seme) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0 }
+  const caso = () => { h = (h + 0x6d2b79f5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  const altri = PILOTI.map((p) => p.nome).filter((n) => n !== sempre)
+  for (let i = altri.length - 1; i > 0; i--) { const k = Math.floor(caso() * (i + 1)); [altri[i], altri[k]] = [altri[k], altri[i]] }
+  const presi = altri.slice(0, sempre ? quanti - 1 : quanti)
+  if (sempre) presi.splice(Math.floor(caso() * quanti), 0, sempre)
+  return presi
+}
 
 export class Pilota {
   private corsia: number

@@ -18,7 +18,8 @@ const TENDE = ['#a3262b', '#2c5b45', '#d8c9a4', '#2b4a78', '#c9702c']
 const VERNICI = ['#dfe1e2', '#8d949b', '#23272d', '#a8242a', '#2d4f80', '#c7cbcc', '#5b6b5e', '#d9d3c2']
 const INSEGNE = ['BAR', 'PANIFICIO', 'ALIMENTARI', 'FERRAMENTA', 'FIORI', 'TABACCHI', 'EDICOLA', 'GELATERIA']
 
-export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Parete[], tetti: Tetto[], quanta: number) {
+export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Parete[], tetti: Tetto[], quanta: number): [number, number, number][] {
+  const camini: { p: [number, number, number]; lontano: number }[] = [] // la bocca dei comignoli, per il fumo d'inverno
   let seme = 77
   const r = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
   const uno = (v: string[]) => new THREE.Color(v[Math.floor(r() * v.length)])
@@ -88,7 +89,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
     if (m.lontano > 75) continue
     const k = 0.3 + r() * 0.25 // sullo spigolo, fra il colmo e l'angolo
     const x = cx + (v[0] - cx) * k, z = cz + (v[1] - cz) * k, y = t.top + t.colmo * (1 - k / 1.06)
-    if (r() < 0.8 * quanta) g.metti('comignolo', x, y - 0.45, z, r() * 6.28, undefined, 0.85 + r() * 0.25)
+    if (r() < 0.8 * quanta) { g.metti('comignolo', x, y - 0.45, z, r() * 6.28, undefined, 0.85 + r() * 0.25); if (t.pts.length % 2 === 0 || m.lontano < 14) camini.push({ p: [x, y + 0.7, z], lontano: m.lontano }) }
     if (r() < 0.45 * quanta) {
       const a = r() * 3.14, X = cx + (v[0] - cx) * 0.1, Z = cz + (v[1] - cz) * 0.1, Y = t.top + t.colmo * 0.85
       const pezzi = [new THREE.BoxGeometry(0.05, 2.6, 0.05).translate(0, 1.3, 0), new THREE.BoxGeometry(1.5, 0.035, 0.035).translate(0, 2.4, 0),
@@ -146,4 +147,5 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
     const m = new THREE.Mesh(mergeGeometries(insegne)!, new THREE.MeshStandardMaterial({ map, roughness: 0.7, side: THREE.DoubleSide })); m.name = 'insegne-negozi'; m.receiveShadow = true
     scena.add(m)
   }
+  return camini.sort((a, b) => a.lontano - b.lontano).map((c) => c.p)
 }

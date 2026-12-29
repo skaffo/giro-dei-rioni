@@ -57,7 +57,7 @@ export interface BusMeteo {
  * Si calcola una volta per tappa (qualche millisecondo).
  */
 const pareti = new WeakMap<DatiStrada, Float32Array>()
-function chiusura(dati: DatiStrada): Float32Array {
+export function chiusura(dati: DatiStrada): Float32Array {
   const pronta = pareti.get(dati)
   if (pronta) return pronta
   const P = dati.percorso, n = P.length, out = new Float32Array(n * 4).fill(99)
@@ -509,6 +509,47 @@ export class Audio {
 
   arrivo() {
     ;[523, 659, 784, 1046].forEach((f, i) => this.nota(f, 0.5, 'triangle', 0.18, i * 0.11))
+  }
+
+  private graffio: { g: GainNode; bp: BiquadFilterNode } | null = null
+  /** Lamiera che gratta sulla transenna: un rumore continuo che dura finché si tocca (da chiamare a ogni passo). */
+  struscia(forza: number, v: number) {
+    const ctx = this.ctx
+    if (!ctx || !this.pronto) return
+    if (!this.graffio) {
+      const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain()
+      s.buffer = this.bianco; s.loop = true; bp.type = 'bandpass'; bp.Q.value = 1.4; g.gain.value = 0
+      s.connect(bp).connect(g).connect(this.gioco); s.start(); this.graffio = { g, bp }
+    }
+    const t = ctx.currentTime, { g, bp } = this.graffio
+    bp.frequency.setTargetAtTime(900 + v * 55 + Math.random() * 500, t, 0.03)
+    g.gain.cancelScheduledValues(t)
+    g.gain.setTargetAtTime(forza * Math.min(1, v / 22) * (0.16 + Math.random() * 0.1), t, 0.02)
+    g.gain.setTargetAtTime(0, t + 0.07, 0.05)
+  }
+
+  /** Botta contro la transenna: tonfo basso, poi i tubi e i piedi di ferro che sbatacchiano. */
+  transenna(forza: number) {
+    const ctx = this.ctx
+    if (!ctx || !this.pronto) return
+    const t = ctx.currentTime, f = Math.max(0.08, Math.min(1, forza))
+    if (t - this.ultimoUrto < 0.07) return
+    this.ultimoUrto = t
+    const soffio = (q: number, tipo: BiquadFilterType, freq: number, Q: number, vol: number, dura: number) => {
+      const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain()
+      s.buffer = this.bianco; b.type = tipo; b.frequency.value = freq; b.Q.value = Q
+      g.gain.setValueAtTime(vol, q); g.gain.exponentialRampToValueAtTime(0.001, q + dura)
+      s.connect(b).connect(g).connect(this.gioco); s.start(q, Math.random()); s.stop(q + dura + 0.02)
+    }
+    soffio(t, 'lowpass', 260 + f * 900, 0.7, 0.35 + f * 0.65, 0.1 + f * 0.16)
+    this.nota(74 - f * 22, 0.16 + f * 0.16, 'sine', 0.55 * f, 0, this.gioco, t)
+    // la plastica del paraurti che scricchiola
+    for (let k = 0; k < f * 6; k++) soffio(t + 0.01 + k * (0.014 + Math.random() * 0.02), 'bandpass', 800 + Math.random() * 1600, 2.5, 0.34 * f, 0.045)
+    // il ferro: colpetti sempre più radi e più piano
+    for (let k = 0, q = t + 0.05; k < 3 + f * 7; k++, q += 0.03 + Math.random() * 0.05 + k * 0.006) {
+      const v = f * 0.13 * Math.exp(-k * 0.3), tubo = 420 + Math.random() * 380
+      this.nota(tubo, 0.09, 'sine', v, 0, this.gioco, q); this.nota(tubo * 2.76, 0.05, 'sine', v * 0.6, 0, this.gioco, q)
+    }
   }
 
   /** Urto: colpo di lamiera (modi inarmonici), botta sorda se è forte, sfregamento. forza 0 … 1. */

@@ -8,7 +8,7 @@ import type { Pista } from './pista'
 // gli stessi di scripts/monti.mjs: Lecco e, per le prove del rally lassù, la Valsassina (campo «monti» della pista)
 const ZONE: Record<string, number[]> = { '': [45.852, 9.405], valsassina: [45.99, 9.41] }, LATO = 34000, M = 1024
 
-export interface Monti { quote: Float32Array; normali: THREE.Texture; centro: number[] }
+export interface Monti { quote: Float32Array; normali: THREE.Texture; colori: THREE.Texture; centro: number[] }
 const pronti = new Map<string, Promise<Monti | null>>()
 
 /** Si scarica una volta per zona; se manca, la scena usa la griglia larga della tappa. */
@@ -18,9 +18,10 @@ export function caricaMonti(zona = '') {
   if (già) return già
   const nome = zona ? `monti-${zona}` : 'monti'
   const p = (async () => {
-    const [blob, normali] = await Promise.all([
+    const [blob, normali, colori] = await Promise.all([
       fetch(`./piste/${nome}-quote.webp`).then((r) => { if (!r.ok) throw new Error('monti'); return r.blob() }),
       new THREE.TextureLoader().loadAsync(`./piste/${nome}-normali.webp`),
+      new THREE.TextureLoader().loadAsync(`./piste/${nome}-colori.webp`),
     ])
     const im = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
     const tela = document.createElement('canvas'); tela.width = tela.height = M
@@ -28,7 +29,8 @@ export function caricaMonti(zona = '') {
     const d = c.getImageData(0, 0, M, M).data, quote = new Float32Array(M * M)
     for (let i = 0; i < quote.length; i++) quote[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 4
     normali.flipY = false; normali.anisotropy = 4; normali.needsUpdate = true
-    return { quote, normali, centro: ZONE[zona] }
+    colori.flipY = false; colori.anisotropy = 4; colori.colorSpace = THREE.SRGBColorSpace; colori.needsUpdate = true
+    return { quote, normali, colori, centro: ZONE[zona] }
   })().catch(() => { pronti.delete(zona); return null })
   pronti.set(zona, p)
   return p
@@ -67,7 +69,8 @@ export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null
   const mat = new THREE.MeshStandardMaterial({ map: foto, color: foto ? '#ffffff' : '#4f7038', roughness: 1, envMapIntensity: 0.6 })
   // la foto dice dove è verde; dove il versante è troppo ripido per il bosco affiora il calcare, a strati e canali
   tinteggia(mat, 'monti-veri', `
-    vec3 F = diffuseColor.rgb; float l = dot(F, vec3(0.3, 0.59, 0.11));
+    // la foto del satellite a 17 m: pareti, prati, ghiaioni e boschi dove sono davvero
+    vec3 F = texture2D(tColori, (vManP.xz + uDove.xz) / ${LATO.toFixed(1)} + 0.5).rgb; float l = dot(F, vec3(0.3, 0.59, 0.11));
     vec3 N = normalize(texture2D(tNormali, (vManP.xz + uDove.xz) / ${LATO.toFixed(1)} + 0.5).xyz * 2.0 - 1.0);
     float g1 = texture2D(tMacchie, vManP.xz / 900.0).r, g2 = texture2D(tMacchie, vManP.zx / 210.0).g, g3 = texture2D(tMacchie, vManP.xz / 47.0).r;
     float verde = smoothstep(0.0, 0.14, (F.g - F.r) / (F.g + F.r + 0.001));
@@ -87,7 +90,7 @@ export function creaMonti(monti: Monti, pista: Pista, foto: THREE.Texture | null
     // la neve d'inverno: dalla quota in su, a chiazze sul bordo, meno sulle pareti e sui versanti al sole
     float cima = smoothstep(uQuota.x - 140.0, uQuota.x + 260.0, vManP.y + (g2 - 0.5) * 320.0 + (g3 - 0.5) * 160.0 - N.z * 170.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.9), cima * (1.0 - parete * 0.72));`,
-  { tNormali: { value: monti.normali }, tMacchie: { value: macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uRoccia: { value: t.roccia }, uQuota: { value: new THREE.Vector3(neve, 0, 0) }, uDove: { value: new THREE.Vector3(ox, 0, oz) } })
+  { tNormali: { value: monti.normali }, tColori: { value: monti.colori }, tMacchie: { value: macchie }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uRoccia: { value: t.roccia }, uQuota: { value: new THREE.Vector3(neve, 0, 0) }, uDove: { value: new THREE.Vector3(ox, 0, oz) } })
   // la luce segue la mappa fine, non i triangoli
   const prima = mat.onBeforeCompile
   mat.onBeforeCompile = (sh, r) => {

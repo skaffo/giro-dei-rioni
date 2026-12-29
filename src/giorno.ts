@@ -23,6 +23,7 @@
 // giro.giorno.fantasma (la corsa migliore di oggi), giro.giorno.rif (i tempi di riferimento di oggi).
 
 import { AUTO, FORME, type Forma } from './auto-dati'
+import { mostraClassifica } from './classifica'
 import { condividi, indirizzoGioco, mostraEsito } from './condividi'
 import type { Registrazione } from './fantasma'
 import { memoria } from './memoria'
@@ -370,6 +371,7 @@ export function fasciaLanding(su: (colore: string) => string): string {
     <svg class="l-sfida-via" viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/><path class="corre" pathLength="1" d="${t.d}"/></svg>
     <div class="l-sfida-testo"><h2>Sfida del giorno <span>#${p.n}</span></h2>
       <p class="l-sfida-dove"><b>${esc(dove(p))}</b>${esc(maiuscola(meteoTesto(p.meteo)))}, con ${esc(a.nome)}</p>${stato}
+      <p class="l-sfida-primo" hidden></p>
       <div class="l-sfida-vai"><button data-t="${SCELTA_GIORNO}" aria-label="Gioca la sfida del giorno numero ${p.n}: ${esc(dove(p))}">${voce ? 'Riprova' : 'Gioca'}</button><p>La prossima tra <b data-manca>${tempoMancante(msAllaProssima())}</b></p></div></div>
     <img src="./auto/${p.auto}.webp" alt="${esc(a.nome)}" width="480" height="300" loading="lazy" decoding="async">
   </section>`
@@ -432,6 +434,7 @@ export function apriArrivo(ui: HTMLElement, c: Colori, d: DatiArrivo, az: { ripr
     el.dataset.testo = testo
     mostraEsito(cond, await condividi({ titolo: `Quel Ramo · sfida del giorno #${p.n}`, testo, url: linkGiorno() }))
   })
+  mostraClassifica(el, { gara: p.tappa, giorno: p.n, tempo: d.tempo, auto: p.auto, meteo: p.meteo })
   el.querySelector<HTMLButtonElement>('.riparti')!.focus()
   return el
 }

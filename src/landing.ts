@@ -1,12 +1,16 @@
 // La pagina di presentazione, prima del gioco: la prima schermata è la città vera del gioco ripresa in volo (la disegna
 // main.ts dietro la pagina), poi le gare sulla carta e il parco auto. Il gioco si carica mentre si legge.
 
+import { attivaCime, sezioneCime } from './cime'
 import { AUTO, FORME, type Forma } from './auto'
 import { COPPE, SCELTA_COPPA, vinteCoppa } from './coppa'
 import { disegnoCoppa } from './coppe-disegni'
 import { NOMI, PERSONE, voltoDi } from './rivali'
 import { condividi, mostraEsito } from './condividi'
-import { fasciaLanding, msAllaProssima, tempoMancante } from './giorno'
+import { conContatto } from './contatti'
+import { conClassifica, leggiClassifica } from './classifica'
+import { fasciaLanding, msAllaProssima, provaDiOggi, tempoMancante, tempoTesto } from './giorno'
+import { apriGiocatore, bottoneMio, haGiocatore } from './giocatore'
 import { apriInfo, type Scheda } from './info'
 import { logo, scritta } from './marchio'
 import { memoria } from './memoria'
@@ -39,7 +43,7 @@ export interface Landing {
 }
 
 /** Le sezioni della pagina, per la barra in alto. */
-const SEZIONI = [['l-programma', 'Gare'], ['l-sfida', 'Sfida'], ['l-coppe', 'Coppe'], ['l-piloti', 'Piloti'], ['l-luoghi', 'Luoghi'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
+const SEZIONI = [['l-programma', 'Gare'], ['l-sfida', 'Sfida'], ['l-coppe', 'Coppe'], ['l-piloti', 'Piloti'], ['l-luoghi', 'Luoghi'], ['l-cime', 'Monti'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
 /** Le foto dei luoghi: la gara, il file, cosa si vede. La prima è la grande. */
 const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti nel bosco d’autunno'], ['centro', 'centro', 'Il lungolago visto dall’alto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['somasca-maggiana', 'somasca', 'La strada in discesa verso il lago']]
 /** Le livree in mostra: il rione che le regala. */
@@ -47,7 +51,16 @@ const LIVREE = ['laorca', 'pescarenico', 'castello', 'belledo', 'rancio', 'chius
 /** La stessa strada di Laorca, con ogni cielo e in ogni stagione (public/landing/tempo-*.webp). */
 const CIELI: [string, [string, string][]][] = [['Tempo', [['sole', 'Sole'], ['tramonto', 'Tramonto'], ['nebbia', 'Nebbia'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']]], ['Stagione', [['primavera', 'Primavera'], ['autunno', 'Autunno'], ['inverno', 'Inverno']]]]
 
-export function apriLanding(entra: (tappa?: string) => void): Landing {
+/** Le voci in fondo alla pagina, in tre gruppi. */
+const IN_FONDO: [string, string[]][] = [['Si corre', ['l-programma', 'l-sfida', 'l-coppe', 'l-auto']], ['Si guarda', ['l-luoghi', 'l-cime', 'l-tempo', 'l-piloti', 'l-premi']]]
+
+export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
+  // la prima volta che si corre si passa dal proprio pilota; se si salta non lo si chiede più
+  const entra = (tappa?: string) => {
+    if (haGiocatore() || memoria.leggi('giro.giocatore.chiesto')) { vaiInGara(tappa); return }
+    memoria.scrivi('giro.giocatore.chiesto', 'si')
+    apriGiocatore(el, { prima: true, classifica: conClassifica, poi: () => vaiInGara(tappa) })
+  }
   const el = document.getElementById('landing')!
   el.hidden = false
   el.innerHTML = `
@@ -55,7 +68,7 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
       <nav aria-label="Sezioni">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}</nav><button class="l-gioca">Corri</button></div></header>
     <section class="l-eroe">
       <div class="l-foto"></div>
-      <nav><button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
+      <nav>${bottoneMio()}<button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
       ${suggerisciIOS() ? '<p class="l-ios"><span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button></p>' : ''}
       <h1>${logo()}</h1>
       <div class="l-invito"><p>Corse sulle strade vere di Lecco: ${GARE.length} gare tra i rioni, lungo il lago e su per le montagne.</p><button class="l-gioca">Corri</button></div>
@@ -82,10 +95,12 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
     ${fasciaLanding(suColore)}
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Quattro coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
-    <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>In ogni gara uno ce l’ha con te, finché non lo batti.</p>
+    <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono quindici e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo.</p>
+      ${bottoneMio('l-mio')}
       <ul>${NOMI.map((n) => `<li>${voltoDi(n)}<b>${n.charAt(0).toUpperCase() + n.slice(1)}</b><span>${esc(PERSONE[n].mestiere)}</span><q>${esc(PERSONE[n].motto)}</q></li>`).join('')}</ul></section>
     <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
       <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
+    ${sezioneCime((id) => esc(GARE.find((g) => g.id === id)!.nome))}
     <section class="l-premi"><div class="l-premi-testo"><h2>Chi vince si tiene i colori</h2><p>Ogni gara vinta regala alla tua auto la livrea di quel posto. E una cartolina, da mandare a chi è arrivato dietro.</p></div>
       <ul>${LIVREE.map((id) => `<li><img src="./landing/livrea-${id}.webp" alt="Un’auto con la livrea di ${esc(GARE.find((t) => t.id === id)!.nome)}" width="640" height="400" loading="lazy" decoding="async"><b>${esc(GARE.find((t) => t.id === id)!.nome)}</b></li>`).join('')}</ul>
       <img class="l-cartolina" src="./landing/cartolina.webp" alt="La cartolina di una vittoria a Pescarenico, al tramonto" width="1000" height="813" loading="lazy" decoding="async"></section>
@@ -97,15 +112,17 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
       <svg class="l-profilo" viewBox="0 ${76 - alto(SALITA)} 300 ${alto(SALITA) + 2}" preserveAspectRatio="none" aria-hidden="true"><path d="${SALITA.alt}L300 84L0 84Z"/></svg>
       <div class="l-fondo"><div class="l-firma">${logo()}</div>
         <div class="l-via"><p>La griglia è pronta. Manchi tu.</p><button class="l-gioca">Corri</button></div>
-        <nav aria-label="In fondo alla pagina"><ul>${SEZIONI.map(([k, n]) => `<li><button data-vai="${k}">${n}</button></li>`).join('')}</ul>
-          <ul><li><button data-info="gioco">Come si gioca</button></li><li><button class="l-condividi">Condividi</button></li><li><button data-info="crediti">Crediti</button></li><li><button class="l-su">Torna in cima</button></li></ul></nav></div>
-      <div class="l-note"><p>Nel gioco le strade sono chiuse. In città si va piano.</p><p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p><p>Realizzato da Skaffo. © 2026 Skaffo</p></div></footer>`
+        <nav aria-label="In fondo alla pagina">${IN_FONDO.map(([titolo, voci]) => `<div><h3>${titolo}</h3><ul>${voci.map((k) => `<li><button data-vai="${k}">${SEZIONI.find(([s]) => s === k)![1]}</button></li>`).join('')}</ul></div>`).join('')}
+          <div><h3>Il gioco</h3><ul><li><button data-pilota>Il tuo pilota</button></li><li><button data-info="gioco">Come si gioca</button></li><li><button class="l-condividi">Condividi</button></li><li><button data-info="crediti">Crediti</button></li>${conContatto ? '<li><button data-info="locali">Il tuo locale</button></li>' : ''}</ul></div></nav></div>
+      <div class="l-note"><p>Nel gioco le strade sono chiuse. In città si va piano.</p><p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p><p>Realizzato da Skaffo. © 2026 Skaffo</p><button class="l-su">Torna in cima</button></div></footer>`
   el.scrollTop = 0
   const foto = el.querySelector<HTMLElement>('.l-foto')!, eroe = el.querySelector<HTMLElement>('.l-eroe')!
   el.querySelectorAll<HTMLElement>('[data-info]').forEach((b) => b.addEventListener('click', () => apriInfo(el, b.dataset.info as Scheda)))
   el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
+  attivaCime(el)
+  el.querySelectorAll('[data-mio], [data-pilota]').forEach((b) => b.addEventListener('click', () => apriGiocatore(el, { classifica: conClassifica })))
   // il cielo: la foto nuova entra di taglio sopra la vecchia, solo quando è pronta. Le altre si scaricano quando si arriva lì
   const cielo = el.querySelector<HTMLElement>('.l-cielo')!, bottoni = [...el.querySelectorAll<HTMLElement>('[data-cielo]')], pronte = new Map<string, HTMLImageElement>()
   const prendi = (f: string, nome: string) => {
@@ -198,10 +215,18 @@ export function apriLanding(entra: (tappa?: string) => void): Landing {
   el.querySelectorAll<HTMLButtonElement>('.l-condividi').forEach((cond) => cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: tra i rioni, lungo il lago e su per le montagne. Si gioca nel browser, anche sul telefono.' }))))
   avviaServiceWorker()
   const manca = el.querySelector<HTMLElement>('[data-manca]')!, orologio = setInterval(() => { manca.textContent = tempoMancante(msAllaProssima()) }, 1000)
+  // il più veloce di oggi: si chiede solo quando la fascia sta per vedersi
+  const primo = el.querySelector<HTMLElement>('.l-sfida-primo')!, guarda = new IntersectionObserver((v) => {
+    if (!v.some((x) => x.isIntersecting)) return
+    guarda.disconnect()
+    const p = provaDiOggi()
+    if (conClassifica) leggiClassifica(p.tappa, p.n, 1).then(([r]) => { if (r) { primo.innerHTML = `Da battere: <b>${esc(r.nome)}</b>, ${tempoTesto(Number(r.tempo))}`; primo.hidden = false } }).catch(() => {})
+  }, { root: el, rootMargin: '300px' })
+  guarda.observe(primo.parentElement!)
   let scritto = ''
   return {
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { clearInterval(orologio); misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
+    chiudi: () => { clearInterval(orologio); guarda.disconnect(); misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
   }
 }

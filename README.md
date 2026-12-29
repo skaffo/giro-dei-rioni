@@ -32,6 +32,21 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
 - **Livree** (`src/livree.ts`): ogni gara vinta regala il disegno di quel posto, da mettere su qualunque auto. Non cambia come va.
 - **Cartolina della vittoria** (`src/cartolina.ts`): una foto presa dal replay, col risultato, da condividere o salvare.
 - **Urti veri** (`src/fisica.ts`): le auto si toccano per come sono fatte, con massa, punto d'urto e attrito: un tamponamento spinge, un colpo sullo spigolo fa girare. Bozzi dove si è preso il colpo, schegge, scintille e rumore di lamiera.
+- **Urti contro le protezioni** (`bordi` in `src/fisica.ts`, `src/transenne.ts`): toccano i quattro spigoli dell'auto, la transenna cede fino a mezzo metro
+  e resta piegata, l'auto striscia, perde velocità o gira secondo l'angolo. Scintille, schegge, polvere, bozzi e rumore dal punto del colpo.
+- **Le montagne** (`src/monti.ts`, `src/cime.ts`): forma dal rilievo a 10 m dell'INGV e colori dal satellite, in gara e nella presentazione, dove otto cime
+  si toccano per sapere quota, storia e gara da cui si vedono.
+- **Il ponte vecchio** (`ponteDiPietra` in `src/luoghi.ts`): undici arcate diverse, speroni, passerelle e ringhiera, costruito guardando le foto.
+- **Fumo dai camini** (`src/fumo.ts`): solo d'inverno, sulle case più vicine alla strada.
+- **A passeggio e al pascolo** (`src/gente.ts`, `src/scena.ts`): otto spettatori nuovi, chi porta fuori il cane, mucche e caprioli in Valsassina.
+- **Il tuo pilota** (`src/giocatore.ts`): prima della prima gara ci si disegna il volto (27 tagli di capelli, occhi, sopracciglia, naso, bocca, barba, segni,
+  gioielli, occhiali, cappelli e tuta) e si sceglie il nome, che prende il posto di «Tu» nelle classifiche. Si salta e si rifà quando si vuole da menu e presentazione.
+  Il volto è un codice di 16 caratteri (`giro.giocatore`): per aggiungere una scelta la si mette in fondo al suo elenco, altrimenti i volti già fatti cambiano.
+- **Cambiare apparecchio** (`src/trasferisci.ts`): scheda «Altrove» del pilota. Un link `#profilo=…` porta volto, nome, vittorie, record e codice della classifica;
+  non passa da un server ed è personale. È una copia: poi i due apparecchi non si aggiornano a vicenda.
+- **Il tuo locale nel gioco** (`src/contatti.ts`): scheda per le attività che vogliono un cartellone o il loro locale sulla strada. L'indirizzo si mette in quel file, in due pezzi;
+  finché manca, sul sito la scheda non si vede.
+- **Classifica in rete** (`src/classifica.ts`, `supabase/schema.sql`): tempi e volti di tutti su Supabase; con «Entra in classifica da solo» i tempi partono a ogni arrivo; senza le due chiavi pubbliche il gioco va lo stesso, con i tempi solo nel browser.
 - **Cartelloni coi detti lecchesi** (`src/cartelli.ts`): su due pali, girati verso chi arriva; nella vista dall'alto si sdraiano per farsi leggere.
 - **Coppe** (`src/coppa.ts`): più gare di fila contro gli stessi sette piloti, con la stessa auto. Coppa del Lago, del Ferro e dei Monti
   (quattro gare l'una) e Gran Giro dei Rioni (tutte e sedici). Punti 10-8-6-5-4-3-2-1, doppi all'ultima gara; ogni gara ha il suo
@@ -46,7 +61,8 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
   dall'una all'altra dal parco chiuso e le vittorie valgono in tutte e due. Chi arriva per la prima volta comincia in carriera, chi giocava già
   resta in libera (`giro.carriera`). Non c'è un salvataggio a parte: contano `giro.vittorie.*` e `giro.duelli`.
 - **Cambio di tempo nel menu**: se gli shader del tempo nuovo non sono pronti compare una rotella col nome del tempo che arriva (`cambiaTempo` in `src/main.ts`).
-- **I piloti e il rivale** (`src/rivali.ts`): i dieci piloti del computer hanno un volto disegnato (SVG a facce piatte), un mestiere e le loro battute;
+- **I piloti e il rivale** (`src/rivali.ts`): i quindici piloti del computer hanno un volto disegnato (SVG a facce piatte), un mestiere e le loro battute;
+  a ogni gara ne vengono estratti sette (`estraiPiloti` in `src/pilota.ts`), in una coppa e in una gara lunga a cronometro restano quelli della partenza;
   sono personaggi inventati. In ogni gara uno «ce l'ha con te»: in coppa è chi ti sta appena davanti in classifica (il secondo, se sei in testa;
   alla prima gara il più veloce), in una gara sola resta lo stesso finché non lo batti. Senza qualifica parte subito davanti, non si fa staccare, si
   affaccia per passare e copre un po' la corsia (`punta` in `src/pilota.ts`; in «Facile» lascia passare come gli altri). Parla al via, al sorpasso,
@@ -60,7 +76,7 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
   cinque settori colorati (✓ verde, ≈ giallo, ✕ nero) contro il miglior pilota del computer simulato, risultato da condividere, serie di giorni.
   In sviluppo `?oggi=AAAA-MM-GG` finge un altro giorno.
 - **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
-- **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
+- **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, colori degli intonaci dalle foto, giardini, boschi, balconi, negozi, pubblico.
 - **Superfici vissute:** intonaci con colature, umido al piede e ombra di gronda, vetri che specchiano il cielo e tende diverse
   da finestra a finestra (`src/case.ts`); prati con zone verdi, paglia, terra nuda e macchie di rovi (`src/scena.ts`, `src/bosco.ts`);
   versanti con chiome, conifere, strati di roccia e canaloni (`src/monti.ts`); asfalto con rappezzi, crepe sigillate, olio e tombini.
@@ -70,11 +86,11 @@ Un campionato solo di venti gare nello stesso elenco e con un solo pulsante «Co
   crepe, rappezzi e tombini.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
 - **Il lago:** i monti si specchiano nell'acqua, la riva bassa è più chiara, di sera si accendono i paesi sull'altra sponda con la scia delle luci; vele, battello di linea e «lucie» all'ormeggio.
-- **Tre telecamere** in gara (tasto C, pulsante in alto o Select): **drone**, quella di partenza (sopra la strada, dietro l'auto, guarda avanti come il volo della presentazione), dall'alto e da dietro.
+- **Quattro telecamere** in gara (tasto C, pulsante in alto o Select): **drone**, quella di partenza (sopra la strada, dietro l'auto, guarda avanti come il volo della presentazione), **elicottero** (di lato e più lontano, segue la corsa come in televisione), dall'alto e da dietro.
 - **Replay** a fine corsa, con tutte le auto: regia automatica (bordo strada con lo zoom, drone, da davanti, ruota, a bordo) o una telecamera a scelta, linea del tempo, ½×, 1×, 2×. Nelle gare a settori si rivede l'ultimo.
 - **Suono** tutto sintetizzato: motori, gomme, eco tra le case, pioggia e vento.
 - **Qualità proporzionata al telefono** e barre di caricamento con l'avanzamento vero.
-- Record, album, risultati e preferenze restano nel browser di chi gioca: per ora non c'è un server.
+- Record, album, risultati e preferenze restano nel browser di chi gioca; in rete vanno solo i tempi che si mandano alla classifica.
 
 ## Come si prova
 
@@ -254,6 +270,9 @@ MAPILLARY_TOKEN=MLY|... python3 scripts/facciate-mapillary.py   # public/piste/f
 MAPILLARY_TOKEN=MLY|... python3 scripts/cielo-mapillary.py      # public/piste/cielo-*.jpg e cielo.json
 ```
 
+Controllo del dicembre 2026: quasi tutti i 411 ritagli erano sbagliati (strada, alberi, parabrezza bagnati). Restano solo dieci pareti buone in Centro
+(`facciate-centro.jpg`); per le altre case si usa soltanto il colore vero dell'intonaco. Rilanciando lo script i ritagli vanno riguardati uno per uno.
+
 Colori veri del territorio (satellite Copernicus Sentinel-2) e fondo vero della strada (porfido):
 
 ```bash
@@ -272,6 +291,10 @@ Le montagne sono un rilievo solo per tutte le tappe, dalle tessere Terrarium (qu
 npm i --no-save sharp
 node scripts/monti.mjs ~/.cache/giro     # public/piste/monti-quote.webp e monti-normali.webp
 node scripts/monti.mjs ~/.cache/giro valsassina   # il secondo rilievo, per le prove con «monti»: "valsassina"
+# poi il rilievo a 10 m sopra a quello: tessere TINITALY 1.1 dell'INGV in <cartella>/dem
+python3 scripts/rilievo-10m.py <cartella>     # rilievo e colori dal satellite
+python3 scripts/monti-10m.py <cartella>       # public/piste/monti*-quote, -normali e -colori.webp
+python3 scripts/panorama-cime.py <cartella>   # il panorama della presentazione
 ```
 
 Un'auto da vicino: `npm run dev` e poi `http://localhost:5173/prove/vetrina.html?f=gerenzone&v=davanti`
@@ -447,8 +470,15 @@ src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di
                            bandiere, festa all'arrivo), apre l'ombrello con la pioggia e mette il giaccone con la neve
 src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta gente c'è vicino; campane a festa all'arrivo,
                            le ore dei campanili e gli scoppi dei fuochi
+src/transenne.ts           le protezioni che si piegano dove si urta
+src/fumo.ts                il fumo dei camini d'inverno
+src/cime.ts                le otto cime della presentazione
+src/classifica.ts          la classifica in rete (Supabase)
 src/carriera.ts            le auto da vincere: quali, dove e quante mancano
-src/rivali.ts              i dieci piloti: volti, battute e il conto con chi ce l'ha con te
+src/giocatore.ts           il pilota di chi gioca: volto, nome, classifica automatica
+src/trasferisci.ts         il link che porta il profilo su un altro apparecchio
+src/contatti.ts            a chi scrive chi vuole comparire nel gioco
+src/rivali.ts              i quindici piloti: volti, battute e il conto con chi ce l'ha con te
 src/fuochi.ts              i fuochi d'artificio di chi vince una coppa, tutti nello shader
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta
 src/case.ts                le case: tipo scelto da uso vero, area e altezza (persiane, tapparelle, condominio, capannone, pietra,
@@ -480,6 +510,9 @@ scripts/auto-meshy.mjs     da un modello Meshy a un'auto del gioco
 scripts/auto-leggera.mjs   da un GLB di milioni di triangoli a un modello leggero (ritocchi in auto-ritocchi.json)
 scripts/ambiente-meshy.mjs pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo file
 scripts/monti.mjs          le montagne intorno a Lecco da Terrarium, una volta sola per tutte le tappe
+scripts/rilievo-10m.py     rilievo TINITALY a 10 m e Sentinel-2, base dei due script qui sotto
+scripts/monti-10m.py       le montagne del gioco a 10 m, con i colori veri
+scripts/panorama-cime.py   il panorama delle cime nella presentazione
 scripts/doppia-carreggiata.mjs  Belledo: le due carreggiate alla stessa quota e senza toccarsi
 scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
 scripts/topografia.py      altezze, usi e volumi mancanti delle case dal Database Geo-Topografico regionale
@@ -788,7 +821,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 
 ## 6. Classifica e fantasmi
 
-Oggi i risultati si salvano solo nel browser. `src/risultati.ts` definisce `Risultato` e l'interfaccia `Archivio`
+I risultati si salvano nel browser e, se si vuole, nella classifica in rete (`src/classifica.ts`, tabelle e regole in `supabase/schema.sql`). `src/risultati.ts` definisce `Risultato` e l'interfaccia `Archivio`
 (`salva`, `migliori`): per le gare vere si scrive un secondo archivio che parla col database, senza toccare il gioco.
 Un tempo mandato dal browser si può falsificare, quindi il server deve ricontrollarlo prima di metterlo in classifica.
 

@@ -36,7 +36,7 @@ const VERSIONE = 1
 const OGNI = 6
 const Q_POS = 0.05
 const Q_ANGOLO = 2048
-const NOME_MAX = 16
+export const NOME_MAX = 16
 const PREFISSO = '#sfida='
 
 /** Il nome arriva da un link: niente caratteri di controllo né spazi strani, al più 16 caratteri. */
@@ -82,18 +82,18 @@ function fnv(b: Uint8Array, fine = b.length) {
   return h >>> 0
 }
 
-const base64url = (b: Uint8Array) => {
+export const base64url = (b: Uint8Array) => {
   let s = ''
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
-const daBase64url = (s: string) => {
+export const daBase64url = (s: string) => {
   if (!/^[A-Za-z0-9_-]*$/.test(s)) throw new Error('caratteri')
   const t = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4))
   return Uint8Array.from(t, (c) => c.charCodeAt(0))
 }
 
-async function passaDa(b: Uint8Array, flusso: GenericTransformStream, max: number) {
+export async function passaDa(b: Uint8Array, flusso: GenericTransformStream, max: number) {
   const lettore = new Blob([b as BlobPart]).stream().pipeThrough(flusso as unknown as ReadableWritablePair<Uint8Array, Uint8Array>).getReader()
   const pezzi: Uint8Array[] = []
   let tot = 0
@@ -109,7 +109,7 @@ async function passaDa(b: Uint8Array, flusso: GenericTransformStream, max: numbe
   for (const p of pezzi) { out.set(p, o); o += p.length }
   return out
 }
-const comprimeQui = () => { try { return typeof CompressionStream !== 'undefined' && !!new CompressionStream('deflate-raw') } catch { return false } }
+export const comprimeQui = () => { try { return typeof CompressionStream !== 'undefined' && !!new CompressionStream('deflate-raw') } catch { return false } }
 const decomprimeQui = () => { try { return typeof DecompressionStream !== 'undefined' && !!new DecompressionStream('deflate-raw') } catch { return false } }
 
 // ---------------------------------------------------------------- codifica
@@ -240,8 +240,8 @@ export function testoSfida(tappa: string, meteo: Condizione, tempo: number, batt
 
 // ---------------------------------------------------------------- interfaccia
 const CHIAVE_NOME = 'giro.nome'
-const leggiNome = () => { try { return pulisciNome(localStorage.getItem(CHIAVE_NOME) ?? '') } catch { return '' } }
-const scriviNome = (s: string) => { try { localStorage.setItem(CHIAVE_NOME, s) } catch { /* pazienza */ } }
+export const leggiNome = () => { try { return pulisciNome(localStorage.getItem(CHIAVE_NOME) ?? '') } catch { return '' } }
+export const scriviNome = (s: string) => { try { localStorage.setItem(CHIAVE_NOME, s) } catch { /* pazienza */ } }
 
 interface Colori { rione: string; su: string }
 

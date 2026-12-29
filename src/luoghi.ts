@@ -623,7 +623,7 @@ function mettiStadio(scena: Scena) {
 }
 
 // ---------------------------------------------------------------- i ponti
-/** Le arcate di pietra del ponte Azzone Visconti (1336–1338) e le travi degli altri ponti, dove la strada passa sull'acqua. */
+/** Il ponte Azzone Visconti (1336–1338, undici arcate, 131 metri) e le travi degli altri ponti, dove la strada passa sull'acqua. */
 function ponti(scena: Scena) {
   const p = scena.pista, acqua = p.dati.acqua ?? 198.5
   const vie = (p.dati as DatiTappa & { vie?: [string, number, string][] }).vie ?? []
@@ -644,12 +644,16 @@ function ponti(scena: Scena) {
   }
   for (const t of tratti) {
     const vecchio = /Azzone Visconti/i.test(t.nome)
-    const g = vecchio ? ponteDiPietra(p, t.s0, t.s1, acqua) : ponteDiCemento(p, t.s0, t.s1, acqua)
-    const mat = vecchio ? materialePietra() : new THREE.MeshStandardMaterial({ color: '#b9b6ae', roughness: 0.9 })
-    const m = new THREE.Mesh(g, mat)
-    m.castShadow = m.receiveShadow = true
-    m.name = vecchio ? 'ponteVecchio' : 'ponte'
-    scena.scena.add(m)
+    const aggiungi = (g: THREE.BufferGeometry, mat: THREE.Material, nome: string, ombra = true) => {
+      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = ombra; m.name = nome; scena.scena.add(m)
+    }
+    if (!vecchio) { aggiungi(ponteDiCemento(p, t.s0, t.s1, acqua), new THREE.MeshStandardMaterial({ color: '#b9b6ae', roughness: 0.9 }), 'ponte'); continue }
+    const g = ponteDiPietra(p, t.s0, t.s1, acqua), pietra = materialePietra(), conci = pietra.clone()
+    // pietra di Lecco: calda e macchiata sui muri, più chiara sui conci e sui basamenti
+    pietra.color.set('#ece6d8'); conci.color.set('#ffffff')
+    aggiungi(g.pietra, pietra, 'ponteVecchio'); aggiungi(g.conci, conci, 'ponteVecchio')
+    aggiungi(g.ferro, new THREE.MeshStandardMaterial({ color: '#5a3a30', roughness: 0.65, metalness: 0.2 }), 'ponteVecchio')
+    aggiungi(g.ringhiera, materialeRinghiera(), 'ponteVecchio', false)
   }
 }
 
@@ -661,62 +665,86 @@ function curvo(p: Pista, s0: number) {
   }
 }
 
-/** Il ponte vecchio: undici arcate a tutto sesto o ribassate dove la strada è più bassa, pile coi rostri, parapetto. */
+/** Le undici campate vere, da Lecco verso Malgrate (misurate a occhio sulle foto: conta la proporzione). La sesta è la grande. */
+const CAMPATE = [6.4, 6.4, 6.8, 8.4, 9.6, 14, 10.4, 7.6, 7, 8.6, 9.4]
+
+/** Il ponte vecchio com'è oggi: piano, di pietra chiara, archi a tutto sesto col loro giro di conci, pile quadrate coi
+ *  contrafforti tozzi e il basamento a filo d'acqua; ai lati le passerelle di ferro bruno su mensole, coi tubi sotto. */
 function ponteDiPietra(p: Pista, s0: number, s1: number, acqua: number) {
-  // si appoggia un po' oltre l'acqua, sulle spalle
-  s0 -= 4; s1 += 4
-  const L = s1 - s0, n = 11, pila = 2.6, w = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) => p.a(s0 + L * t).w)) / 2 + 0.7
-  const strada = (u: number) => p.a(s0 + u).y - 0.06, fondo = acqua - 2.6, imposta = acqua + 1.1
-  // le campate: più larghe dove c'è più altezza (al centro, sulla schiena d'asino)
-  const pesi: number[] = []
-  for (let i = 0; i < n; i++) pesi.push(Math.max(1, strada(((i + 0.5) / n) * L) - imposta - 1.2))
-  const tot = pesi.reduce((a, b) => a + b, 0), luce = L - pila * (n + 1)
-  const archi: { a: number; b: number; freccia: number }[] = []
+  s0 -= 4; s1 += 4 // si appoggia un po' oltre l'acqua, sulle spalle
+  const L = s1 - s0, n = CAMPATE.length, w = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) => p.a(s0 + L * t).w)) / 2 + 0.55
+  const strada = (u: number) => p.a(s0 + u).y - 0.06, fondo = acqua - 2.6, daLecco = p.a(s0).x > p.a(s1).x // Lecco è a est
+  const luci = daLecco ? CAMPATE : [...CAMPATE].reverse(), tot = luci.reduce((a, b) => a + b, 0), pila = (L * 0.25) / (n + 1), k = (L - pila * (n + 1)) / tot
+  const archi: { a: number; b: number; freccia: number; piede: number }[] = []
   let u = pila
-  for (let i = 0; i < n; i++) {
-    const c = (luce * pesi[i]) / tot, m = u + c / 2
-    archi.push({ a: u, b: u + c, freccia: Math.max(1.2, Math.min(c / 2, strada(m) - imposta - 1.1)) })
-    u += c + pila
+  for (const luce of luci) {
+    const c = luce * k, alto = strada(u + c / 2) - 1.15 - acqua, freccia = Math.max(1, Math.min(c / 2, alto - 0.7))
+    archi.push({ a: u, b: u + c, freccia, piede: acqua + Math.max(0.7, Math.min(alto - freccia, 2.6)) }); u += c + pila
   }
-  // la sagoma vista di fianco: dal fondo alla strada (con il parapetto sopra), con i vuoti delle arcate
+  /** i punti del giro dell'arco, da destra a sinistra, allargato di `più` */
+  const giro = (a: (typeof archi)[number], più = 0) => {
+    const c = a.b - a.a, R = (c * c / 4 + a.freccia * a.freccia) / (2 * a.freccia), cy = a.piede + a.freccia - R, φ = Math.asin(Math.min(1, c / 2 / R)), punti: [number, number][] = []
+    const Φ = a.freccia > c / 2 - 0.01 ? Math.PI / 2 : φ
+    for (let i = 0; i <= 20; i++) { const t = Math.PI / 2 - Φ + (i / 20) * 2 * Φ; punti.push([(a.a + a.b) / 2 + Math.cos(t) * (R + più), cy + Math.sin(t) * (R + più)]) }
+    return punti
+  }
   const forma = new THREE.Shape(), passi = Math.ceil(L / 2)
-  forma.moveTo(0, fondo)
-  forma.lineTo(L, fondo)
+  forma.moveTo(0, fondo); forma.lineTo(L, fondo)
   for (let i = passi; i >= 0; i--) { const uu = (i / passi) * L; forma.lineTo(uu, strada(uu)) }
   forma.lineTo(0, fondo)
   for (const a of archi) {
-    const c = a.b - a.a, R = (c * c / 4 + a.freccia * a.freccia) / (2 * a.freccia), cy = imposta + a.freccia - R, cx = (a.a + a.b) / 2
-    const φ = Math.asin(Math.min(1, c / 2 / R)), buco = new THREE.Path()
-    buco.moveTo(a.a, acqua - 1.5)
-    for (let k = 0; k <= 16; k++) { const t = Math.PI / 2 + φ - (k / 16) * 2 * φ; buco.lineTo(cx + Math.cos(t) * R, cy + Math.sin(t) * R) }
-    buco.lineTo(a.b, acqua - 1.5)
-    forma.holes.push(buco)
+    const buco = new THREE.Path(); buco.moveTo(a.b, acqua - 2)
+    for (const [x, y] of giro(a)) buco.lineTo(x, y)
+    buco.lineTo(a.a, acqua - 2); forma.holes.push(buco)
   }
-  const pezzi: THREE.BufferGeometry[] = []
-  pezzi.push(estrudi(new THREE.ExtrudeGeometry(forma, { depth: 2 * w, bevelEnabled: false, curveSegments: 2 }), p, s0, -w))
-  // il parapetto: un muretto di pietra di 1 m, oltre le transenne
+  const pietra = [estrudi(new THREE.ExtrudeGeometry(forma, { depth: 2 * w, bevelEnabled: false }), p, s0, -w)], conci: THREE.BufferGeometry[] = [], ferro: THREE.BufferGeometry[] = []
+  /** una scatola: da u0 a u1 lungo il ponte, da y0 a y1, da d0 a d1 di lato */
+  const scatola = (dove: THREE.BufferGeometry[], u0: number, u1: number, y0: number, y1: number, d0: number, d1: number) => {
+    const g = new THREE.BoxGeometry(u1 - u0, y1 - y0, Math.abs(d1 - d0)).toNonIndexed().translate((u0 + u1) / 2, (y0 + y1) / 2, (d0 + d1) / 2)
+    dove.push(estrudi(g, p, s0, 0))
+  }
   for (const lato of [-1, 1]) {
-    const par = new THREE.Shape(); par.moveTo(0, strada(0) - 0.3)
-    for (let i = 0; i <= passi; i++) { const uu = (i / passi) * L; par.lineTo(uu, strada(uu) + 0.95) }
-    for (let i = passi; i >= 0; i--) { const uu = (i / passi) * L; par.lineTo(uu, strada(uu) - 0.3) }
-    pezzi.push(estrudi(new THREE.ExtrudeGeometry(par, { depth: 0.45, bevelEnabled: false }), p, s0, lato > 0 ? w : -w - 0.45))
-  }
-  // le pile coi rostri appuntiti, a monte e a valle, fino a metà arcata
-  for (let i = 1; i < n; i++) {
-    const m = (archi[i - 1].b + archi[i].a) / 2, alto = imposta + Math.min(archi[i - 1].freccia, archi[i].freccia) * 0.55
-    for (const lato of [-1, 1]) {
-      const t = new THREE.Shape(); t.moveTo(-pila / 2, 0); t.lineTo(pila / 2, 0); t.lineTo(0, pila * 0.95); t.lineTo(-pila / 2, 0)
-      const g = new THREE.ExtrudeGeometry(t, { depth: alto - fondo, bevelEnabled: false }).rotateX(-Math.PI / 2) // ora y = quota, la punta verso -z
-      const P = g.attributes.position, out: number[] = []
-      for (let k = 0; k < P.count; k++) curvo(p, s0)(m + P.getX(k), fondo + P.getY(k), lato * (w - P.getZ(k)), out)
-      // in punta, un cappello di pietra
-      g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); pezzi.push(g)
-      const cap = new THREE.ConeGeometry(pila * 0.62, 1.5, 3, 1).toNonIndexed(), C = cap.attributes.position, o2: number[] = []
-      for (let k = 0; k < C.count; k++) curvo(p, s0)(m + C.getX(k), alto + 0.75 + C.getY(k), lato * (w + 0.35 + C.getZ(k)), o2)
-      cap.setAttribute('position', new THREE.Float32BufferAttribute(o2, 3)); pezzi.push(cap)
+    // il giro di conci intorno a ogni arco, appena in fuori: uno per uno, così si leggono le giunture
+    for (const a of archi) {
+      const dentro = giro(a), fuori = giro(a, 0.62)
+      for (let i = 0; i < 20; i++) {
+        const x = (t: number, q: [number, number][]) => [q[i][0] + (q[i + 1][0] - q[i][0]) * t, q[i][1] + (q[i + 1][1] - q[i][1]) * t] as const
+        const f = new THREE.Shape(); [x(0.04, dentro), x(0.96, dentro), x(0.96, fuori), x(0.04, fuori)].forEach(([X, Y], j) => (j ? f.lineTo(X, Y) : f.moveTo(X, Y)))
+        conci.push(estrudi(new THREE.ExtrudeGeometry(f, { depth: 0.1, bevelEnabled: false }), p, s0, lato > 0 ? w : -w - 0.1))
+      }
+    }
+    // i contrafforti quadrati davanti alle pile, col cappello piatto, e il basamento largo a filo d'acqua
+    for (let i = 1; i < n; i++) {
+      const m = (archi[i - 1].b + archi[i].a) / 2, h = pila / 2 + 0.05, cima = acqua + Math.max(2, (strada(m) - acqua) * 0.62)
+      scatola(pietra, m - h, m + h, fondo, cima, lato * (w - 0.1), lato * (w + 1.7))
+      scatola(conci, m - h - 0.14, m + h + 0.14, cima, cima + 0.24, lato * (w - 0.1), lato * (w + 1.86))
+      scatola(conci, m - h - 0.8, m + h + 0.8, fondo, acqua + 0.28, lato * (w - 0.5), lato * (w + 2.7))
     }
   }
-  return unisci(pezzi)
+  // le passerelle: trave, piano, mensole ogni tre metri e mezzo, due tubi e la ringhiera coi montanti
+  const FUORI = w + 1.35, rete: number[] = [], reteU: number[] = [], metti = curvo(p, s0)
+  for (const lato of [-1, 1]) for (let i = 0; i < passi; i++) {
+    const u0 = (i / passi) * L, u1 = ((i + 1) / passi) * L, y = (strada(u0) + strada(u1)) / 2 + 0.1
+    scatola(ferro, u0, u1, y - 0.12, y, lato * (w - 0.05), lato * FUORI)
+    scatola(ferro, u0, u1, y - 0.34, y - 0.12, lato * (FUORI - 0.12), lato * FUORI)
+    scatola(ferro, u0, u1, y - 0.62, y - 0.44, lato * (w + 0.3), lato * (w + 0.48)); scatola(ferro, u0, u1, y - 0.6, y - 0.48, lato * (w + 0.62), lato * (w + 0.74))
+    scatola(ferro, u0, u1, y + 1.06, y + 1.14, lato * (FUORI - 0.1), lato * (FUORI - 0.02)); scatola(ferro, u0, u1, y + 0.1, y + 0.15, lato * (FUORI - 0.08), lato * (FUORI - 0.04))
+    scatola(ferro, u0 - 0.04, u0 + 0.04, y - 0.1, y + 1.1, lato * (FUORI - 0.1), lato * (FUORI - 0.02))
+    if (i % 2 === 0) scatola(ferro, u0 - 0.06, u0 + 0.06, y - 0.72, y - 0.12, lato * (w - 0.05), lato * (w + 0.95))
+    const d = lato * (FUORI - 0.06), q: number[][] = [[u0, y + 0.12], [u1, y + 0.12], [u1, y + 1.08], [u0, y + 0.12], [u1, y + 1.08], [u0, y + 1.08]]
+    for (const [a, b] of q) { metti(a, b, d, rete); reteU.push(a / 1.12, b > y + 0.5 ? 1 : 0) }
+  }
+  const ringhiera = new THREE.BufferGeometry()
+  ringhiera.setAttribute('position', new THREE.Float32BufferAttribute(rete, 3)); ringhiera.setAttribute('uv', new THREE.Float32BufferAttribute(reteU, 2)); ringhiera.computeVertexNormals()
+  return { pietra: unisci(pietra), conci: unisci(conci), ferro: unisci(ferro), ringhiera }
+}
+
+/** Le bacchette della ringhiera: una trama che da lontano sfuma in un velo, così non sfarfalla. */
+function materialeRinghiera() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 8
+  const g = c.getContext('2d')!; g.fillStyle = '#5a3a30'; for (let k = 0; k < 8; k++) g.fillRect(k * 16 + 6, 0, 4, 8)
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.7 })
 }
 
 /** Ponti moderni: trave di cemento sotto la carreggiata, marciapiedi e pile a lama. */

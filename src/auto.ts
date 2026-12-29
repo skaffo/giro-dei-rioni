@@ -479,19 +479,6 @@ export function ammacca(m: ModelloAuto, a: Auto, x: number, z: number, nx: numbe
 export function vivi(m: ModelloAuto, a: Auto, dt: number) {
   const s = m.aspetto, v = a.velocità
   s.sporco.value = Math.min(1, s.sporco.value + dt * (v * 0.00028 + a.slittamento * 0.012))
-  const u = a.urto
-  if (u && u.forza > 0.12) {
-    const dx = u.x - a.x, dz = u.z - a.z, sn = Math.sin(a.θ), cs = Math.cos(a.θ)
-    const lz = THREE.MathUtils.clamp(dx * sn + dz * cs, -s.d.L / 2 + 0.2, s.d.L / 2 - 0.2)
-    const lx = Math.sign(dx * cs - dz * sn || 1) * s.d.W / 2 // sul fianco che ha toccato
-    // un bozzo vicino a uno già fatto lo approfondisce, se no se ne fa uno nuovo
-    const vicino = s.ammacchi.value.find((b) => Math.hypot(b.x - lx, b.z - lz) < 0.3)
-    const b = vicino ?? s.ammacchi.value[s.prossimo++ % 4]
-    if (!vicino) b.set(lx, s.d.quota, lz, 0)
-    b.w = Math.min(0.045, b.w + u.forza * 0.03)
-    s.sporco.value = Math.min(1, s.sporco.value + u.forza * 0.04)
-    s.molla.v += u.forza * 0.6
-  }
   // dondolio dopo una botta: rollio e beccheggio tornano a posto oscillando
   const dn = s.dondola
   for (const k of ['z', 'x'] as const) { const vk = k === 'z' ? 'vz' : 'vx'; dn[vk] += (-190 * dn[k] - 9 * dn[vk]) * dt; dn[k] = THREE.MathUtils.clamp(dn[k] + dn[vk] * dt, -0.13, 0.13) }

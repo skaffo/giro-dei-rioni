@@ -3,6 +3,7 @@
 // portali a LED, strisce luminose e cordoli nelle curve, torri faro, bandiere a vela, fumogeni, scritte
 // sull'asfalto. Nessuno sponsor, nessun marchio. Ogni famiglia di pezzi è una sola chiamata di disegno.
 
+import { glslPieghe, type uniformiPieghe } from './transenne'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Curva } from './curve'
@@ -104,7 +105,7 @@ export interface Luminoso { mat: THREE.MeshStandardMaterial; giorno: number; not
 
 export interface Allestimento { luminosi: Luminoso[]; torri: { x: number; y: number; z: number; tx: number; tz: number }[] }
 
-export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: Tavolozza, u: UniformiEvento, leggera: boolean): Allestimento {
+export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: Tavolozza, u: UniformiEvento, leggera: boolean, pieghe: ReturnType<typeof uniformiPieghe>): Allestimento {
   const L = pista.lunghezza, luminosi: Luminoso[] = []
   const bianco = new THREE.Color('#f4f4f2')
   const porte = pista.dati.porte.map((o) => pista.sPorta(o))
@@ -146,7 +147,8 @@ export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: 
     const vs = `varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`
     const colore = { value: t.evento }
     metti(led.geometria(), new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { ...u, uColore: colore }, vertexShader: vs,
+      side: THREE.DoubleSide, uniforms: { ...u, ...pieghe, uColore: colore },
+      vertexShader: `${glslPieghe} varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 mv = modelViewMatrix * vec4(piega(position, 1.0), 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uColore; uniform float uTempo, uNotte, uNebbia; varying vec2 vU; varying float vD;
         void main(){
           // punte che corrono in avanti lungo la striscia

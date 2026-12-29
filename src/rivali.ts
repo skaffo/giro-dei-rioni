@@ -1,4 +1,4 @@
-// Chi sono i dieci piloti del computer: il volto disegnato, il mestiere e quello che dicono. Sono personaggi inventati.
+// Chi sono i quindici piloti del computer: il volto disegnato, il mestiere e quello che dicono. Sono personaggi inventati.
 // In ogni gara uno ce l'ha con te: nelle coppe è chi ti sta davanti in classifica (o il secondo, se sei in testa).
 // Come guida chi ti punta è in pilota.ts (`punta`); quando parla lo decide main.ts.
 
@@ -9,22 +9,23 @@ export type Momento = 'via' | 'passa' | 'passato' | 'urto' | 'vince' | 'perde'
 interface Persona { mestiere: string; motto: string; volto: string; dice: Record<Momento, string[]> }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-const p = (d: string, f: string, x = '') => `<path d="${d}" fill="${f}" ${x}/>`
-const t = (d: string, c: string, w: number) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
-const SCURO = '#1b1a20'
+export const p = (d: string, f: string, x = '') => `<path d="${d}" fill="${f}" ${x}/>`
+export const t = (d: string, c: string, w: number) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
+export const SCURO = '#1b1a20'
 /** Testa e spalle a facce piatte, luce da sinistra come le coppe. `tuta` = il suo colore. */
-function testa(tuta: string, pelle: string, ombra: string, o: { dietro?: string; occhi?: string; bocca?: string; sopra?: string; naso?: string; sopracciglia?: string; ciglia?: string }) {
+export function testa(tuta: string, pelle: string, ombra: string, o: { dietro?: string; occhi?: string; bocca?: string; sopra?: string; naso?: string; sopracciglia?: string; ciglia?: string; /** la mascella: metà destra e metà sinistra, da (70,55) a (30,55) */ viso?: [string, string]; /** quanto sono spesse le sopracciglia */ peso?: number; petto?: [string, string, string, string] }) {
+  const [destra, sinistra] = o.viso ?? ['L70 55Q67 70 50 77', 'Q33 70 30 55'], petto = o.petto ?? ['#23262e', '#15171c', '#fff', '#d5d9df']
   return p('M0 0H100V100H0Z', tuta) + p('M100 0V100H0Z', 'rgba(0,0,0,0.16)') + (o.dietro ?? '')
-    + p('M6 100C8 84 24 78 40 76H60C76 78 92 84 94 100Z', '#23262e') + p('M50 76H60C76 78 92 84 94 100H50Z', '#15171c') + p('M22 82L30 79L36 100H27Z', '#fff') + p('M78 82L70 79L64 100H73Z', '#d5d9df')
+    + p('M6 100C8 84 24 78 40 76H60C76 78 92 84 94 100Z', petto[0]) + p('M50 76H60C76 78 92 84 94 100H50Z', petto[1]) + p('M22 82L30 79L36 100H27Z', petto[2]) + p('M78 82L70 79L64 100H73Z', petto[3])
     + p('M39 62H61V78L50 87L39 78Z', ombra)
     + p('M25 43h6v13h-3q-4-5-3-13Z', pelle) + p('M75 43h-6v13h3q4-5 3-13Z', ombra)
-    + p('M29 36Q30 18 50 18Q70 18 71 36L70 55Q67 70 50 77Q33 70 30 55Z', pelle) + p('M50 18Q70 18 71 36L70 55Q67 70 50 77Z', ombra)
+    + p(`M29 36Q30 18 50 18Q70 18 71 36${destra}${sinistra}Z`, pelle) + p(`M50 18Q70 18 71 36${destra}Z`, ombra)
     + (o.occhi ?? [40, 60].map((x) => `<ellipse cx="${x}" cy="46" rx="4.400" ry="3.300" fill="#fff"/><circle cx="${x + 0.6}" cy="46" r="2.200" fill="${o.ciglia ?? SCURO}"/>`).join(''))
-    + t(o.sopracciglia ?? 'M34 39L45 39M55 39L66 39', o.ciglia ?? SCURO, 3) + p(o.naso ?? 'M50 45L45 58L51 60Z', 'rgba(70,20,0,0.28)') + (o.bocca ?? t('M42 66Q50 71 58 66', '#6b2418', 2.6)) + (o.sopra ?? '')
+    + t(o.sopracciglia ?? 'M34 39L45 39M55 39L66 39', o.ciglia ?? SCURO, o.peso ?? 3) + p(o.naso ?? 'M50 45L45 58L51 60Z', 'rgba(70,20,0,0.28)') + (o.bocca ?? t('M42 66Q50 71 58 66', '#6b2418', 2.6)) + (o.sopra ?? '')
 }
 const CHIARA = ['#f3c7a2', '#dba47c'], ROSEA = ['#f6cdb4', '#e2a78a'], BRUNA = ['#dca177', '#bd7f55']
-const lenti = (vetro: string, montatura: string, r = 8) => [40, 60].map((x) => `<circle cx="${x}" cy="46" r="${r}" fill="${vetro}" stroke="${montatura}" stroke-width="2.400"/>`).join('') + t('M48 45H52M32 44L27 43M68 44L73 43', montatura, 2.4)
-const occhi = (c: string, y = 46) => [40, 60].map((x) => `<ellipse cx="${x}" cy="${y}" rx="4.400" ry="3.300" fill="#fff"/><circle cx="${x + 0.6}" cy="${y}" r="2.200" fill="${c}"/>`).join('')
+export const lenti = (vetro: string, montatura: string, r = 8) => [40, 60].map((x) => `<circle cx="${x}" cy="46" r="${r}" fill="${vetro}" stroke="${montatura}" stroke-width="2.400"/>`).join('') + t('M48 45H52M32 44L27 43M68 44L73 43', montatura, 2.4)
+export const occhi = (c: string, y = 46) => [40, 60].map((x) => `<ellipse cx="${x}" cy="${y}" rx="4.400" ry="3.300" fill="#fff"/><circle cx="${x + 0.6}" cy="${y}" r="2.200" fill="${c}"/>`).join('')
 const colore = (nome: string) => PILOTI.find((x) => x.nome === nome)!.colore
 
 export const PERSONE: Record<string, Persona> = {
@@ -68,6 +69,26 @@ export const PERSONE: Record<string, Persona> = {
     volto: testa(colore('il Dino'), ...CHIARA as [string, string], { ciglia: '#d9dce2', occhi: lenti('#f3f7fa', '#c9a13b', 7) + `<circle cx="41" cy="46" r="2.100" fill="${SCURO}"/><circle cx="61" cy="46" r="2.100" fill="${SCURO}"/>`, sopracciglia: 'M33 36Q40 32 46 36M54 36Q60 32 67 36', bocca: p('M30 54Q36 61 50 59Q64 61 70 54L69 64Q65 76 50 82Q35 76 31 64Z', '#eef0f3') + p('M50 59Q64 61 70 54L69 64Q65 76 50 82Z', '#ced3db') + t('M44 67Q50 70 56 67', '#8c4a3c', 2.4), sopra: p('M25 46Q22 32 30 28L32 44ZM75 46Q78 32 70 28L68 44Z', '#e4e7ec') + p('M38 22Q46 18 52 21Q44 23 40 28Z', 'rgba(255,255,255,0.55)') }),
     dice: { via: ['Sono le… ora. Partiamo.', 'Ti do due secondi. Poi me li riprendo.'], passa: ['Tic, tac. Passato.'], passato: ['Sei in anticipo. Non dura.'], urto: ['Gli ingranaggi! Con delicatezza!'],
       vince: ['Puntuale al centesimo.', 'Il tuo orologio va indietro.'], perde: ['Hai spaccato il secondo. E me.', 'Ricontrollo il cronometro. No, è giusto.'] } },
+  'il Giuanin': { mestiere: 'Traghettatore sull’Adda', motto: 'Di qua o di là, basta decidersi.',
+    volto: testa(colore('il Giuanin'), ...BRUNA as [string, string], { ciglia: '#c3c8d0', sopracciglia: 'M33 39Q40 35 46 39M54 39Q60 35 67 39', bocca: p('M33 64Q41 56 50 60Q59 56 67 64L71 60Q68 69 58 66.500Q50 64 42 66.500Q32 69 29 60Z', '#eceff3') + p('M50 60Q59 56 67 64L71 60Q68 69 58 66.500Q50 64 50 64Z', '#c3c8d0'), sopra: p('M27 44Q25 35 30 30H34V42ZM73 44Q75 35 70 30H66V42Z', '#d9dde3') + p('M29 27L31 13Q50 8 69 13L71 27Z', '#f0d58a') + p('M50 10.500Q60 10.500 69 13L71 27H50Z', '#d2b25f') + p('M29.500 22H70.500L71 28H29Z', '#8e1b3a') + p('M12 30Q50 20 88 30Q84 35 50 31Q16 35 12 30Z', '#f0d58a') + p('M50 25Q74 25 88 30Q84 35 50 31Z', '#d2b25f') }),
+    dice: { via: ['Si parte appena siete tutti a bordo.', 'La corrente la conosco. Tu no.'], passa: ['Si passa di là, permesso!'], passato: ['Vai, vai. Il fiume arriva sempre.'], urto: ['Ehi, mi rovesci la barca!'],
+      vince: ['Attraccato per primo.', 'Biglietto di ritorno?'], perde: ['Hai preso la corrente buona.', 'Ti porto di là gratis, te lo sei meritato.'] } },
+  'la Teresina': { mestiere: 'Casara in Valsassina', motto: 'Ci vuole la giusta stagionatura.',
+    volto: testa(colore('la Teresina'), ...ROSEA as [string, string], { ciglia: '#6b4122', occhi: occhi('#4a6b2a'), sopracciglia: 'M34 38Q40 35 46 38M54 38Q60 35 66 38', bocca: '<circle cx="35" cy="58" r="5" fill="rgba(226,80,70,0.3)"/><circle cx="65" cy="58" r="5" fill="rgba(200,50,50,0.3)"/>' + p('M41 63Q50 73 59 63Z', '#fff') + t('M41 63Q50 73 59 63Z', '#a1283c', 2), sopra: p('M28 42Q27 27 50 25Q73 27 72 42Q66 32 50 31Q34 32 28 42Z', '#8c5a32') + p('M24 44Q18 10 50 9Q82 10 76 44L71 31Q50 22 29 31Z', '#f4f6f8') + p('M50 9Q82 10 76 44L71 31Q61 26.500 50 26.500Z', '#d3d8df') + [[36, 20], [46, 15], [57, 19], [66, 24], [70, 33], [30, 29]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.900" fill="#d6304a"/>`).join('') }),
+    dice: { via: ['Ho munto alle cinque. Sono già sveglia, io.', 'Ti lascio la crosta.'], passa: ['Largo, che il latte va a male!'], passato: ['Corri, corri. Sei ancora fresco.'], urto: ['Oh! Mi fai cagliare tutto!'],
+      vince: ['Stagionata al punto giusto.', 'Dopo passa, che c’è la formaggella.'], perde: ['Bella corsa. Hai sostanza.', 'Ti sei meritato una fetta. Grossa.'] } },
+  'il Luisin': { mestiere: 'Campanaro', motto: 'Quando arrivo, si sente.',
+    volto: testa(colore('il Luisin'), ...CHIARA as [string, string], { dietro: p('M18 36Q14 50 21 56L30 52V36ZM82 36Q86 50 79 56L70 52V36Z', '#c9cdd4'), ciglia: '#6d727c', occhi: lenti('rgba(255,255,255,0.35)', '#2b2f38', 7.4) + `<circle cx="41" cy="46" r="2.200" fill="${SCURO}"/><circle cx="61" cy="46" r="2.200" fill="${SCURO}"/>`, sopracciglia: 'M33 35Q39 30 46 35M54 35Q61 30 67 35', bocca: t('M40 64Q50 73 60 64', '#6b2418', 2.8), sopra: p('M27 45Q24 34 29 27Q34 30 31 44ZM73 45Q76 34 71 27Q66 30 69 44Z', '#d9dde3') + p('M40 19Q46 15 53 19Q46 20 42 24Z', 'rgba(255,255,255,0.55)') }),
+    dice: { via: ['Tre rintocchi e si va.', 'Oggi suono a festa. Per me.'], passa: ['Din don, permesso!'], passato: ['Ti sento arrivare lontano. Lontanissimo.'], urto: ['Che botto! Era la campana grossa?'],
+      vince: ['Suonate, suonate. Ho vinto io.', 'L’ora esatta della tua sconfitta.'], perde: ['Stasera un rintocco anche per te.', 'Me le hai suonate. Complimenti.'] } },
+  'la Carmen': { mestiere: 'Agente della Locale', motto: 'Patente e libretto.',
+    volto: testa(colore('la Carmen'), ...BRUNA as [string, string], { dietro: p('M24 70Q17 20 50 18V70Z', '#1f1c24') + p('M76 70Q83 20 50 18V70Z', '#121016'), ciglia: '#1b161c', occhi: occhi('#3b2a1c') + t('M35.500 44.500L32.500 42M64.500 44.500L67.500 42', '#1b161c', 1.8), sopracciglia: 'M34 39L46 40M54 40L66 36', bocca: t('M42 66Q50 68 59 64', '#a81e36', 3.4), sopra: p('M28 46Q27 30 40 27L34 42ZM72 46Q73 30 60 27L66 42Z', '#1f1c24') + p('M25 27Q21 8 50 7Q79 8 75 27Z', '#f4f6f8') + p('M50 7Q79 8 75 27H50Z', '#cfd5dd') + p('M27 25H73V32H27Z', '#17243f') + p('M28 32Q50 27 72 32Q70 38 50 35.500Q30 38 28 32Z', '#0d1526') + '<circle cx="50" cy="19" r="5" fill="#e0b04a"/><circle cx="50" cy="19" r="2.600" fill="#a87c22"/>' }),
+    dice: { via: ['Oggi le strade le ho chiuse io.', 'Cintura allacciata? Bene.'], passa: ['Servizio urgente, accostare!'], passato: ['Prendo la targa, non temere.'], urto: ['Questo è verbale!'],
+      vince: ['Fermo amministrativo. Il tuo.', 'Circolare, circolare. Ho vinto.'], perde: ['Per oggi chiudo un occhio.', 'Niente multa. Guidi bene.'] } },
+  Ercole: { mestiere: 'Canottiere', motto: 'Un colpo dopo l’altro.',
+    volto: testa(colore('Ercole'), ...CHIARA as [string, string], { ciglia: '#4a2d1a', occhi: occhi('#2b6cb0'), sopracciglia: 'M33 38L46 40M54 40L67 38', bocca: `<g opacity="0.300">${p('M30 54Q36 61 50 59Q64 61 70 54Q67 70 50 77Q33 70 30 54Z', '#4a2d1a')}</g>` + p('M40 63Q51 74 61 62Z', '#fff') + t('M40 63Q51 74 61 62Z', '#6b2418', 1.8), sopra: p('M28 40Q24 14 46 11Q66 6 73 18Q77 28 72 40Q70 29 60 26Q44 30 35 26Q30 31 28 40Z', '#6d4426') + p('M50 10Q66 6 73 18Q77 28 72 40Q70 29 60 26Q55 27.500 50 28Z', '#4a2d1a') + p('M28 30Q50 23 72 30L72 36Q50 29 28 36Z', '#e6002e') + p('M50 26.500Q62 27 72 30L72 36Q62 32.500 50 32.500Z', '#b00024') }),
+    dice: { via: ['Pronti, via… no, aspetta. Adesso.', 'Stamattina ho già fatto dodici chilometri. A remi.'], passa: ['Colpo in acqua, e passo!'], passato: ['Tengo il ritmo. Ti riprendo.'], urto: ['Occhio ai remi!'],
+      vince: ['Mezza barca di vantaggio.', 'È tutta schiena.'], perde: ['Che allungo! Rispetto.', 'Domani raddoppio l’allenamento.'] } },
 }
 export const NOMI = Object.keys(PERSONE)
 export const voltoDi = (nome: string) => `<svg class="volto" viewBox="0 0 100 100" aria-hidden="true">${PERSONE[nome]?.volto ?? ''}</svg>`

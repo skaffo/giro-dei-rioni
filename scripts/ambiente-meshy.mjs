@@ -38,14 +38,22 @@ const COSE = {
   ombrello: { alto: 2.12, dove: [1536, 3072, 512], resto: 0.18, rosa: [334, 357] },
   impermeabile: { alto: 2.02, dove: [0, 3584, 512], resto: 0.18, rosa: [334, 357] },
   bandiera: { alto: 2.85, dove: [512, 3584, 512], resto: 0.18, rosa: [334, 357] },
-  spalle: { alto: 2.15, dove: [1024, 3584, 512], resto: 0.18, rosa: [334, 354] },
+  spalle: { alto: 2.3, dove: [1024, 3584, 512], triangoli: 3200, rosa: [300, 350] },
+  // le facce di quartiere (`triangoli` = quanti tenerne)
+  nonna: { alto: 1.58, dove: [0, 4096, 512], triangoli: 2600, rosa: [300, 358] }, alpino: { alto: 1.86, dove: [512, 4096, 512], triangoli: 2600, rosa: [300, 358] },
+  fotografa: { alto: 1.7, dove: [1024, 4096, 512], triangoli: 2600, rosa: [300, 350] }, ragazzo: { alto: 1.7, dove: [1536, 4096, 512], triangoli: 2600, rosa: [300, 350] },
+  cane: { alto: 1.78, dove: [0, 4608, 512], triangoli: 3000, rosa: [300, 350] }, ciclista: { alto: 1.84, dove: [512, 4608, 512], triangoli: 4200, rosa: [300, 350] },
+  barista: { alto: 1.8, dove: [1024, 4608, 512], triangoli: 2600, rosa: [300, 350] },
+  // animali: `lungo` li gira lungo z, `bestia` = forma morbida come le persone
+  passeggio: { lungo: 0.95, dove: [1536, 4608, 256], bestia: true, triangoli: 1400 }, mucca: { lungo: 2.35, dove: [1536, 4864, 256], bestia: true, triangoli: 2200 },
+  capriolo: { lungo: 1.2, dove: [1792, 4608, 256], bestia: true, triangoli: 1800 },
   // l'organizzazione e la premiazione
   cronometristi: { largo: 1.85, dove: [1536, 3584, 256], resto: 0.3 }, tribuna: { largo: 4.6, dove: [1792, 3584, 256], duro: true, resto: 0.4 },
   podio: { alto: 0.85, dove: [1536, 3840, 256], duro: true, resto: 0.25 },
   // lungo le strade di montagna
   cappelletta: { alto: 2.9, dove: [1792, 2816, 256], duro: true, resto: 0.4 }, legna: { largo: 2.8, dove: [1792, 3840, 256], duro: true, resto: 0.4 },
 }
-const LARGA = 2048, ALTA = 4096
+const LARGA = 2048, ALTA = 5120
 const radice = new URL('..', import.meta.url).pathname, cartella = process.argv[2]
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready])
 const io = new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder })
@@ -134,9 +142,10 @@ for (const [nome, C] of Object.entries(COSE)) {
   const doc = await io.read(`${cartella}/${nome}/model.glb`)
   // persone e alberi nascono a faccette: tolte le normali i vertici si saldano, si può semplificare, e poi le
   // normali si rifanno morbide. I mezzi restano come sono
-  const morbido = !C.lungo && !C.duro
+  const morbido = C.bestia || (!C.lungo && !C.duro)
   if (morbido) for (const m of doc.getRoot().listMeshes()) for (const q of m.listPrimitives()) for (const s of q.listSemantics()) if (s === 'NORMAL' || s === 'TANGENT') q.setAttribute(s, null)
   await doc.transform(flatten(), dedup(), join(), weld())
+  if (C.triangoli) C.resto = Math.min(1, C.triangoli / (doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((q, x) => q + x.getIndices().getCount(), 0) / 3))
   if (morbido || C.resto) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: C.resto, error: morbido ? 0.03 : 0.01 }))
   const nodo = doc.getRoot().listNodes().find((n) => n.getMesh()), M = nodo.getWorldMatrix(), pr = nodo.getMesh().listPrimitives()[0]
   const P = pr.getAttribute('POSITION'), N = pr.getAttribute('NORMAL'), U = pr.getAttribute('TEXCOORD_0'), n = P.getCount()

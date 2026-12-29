@@ -18,6 +18,8 @@ import type { Territorio } from './territorio'
 import { dettiDi } from './detti'
 import { fineTratto } from './giorno'
 import { creaLago, type Lago } from './lago'
+import { fumoCamini } from './fumo'
+import { Pieghe, pieghevole } from './transenne'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
 import * as T from './trame'
 import { allestisciArrivo, type Arrivo } from './arrivo'
@@ -64,6 +66,8 @@ export class Scena {
   readonly tavolozza: Tavolozza
   /** notte, bagnato e tempo per i pezzi luminosi dell'allestimento (li scrive meteo.ts) */
   readonly festa = uniformiEvento()
+  /** le transenne storte dagli urti */
+  readonly pieghe = new Pieghe()
   /** materiali che di notte si accendono di più */
   readonly luminosi: Luminoso[] = []
   torri: Allestimento['torri'] = []
@@ -158,7 +162,7 @@ export class Scena {
       ['i lampioni', () => { this.lampioni(this.arredo); creaArredo(sc, pista, this.arredo); this.portali() }],
       ['il lago', () => { this.lago = creaLago(sc, pista, q, this.territorio?.onde ?? null, this.territorio?.lontano ?? null, this.piediLampioni, q.ombre > 0) }],
       ['le transenne', () => {
-        const all = allestisci(sc, pista, this.curve, this.tavolozza, this.festa, q.nome === 'bassa')
+        const all = allestisci(sc, pista, this.curve, this.tavolozza, this.festa, q.nome === 'bassa', this.pieghe.u)
         this.luminosi.push(...all.luminosi)
         this.torri = all.torri
       }],
@@ -170,7 +174,7 @@ export class Scena {
           if (pista.primo) this.gente.folla(4, 34, [-1, 1], 2, 0.45 * quanti)
           for (const c of [...this.curve].sort((a, b) => a.raggio - b.raggio).slice(0, q.nome === 'bassa' ? 5 : 12)) this.gente.folla(c.apice - 6, c.apice + 6, [-c.verso], 2, 0.42 * quanti)
           for (const o of this.porte) this.gente.folla(o.s - 7, o.s + 9, [-1, 1], 1, 0.4 * quanti)
-          this.gente.monta(sc, this.festa, q.ombre > 0)
+          this.gente.monta(sc, this.festa, q.ombre > 0, this.suolo, /valsassina|resinelli/.test(pista.dati.id), q.nome === 'bassa' ? 0.5 : 1)
         }
         this.segni = new Segni(sc)
         this.particelle = new Particelle(sc)
@@ -198,6 +202,7 @@ export class Scena {
     this.lago?.aggiorna(dt)
     this.cielo.material.uniforms.time.value += dt
     this.festa.uTempo.value += dt
+    this.pieghe.aggiorna(dt)
   }
 
   /** L'ombra segue l'auto. */
@@ -439,7 +444,8 @@ float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     const marciapiede = new THREE.Mesh(geo(marc, muv, midx), new THREE.MeshStandardMaterial({ map: T.marciapiede(), roughness: 0.9, side: THREE.DoubleSide }))
     marciapiede.receiveShadow = true
     marciapiede.name = 'marciapiede'
-    const teli = new THREE.Mesh(geo(tr, tuv, tidx), new THREE.MeshStandardMaterial({ map: T.transenna(this.tavolozza.css, p.dati.nome, siglaDi(p.dati), p.dati.gara), roughness: 0.75, side: THREE.DoubleSide }))
+    const teli = new THREE.Mesh(geo(tr, tuv, tidx), pieghevole(new THREE.MeshStandardMaterial({ map: T.transenna(this.tavolozza.css, p.dati.nome, siglaDi(p.dati), p.dati.gara), roughness: 0.75, side: THREE.DoubleSide }), this.pieghe.u))
+    teli.name = 'transenne'
     teli.castShadow = true; teli.receiveShadow = true
     this.scena.add(marciapiede, teli)
 
@@ -496,7 +502,12 @@ float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
   private case(facciate: Facciate | null) {
     const { mesh, pareti, tetti, FP, FU } = creaCase(this.pista, facciate, this.q.nome !== 'alta')
     if (mesh.length) this.scena.add(...mesh)
-    if (this.gente) vitaDiStrada(this.scena, this.pista, this.gente, pareti, tetti, this.q.nome === 'bassa' ? 0.45 : this.q.nome === 'media' ? 0.8 : 1)
+    if (this.gente) {
+      const camini = vitaDiStrada(this.scena, this.pista, this.gente, pareti, tetti, this.q.nome === 'bassa' ? 0.45 : this.q.nome === 'media' ? 0.8 : 1)
+      // d'inverno i camini fumano (un disegno solo per tutti)
+      const fumo = this.stagione === 'inverno' ? fumoCamini(camini, this.festa, this.q.nome === 'alta' ? 150 : this.q.nome === 'media' ? 80 : 40) : null
+      if (fumo) this.scena.add(fumo)
+    }
     if (FP.length && facciate?.trama) {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(FP, 3))
@@ -745,11 +756,14 @@ export class Particelle {
     this.vel.set([vx + (Math.random() - 0.5) * 2.4, giù ? -0.7 : 1.2 + Math.random() * 2.2, vz + (Math.random() - 0.5) * 2.4], k * 3)
     this.vita[k] = giù ? 5 : 1.3 + Math.random() * 0.9; this.tipo[k] = 6
   }
-  scintille(x: number, y: number, z: number, forza: number) {
-    for (let j = 0; j < 10 + forza * 30; j++) {
+  /** (vx, vz) = velocità dell'auto: strusciando le scintille partono nel suo verso, a ventaglio stretto. */
+  scintille(x: number, y: number, z: number, forza: number, vx?: number, vz = 0) {
+    const largo = vx === undefined ? 9 : 3.4
+    for (let j = 0; j < (vx === undefined ? 10 + forza * 30 : 2 + forza * 16); j++) {
       const k = this.i++ % this.max
       this.pos.set([x, y + 0.4, z], k * 3)
-      this.vel.set([(Math.random() - 0.5) * 9, Math.random() * 5, (Math.random() - 0.5) * 9], k * 3)
+      const q = 0.35 + Math.random() * 0.5
+      this.vel.set([(vx ?? 0) * q + (Math.random() - 0.5) * largo, Math.random() * (vx === undefined ? 5 : 2.6), vz * q + (Math.random() - 0.5) * largo], k * 3)
       this.vita[k] = 0.35 + Math.random() * 0.4; this.tipo[k] = 1
     }
   }
