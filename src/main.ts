@@ -1054,8 +1054,6 @@ class Gioco {
     this.posaCamera(dt)
     const fermo = this.stato === 'pausa' || !!this.replay?.ferma
     anima(this.io.modello)
-    // nel menu il cane aspetta di fianco all'auto; quando si corre torna solo quello che passeggia
-    this.scena.gente?.colPadrone(this.stato === 'menu' && !this.landing ? this.io.modello.gruppo : null, this.io.modello.misure)
     const P = this.scena.particelle
     P.freddo = this.scena.stagione === 'inverno' ? 1 : this.scena.stagione === 'autunno' ? 0.4 : 0
     // nel menu il motore gira al minimo: qualche sbuffo dallo scarico

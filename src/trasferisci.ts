@@ -7,7 +7,7 @@ import { base64url, comprimeQui, daBase64url, passaDa } from './sfida'
 
 const PREFISSO = '#profilo=', MASSIMO = 200_000
 /** Restano dove sono: le preferenze di questo schermo e le registrazioni pesanti (i fantasmi si rifanno al primo record). */
-const RESTA = /^giro\.(fantasma|meteoVero|giorno\.(fantasma|rif)|sensibilita|sterzo|qualita|muto|vibra|pulsanti-grandi|testo-grande|ios-home|gas-auto|mancino|meno-movimento|computer|frenata|vista|intro)/
+const RESTA = /^giro\.(fantasma|meteoVero|generale|volume|radio\.(volume|accesa)|giorno\.(fantasma|rif)|sensibilita|sterzo|qualita|muto|vibra|pulsanti-grandi|testo-grande|ios-home|gas-auto|mancino|meno-movimento|computer|frenata|vista|intro)/
 const viaggia = (k: string) => /^giro\.[\w.-]{1,60}$/.test(k) && !RESTA.test(k)
 
 const chiavi = () => { try { return Object.keys(localStorage).filter(viaggia) } catch { return [] } }

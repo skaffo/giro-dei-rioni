@@ -5,7 +5,6 @@
 import { menoMovimento } from './impostazioni'
 import { AUTO, COLORI_AUTO, NOMI_COLORI, type Forma } from './auto'
 import { autoAperte, autoScelta, inCarriera } from './carriera'
-import { condividi, mostraEsito } from './condividi'
 import { memoria } from './memoria'
 import { lenti, p, SCURO, t, testa } from './rivali'
 import { prenotaNome } from './classifica'
@@ -338,7 +337,8 @@ export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classific
         <button type="button" class="crea-mia" aria-label="Scegli la tua auto"></button>
         ${haGiocatore() && o.classifica ? '<button type="button" class="crea-record"><span>Le tue gare<small>In quante sei in testa, i tuoi record e chi hai davanti.</small></span></button>' : ''}
         ${o.classifica ? `<button type="button" class="crea-online" role="switch" aria-checked="${!!inClassificaDaSolo()}"><span>Entra in classifica da solo<small>A ogni arrivo si vedranno online nome, volto, tempo, auto e meteo.</small></span><i></i></button>` : ''}
-        ${haGiocatore() ? '<div class="crea-porta"><b>Giochi anche su un altro apparecchio?</b><p>Mandati un link: aprendolo di là ritrovi il pilota, le vittorie, i record e il posto in classifica. È una copia di adesso. Tienilo per te: chi lo apre corre al posto tuo.</p><button type="button">Crea il link</button></div>' : ''}
+        <div class="crea-porta"><b>Giochi anche su un altro apparecchio?</b>${haGiocatore() ? '<p>Crea il link e aprilo di là: ritrovi il pilota, le vittorie, i record e il posto in classifica. È una copia di adesso. Tienilo per te: chi lo apre corre al posto tuo.</p><button type="button" class="porta-crea">Crea il link</button><div class="porta-link" hidden><input readonly aria-label="Il link del tuo profilo"><button type="button" class="porta-copia">Copia</button></div>' : ''}
+          <label class="porta-qui"><span>Hai già un link? Incollalo qui</span><input type="text" autocomplete="off" spellcheck="false" placeholder="https://…"></label><p class="porta-esito" role="status"></p></div>
       </div><div class="crea-pezzi" role="tabpanel" hidden></div></div>
       <div class="crea-fine"><button type="button" class="crea-avanti"></button><button class="crea-salva">${o.prima ? 'Salva e corri' : 'Salva'}</button></div>
     </form></div>`
@@ -449,10 +449,26 @@ export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classific
     if (!toccato) { v = aCaso(Math.random, genere); ritratto() }
   }))
   online?.addEventListener('click', () => { online.setAttribute('aria-checked', String(online.getAttribute('aria-checked') !== 'true')); manca!.textContent = '' })
-  io.querySelector<HTMLElement>('.crea-porta button')?.addEventListener('click', async (e) => {
-    const b = e.currentTarget as HTMLElement
-    mostraEsito(b, await condividi({ titolo: 'Il mio pilota di Quel Ramo', testo: 'Il mio pilota, da aprire sull’altro apparecchio:', url: await linkProfilo() }))
+  // il profilo su un altro apparecchio: si copia solo il link, senza frasi attorno (incollate nella barra degli indirizzi diventavano una ricerca)
+  const esitoPorta = io.querySelector<HTMLElement>('.porta-esito')!, linkQui = io.querySelector<HTMLInputElement>('.porta-link input')
+  io.querySelector<HTMLElement>('.porta-crea')?.addEventListener('click', async (e) => {
+    try { linkQui!.value = await linkProfilo() } catch (x) { console.error(x); esitoPorta.textContent = 'Non riesco a creare il link. Riprova fra un momento.'; return }
+    ;(e.target as HTMLElement).hidden = true; io.querySelector<HTMLElement>('.porta-link')!.hidden = false
+    esitoPorta.textContent = 'Copialo e aprilo sull’altro apparecchio.'; linkQui!.select()
   })
+  io.querySelector<HTMLElement>('.porta-copia')?.addEventListener('click', async () => {
+    linkQui!.select()
+    let ok = false
+    try { await navigator.clipboard.writeText(linkQui!.value); ok = true } catch { try { ok = document.execCommand('copy') } catch { /* si copia a mano */ } }
+    esitoPorta.textContent = ok ? 'Link copiato' : 'Tieni premuto sul link e scegli Copia'
+  })
+  const incolla = io.querySelector<HTMLInputElement>('.porta-qui input')!
+  incolla.addEventListener('input', () => {
+    if (!incolla.value.trim()) { esitoPorta.textContent = ''; return }
+    const c = incolla.value.match(/#profilo=([\w-]+)/)
+    if (c) { incolla.value = ''; esitoPorta.textContent = ''; void arrivaProfilo(dove, c[1]) } else esitoPorta.textContent = 'Qui serve il link intero, quello che contiene «#profilo=».'
+  })
+  incolla.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault() })
   const chiudi = (salvato = false) => { chiuso = true; viva?.chiudi(); guarda.disconnect(); el.remove(); removeEventListener('keydown', tasti, true); fuoco?.focus(); o.poi?.(salvato) }
   q('.chiudi, .chiudi-prima').addEventListener('click', () => chiudi())
   q('form').addEventListener('submit', async (e) => {

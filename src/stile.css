@@ -1493,3 +1493,8 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .duello-foglio .sfida-link { width: 100%; }
 .avviso-diretta { position: absolute; left: 50%; top: 32%; translate: -50% 0; margin: 0; padding: 12px 18px; background: var(--nero); color: #fff; white-space: nowrap; }
 .rad-volumi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 20px; margin-bottom: 8px; } .radio-foglio .rad-volumi .riga { display: block; padding: 0; border: 0; } .radio-foglio .rad-volumi small { display: inline; margin-left: 8px; } .radio-foglio .rad-volumi input { display: block; height: 36px; margin: 0; }
+/* il profilo su un altro apparecchio */
+.crea .porta-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; } .crea .porta-link[hidden], .crea .porta-crea[hidden] { display: none; }
+.crea .crea-porta input { width: 100%; min-width: 0; min-height: 44px; padding: 4px 10px; border: 0; border-bottom: 2px solid var(--nero); background: #eceef1; color: var(--nero); font: 500 16px var(--testo); }
+.crea .porta-qui { display: block; margin-top: 12px; } .crea .porta-qui span { display: block; margin-bottom: 4px; font: 700 17px var(--testo); } .crea .porta-esito { min-height: 22px; margin: 6px 0 0; }
+.arriva-profilo { position: fixed !important; z-index: 70 !important; } .crea-porta .porta-link { margin-top: 14px; } :is(#interfaccia, #landing) .crea-porta .porta-copia { margin-top: 0; }
