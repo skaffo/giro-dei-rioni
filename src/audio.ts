@@ -36,6 +36,8 @@ export interface StatoAudio {
   rivali: AutoAudio[]
   /** 'alto' = telecamera lontana (motore più morbido, più ambiente), altrimenti vicina */
   vista?: string
+  /** l'elicottero della diretta (elicotteri.ts): dov'è, per sentirlo passare */
+  elicottero?: { x: number; y: number; z: number } | null
   /** dove è l'auto sulla strada: tratto del percorso e scostamento (positivo a destra) */
   strada?: { dati: DatiStrada; i: number; d: number }
 }
@@ -110,7 +112,7 @@ interface VoceAuto {
   fonte: AudioBufferSourceNode | null
 }
 
-const VOLUME = 0.8
+const VOLUME = 0.72
 const SUONO = 343 // m/s
 const MAX_RIVALI = 3
 
@@ -183,7 +185,7 @@ export class Audio {
     this.master.gain.value = this.muto ? 0 : VOLUME * this.quota
     const morbido = ctx.createBiquadFilter(); morbido.type = 'highshelf'; morbido.frequency.value = 5500; morbido.gain.value = -5
     const comp = ctx.createDynamicsCompressor()
-    comp.threshold.value = -18; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.25
+    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.008; comp.release.value = 0.25
     const lim = ctx.createDynamicsCompressor()
     lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08
     // filtro «ovattato» (neve): aperto del tutto finché il meteo non lo chiude
@@ -192,7 +194,14 @@ export class Audio {
     this.uscita = lim
 
     this.gioco = ctx.createGain(); this.gioco.gain.value = 0; this.gioco.connect(this.master)
-    this.motori = ctx.createGain(); this.motori.gain.value = 1; this.motori.connect(this.gioco)
+    // i motori passano da un'equalizzazione da presa diretta: via il rombo sotto i 60 Hz che impasta (e sul telefono non si
+    // sente comunque), un po' meno pancia, più morso fra 1 e 3 kHz dove si sentono le cambiate e il carattere del motore
+    this.motori = ctx.createGain(); this.motori.gain.value = 0.82
+    const passa = ctx.createBiquadFilter(); passa.type = 'highpass'; passa.frequency.value = 58; passa.Q.value = 0.7
+    const pancia = ctx.createBiquadFilter(); pancia.type = 'lowshelf'; pancia.frequency.value = 170; pancia.gain.value = -4
+    const morso = ctx.createBiquadFilter(); morso.type = 'peaking'; morso.frequency.value = 1500; morso.Q.value = 0.8; morso.gain.value = 3.5
+    const aria = ctx.createBiquadFilter(); aria.type = 'peaking'; aria.frequency.value = 3400; aria.Q.value = 1; aria.gain.value = 2
+    this.motori.connect(passa).connect(pancia).connect(morso).connect(aria).connect(this.gioco)
     this.ambiente = ctx.createGain(); this.ambiente.gain.value = 0.7; this.ambiente.connect(this.master)
     this.ui = ctx.createGain(); this.ui.gain.value = 1; this.ui.connect(this.master)
 
@@ -355,6 +364,27 @@ export class Audio {
     }
   }
 
+  private pale: { gain: GainNode; pan: StereoPannerNode; lp: BiquadFilterNode } | null = null
+  /** L'elicottero: il battito delle pale (quattro, sei giri al secondo: 25 colpi) su un soffio basso, e il fischio della turbina. */
+  private voceElicottero() {
+    if (this.pale || !this.ctx) return this.pale
+    const ctx = this.ctx, gain = ctx.createGain(); gain.gain.value = 0
+    const pan = ctx.createStereoPanner(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800
+    const soffio = ctx.createBiquadFilter(); soffio.type = 'bandpass'; soffio.frequency.value = 260; soffio.Q.value = 0.9
+    const battito = ctx.createGain(); battito.gain.value = 0.25
+    // un'onda a impulsi corti, che apre e chiude il soffio: «wop wop»
+    const H = 24, re = new Float32Array(H + 1), im = new Float32Array(H + 1)
+    for (let k = 1; k <= H; k++) re[k] = Math.exp(-k / 7) * 0.9
+    const giro = ctx.createOscillator(); giro.setPeriodicWave(ctx.createPeriodicWave(re, im)); giro.frequency.value = 25.5; giro.start()
+    const forza = ctx.createGain(); forza.gain.value = 0.75
+    giro.connect(forza).connect(battito.gain)
+    this.sorgente(this.marrone, 1).connect(soffio).connect(battito).connect(lp)
+    const turbina = ctx.createOscillator(); turbina.type = 'sine'; turbina.frequency.value = 3150; turbina.start()
+    const tg = ctx.createGain(); tg.gain.value = 0.012; turbina.connect(tg).connect(lp)
+    lp.connect(gain).connect(pan).connect(this.ambiente)
+    return (this.pale = { gain, pan, lp })
+  }
+
   private voceAuto(prima: VoceAuto | null, forma: string, leggera: boolean): VoceAuto {
     if (prima && prima.forma === forma) return prima
     const ctx = this.ctx!
@@ -386,6 +416,7 @@ export class Audio {
    * `tempo` serve solo alle prove con OfflineAudioContext (altrimenti è l'ora del contesto).
    */
   private sgasataDa = 0
+  private dopoVerde = 1
   private sgasataFino = 0
   /** Nel menu, appena arriva l'auto scelta: avviamento e una sgasata in folle, come al banco del concessionario. */
   sgasa() {
@@ -428,6 +459,12 @@ export class Audio {
     // motori degli altri: volume e filtro secondo la distanza, panorama, Doppler
     const [fx, fz] = s.avanti
     const fl = Math.hypot(fx, fz) || 1
+    // tanti motori insieme si sommano in un muro: come al microfono vero, il gruppo vicino conta più o meno come due o tre auto
+    let vicini = 0
+    for (const r of s.rivali) vicini += 1 / (1 + Math.pow(Math.hypot(r.x - io.x, r.z - io.z) / 12, 2))
+    const folti = 1 / Math.sqrt(Math.max(1, vicini * 0.8))
+    // al verde il gruppo parte insieme: i motori degli altri salgono in tre secondi invece che di colpo
+    this.dopoVerde = s.stato === 'corsa' ? Math.min(1, this.dopoVerde + dt / 3) : s.stato === 'via' ? 0.35 : 1
     for (let i = 0; i < MAX_RIVALI; i++) {
       const r = s.rivali[i]
       const prima = this.voceRivali[i] ?? null
@@ -444,12 +481,21 @@ export class Audio {
       const tono = Math.min(1.1, Math.max(0.9, (SUONO + 0.7 * verso) / (SUONO + 0.7 * via)))
       const vicina = d < 150
       w.voce.imposta(t, w.cambio.giri, finita ? Math.max(0.09, w.cambio.carico) : w.cambio.carico, w.cambio.accensione, tono, suona && vicina && s.stato !== 'menu')
-      w.gain.gain.setTargetAtTime(vicina ? vol * (griglia ? 0.22 : 0.42) : 0, t, griglia ? 0.05 : 0.15)
+      w.gain.gain.setTargetAtTime(vicina ? vol * (griglia ? 0.16 : 0.36 * this.dopoVerde) * folti : 0, t, griglia ? 0.05 : 0.15)
       w.lp!.frequency.setTargetAtTime(700 + 9000 / (1 + d / 10), t, 0.05)
       w.pan!.pan.setTargetAtTime(Math.max(-1, Math.min(1, lato * Math.min(1, d / 4))) * 0.8, t, 0.05)
       const sr = Math.max(0, r.slittamento - 0.2) / 0.8
       w.gomme!.gain.setTargetAtTime(suona && vicina && s.stato !== 'menu' ? sr * sr * 0.25 * (1 - this.bagnatoQ * 0.6) : 0, t, 0.05)
     }
+
+    // l'elicottero della diretta: si sente quando è vicino, più cupo da lontano, e da che parte sta
+    const el = s.elicottero
+    if (el && s.stato !== 'menu') {
+      const e = this.voceElicottero()!, dx = el.x - io.x, dz = el.z - io.z, d = Math.max(5, Math.hypot(dx, dz, el.y))
+      e.gain.gain.setTargetAtTime(suona ? 0.5 / (1 + (d / 45) ** 2) : 0, t, 0.3)
+      e.lp.frequency.setTargetAtTime(500 + 6000 / (1 + d / 30), t, 0.3)
+      e.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, ((dx * (-fz / fl) + dz * (fx / fl)) / d) * 0.7)), t, 0.2)
+    } else if (this.pale) this.pale.gain.gain.setTargetAtTime(0, t, 0.3)
 
     // gomme, rotolamento, vento
     const vel = Math.abs(io.vx)

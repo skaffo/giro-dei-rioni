@@ -140,6 +140,8 @@ export class Elicotteri {
       break fuori
     }
   }
+  /** Dove vola quello della diretta (per sentirlo). */
+  get dove() { return this.diretta.gruppo.position }
   /** Dove sta il soccorso (per tenere lontano il pubblico). */
   get fermo() { return this.soccorso?.gruppo.position ?? null }
 
