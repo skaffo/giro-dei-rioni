@@ -1667,3 +1667,12 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 @media (max-height: 540px) and (orientation: landscape) { .garage .garage-tasti .apri-officina { min-height: 34px; gap: 7px; padding: 3px 8px; } .apri-officina .chiave { width: 26px; height: 26px; } .apri-officina .chiave svg { width: 15px; height: 15px; } .apri-officina span { font-size: 16px; } .apri-officina span small, .apri-officina b:empty::before { display: none; } .apri-officina b { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .apri-officina.nuovi b { animation: none; } }
 .apri-officina span { min-width: 0; } .apri-officina span small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* la classe di prestazione e l'indice (prestazioni.ts), come una targhetta da gara */
+.indice { display: inline-flex; align-items: stretch; vertical-align: 0.08em; margin-right: 4px; border: 2px solid var(--cc); background: #0c0d10; color: #fff; font: 800 13px/1 var(--testo); font-variant-numeric: tabular-nums; font-style: normal; text-transform: none; letter-spacing: 0.02em; }
+.indice b { display: grid; place-items: center; min-width: 1.35em; margin-right: 4px; background: var(--cc); color: #fff; font: italic 900 14px/1 var(--titoli); }
+.indice { padding-right: 4px; } .indice b + * { display: none; }
+.indice.c-S { --cc: #b04cff; } .indice.c-A { --cc: #e6002e; } .indice.c-B { --cc: #ff8a00; } .indice.c-C { --cc: #1f9bff; } .indice.c-D { --cc: #2fa84a; }
+.indice { line-height: 18px; } .indice b { padding: 0 3px; }
+.posto { position: relative; } .posto > .indice { position: absolute; top: 8px; right: 8px; }
+.posto.chiusa > .indice { opacity: 0.55; }

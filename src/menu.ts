@@ -20,6 +20,7 @@ import programma from './tracciati.json'
 import type { DatiTappa } from './pista'
 import { memoria } from './memoria'
 import { prossimoPezzo } from './premi'
+import { INDICE, targhetta } from './prestazioni'
 import { ICONA_RADIO } from './radio'
 import { conDiretta } from './duello'
 import { RALLY, type InCorso, type Rally, type Riga } from './rally'
@@ -212,7 +213,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   // auto: nome, descrizione e doti
   const mostraAuto = () => {
     q('.nome-auto b').textContent = AUTO[forma].nome
-    q('.nome-auto small').textContent = AUTO[forma].tipo
+    q('.nome-auto small').innerHTML = `${targhetta(forma)} ${esc(AUTO[forma].tipo)}`
     const desc = AUTO[forma].descrizione
     q('.desc-auto').textContent = desc.charAt(0).toUpperCase() + desc.slice(1)
     q('.doti').innerHTML = DOTI.map((k) => {
@@ -238,12 +239,12 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     el.style.cssText = `--rione:${t.colore};--su:${suColore(t.colore)}`
     // in carriera prima le auto vinte, poi quelle da vincere: la sagoma scura e che cosa bisogna fare
     const riempi = () => {
-      const c = inCarriera(), mie = vinteAuto(), ordine = c ? [...mie, ...daVincere()] : FORME
+      const c = inCarriera(), mie = vinteAuto(), ordine = c ? [...mie, ...daVincere()] : [...FORME].sort((a, b) => INDICE[b] - INDICE[a])
       el.innerHTML = `<div class="parco-testa"><h2>Parco chiuso</h2><div class="parco-modo" role="radiogroup" aria-label="Quali auto"><button data-carriera="si" role="radio" aria-checked="${c}">Carriera</button><button data-carriera="" role="radio" aria-checked="${!c}">Libera</button></div><button class="chiudi" aria-label="Chiudi">✕</button></div>
       <div class="parco-griglia"><p class="parco-nota">${!c ? 'Tutte le auto aperte. Quello che vinci vale anche per la carriera.' : mie.length === FORME.length ? 'Il garage è completo: sono tutte tue.' : `<b>${mie.length} auto su ${FORME.length}.</b> Le altre si vincono con le gare, le coppe e le sfide coi piloti.`}</p>${ordine.map((f) => {
         const chiusa = c && !mie.includes(f)
         return `<button class="posto ${f === forma ? 'scelto' : ''} ${chiusa ? 'chiusa' : ''}" data-f="${f}" ${chiusa ? 'aria-disabled="true"' : `aria-pressed="${f === forma}"`}>
-        <img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b><small>${chiusa ? esc(comeSiApre(f).come) : AUTO[f].tipo}</small></button>` }).join('')}</div>`
+        <img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async">${targhetta(f)}<b>${AUTO[f].nome}</b><small>${chiusa ? esc(comeSiApre(f).come) : AUTO[f].tipo}</small></button>` }).join('')}</div>`
       el.querySelector('.chiudi')!.addEventListener('click', chiudi)
       el.querySelectorAll<HTMLButtonElement>('.posto:not(.chiusa)').forEach((b) => b.addEventListener('click', () => { scegliAuto(b.dataset.f as Forma); chiudi() }))
       el.querySelectorAll<HTMLButtonElement>('[data-carriera]').forEach((b) => b.addEventListener('click', () => {

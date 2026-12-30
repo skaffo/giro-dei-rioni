@@ -5,7 +5,8 @@
 import { fondoStrada, type Auto, type Comandi } from './fisica'
 import type { Pista } from './pista'
 import type { Livello } from './assistenza'
-import { compagne, FORME, type Forma } from './auto-dati'
+import { FORME, type Forma } from './auto-dati'
+import { pari } from './prestazioni'
 
 export interface Carattere {
   nome: string
@@ -49,11 +50,12 @@ export function estraiPiloti(seme: string, sempre = '', quanti = 7): string[] {
   return presi
 }
 
-/** Che auto prende ognuno: una della razza di quella del giocatore (prima fra le sue, poi fra le altre della classe), mai due uguali. `giro` le fa ruotare da una gara all'altra. */
+/** Che auto prende ognuno: una della classe di prestazione di quella del giocatore e di indice vicino (prestazioni.ts),
+ *  prima fra le sue, poi fra le altre; mai due uguali. Così la gara è pari con qualunque auto. `giro` le fa ruotare da una gara all'altra. */
 export function schiera(piloti: Carattere[], mia: Forma, giro: number): Forma[] {
-  const prese = new Set<Forma>([mia]), classe = compagne(mia), ruota = <T,>(L: readonly T[], di: number) => L.map((_, k) => L[(di + k) % L.length])
+  const prese = new Set<Forma>([mia]), vicine = pari(mia, 9), ruota = <T,>(L: readonly T[], di: number) => L.map((_, k) => L[(di + k) % L.length])
   return piloti.map((c, i) => {
-    const sue = ruota(c.garage, giro), f = [...sue.filter((x) => classe.includes(x)), ...ruota(classe, giro * 3 + i * 2), ...sue, ...ruota(FORME, giro * 7 + i * 5)].find((x) => !prese.has(x))!
+    const sue = ruota(c.garage, giro), f = [...sue.filter((x) => vicine.includes(x)), ...ruota(vicine, giro * 3 + i * 2), ...pari(mia, FORME.length)].find((x) => !prese.has(x))!
     prese.add(f); return f
   })
 }
