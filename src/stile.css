@@ -1543,3 +1543,44 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .off-pezzo.chiuso small { color: var(--nero); font-weight: 600; }
 .off-pezzo.chiuso small em { display: block; margin-bottom: 1px; font: 700 12px var(--testo); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; color: #5b616b; }
 .avviso-freno { white-space: normal; width: max-content; max-width: min(520px, 86vw); text-align: center; line-height: 1.25; }
+
+/* ---- telefoni stretti in orizzontale (iPhone SE, 568–700 px) */
+@media (max-height: 540px) and (orientation: landscape) and (max-width: 700px) {
+  /* in gara: suoni e radio stanno nella pausa; in alto restano strada, vista, schermo intero e pausa, e il cronometro si vede tutto */
+  .hud .pulsanti [data-a="audio"], .hud .pulsanti [data-a="radio"] { display: none; }
+  /* la guida della prima gara non copre i pedali: «Ho capito» in alto a sinistra, le scritte più strette */
+  .guida .g-salta { left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 92px); bottom: auto; transform: none; }
+  .guida p { max-width: 40vw; font-size: 15px; padding: 6px 10px; }
+  .guida .g-porte { top: 26%; max-width: 46vw; font-size: 16px; }
+  .guida .g-pedali { bottom: calc(env(safe-area-inset-bottom) + 132px); }
+  /* il pilota: le schede scorrono di lato invece di uscire dallo schermo */
+  .crea .crea-schede { display: flex; flex-wrap: nowrap; overflow: auto hidden; touch-action: pan-x; overscroll-behavior: contain; scrollbar-width: none; }
+  :is(#interfaccia, #landing) .crea .crea-schede button { flex: none; padding: 0 10px; }
+}
+/* fine gara: le vie da guardare si toccano bene anche col dito */
+@media (pointer: coarse) { .vie .via { min-height: 38px; padding: 6px 12px; } }
+/* pausa sui telefoni bassi in orizzontale (iPhone SE): tutte le voci stanno nello schermo */
+@media (max-height: 360px) and (orientation: landscape) {
+  .pausa-gioco h2 { font-size: 32px; margin-bottom: 4px; }
+  #interfaccia .pausa-gioco .pg-voce { min-height: 33px; padding-block: 0; }
+  .pg-voce b { font-size: 19px; }
+}
+/* telefono in verticale: i sedici colori (che stanno anche in Officina › Colore) lasciano il posto a Gara / Cronometro / Coppa,
+   che altrimenti restavano mezzi sotto «Parti» */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 760px) {
+  .menu .garage .colori { display: none; }
+}
+/* telefoni da 320 px in verticale (iPhone SE di prima generazione) */
+@media (orientation: portrait) and (max-width: 340px) {
+  .strumenti { gap: 2px; } .strumenti button { width: 38px; height: 38px; } .strumenti svg { width: 20px; height: 20px; }
+  .menu .al-logo { width: 96px; }
+  .menu .nome-auto b { font-size: 26px; }
+  .menu .garage .apri-parco { gap: 6px; padding-inline: 8px; } .menu .garage .apri-parco b { font-size: 21px; }
+  .menu .garage .apri-parco .lungo { display: none; } .menu .garage .apri-parco .corto { display: inline; }
+}
+/* schermi bassi in verticale: la vista dell'auto cede spazio, così Gara / Cronometro / Coppa stanno sopra «Parti» */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 600px) {
+  .menu { grid-template-rows: repeat(3, max-content) minmax(96px, 1fr) repeat(3, max-content); }
+  .menu .parti { height: 56px; } .menu .parti span { font-size: 44px; }
+  .scheda-tappa .dati { padding-bottom: 2px; }
+}
