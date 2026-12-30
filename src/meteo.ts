@@ -942,7 +942,7 @@ export class Meteo {
       acqua.normalScale.setScalar(THREE.MathUtils.lerp(o.acqua[2] * (1 + v.vento * 0.3), 0.75, p))
       acqua.envMapIntensity = o.acqua[3] * THREE.MathUtils.lerp(1.3, 1, v.foto)
     }
-    this.lagoVivo?.tempo({ notte: v.notte, nebbia: v.nebbiaD, pioggia: Math.min(1, v.pioggia) })
+    this.lagoVivo?.tempo({ notte: v.notte, nebbia: v.nebbiaD, pioggia: Math.min(1, v.pioggia), vento: v.vento })
     if (this.lampadeMat) this.lampadeMat.emissiveIntensity = v.lampade
     // pozze di luce e luci vere dei lampioni: da notte 0,3 a 0,5 si accendono piano (prima di colpo; uguale per le
     // condizioni ferme, che stanno tutte sotto 0,3 o sopra 0,5)

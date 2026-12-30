@@ -360,8 +360,24 @@ function stima(tappa: string): MeteoVero {
   return { tappa, nome: nomeFrazione(tappa), ...s, temperatura: null, poi: null, fonte: 'stima', quando: Date.now() }
 }
 
-/** La scritta del francobollo: «Laorca adesso: 3 °C, neve leggera» (o «Laorca: notte d'inverno» senza rete). */
+/** Il vento, quando si sente (da 12 km/h): sul lago con i suoi nomi, la Breva che sale da sud nelle ore di sole e il
+ *  Tivano che scende da nord la notte e al mattino; in valle e in montagna «vento da nord», «vento forte da ovest». */
+const DIREZIONI = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest']
+export function testoVento(tappa: string, kmh: number | undefined, da: number | undefined): string {
+  if (kmh === undefined || kmh < 12) return ''
+  const v = Math.round(kmh), sulLago = (POSTI[tappa] ?? POSTI.centro)[3] < 320, d = (((da ?? 0) % 360) + 360) % 360
+  if (sulLago && kmh < 40) {
+    if (d >= 135 && d <= 225) return `Breva ${v} km/h`
+    if (d >= 315 || d <= 45) return `Tivano ${v} km/h`
+  }
+  return `vento${kmh >= 40 ? ' forte' : ''} da ${DIREZIONI[Math.round(d / 45) % 8]} ${v} km/h`
+}
+
+/** La scritta del francobollo: «Laorca adesso: 3 °C, neve leggera» (o «Laorca: notte d'inverno» senza rete),
+ *  col vento se si sente: «Centro adesso: 14 °C, sereno, Breva 15 km/h». */
 export function testoMeteoVero(m: MeteoVero) {
   const t = m.temperatura === null ? '' : `${Math.round(m.temperatura).toString().replace('-', '−')} °C, `
-  return m.fonte === 'stima' ? `${m.nome}: ${m.descrizione}` : `${m.nome} adesso: ${t}${m.descrizione}`
+  if (m.fonte === 'stima') return `${m.nome}: ${m.descrizione}`
+  const vento = testoVento(m.tappa, m.sfumature.vento, m.sfumature.ventoDa)
+  return `${m.nome} adesso: ${t}${m.descrizione}${vento ? ', ' + vento : ''}`
 }
