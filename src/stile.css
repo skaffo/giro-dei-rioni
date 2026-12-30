@@ -1720,3 +1720,13 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* officina: il «Monta i premi» e la freccia stanno sempre su una riga a destra; sul telefono in verticale resta solo la freccia */
 .apri-officina span { flex: 1 1 auto; } .apri-officina b { flex: none; white-space: nowrap; display: inline-flex; align-items: center; }
 @media (max-width: 760px) and (orientation: portrait) { .apri-officina b:empty::before { display: none; } .apri-officina b::after { margin-left: 4px; } }
+/* meteo sul telefono in verticale: una sola fila che scorre di lato; «Adesso a Lecco» è il primo bottone, la fonte una riga minuscola sotto */
+@media (orientation: portrait) and (max-width: 600px) {
+  .menu .meteo-scelta { display: flex; gap: 3px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; touch-action: pan-x; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .menu .meteo-scelta::-webkit-scrollbar { display: none; }
+  .menu .meteo-scelta .meteo-b { flex: 0 0 auto; min-height: 38px; padding: 2px 12px; font-size: 14px !important; scroll-snap-align: start; }
+  .menu .meteo-scelta .meteo-vero { flex: 0 1 auto; max-width: 64vw; flex-direction: row; align-items: center; padding: 2px 10px; }
+  .menu .meteo-vero .mv-nome { display: none; }
+  .menu .meteo-vero .mv-dato { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+  .menu .meteo-fonte { margin: 1px 0 0; font-size: 10.5px; line-height: 1.1; opacity: 0.8; }
+}
