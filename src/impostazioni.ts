@@ -24,9 +24,9 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
   const scelte: Scelta[] = [
     { k: 'giro.difficolta', nome: 'Difficoltà', voci: LIVELLI.map((l) => [l, NOMI_LIVELLO[l]]), nota: 'Facile: frena da sola, aiuta vicino alle transenne e gli avversari sono più lenti · Normale: guidi tu · Esperto: l’auto scappa di coda. A cronometro l’auto è uguale per tutti, perché i tempi vanno in classifica' },
     { k: 'giro.frenata', nome: 'Frenata automatica', voci: [['1', 'Sì'], ['0', 'No']], nota: 'l’auto rallenta da sola prima delle curve strette; di serie solo in Facile' },
-    { k: 'giro.gas-auto', nome: 'Gas automatico', voci: [['1', 'Sì'], ['0', 'No']], nota: 'si sterza soltanto; il freno toglie il gas' },
+    { k: 'giro.gas-auto', nome: 'Gas automatico', voci: [['1', 'Sì'], ['0', 'No']], nota: 'si sterza soltanto: prima delle curve strette il gas si alza da solo, e il freno lo toglie' },
     { k: 'giro.sterzo', nome: 'Sterzo', solo: 'tocco', voci: MODI_STERZO.map((m) => [m, NOMI_STERZO[m]]) },
-    { k: 'giro.pedali', nome: 'Pedali quando inclini', solo: 'tocco', voci: [['0', 'Tocca lo schermo'], ['1', 'Pulsanti']], nota: 'toccando: il gas va da solo, un dito frena, due dita tirano il freno a mano' },
+    { k: 'giro.pedali', nome: 'Pedali quando inclini', solo: 'tocco', voci: [['0', 'Tocca lo schermo'], ['1', 'Pulsanti']], nota: 'toccando: il gas va da solo e si alza prima delle curve strette, un dito frena, due dita tirano il freno a mano' },
     { k: 'giro.sensibilita', nome: 'Sensibilità dello sterzo', solo: 'tocco', voci: [['0.7', 'Dolce'], ['1', 'Normale'], ['1.35', 'Pronta']] },
     { k: 'giro.mancino', nome: 'Comandi', solo: 'tocco', voci: [['0', 'Sterzo a sinistra'], ['1', 'Sterzo a destra']] },
     { k: 'giro.pulsanti-grandi', nome: 'Pulsanti', solo: 'tocco', voci: [['0', 'Normali'], ['1', 'Grandi']] },

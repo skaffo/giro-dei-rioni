@@ -108,7 +108,7 @@ export class Ingressi {
   private spiega() {
     const inclina = this.modoSterzo === 'inclina' && this.sensore
     return { sterzo: this.modoSterzo === 'trascina' ? 'Trascina qui il dito per sterzare' : inclina ? 'Inclina il telefono per sterzare' : 'Tieni premuto per sterzare',
-      pedali: this.senzaPulsanti ? 'Il gas va da solo<br>Un dito sullo schermo frena, due tirano il freno a mano' : this.gasAuto ? 'Il gas va da solo<br>▼ frena e fa retromarcia' : 'Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia' }
+      pedali: this.senzaPulsanti ? 'Il gas va da solo e si alza prima delle curve<br>Un dito sullo schermo frena, due tirano il freno a mano' : this.gasAuto ? 'Il gas va da solo<br>▼ frena e fa retromarcia' : 'Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia' }
   }
   /** Come si tiene il telefono adesso diventa «dritto» (al via), fino a una quindicina di gradi. */
   calibra() {
@@ -247,6 +247,7 @@ export class Ingressi {
     // guida col telefono: tutto lo schermo è il freno
     if (inizio && !k && this.senzaPulsanti && !(e.target as Element | null)?.closest?.('button, a, .pannello, .cartolina, .impostazioni, .menu')) {
       this.dita.set(e.pointerId, 'schermo'); this.frenaASchermo(); e.preventDefault()
+      memoria.scrivi('giro.frenato-dito', String(Number(memoria.leggi('giro.frenato-dito') || 0) + 1)) // per smettere di suggerirlo
       return
     }
     if (prima === 'schermo') { e.preventDefault(); return }

@@ -786,6 +786,7 @@ class Gioco {
   private async via(inizio = false): Promise<void> {
     if (this.partendo) return
     this.partendo = true
+    this.partenze++
     radio.siSente(true)
     // «Riparti» a metà di una prova: si torna al primo settore
     if (this.rally && !this.pista.primo) { this.partendo = false; await this.avvia(this.prova!.id); return this.via() }
@@ -1047,6 +1048,7 @@ class Gioco {
         this.io.cmd = this.ingressi.leggi(PASSO)
         // gas automatico (impostazioni): si sterza soltanto, il freno toglie il gas
         if ((this.gasAuto || this.ingressi.senzaPulsanti) && this.stato === 'corsa') this.io.cmd = { ...this.io.cmd, gas: this.io.cmd.freno > 0 ? 0 : 1 }
+        this.assistenza.gasAccorto = this.gasAuto || this.ingressi.senzaPulsanti
         for (const c of this.tutti) this.copiaPrec(c)
         if (this.stato === 'corsa' || this.stato === 'arrivo') this.passo()
       }
@@ -1941,6 +1943,7 @@ class Gioco {
     this.scriviHud('kmh', this.hudEl.kmh, String(Math.round(Math.abs(this.auto.vx) * 3.6)))
     this.scriviHud('marcia', this.hudEl.marcia, this.auto.vx < -0.5 ? 'R' : String(marcia))
     this.hudEl.spia?.classList.toggle('accesa', this.assistenza.frena)
+    if (this.assistenza.frena && this.ingressi.senzaPulsanti) this.suggerisciFreno()
     const [prima, totale] = this.lungoProva()
     const perc = (s: number) => `${(Math.min(1, totale ? (prima + s) / totale : s / L) * 100).toFixed(1)}%`
     this.scriviHud('io', this.hudEl.io, perc(this.auto.pos.s), 'left')
@@ -2422,6 +2425,20 @@ class Gioco {
     apriAccetta(this.ui, this.coloriQui, this.diretta!, AUTO[this.forma].nome, { accetta: () => void this.via(true), rinuncia: () => this.lasciaDiretta(true) })
   }
   /** Una riga in mezzo allo schermo mentre si aspetta; vuota la toglie. */
+  /** Con l'inclinazione, le prime volte che l'auto frena da sola: si dice che col dito si frena quando si vuole. Una volta per
+   *  gara, per cinque gare al massimo, e non più dopo che si è frenato col dito un paio di volte. */
+  private frenoDetto = -1
+  private partenze = 0
+  private suggerisciFreno() {
+    if (this.frenoDetto === this.partenze) return
+    this.frenoDetto = this.partenze
+    const volte = Number(memoria.leggi('giro.suggerito-freno') || 0)
+    if (volte >= 5 || Number(memoria.leggi('giro.frenato-dito') || 0) >= 2) return
+    memoria.scrivi('giro.suggerito-freno', String(volte + 1))
+    const el = document.createElement('div'); el.className = 'avviso-risparmio avviso-freno'; el.setAttribute('role', 'status')
+    el.textContent = 'Prima delle curve il gas si alza da solo. Tocca lo schermo per frenare tu: vai più forte'
+    this.ui.appendChild(el); setTimeout(() => el.remove(), 4200)
+  }
   /** Al via, una riga piccola che se ne va da sola: il risparmio batteria è acceso (una volta per tappa caricata). */
   private risparmioDetto = ''
   private avvisoRisparmio() {
