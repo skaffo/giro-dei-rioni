@@ -1,0 +1,17 @@
+[
+  {
+    "id": "parrucchiere-invernizzi",
+    "nome": "Parrucchiere Invernizzi Maurizio",
+    "insegna": "Invernizzi",
+    "tipo": "parrucchiere",
+    "riga": "Parrucchiere a Malavedo",
+    "motto": "Un taglio da pole position",
+    "indirizzo": "Corso Monte San Gabriele 4",
+    "lat": 45.874631,
+    "lon": 9.4040381,
+    "tappe": ["malavedo", "laorca"],
+    "colori": ["#14202e", "#f4ead8", "#c8102e"],
+    "dal": null,
+    "al": null
+  }
+]

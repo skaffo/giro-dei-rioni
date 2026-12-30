@@ -1837,5 +1837,228 @@
     ]
    }
   ]
+ },
+ {
+  "id": "monte-barro",
+  "numero": 27,
+  "nome": "Galbiate – Monte Barro",
+  "colore": "#2f9e6b",
+  "prove": [
+   {
+    "id": "monte-barro",
+    "nome": "Galbiate – Monte Barro",
+    "sottotitolo": "La cronoscalata del Barro: da Galbiate su per via Balassi, stretta e a tornanti nel bosco del parco, fino all’Eremo, col lago di Annone e la Brianza sotto.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8177,
+       9.3736,
+       "Via Monte Barro"
+      ],
+      [
+       45.8201,
+       9.376,
+       "Via Monte Barro"
+      ],
+      [
+       45.822,
+       9.3767,
+       "Via Balassi"
+      ],
+      [
+       45.8256,
+       9.3754,
+       "Via Balassi"
+      ],
+      [
+       45.8302,
+       9.3691,
+       "Via Balassi"
+      ],
+      [
+       45.8329,
+       9.3686,
+       "Via Balassi"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "montebarro-1",
+      "nome": "Galbiate",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2150
+      ],
+      "pendenza": 0.16,
+      "porte": [
+       {
+        "nome": "Galbiate",
+        "riga": "Si parte dal paese, verso il parco del Barro",
+        "fonte": "OpenStreetMap",
+        "lat": 45.82,
+        "lon": 9.375
+       }
+      ]
+     },
+     {
+      "id": "montebarro-2",
+      "nome": "L’Eremo",
+      "percorso": 0,
+      "tratto": [
+       2150,
+       null
+      ],
+      "pendenza": 0.16,
+      "porte": [
+       {
+        "nome": "Museo archeologico del Barro",
+        "riga": "All’Eremo, dove stava un insediamento goto",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8313,
+        "lon": 9.3711
+       }
+      ]
+     }
+    ],
+    "tornanti_veri": true
+   }
+  ]
+ },
+ {
+  "id": "varenna-esino",
+  "numero": 28,
+  "nome": "Varenna – Esino Lario",
+  "colore": "#d0582f",
+  "prove": [
+   {
+    "id": "varenna-esino",
+    "nome": "Varenna – Esino Lario",
+    "sottotitolo": "Dal lago di Varenna su per i tornanti di Perledo e Gittana, a mezza costa sopra il Lario, fino a Esino Lario, sotto la Grigna.",
+    "monti": "valsassina",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       46.0148,
+       9.2845,
+       "Via per Esino"
+      ],
+      [
+       46.0156,
+       9.2871,
+       "Via per Esino"
+      ],
+      [
+       46.0157,
+       9.2918,
+       "Via per Esino"
+      ],
+      [
+       46.0166,
+       9.2978
+      ],
+      [
+       46.0082,
+       9.3049
+      ],
+      [
+       45.9998,
+       9.311
+      ],
+      [
+       45.9979,
+       9.319
+      ],
+      [
+       45.9932,
+       9.3302
+      ],
+      [
+       45.9947,
+       9.3335
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "esino-1",
+      "nome": "Varenna e Perledo",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3800
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Stazione di Varenna",
+        "riga": "Il treno del lago, sotto i primi tornanti",
+        "fonte": "OpenStreetMap",
+        "lat": 46.0149,
+        "lon": 9.2862
+       },
+       {
+        "nome": "San Martino di Perledo",
+        "riga": "La chiesa sul poggio, col lago sotto",
+        "fonte": "OpenStreetMap",
+        "lat": 46.0128,
+        "lon": 9.2965
+       }
+      ]
+     },
+     {
+      "id": "esino-2",
+      "nome": "Gittana",
+      "percorso": 0,
+      "tratto": [
+       3800,
+       7600
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Gittana",
+        "riga": "La frazione a mezza costa sopra il Lario",
+        "fonte": "OpenStreetMap",
+        "lat": 46.0071,
+        "lon": 9.3044
+       }
+      ]
+     },
+     {
+      "id": "esino-3",
+      "nome": "Esino Lario",
+      "percorso": 0,
+      "tratto": [
+       7600,
+       null
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "San Vittore",
+        "riga": "La parrocchiale di Esino",
+        "fonte": "OpenStreetMap",
+        "lat": 45.994,
+        "lon": 9.3274
+       },
+       {
+        "nome": "Museo delle Grigne",
+        "riga": "In paese, sotto la Grigna settentrionale",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9961,
+        "lon": 9.3324
+       }
+      ]
+     }
+    ],
+    "tornanti_veri": true
+   }
+  ]
  }
 ]

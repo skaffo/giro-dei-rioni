@@ -31,6 +31,7 @@ import * as T from './trame'
 import { allestisciArrivo, type Arrivo } from './arrivo'
 import { Gente, type Ambiente } from './gente'
 import { vitaDiStrada } from './strada-viva'
+import { Attivita3D } from './attivita'
 import { Uccelli } from './uccelli'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
@@ -91,6 +92,7 @@ export class Scena {
   /** l'acqua, le luci delle sponde, le vele e il battello (lago.ts) */
   lago: Lago | null = null
   ferrovia: Ferrovia | null = null
+  attivita: Attivita3D | null = null
   funivia: Funivia | null = null
   private binari: ((x: number, z: number) => boolean) | null = null
   private piediLampioni: THREE.Vector3[] = []
@@ -242,6 +244,7 @@ export class Scena {
   aggiorna(dt: number, occhio?: THREE.Vector3) {
     if (occhio) this.bordo?.aggiorna(dt, occhio)
     this.lago?.aggiorna(dt)
+    this.attivita?.aggiorna(dt, this.festa.uNotte.value)
     if (occhio) { this.ferrovia?.aggiorna(dt, occhio, this.festa.uNotte.value); this.funivia?.aggiorna(dt, occhio, this.festa.uNotte.value) }
     this.cielo.material.uniforms.time.value += dt
     this.festa.uTempo.value += dt
@@ -523,6 +526,9 @@ export class Scena {
   private case(facciate: Facciate | null) {
     const { mesh, pareti, tetti, FP, FU } = creaCase(this.pista, facciate, this.q.nome !== 'alta')
     if (mesh.length) this.scena.add(...mesh)
+    // le attività vere (src/attivita.json): insegne, cartellone e cartiglio al passaggio
+    this.attivita = new Attivita3D(this.pista, pareti, this.scena, this.pieghe.u)
+    if (this.attivita.gruppo.children.length) this.scena.add(this.attivita.gruppo)
     if (this.gente) {
       const camini = vitaDiStrada(this.scena, this.pista, this.gente, pareti, tetti, this.q.nome === 'bassa' ? 0.45 : this.q.nome === 'media' ? 0.8 : 1)
       // d'inverno i camini fumano (un disegno solo per tutti)

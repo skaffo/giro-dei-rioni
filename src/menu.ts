@@ -139,8 +139,11 @@ function foglioRally({ rally, prova, corso, generale, meteo }: NonNullable<DatiM
 /** «Ballabio – Piani Resinelli» nella fila è «Resinelli». */
 const corto = (nome: string) => nome.split(' – ').pop()!.replace(/^(La|Piani|Giro del lago di) /, '')
 function bottoneTappa(t: VoceIndice, scelta: boolean) {
-  return `<button class="tappa-b ${scelta ? 'scelto' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)};--sc:${suColore(t.colore)}" aria-pressed="${scelta}" aria-label="Gara ${t.numero ?? ''} ${esc(t.nome)}" title="${esc(t.nome)}">
-    <b>${String(t.numero ?? '·').padStart(2, '0')}</b><span>${esc(corto(t.nome))}</span></button>`
+  // sul telefono in verticale ogni gara è una scheda col disegno del percorso, i km e se l'hai già vinta (il resto dello schermo li nasconde)
+  const lunga = RALLY.find((r) => r.prove[0].id === t.id), g = lunga ? { ...lunga.prove[0], km: lunga.km } : GARE.find((x) => x.id === t.id)
+  const vinta = Number(memoria.leggi(`giro.vittorie.${lunga?.id ?? t.id}`) || 0) > 0
+  return `<button class="tappa-b ${scelta ? 'scelto' : ''} ${vinta ? 'vinta' : ''}" data-t="${esc(t.id)}" style="--c:${esc(t.colore)};--sc:${suColore(t.colore)}" aria-pressed="${scelta}" aria-label="Gara ${t.numero ?? ''} ${esc(t.nome)}" title="${esc(t.nome)}">
+    <b>${String(t.numero ?? '·').padStart(2, '0')}</b><span>${esc(corto(t.nome))}</span>${g ? `<small>${virgola(g.km)} km${vinta ? ' · <em>vinta</em>' : ''}</small><svg viewBox="-4 -4 ${g.w + 8} ${g.h + 8}" aria-hidden="true"><path d="${g.d}"/></svg>` : ''}</button>`
 }
 
 // ---------------------------------------------------------------- caricamento
@@ -204,7 +207,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
       </section>
       <button class="apri-gare"><b>${String(R?.rally.numero ?? t.numero ?? '').padStart(2, '0')}</b><span>${esc(t.nome)}<small>${R ? 'Rally' : `Gara ${t.numero ?? ''} di ${tappe.length}`} · ${virgola(P?.km ?? t.lunghezza / 1000)} km</small></span><i>Cambia gara</i></button>
       ${R || tappe.length < 2 ? '' : `<button class="gara-giro prec" data-d="-1" aria-label="Gara precedente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button class="gara-giro succ" data-d="1" aria-label="Gara seguente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>`}
-      <nav class="tappe" aria-label="Le gare">${tappe.map((v) => `${bottoneTappa(v, v.id === (P?.id ?? t.id))}`).join('')}</nav>
+      <nav class="tappe" aria-label="Le gare">${tappe.map((v, i) => `${v.extra && !tappe[i - 1]?.extra ? '<span class="fuori-citta" aria-hidden="true">Fuori<br>città</span>' : ''}${bottoneTappa(v, v.id === (P?.id ?? t.id))}`).join('')}</nav>
       <button class="parti"><span>Parti</span></button>
     </div>`
   const radice = ui.querySelector<HTMLElement>('.menu')!

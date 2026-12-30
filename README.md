@@ -266,8 +266,28 @@ e del Moregallo non si corrono: il cronometro si ferma e riparte dall'altra part
 python3 scripts/piste-rioni.py --cache CARTELLA --dbgt CARTELLA barro-1 …   # poi topografia, togli-coni, larghezze, fondo, diario, territorio e tracciati
 ```
 
+**Galbiate – Monte Barro** (gara 27) è la cronoscalata di via Balassi fino all'Eremo (4,1 km, da 370 a 666 m) e **Varenna – Esino Lario**
+(gara 28) sale dal lago per Perledo e Gittana fino a Esino (11,2 km, da 202 a 861 m). Non hanno i pacchetti DBGT: le quote vengono dal modello del
+terreno e dalle foto di Mapillary, e i tornanti si tengono veri col campo `tornanti_veri: true` (come con `quote_rilevate`, ma senza il rilievo).
+Esino sta nel riquadro delle montagne della Valsassina (`monti: "valsassina"`).
+
+```bash
+python3 scripts/piste-rioni.py --scarica --riquadro 9.33,45.81,9.42,45.86 --cache ~/.cache/giro-barro __nessuna__
+python3 scripts/piste-rioni.py --scarica --riquadro 9.255,45.99,9.37,46.035 --cache ~/.cache/giro-esino __nessuna__
+python3 scripts/piste-rioni.py --cache ~/.cache/giro-barro montebarro-1 montebarro-2      # e --cache ~/.cache/giro-esino esino-1 esino-2 esino-3
+# poi fondo-strade, diario-strade --solo, territorio-sentinel e tracciati, come per le altre
+```
+
 Dove i rami di un tornante passano a pochi metri l'uno dall'altro il terreno scende al ramo di sotto (`tra_rami` in `scripts/larghezze.py`) e la scena
 costruisce un **muro di sostegno in pietra** (`Scena.sostegni`): dove la strada è a mezza costa o sopra un altro suo ramo, mai sui ponti veri né sull'acqua.
+
+### Le attività vere lungo le strade (`src/attivita.json`, `src/attivita.ts`)
+
+Negozi e locali veri, anche a pagamento: una voce per attività in `src/attivita.json` (nome, parola dell'insegna, tipo, riga, motto,
+indirizzo, lat e lon della porta, tappe, tre colori, date `dal`/`al` per le presenze a tempo). Il gioco cerca il muro più vicino che
+guarda la strada e ci mette l'insegna (accesa di notte) e quella a bandiera, il palo del barbiere per i parrucchieri, una bandiera a vela
+sul marciapiede, i teli della transenna col nome e il motto, un cartellone «tra … m» un po' prima e il cartiglio quando ci si passa
+davanti. Deve stare a meno di 45 m dalla strada di gara. Solo il nome e i colori che l'attività ci dà: niente loghi presi dal web.
 
 ### Quanto sono veri i percorsi
 

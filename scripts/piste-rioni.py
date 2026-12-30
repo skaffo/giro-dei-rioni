@@ -830,7 +830,7 @@ def costruisci(tappa, cache, dbgt=None):
     gioco_a = np.clip(vera_a, LARGHEZZA_MIN, LARGHEZZA_MAX)
     gioco_a = liscia(minimo_mobile(gioco_a, 6), 13)
     smussata, lim = smussa_vincolato(asse, gioco_a)
-    smussata, raccordo_a, tornanti = raccorda_tornanti(smussata, gioco_a, veri=bool(tappa.get('quote_rilevate')))
+    smussata, raccordo_a, tornanti = raccorda_tornanti(smussata, gioco_a, veri=bool(tappa.get('quote_rilevate') or tappa.get('tornanti_veri')))
     for i, r0, r1, w in tornanti:
         if r1 >= LARGHEZZA_TORNANTE / 2 + MARGINE_CURVA:
             print(f'  curva impossibile a {i:.0f} m (raggio {r0:.1f} m): raccordata, ora raggio {r1:.1f} m, '
@@ -852,7 +852,7 @@ def costruisci(tappa, cache, dbgt=None):
     # scarto dall'asse vero
     scarto, _ = distanza_da_polilinea(pts, asse)
     print(f'  lunga {len(smussata) and np.hypot(*np.diff(smussata, axis=0).T).sum():.0f} m, sull\'asse OSM {sa[-1]:.0f} m')
-    if tappa.get('quote_rilevate'):
+    if tappa.get('quote_rilevate') or tappa.get('tornanti_veri'):
         fuori, _ = distanza_da_polilinea(asse, smussata)
         g = pts[::2]; lontani = np.abs(np.subtract.outer(np.arange(len(g)), np.arange(len(g)))) * 4 > 45
         rami = np.where(lontani, np.hypot(*(g[:, None] - g[None]).transpose(2, 0, 1)), 999).min(1)
@@ -1065,7 +1065,7 @@ def main():
         scarica_overture('base/type=water', os.path.join(a.cache, 'acqua.json'), B)
     tappe = json.load(open(os.path.join(QUI, 'tappe.json')))
     prove = [{**s, 'nome': p['nome'], 'sottotitolo': p['sottotitolo'], 'passaggi': p['percorsi'][s['percorso']], 'numero': None,
-              **{k: p[k] for k in ('monti', 'solo_lago', 'quote_rilevate') if k in p},
+              **{k: p[k] for k in ('monti', 'solo_lago', 'quote_rilevate', 'tornanti_veri') if k in p},
               # profilo unico: le quote di tutto il percorso del settore, uguali per tutti i settori che ci stanno sopra
               **({'profilo': f"{p['id']}-{s['percorso']}",
                   'pendenze': [[t['tratto'][0], t['tratto'][1], t['pendenza']] for t in p['settori'] if t['percorso'] == s['percorso']]}

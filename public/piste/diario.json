@@ -2938,5 +2938,192 @@
    }
   ],
   "porte": {}
+ },
+ "montebarro-1": {
+  "vie": [
+   {
+    "nome": "Via Monte Barro",
+    "s0": 0.0,
+    "s1": 541.8,
+    "foto": {
+     "id": "491400922195571",
+     "autore": "kaitu",
+     "data": "2014-08-10",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Balassi",
+    "s0": 543.8,
+    "s1": 2331.2,
+    "foto": {
+     "id": "939925246818368",
+     "autore": "kaitu",
+     "data": "2014-08-10",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Galbiate": {
+    "id": "2908922046092162",
+    "autore": "kaitu",
+    "data": "2014-08-10",
+    "pano": false
+   }
+  }
+ },
+ "montebarro-2": {
+  "vie": [
+   {
+    "nome": "Via Balassi",
+    "s0": 0.0,
+    "s1": 2111.0,
+    "foto": {
+     "id": "167789008467888",
+     "autore": "kaitu",
+     "data": "2014-08-10",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Museo archeologico del Barro": {
+    "id": "941082495356546",
+    "autore": "Hol_Ger",
+    "data": "2026-04-01",
+    "pano": true
+   }
+  }
+ },
+ "esino-1": {
+  "vie": [
+   {
+    "nome": "Via per Esino",
+    "s0": 2.0,
+    "s1": 3960.6,
+    "foto": {
+     "id": "530315058129767",
+     "autore": "folini",
+     "data": "2017-06-07",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Stazione di Varenna": {
+    "id": "1128363651740612",
+    "autore": "marcuscalabresus",
+    "data": "2024-05-12",
+    "pano": false
+   },
+   "San Martino di Perledo": {
+    "id": "1030960011067664",
+    "autore": "kaitu",
+    "data": "2019-02-03",
+    "pano": true
+   }
+  }
+ },
+ "esino-2": {
+  "vie": [
+   {
+    "nome": "Via per Esino",
+    "s0": 0.0,
+    "s1": 1533.6,
+    "foto": {
+     "id": "304523621183810",
+     "autore": "thepriben",
+     "data": "2016-06-27",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada statale 753 di Esino",
+    "s0": 1535.6,
+    "s1": 4024.9,
+    "foto": {
+     "id": "234639808462498",
+     "autore": "thepriben",
+     "data": "2016-06-27",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Gittana": {
+    "id": "5478365978900332",
+    "autore": "thepriben",
+    "data": "2016-06-27",
+    "pano": false
+   }
+  }
+ },
+ "esino-3": {
+  "vie": [
+   {
+    "nome": "Strada statale 753 di Esino",
+    "s0": 0.0,
+    "s1": 3115.3,
+    "foto": {
+     "id": "292227022611052",
+     "autore": "thepriben",
+     "data": "2016-06-27",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Viale Adamello",
+    "s0": 3117.3,
+    "s1": 3577.2,
+    "foto": {
+     "id": "448745889762237",
+     "autore": "thepriben",
+     "data": "2016-06-25",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Soldato Ermenegildo Bertarini",
+    "s0": 3579.2,
+    "s1": 3633.2,
+    "foto": {
+     "id": "292071372468469",
+     "autore": "thepriben",
+     "data": "2016-06-26",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via soldato Ermenegildo Bertarini",
+    "s0": 3635.2,
+    "s1": 3677.2,
+    "foto": {
+     "id": "458548222041555",
+     "autore": "thepriben",
+     "data": "2016-06-26",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Venticinque Aprile",
+    "s0": 3717.2,
+    "s1": 3757.2,
+    "foto": {
+     "id": "1092771317883502",
+     "autore": "ainali",
+     "data": "2016-06-22",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Museo delle Grigne": {
+    "id": "2942987149355831",
+    "autore": "ainali",
+    "data": "2016-06-24",
+    "pano": true
+   }
+  }
  }
 }
