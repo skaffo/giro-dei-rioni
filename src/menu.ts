@@ -212,7 +212,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
 
   // auto: nome, descrizione e doti
   const mostraAuto = () => {
-    q('.nome-auto b').textContent = AUTO[forma].nome
+    q('.nome-auto > b').textContent = AUTO[forma].nome
     q('.nome-auto small').innerHTML = `${targhetta(forma)} ${esc(AUTO[forma].tipo)}`
     const desc = AUTO[forma].descrizione
     q('.desc-auto').textContent = desc.charAt(0).toUpperCase() + desc.slice(1)
