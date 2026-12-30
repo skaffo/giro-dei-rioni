@@ -35,7 +35,8 @@ const PAESI: [string, number, number, boolean?][] = [['Lecco', 444, 929, true], 
 const SALITA = GARE.find((g) => g.id === 'ballabio-resinelli')!
 /** Quanto è alta l'altimetria nel suo disegno (un'unità ogni due metri, sette nelle gare lunghe): si mostra solo quella, senza vuoto sopra. */
 const alto = (t: { quote: number[]; lunga: boolean }) => (t.quote[1] - t.quote[0]) / (t.lunga ? 7 : 2) + 2
-const numero = (i: number, [x, y]: number[]) => `<g data-i="${i}" transform="translate(${x} ${y})"><path d="M-15 -19H19V13L13 19H-19V-13Z"/><text y="11">${GARE[i].numero}</text></g>`
+// una gara nuova senza ancora il suo posto sulla mappa resta fuori dalla mappa, ma la pagina si apre lo stesso
+const numero = (i: number, xy: number[] | null) => !xy ? '' : `<g data-i="${i}" transform="translate(${xy[0]} ${xy[1]})"><path d="M-15 -19H19V13L13 19H-19V-13Z"/><text y="11">${GARE[i].numero}</text></g>`
 const vinte = (id: string) => { const n = Number(memoria.leggi(`giro.vittorie.${id}`) || 0); return n ? `. Vinta ${n === 1 ? 'una volta' : `${n} volte`}` : '' }
 
 export interface Landing {
@@ -94,7 +95,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
         <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
-          ${LUNGHE.map((t, i) => numero(posto(t), [[591, 1097], [584, 744], [414, 699], [561, 983], [418, 1032], [360, 1078], [668, 778], [196, 770], [655, 1140], [205, 1118]][i])).join('')}</svg>
+          ${LUNGHE.map((t, i) => numero(posto(t), [[591, 1097], [584, 744], [414, 699], [561, 983], [418, 1032], [360, 1078], [668, 778], [196, 770], [655, 1140], [205, 1118], [392, 1010], [292, 352]][i] ?? null)).join('')}</svg>
       </div></div>
       <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
         ${[false, true].map((extra) => `${extra ? '<h3>Extra, le più lunghe</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
