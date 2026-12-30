@@ -594,6 +594,26 @@ export class Audio {
     }
   }
 
+  /** Contro le gomme o la paglia: un colpo sordo che si spegne subito, la gomma che rimbalza o la paglia che fruscia. */
+  riparo(forza: number, paglia: boolean) {
+    const ctx = this.ctx
+    if (!ctx || !this.pronto) return
+    const t = ctx.currentTime, f = Math.max(0.08, Math.min(1, forza))
+    if (t - this.ultimoUrto < 0.07) return
+    this.ultimoUrto = t
+    const soffio = (q: number, tipo: BiquadFilterType, freq: number, Q: number, vol: number, dura: number) => {
+      const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain()
+      s.buffer = this.bianco; b.type = tipo; b.frequency.value = freq; b.Q.value = Q
+      g.gain.setValueAtTime(vol, q); g.gain.exponentialRampToValueAtTime(0.001, q + dura)
+      s.connect(b).connect(g).connect(this.gioco); s.start(q, Math.random()); s.stop(q + dura + 0.02)
+    }
+    soffio(t, 'lowpass', 160 + f * 320, 0.8, 0.45 + f * 0.6, 0.12 + f * 0.12)
+    this.nota(58 - f * 14, 0.18 + f * 0.12, 'sine', 0.7 * f, 0, this.gioco, t)
+    if (paglia) for (let k = 0; k < 2 + f * 5; k++) soffio(t + 0.02 + k * 0.03, 'bandpass', 2400 + Math.random() * 2600, 0.9, 0.12 * f, 0.09)
+    // la gomma: un secondo colpo più piano, quando la pila torna indietro
+    else this.nota(70, 0.12, 'sine', 0.25 * f, 0, this.gioco, t + 0.11 + Math.random() * 0.03)
+  }
+
   /** Urto: colpo di lamiera (modi inarmonici), botta sorda se è forte, sfregamento. forza 0 … 1. */
   urto(forza: number, ora?: number, lamiera = false) {
     const ctx = this.ctx

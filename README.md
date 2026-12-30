@@ -277,6 +277,10 @@ della SP64 fino al passo (10,8 km, da 733 a 1259 m). Strade, case e acque sono n
 python3 scripts/piste-rioni.py --scarica --riquadro 9.43,45.87,9.56,45.975 --cache ~/.cache/giro-moggio __nessuna__
 python3 scripts/piste-rioni.py --cache ~/.cache/giro-moggio moggio-1 moggio-2 moggio-3   # poi diario, arredo, facciate, territorio, fondo e tracciati
 ```
+Le protezioni (`src/protezioni.ts`) si scelgono da sole su ogni pista: all'esterno delle curve veloci (raggio 17–90 m, senza curve strette
+nei 50 m prima) gomme se dietro ci sono case, paglia sulle strade aperte delle gare lunghe; al loro posto la transenna non c'è, si piegano
+come lei e fanno un altro suono. Le vie laterali sono chiuse da new jersey bianchi e rossi poco oltre il marciapiede.
+
 I percorsi più mossi dei rioni si cercano con `python3 scripts/cerca-giri.py --cache CARTELLA <tappa>`: cammina a caso sulle vie con un nome,
 scarta i rettilinei lunghi e i ritorni sulla stessa via, e disegna le proposte accanto al percorso di adesso (`--uscita CARTELLA`).
 

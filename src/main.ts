@@ -1,5 +1,6 @@
 // Quel Ramo: avvio, ciclo di gioco a passo fisso, avversari, telecamere e interfaccia.
 
+import { riparoIn } from './protezioni'
 import * as THREE from 'three'
 import { AIUTI, aiutiDi, Assistenza, LIVELLI, Ritorno, type Livello } from './assistenza'
 import { chiusura, Audio } from './audio'
@@ -1339,10 +1340,12 @@ class Gioco {
     const dist = Math.hypot(u.x - this.auto.x, u.z - this.auto.z), y = coppia[0]?.auto.y ?? (mio ? this.auto.y : this.pista.trova(u.x, u.z).y), P = this.scena.particelle
     if (solo) {
       // contro le transenne: scintille nel verso della corsa, pezzi e polvere solo se la botta è forte
-      const [wx, wz] = solo.auto.velMondo()
-      if (!u.striscia || Math.random() < 0.5) P.scintille(u.x, y, u.z, u.striscia ? 0.05 : u.forza, wx, wz)
+      const [wx, wz] = solo.auto.velMondo(), dove = this.pista.trova(u.x, u.z), riparo = riparoIn(this.scena.protezioni, dove.s, Math.sign(dove.d) || 1)
+      // gomme e paglia non fanno scintille; la paglia si sbriciola
+      if (!riparo && (!u.striscia || Math.random() < 0.5)) P.scintille(u.x, y, u.z, u.striscia ? 0.05 : u.forza, wx, wz)
+      if (riparo === 'paglia' && !u.striscia) for (let k = 0; k < 3 + u.forza * 8; k++) P.polvere(u.x, y + 0.4, u.z, u.forza * 0.6)
       if (!u.striscia && u.forza > 0.22) { P.detriti(u.x, y, u.z, wx, wz, solo.colore, u.forza * 0.8); for (let k = 0; k < 2 + u.forza * 5; k++) P.polvere(u.x, y + 0.2, u.z, u.forza) }
-      if (dist < 40) { if (u.striscia) this.audio.struscia(mio ? 1 : 0.4, solo.auto.velocità); else this.audio.transenna(u.forza * (mio ? 1 : 0.5)) }
+      if (dist < 40) { if (u.striscia) this.audio.struscia(mio ? 1 : 0.4, solo.auto.velocità); else if (riparo) this.audio.riparo(u.forza * (mio ? 1 : 0.5), riparo === 'paglia'); else this.audio.transenna(u.forza * (mio ? 1 : 0.5)) }
       if (u.striscia) { if (mio) { this.scossa = Math.max(this.scossa, 0.12); this.ultimoUrto = this.passi * PASSO } return }
     } else if (u.striscia) {
       if (Math.random() < 0.4) P.scintille(u.x, y, u.z, -0.25)
