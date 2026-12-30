@@ -6,6 +6,7 @@
 // scripts/luoghi-meshy.mjs; si scaricano solo quelli della tappa in corso. I ponti si disegnano qui, sopra l'acqua vera.
 
 import { matitone } from './matitone'
+import { meridiane, MERIDIANE_TOGLI } from './meridiane'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -32,6 +33,10 @@ export interface Luogo {
   file: string
   /** costruito nel codice, al posto del file */
   fatto?: () => THREE.Group
+  /** il modello è già in metri veri (piante del rilievo): niente adattamenti di scala */
+  inMetri?: boolean
+  /** raggio in metri in cui non vanno le case lontane generiche (paesi.ts), per i luoghi grandi */
+  ingombro?: number
   tappe: string[]
   /** punti dentro le case del rilievo che il modello sostituisce: quelle case non si disegnano */
   togli?: [number, number][]
@@ -49,6 +54,13 @@ export interface Luogo {
 
 // ---------------------------------------------------------------- il catalogo
 export const LUOGHI: Luogo[] = [
+  {
+    // il centro commerciale sull'area dell'acciaieria del Caleotto: l'anello attorno alla piazza tonda
+    id: 'meridiane', nome: 'Centro commerciale Le Meridiane', lat: 45.8541915, lon: 9.3980876, verso: 180, alto: 37, affonda: 0.2, inMetri: true, ingombro: 62,
+    file: '', fatto: meridiane, tappe: ['caleotto', 'manzoniana-1', 'manzoniana-4'], togli: MERIDIANE_TOGLI, cartellino: 70,
+    fonte: 'costruito nel codice (meridiane.ts) sulle piante di OpenStreetMap via Overture («La Meridiana», 10 e 2 piani) e sulle foto di Mapillary',
+    foto: 'Mapillary, CC BY-SA 4.0',
+  },
   {
     // il «Matitone»: la base tonda è una torre delle antiche mura, sopra sale il campanile
     id: 'san-nicolo', nome: 'Campanile di San Nicolò', lat: 45.856970, lon: 9.389084, verso: 247, alto: 96, pianta: [19.5, 19.5], affonda: 1,
@@ -168,7 +180,7 @@ export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove:
     const lod = new THREE.LOD(), vicino = g.getObjectByName('vicino'), lontano = g.getObjectByName('lontano')
     // misure del modello (com'è nel file: centrato, base a zero, facciata verso +z)
     const box = new THREE.Box3().setFromObject(g), dim = box.getSize(new THREE.Vector3())
-    const k = l.alto / dim.y, sx = l.pianta ? l.pianta[0] / dim.x : k, sz = l.pianta ? l.pianta[1] / dim.z : k
+    const k = l.inMetri ? 1 : l.alto / dim.y, sx = l.inMetri ? 1 : l.pianta ? l.pianta[0] / dim.x : k, sz = l.inMetri ? 1 : l.pianta ? l.pianta[1] / dim.z : k
     // la quota: la più bassa del terreno sotto la pianta, così non resta sospeso sul pendio
     const θ = THREE.MathUtils.degToRad(180 - l.verso), c = Math.cos(θ), s = Math.sin(θ)
     let base = Infinity
