@@ -6,7 +6,7 @@ import { chiusura, Audio } from './audio'
 import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, pulisci, trameLeggere, trameAStrisce, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
-import { apriImpostazioni, condividi, scegliGuida, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento } from './impostazioni'
+import { apriImpostazioni, condividi, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento } from './impostazioni'
 import { forzaOrlo, illuminaFantasma, leggiFantasma, posaFantasma, Registratore, salvaFantasma, type Registrazione } from './fantasma'
 import { Auto, caratteristicheDi, fermo, PASSO, urtiTraAuto, type Comandi, type Urto } from './fisica'
 import { caricaArredo } from './arredo'
@@ -1824,7 +1824,7 @@ class Gioco {
         this.preparaCorsa()
       },
       coppa: (id) => void this.entraCoppa(id ?? ultimaCoppa().id),
-      parti: () => chiediPilota(this.ui, { classifica: conClassifica }, () => scegliGuida(this.ui, this.ingressi, () => void this.via(true))),
+      parti: () => chiediPilota(this.ui, { classifica: conClassifica }, () => void this.via(true)),
       qualifica: (si) => { this.conQualifica = si; memoria.scrivi('giro.qualifica', si ? 'si' : 'no') },
       officina: (poi) => apriOfficina(this.ui, this.vociLivree(), this.io.colore, this.pista.dati.colore, (f) => { if (f === 'colore') { this.colore = memoria.leggi('giro.colore')!; this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.preparaCorsa() } this.vestiIo(); if (f === 'fumo') this.provaFumo(); if (f === 'fiamme') for (const t of [0, 180, 420]) setTimeout(() => { if (this.stato === 'menu') this.fiammata() }, t) }, poi),
       premi: () => premiVinti(this.vociLivree()),

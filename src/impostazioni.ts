@@ -76,19 +76,6 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
   ui.appendChild(el)
 }
 
-/** La prima volta sul telefono si sceglie come guidare; poi si cambia dalle impostazioni. Il tocco serve anche a iPhone per il permesso. */
-export function scegliGuida(ui: HTMLElement, ingressi: Ingressi, poi: () => void) {
-  if (!tocco() || memoria.leggi('giro.sterzo') || !('DeviceOrientationEvent' in window)) { poi(); return }
-  const el = document.createElement('div')
-  el.className = 'impostazioni guida-scelta'
-  el.innerHTML = `<div class="foglio" role="dialog" aria-modal="true" aria-label="Come vuoi guidare?"><h2>Come vuoi guidare?</h2><div class="guide">
-    <button data-m="inclina"><svg viewBox="0 0 120 80" aria-hidden="true"><g class="tel"><rect x="28" y="22" width="64" height="36" rx="5" fill="#0c0d10"/><rect x="33" y="26" width="54" height="28" fill="#fff"/><path d="M52 54L58 34H62L68 54Z" fill="#8a909c"/></g><path d="M16 30Q8 40 16 50M104 30Q112 40 104 50" fill="none" stroke="currentColor" stroke-width="4"/></svg><b>Muovendo il telefono</b><span>Lo inclini come un volante. Il gas va da solo, tocchi lo schermo per frenare.</span></button>
-    <button data-m="pulsanti"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="22" y="18" width="76" height="44" rx="5" fill="#0c0d10"/><rect x="27" y="22" width="66" height="36" fill="#fff"/><circle cx="37" cy="49" r="5" fill="#8a909c"/><circle cx="50" cy="49" r="5" fill="#8a909c"/><circle cx="71" cy="49" r="5" fill="currentColor"/><rect x="79" y="38" width="9" height="16" rx="3" fill="#8a909c"/></svg><b>Con i pulsanti</b><span>Frecce a sinistra, gas e freno a destra.</span></button></div>
-    <p>Si cambia quando vuoi dalle impostazioni.</p></div>`
-  el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', async () => { await ingressi.scegliSterzo(b.dataset.m as ModoSterzo); el.remove(); poi() }))
-  ui.appendChild(el)
-}
-
 /** Livello di difficoltà, se non scelto: «Normale» sul computer, «Facile» col dito, che è meno preciso. */
 export const livelloScelto = (): Livello => {
   const l = new URLSearchParams(location.search).get('livello') || memoria.leggi('giro.difficolta')
