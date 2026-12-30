@@ -151,6 +151,8 @@ class Gioco {
   private fantasma: ModelloAuto | null = null
   private recFantasma: Registrazione | null = null
   private registratore = new Registratore()
+  /** una gara con gli avversari che si può girare a un amico: lui la corre a cronometro contro il fantasma della mia */
+  private get sfidabile() { return this.gioco === 'gara' && !this.coppa && !this.diretta && !this.giorno }
   /** tutte le auto, per il replay: si riempie fino a tre secondi dopo l'arrivo */
   private registro: Registro | null = null
   private replay: InReplay | null = null
@@ -1249,7 +1251,7 @@ class Gioco {
     if (!giàArrivato) {
       this.passi++
       if (this.passi % 15 === 0) { this.duello(); this.battiOre() }
-      if (this.gioco === 'crono') this.registratore.registra(this.auto.x, this.auto.y, this.auto.z, this.auto.θ)
+      if (this.gioco === 'crono' || this.sfidabile) this.registratore.registra(this.auto.x, this.auto.y, this.auto.z, this.auto.θ)
       // sfida del giorno: il passaggio a ogni confine di settore (l'ultimo è l'arrivo)
       while (this.passaggiGiorno.length < this.confini.length - 1 && this.auto.pos.s >= this.confini[this.passaggiGiorno.length]) this.passaggiGiorno.push(this.passi * PASSO)
     }
@@ -2192,6 +2194,7 @@ class Gioco {
     if (suo >= 0) { segnaDuello(this.nemico, battuto); this.esitoDuello = battuto }
     let titolo = '', sotto = ''
     const corsa = this.gioco === 'crono' ? this.registratore.chiudi(tempo) : null
+    const traccia = corsa ?? (this.sfidabile && this.registratore.passi > 60 ? this.registratore.chiudi(tempo) : null)
     const sfida = this.gioco === 'crono' ? this.sfida : null, esito = sfida ? esitoSfida(sfida, tempo) : null
     if (corsa) {
       // contro un amico il fantasma in pista è il suo: il mio record si legge e si salva a parte
@@ -2239,7 +2242,7 @@ class Gioco {
         ${vieConFoto.length ? `<div class="vie"><small>Le vie della tappa · guarda le strade vere</small>${vieConFoto.map((v, i) => `<button class="via" data-v="${i}">${esc(v.nome)}</button>`).join('')}</div>` : ''}
         ${!this.rally && RIONI[d.id] ? `<div class="storia"><small>Lo sapevi?</small><p>${esc(storiaDi(d.id))}</p></div>` : ''}
         ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}</div>
-        <div class="bottoni">${corsa ? `<button class="riparti sfida-b">${sfida ? 'Rilancia la sfida' : 'Sfida un amico'}</button>` : ''}<button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
+        <div class="bottoni">${traccia ? `<button class="riparti sfida-b">${sfida ? 'Rilancia la sfida' : 'Sfida un amico'}</button>` : ''}<button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
       this.ui.appendChild(el)
       if (!corsa) mostraPunti(el, this.puntiFatti)
       if (corsa) {
@@ -2271,8 +2274,8 @@ class Gioco {
       $('.riparti:not(.sfida-b)', el).addEventListener('click', () => void this.via())
       $('.menu-b', el).addEventListener('click', () => { if (this.pista.primo) { this.preparaCorsa(); this.menu() } else void this.avvia(this.prova!.id) })
       // la corsa appena fatta diventa un link: si sfida un amico o si rilancia la sfida ricevuta
-      if (corsa) $('.sfida-b', el).addEventListener('click', () => apriCreaSfida(this.ui, { rione: d.colore, su: suColore(d.colore) },
-        { tappa: d.id, meteo: this.condizione, forma: this.forma, colore: this.colore, tempo, traccia: corsa }, esito?.vinto ? sfida!.nome || 'il mio amico' : undefined))
+      if (traccia) $('.sfida-b', el).addEventListener('click', () => apriCreaSfida(this.ui, { rione: d.colore, su: suColore(d.colore) },
+        { tappa: d.id, meteo: this.condizione, forma: this.forma, colore: this.colore, tempo, traccia }, esito?.vinto ? sfida!.nome || 'il mio amico' : undefined))
       const cond = $<HTMLButtonElement>('.condividi', el)
       // se la foto si può fare, «Condividi» manda la cartolina della corsa; senza replay resta il testo col link
       const fotoCond = !$('.cartolina-b', el) && this.offriCartolina(this.modo === 'crono' ? `${tempoTesto(tempo)} a cronometro` : `${this.classifica().indexOf(this.io) + 1}° posto`, tempo, cond)
