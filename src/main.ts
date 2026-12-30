@@ -1139,6 +1139,7 @@ class Gioco {
       rivali: this.rivali.filter((r) => (this.replay ? r.modello.gruppo.visible : this.qui(r))).map(rivale),
       vista: this.vista,
       strada: { dati: this.pista.dati, i: a.pos.i, d: a.pos.d },
+      elicottero: this.scena.elicotteri?.dove ?? null,
     })
   }
 
