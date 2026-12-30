@@ -275,7 +275,7 @@ function materialeMuri(leggera: boolean) {
       .replace('#include <project_vertex>', '#include <project_vertex>\nvMuroP = (modelMatrix * vec4(transformed, 1.0)).xyz; vMuroN = normalize(mat3(modelMatrix) * objectNormal);')
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 flat varying float vStile; varying float vPiani; varying vec3 vMuroP; flat varying vec3 vMuroN;
-vec3 facciata; vec2 cella; float vetro = 0.0;
+vec3 facciata; vec2 cella; float vetro = 0.0, vetroOmbra = 0.0;
 float muH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 27183.27); }
 float muR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(muH(i), muH(i + vec2(1.0, 0.0)), f.x), mix(muH(i + vec2(0.0, 1.0)), muH(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
@@ -306,16 +306,20 @@ float muR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
           diffuseColor.rgb *= mix(vec3(1.0), muro * tinta, 1.0 - vetro);
           // ---- dietro il vetro: buio, o la tenda chiara con le sue pieghe, diversa da finestra a finestra
           float tende = step(0.52, muH(cella * 1.7 + 5.0)), pieghe = 0.82 + 0.18 * sin(f.x * 150.0) * (1.0 - smoothstep(0.01, 0.04, fwidth(f.x)));
+          // la finestra è rientrata nel muro: sotto l'architrave e lungo la spalletta il vetro sta in ombra
+          float sopraV = 0.0;
+          if (vetro > 0.01) { vec4 su = textureGrad(map, uv + vec2(0.0018, 0.0075), dx, dy); sopraV = 1.0 - smoothstep(1.35, 1.9, su.b / (su.r + 0.004)); }
           vec3 dentro = mix(vec3(0.03, 0.036, 0.045), vec3(0.25, 0.255, 0.26) * pieghe * (0.7 + 0.5 * muH(cella + 9.0)), tende * smoothstep(0.2, 0.55, abs(f.x - 0.5) * 2.0 * 1.6 + step(0.86, muH(cella * 2.3))));
-          diffuseColor.rgb = mix(diffuseColor.rgb, dentro, vetro);
+          diffuseColor.rgb = mix(diffuseColor.rgb, dentro * (1.0 - 0.55 * sopraV), vetro);
+          vetroOmbra = sopraV;
         }`)
       // i vetri specchiano il cielo vero della scena; ogni anta è appena storta, così ognuna riflette un pezzo diverso
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.07, 0.5, smoothstep(0.03, 0.2, max(length(dFdx(vMapUv)), length(dFdy(vMapUv))))), vetro);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (vetro > 0.01) { vec2 st = vec2(muH(cella + 1.0), muH(cella + 2.0)) - 0.5; normal = normalize(normal + (viewMatrix * vec4(-vMuroN.z * st.x, st.y, vMuroN.x * st.x, 0.0)).xyz * 0.09 * vetro); }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-        material.specularColor = mix(material.specularColor, vec3(0.3), vetro); // doppio vetro: riflette molto più dell'intonaco`)
+        material.specularColor = mix(material.specularColor, vec3(0.16) * (1.0 - 0.7 * vetroOmbra), vetro); // doppio vetro: riflette più dell'intonaco, meno dove è in ombra`)
   }
-  mat.customProgramCacheKey = () => `muri-vissuti-${leggera}`
+  mat.customProgramCacheKey = () => `muri-vissuti-2-${leggera}`
   return mat
 }

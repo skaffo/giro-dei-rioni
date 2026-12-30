@@ -51,6 +51,15 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
   const insegne: THREE.BufferGeometry[] = []
   g.superficie = superficie(scena, p)
 
+  // il rilievo delle facciate disegnate: davanzali di pietra, marcapiano e zoccolo veri, in fila con la trama
+  const rilievo: THREE.BufferGeometry[] = [], tc = new THREE.Color()
+  const lastra = (x: number, y: number, z: number, θ: number, w: number, h: number, d: number, colore: string) => {
+    const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(); b.deleteAttribute('uv')
+    b.rotateY(θ).translate(x, y, z); tc.set(colore)
+    const n = b.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set([tc.r, tc.g, tc.b], i * 3)
+    b.setAttribute('color', new THREE.BufferAttribute(c, 3)); rilievo.push(b)
+  }
+  const ZOCCOLI = ['#a59d92', '#b3a48f', '#9b9a96', '#8e8a84']
   for (const w of pareti) {
     if (w.l < 3.4 || w.h < 4) continue
     const tx = (w.bx - w.ax) / w.l, tz = (w.bz - w.az) / w.l, mx = (w.ax + w.bx) / 2, mz = (w.az + w.bz) / 2
@@ -63,6 +72,18 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
     const θ = Math.atan2(nx, nz), piani = Math.round(w.h / w.piano), ALTA = w.piano
     const stile = r(), abitata = w.stile !== STILI.capannone && w.stile !== STILI.rimessa, conBalconi = abitata && piani >= 2 && stile < (w.stile === STILI.pietra ? 0.2 : w.stile === STILI.condominio ? 0.12 : 0.5), conGerani = w.stile < 3 && stile > 0.35 || w.stile === STILI.pietra
     let portone = false, negozio = 0
+    // zoccolo e marcapiano lungo tutto il muro (le case con le persiane e le palazzine con le tapparelle; le case di pietra e i capannoni no)
+    const conRilievo = w.stile <= STILI.tapparelle && m.lontano < 40
+    if (conRilievo) {
+      const L = w.l - 0.02, cx = mx + nx * 0.035, cz = mz + nz * 0.035
+      const piede = p.quotaTerreno(mx + nx * 0.6, mz + nz * 0.6), giu = Math.min(w.b, piede) - 0.4, su = w.b + (w.stile === STILI.tapparelle ? 0.62 : 0.5)
+      if (su > giu) lastra(cx, (giu + su) / 2, cz, θ, L, su - giu, 0.07, ZOCCOLI[Math.min(3, w.stile)])
+      // il cornicione sotto la gronda, a due gradini, e le lesene chiare sugli spigoli delle case vecchie
+      const cima = w.b + w.h
+      lastra(mx + nx * 0.07, cima - 0.2, mz + nz * 0.07, θ, L + 0.14, 0.22, 0.14, '#efe9dc'); lastra(mx + nx * 0.13, cima - 0.06, mz + nz * 0.13, θ, L + 0.26, 0.12, 0.16, '#e6dfd0')
+      if (w.stile <= STILI.grigie) for (const t of [0.24, w.l - 0.24]) lastra(w.ax + tx * t + nx * 0.025, (su + cima - 0.3) / 2, w.az + tz * t + nz * 0.025, θ, 0.48, cima - 0.3 - su, 0.05, '#f1ebdf')
+      if (w.stile <= STILI.brune && piani >= 2) lastra(mx + nx * 0.05, w.b + ALTA - 0.05, mz + nz * 0.05, θ, L + 0.1, 0.16, 0.1, '#f3efe6')
+    }
     for (let k = 0; ; k++) {
       const t = (k + 0.5) * w.larga // centro della finestra lungo il muro
       if (t > w.l - 1.25) break
@@ -72,8 +93,13 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
       if (q.lontano > 45 || g.dentroCasa(x + nx * 1.2, z + nz * 1.2)) continue
       for (let n = 1; n < piani; n++) {
         const c = r()
-        if (conBalconi && (k + n) % 2 === 0 && c < 0.8 * quanta && q.lontano < 38) g.metti('balcone', x + nx * 0.02, w.b + n * ALTA - 0.22, z + nz * 0.02, θ)
+        if (conBalconi && (k + n) % 2 === 0 && c < 0.8 * quanta && q.lontano < 38) { g.metti('balcone', x + nx * 0.02, w.b + n * ALTA - 0.22, z + nz * 0.02, θ); continue }
         else if (conGerani && c < 0.42 * quanta && q.lontano < 26) g.metti('fioriera', x + nx * 0.06, w.b + (n + 0.115) * ALTA, z + nz * 0.06, θ)
+        // il davanzale dove la trama lo disegna: sotto la finestra, largo quanto la sua cornice
+        if (conRilievo) {
+          const tap = w.stile === STILI.tapparelle, largo = w.larga * (tap ? 84 : 50) / 128, y = w.b + (n + (tap ? 0.25 : 0.27)) * ALTA
+          lastra(x + nx * 0.07, y, z + nz * 0.07, θ, largo + 0.08, 0.06, 0.16, '#ebe5d8')
+        }
       }
       // al piano terra, solo se il terreno è alla quota giusta e c'è marciapiede davanti
       const px = x + nx * 1.4, pz = z + nz * 1.4, y = p.quotaTerreno(x + nx * 0.6, z + nz * 0.6)
@@ -154,6 +180,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
     if (f) { g.metti('cappelletta', f.x, f.y - 0.06, f.z, f.θ + (f.lato * Math.PI) / 2); g.occupa(f.x, f.z, 1.3); presi.push({ x: f.x, z: f.z }) }
   }
 
+  if (rilievo.length) { const m = new THREE.Mesh(mergeGeometries(rilievo)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })); m.castShadow = m.receiveShadow = true; m.name = 'rilievo-facciate'; scena.add(m) }
   if (antenne.length) { const m = new THREE.Mesh(mergeGeometries(antenne)!, new THREE.MeshStandardMaterial({ color: '#8d9297', roughness: 0.5, metalness: 0.4 })); m.name = 'antenne'; scena.add(m) }
   if (insegne.length) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 102 * INSEGNE.length

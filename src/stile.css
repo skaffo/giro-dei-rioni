@@ -1676,3 +1676,4 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .indice { line-height: 18px; } .indice b { padding: 0 3px; }
 .posto { position: relative; } .posto > .indice { position: absolute; top: 8px; right: 8px; }
 .posto.chiusa > .indice { opacity: 0.55; }
+@media (max-width: 860px), (max-height: 540px) and (orientation: landscape) { .cl-monti { display: none; } } /* sul telefono la lista scorre sopra la cresta e la mostra a pezzi */
