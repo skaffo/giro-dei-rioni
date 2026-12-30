@@ -1625,3 +1625,29 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 #interfaccia .invito-classifica button { grid-row: 1 / span 2; grid-column: 2; min-height: 48px; padding: 0 16px; border: 0; background: var(--nero); color: #fff; font: 800 17px var(--testo); }
 .invito-classifica.fatto { grid-template-columns: 1fr; background: #eceef1; color: var(--nero); }
 @media (max-width: 420px) { .invito-classifica { grid-template-columns: 1fr; } #interfaccia .invito-classifica button { grid-row: auto; grid-column: 1; margin-top: 6px; } }
+
+/* il posto della cronometro fra tutti (posto.ts): medaglia col numero che scende, e due righe su chi sta davanti */
+.posto-crono { display: flex; align-items: center; gap: 14px; margin: 12px 0 4px; padding: 12px 14px; background: #101216; color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+.posto-crono .medaglia { position: relative; flex: none; display: grid; place-content: center; width: 86px; height: 86px; border-radius: 50%; background: var(--rione); color: var(--su); text-align: center; box-shadow: inset 0 0 0 5px rgb(255 255 255 / 0.22); }
+.posto-crono .medaglia b { font: italic 900 38px/0.9 var(--titoli, inherit); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.posto-crono .medaglia small { font: 700 14px/1 var(--testo); opacity: 0.85; }
+.posto-crono.oro .medaglia { background: radial-gradient(circle at 32% 28%, #fff4c2, #f2c14e 38%, #b8861b); color: #2a1d00; }
+.posto-crono.argento .medaglia { background: radial-gradient(circle at 32% 28%, #ffffff, #c9ced6 40%, #8a929c); color: #1d2228; }
+.posto-crono.bronzo .medaglia { background: radial-gradient(circle at 32% 28%, #ffe0c2, #c98a4b 40%, #8a5426); color: #2a1404; }
+.posto-crono:is(.oro, .argento, .bronzo).arrivato .medaglia { animation: medaglia 0.6s cubic-bezier(.3,1.6,.5,1); }
+.posto-crono:is(.oro, .argento, .bronzo).arrivato .medaglia::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid currentColor; opacity: 0; animation: alone 1.2s ease-out; }
+@keyframes medaglia { 0% { transform: scale(1); } 45% { transform: scale(1.16) rotate(-6deg); } 100% { transform: scale(1); } }
+@keyframes alone { 0% { opacity: 0.8; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.5); } }
+.posto-crono .posto-testo { display: grid; gap: 3px; min-width: 0; }
+.posto-crono strong { font: italic 900 25px/1 var(--titoli, inherit); text-transform: uppercase; }
+.posto-crono span { font: 500 16px/1.25 var(--testo); color: #d6d9de; } .posto-crono span b { color: #fff; }
+.posto-crono .barra { display: block; height: 8px; margin-top: 5px; background: rgb(255 255 255 / 0.16); }
+.posto-crono .barra em { display: block; width: 0; height: 100%; background: var(--rione); transition: width 1.3s cubic-bezier(.2,.8,.2,1); }
+.posto-crono.oro .barra em { background: #f2c14e; } .posto-crono.argento .barra em { background: #c9ced6; } .posto-crono.bronzo .barra em { background: #c98a4b; }
+.posto-crono.arrivato .barra em, .posto-crono .barra em.su { width: var(--p); }
+.posto-crono.attesa { opacity: 0.7; } .posto-crono.attesa .medaglia { background: #2a2d33; color: #fff; animation: respira 1.2s ease-in-out infinite alternate; }
+@keyframes respira { to { opacity: 0.45; } }
+.posto-crono .se { font: 700 14px/1 var(--testo); letter-spacing: .03em; text-transform: uppercase; color: #b9bdc4; }
+.pannello.arrivo .ricordi { margin-top: 10px; }
+@media (max-width: 420px) { .posto-crono { gap: 11px; padding: 10px 11px; } .posto-crono .medaglia { width: 72px; height: 72px; } .posto-crono .medaglia b { font-size: 31px; } .posto-crono strong { font-size: 21px; } .posto-crono span { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .posto-crono .medaglia, .posto-crono .medaglia::after { animation: none !important; } .posto-crono .barra em { transition: none; } }
