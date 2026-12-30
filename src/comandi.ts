@@ -352,7 +352,14 @@ export class Ingressi {
 /** Niente zoom, scroll della pagina, menu del tasto lungo o doppio tocco che ingrandisce.
  *  Restano scorrevoli solo i pannelli che lo devono essere (menu, arrivo, diario, impostazioni, parco chiuso). */
 function bloccaGesti() {
-  const scorrevole = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.menu, .pannello, .diario, .impostazioni, .parco, .scorre')
+  // si lascia scorrere dentro i pannelli noti e in qualunque riquadro che scorre davvero (officina, pilota, classifiche…)
+  const scorre = (e: Element) => { const o = getComputedStyle(e); return /(auto|scroll)/.test(o.overflowY + o.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) }
+  const scorrevole = (t: EventTarget | null) => {
+    const el = t as Element | null
+    if (el?.closest?.('.menu, .pannello, .diario, .impostazioni, .parco, .scorre')) return true
+    for (let x = el; x && x !== document.body; x = x.parentElement) if (scorre(x)) return true
+    return false
+  }
   const opz = { passive: false }
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !scorrevole(e.target)) e.preventDefault() }, opz)
   document.addEventListener('touchstart', (e) => {

@@ -10,7 +10,7 @@ import { condividi, mostraEsito } from './condividi'
 import { conContatto } from './contatti'
 import { conClassifica, leggiClassifica } from './classifica'
 import { fasciaLanding, msAllaProssima, provaDiOggi, tempoMancante, tempoTesto } from './giorno'
-import { apriGiocatore, bottoneMio, haGiocatore } from './giocatore'
+import { apriGiocatore, bottoneMio, chiediPilota } from './giocatore'
 import { apriInfo, type Scheda } from './info'
 import { logo, scritta } from './marchio'
 import riprese from './film.json'
@@ -65,11 +65,7 @@ const APRI = '<button class="l-apri" aria-haspopup="dialog" aria-label="Menu"><s
 
 export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   // la prima volta che si corre si passa dal proprio pilota; se si salta non lo si chiede più
-  const entra = (tappa?: string) => {
-    if (haGiocatore() || memoria.leggi('giro.giocatore.chiesto')) { vaiInGara(tappa); return }
-    memoria.scrivi('giro.giocatore.chiesto', 'si')
-    apriGiocatore(el, { prima: true, classifica: conClassifica, poi: () => vaiInGara(tappa) })
-  }
+  const entra = (tappa?: string) => chiediPilota(el, { classifica: conClassifica }, () => vaiInGara(tappa))
   const el = document.getElementById('landing')!
   el.hidden = false
   el.innerHTML = `
