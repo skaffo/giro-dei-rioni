@@ -1619,3 +1619,9 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   :is(.in-coppa, .in-giorno, .in-corso) .apri-gare { display: none; }
 }
 @media (orientation: portrait) and (max-width: 340px) { .apri-gare i { display: block; } .menu .tappe { margin-right: 60px; } .apri-gare { width: 56px; } }
+/* fine gara senza classifica: l'invito sta sotto il risultato, ben in vista */
+.invito-classifica { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; margin: 12px 0 4px; padding: 12px 14px; background: var(--rione); color: var(--su); }
+.invito-classifica b { font: italic 900 22px/1.05 var(--titoli); } .invito-classifica small { grid-column: 1; font: 600 15px/1.25 var(--testo); opacity: 0.9; }
+#interfaccia .invito-classifica button { grid-row: 1 / span 2; grid-column: 2; min-height: 48px; padding: 0 16px; border: 0; background: var(--nero); color: #fff; font: 800 17px var(--testo); }
+.invito-classifica.fatto { grid-template-columns: 1fr; background: #eceef1; color: var(--nero); }
+@media (max-width: 420px) { .invito-classifica { grid-template-columns: 1fr; } #interfaccia .invito-classifica button { grid-row: auto; grid-column: 1; margin-top: 6px; } }

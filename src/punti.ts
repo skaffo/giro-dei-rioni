@@ -7,7 +7,7 @@ import { formaValida } from './auto'
 import type { Forma } from './auto-dati'
 import { chiama, conClassifica, iscritto, nuovoCodice } from './classifica'
 import { COPPE, PUNTI } from './coppa'
-import { codiceVolto, inClassificaDaSolo } from './giocatore'
+import { apriGiocatore, codiceVolto, inClassificaDaSolo } from './giocatore'
 import { memoria } from './memoria'
 import { RALLY } from './rally'
 import { leggiNome } from './sfida'
@@ -71,6 +71,20 @@ export function mostraPunti(el: HTMLElement, righe: string[]) {
   if (!buone.length) return
   const dentro = conClassifica && (inClassificaDaSolo() ?? !!iscritto()) && leggiNome().length > 1
   const sotto = [...el.children].find((x) => x.matches('.nuovo, .vecchio'))
-  ;(sotto ?? el.querySelector('.grande')!).insertAdjacentHTML('afterend', `<div class="punti-arrivo">${buone.map((r) => `<p>${r}</p>`).join('')}${conClassifica && !dentro ? '<p>Per metterli nella classifica di tutti crea il tuo pilota dal menu.</p>' : ''}</div>`)
+  ;(sotto ?? el.querySelector('.grande')!).insertAdjacentHTML('afterend', `<div class="punti-arrivo">${buone.map((r) => `<p>${r}</p>`).join('')}</div>`)
+  if (conClassifica && !dentro) invitoClassifica(el.querySelector('.punti-arrivo') ?? el.querySelector('.grande')!, 'I punti di questa gara possono già contare: ti servono solo un nome e un volto.')
   void mandaPunti()
+}
+
+/** Fine gara senza pilota in classifica: un riquadro ben in vista, subito sotto il risultato, che apre il pilota con
+ *  «Entra in classifica» già acceso; salvato, i punti (e i tempi) partono subito. */
+export function invitoClassifica(dopo: Element, perche: string, azione?: () => void) {
+  dopo.insertAdjacentHTML('afterend', `<div class="invito-classifica"><b>Entra nella classifica di tutti</b><small>${perche}</small><button>Entra in classifica</button></div>`)
+  const box = dopo.nextElementSibling as HTMLElement, b = box.querySelector('button')!
+  if (azione) { b.addEventListener('click', azione); return }
+  b.addEventListener('click', () => apriGiocatore(document.getElementById('interfaccia') ?? document.body, { classifica: true, online: true, poi: (salvato) => {
+    if (!salvato || !(inClassificaDaSolo() ?? !!iscritto())) return
+    box.classList.add('fatto'); box.innerHTML = `<b>Sei in classifica ✓</b><small>Da ora ogni arrivo conta, con il tuo nome e il tuo volto.</small>`
+    void mandaPunti()
+  } }))
 }
