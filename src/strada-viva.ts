@@ -5,12 +5,12 @@
 
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { STILI } from './case'
+import { STILI, divisionePiani } from './case'
 import type { Gente } from './gente'
 import type { Pista } from './pista'
 
 /** un muro disegnato: da a verso b, una finestra ogni `larga` metri, i piani alti `piano`; stile = STILI di case.ts */
-export interface Parete { ax: number; az: number; bx: number; bz: number; l: number; larga: number; piano: number; b: number; h: number; stile: number }
+export interface Parete { ax: number; az: number; bx: number; bz: number; l: number; larga: number; piano: number; b: number; h: number; stile: number; seme?: number }
 /** `cime`: per ogni angolo, il punto del colmo dove sale lo spigolo della falda */
 export interface Tetto { pts: number[][]; cime: number[][]; top: number; colmo: number }
 
@@ -70,6 +70,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
     if (g.dentroCasa(mx + nx * 0.4, mz + nz * 0.4)) { nx = -nx; nz = -nz }
     if (g.dentroCasa(mx + nx * 0.4, mz + nz * 0.4)) continue
     const θ = Math.atan2(nx, nz), piani = Math.round(w.h / w.piano), ALTA = w.piano
+    const dp = divisionePiani(w.stile, w.seme ?? 0.5, piani), quota = (n: number) => w.b + dp.quota(n) * ALTA // dove comincia il piano n
     const stile = r(), abitata = w.stile !== STILI.capannone && w.stile !== STILI.rimessa, conBalconi = abitata && piani >= 2 && stile < (w.stile === STILI.pietra ? 0.2 : w.stile === STILI.condominio ? 0.12 : 0.5), conGerani = w.stile < 3 && stile > 0.35 || w.stile === STILI.pietra
     let portone = false, negozio = 0
     // zoccolo e marcapiano lungo tutto il muro (le case con le persiane e le palazzine con le tapparelle; le case di pietra e i capannoni no)
@@ -82,7 +83,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
       const cima = w.b + w.h
       lastra(mx + nx * 0.07, cima - 0.2, mz + nz * 0.07, θ, L + 0.14, 0.22, 0.14, '#efe9dc'); lastra(mx + nx * 0.13, cima - 0.06, mz + nz * 0.13, θ, L + 0.26, 0.12, 0.16, '#e6dfd0')
       if (w.stile <= STILI.grigie) for (const t of [0.24, w.l - 0.24]) lastra(w.ax + tx * t + nx * 0.025, (su + cima - 0.3) / 2, w.az + tz * t + nz * 0.025, θ, 0.48, cima - 0.3 - su, 0.05, '#f1ebdf')
-      if (w.stile <= STILI.brune && piani >= 2) lastra(mx + nx * 0.05, w.b + ALTA - 0.05, mz + nz * 0.05, θ, L + 0.1, 0.16, 0.1, '#f3efe6')
+      if (w.stile <= STILI.brune && piani >= 2) lastra(mx + nx * 0.05, quota(1) - 0.05, mz + nz * 0.05, θ, L + 0.1, 0.16, 0.1, '#f3efe6')
     }
     for (let k = 0; ; k++) {
       const t = (k + 0.5) * w.larga // centro della finestra lungo il muro
@@ -92,12 +93,12 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
       const q = strada(x, z)
       if (q.lontano > 45 || g.dentroCasa(x + nx * 1.2, z + nz * 1.2)) continue
       for (let n = 1; n < piani; n++) {
-        const c = r()
-        if (conBalconi && (k + n) % 2 === 0 && c < 0.8 * quanta && q.lontano < 38) { g.metti('balcone', x + nx * 0.02, w.b + n * ALTA - 0.22, z + nz * 0.02, θ); continue }
-        else if (conGerani && c < 0.42 * quanta && q.lontano < 26) g.metti('fioriera', x + nx * 0.06, w.b + (n + 0.115) * ALTA, z + nz * 0.06, θ)
+        const c = r(), sopra = dp.sottotetto && n === piani - 1
+        if (conBalconi && !sopra && (k + n) % 2 === 0 && c < 0.8 * quanta && q.lontano < 38) { g.metti('balcone', x + nx * 0.02, quota(n) - 0.22, z + nz * 0.02, θ); continue }
+        else if (conGerani && c < 0.42 * quanta && q.lontano < 26) g.metti('fioriera', x + nx * 0.06, quota(n) + (sopra ? 0.5 + (0.115 - 0.5) / 1.2 : 0.115) * dp.alto * ALTA, z + nz * 0.06, θ)
         // il davanzale dove la trama lo disegna: sotto la finestra, largo quanto la sua cornice
         if (conRilievo) {
-          const tap = w.stile === STILI.tapparelle, largo = w.larga * (tap ? 84 : 50) / 128, y = w.b + (n + (tap ? 0.25 : 0.27)) * ALTA
+          const tap = w.stile === STILI.tapparelle, v = tap ? 0.25 : 0.27, largo = w.larga * (tap ? 84 : 50) / 128 / (sopra ? 1.3 : 1), y = quota(n) + (sopra ? 0.5 + (v - 0.5) / 1.2 : v) * dp.alto * ALTA
           lastra(x + nx * 0.07, y, z + nz * 0.07, θ, largo + 0.08, 0.06, 0.16, '#ebe5d8')
         }
       }
