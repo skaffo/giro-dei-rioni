@@ -1071,7 +1071,7 @@ class Gioco {
     const P = this.scena.particelle
     P.freddo = this.scena.stagione === 'inverno' ? 1 : this.scena.stagione === 'autunno' ? 0.4 : 0
     // nel menu il motore gira al minimo: qualche sbuffo dallo scarico
-    if (this.stato === 'menu' && !this.landing && Math.random() < dt * 16) {
+    if (this.stato === 'menu' && !this.landing && Math.random() < dt * (4 + 6 * P.freddo)) {
       const m = this.io.modello, g = m.gruppo.position, s = Math.sin(m.gruppo.rotation.y), c = Math.cos(m.gruppo.rotation.y), e = m.scarico
       P.scarico(g.x + s * e.z + c * e.x, g.y + e.y, g.z + c * e.z - s * e.x, -s * 1.1, -c * 1.1, this.fumoMio && coloreOra(this.fumoMio))
     }
@@ -1264,9 +1264,11 @@ class Gioco {
       }
       // sbuffo dallo scarico quando si dà gas da fermi o a bassa velocità
       const gas = c.cmd.gas
-      // al minimo fa poco, in partenza tanto, in velocità un filo
-      const sbuffa = a.vx < 14 ? 0.12 + 0.75 * gas * (1 - a.vx / 18) : gas > 0.5 && a.vx < 34 ? 0.25 : 0
-      if (Math.random() < (tinta ? Math.max(sbuffa, 0.5) : sbuffa) * PASSO * 60) {
+      // come un'auto vera: quasi niente al minimo e in velocità, uno sbuffo quando si dà gas per partire; col freddo si vede di più.
+      // Gli avversari la metà, se no otto auto in griglia fanno nebbia
+      const fr = this.scena.particelle.freddo
+      const sbuffa = (a.vx < 9 ? (0.02 + 0.22 * gas * (1 - a.vx / 9)) * (1 + fr) : fr * 0.03 * gas) * (c === this.io ? 1 : 0.5)
+      if (Math.random() < (tinta ? Math.max(sbuffa, 0.3) : sbuffa) * PASSO * 60) {
         const e = m.scarico
         this.scena.particelle.scarico(a.x + s * e.z + co * e.x, a.y + e.y, a.z + co * e.z - s * e.x, s * (a.vx * 0.55 - 1.2), co * (a.vx * 0.55 - 1.2), tinta)
       }

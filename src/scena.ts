@@ -778,7 +778,7 @@ export class Particelle {
     this.pieno[k] = c ? 1.7 : 1; if (c) this.tinta.set([c.r, c.g, c.b], k * 3)
     this.pos.set([x, y, z], k * 3)
     this.vel.set([vx + (Math.random() - 0.5) * 0.4, 0.25 + Math.random() * 0.3, vz + (Math.random() - 0.5) * 0.4], k * 3)
-    this.vita[k] = 0.7 + Math.random() * 0.4 + this.freddo * 0.4; this.tipo[k] = 2; this.terra[k] = this.vita[k]
+    this.vita[k] = 0.5 + Math.random() * 0.3 + this.freddo * 0.4; this.tipo[k] = 2; this.terra[k] = this.vita[k]
   }
   /** Una fiammata dallo scarico (premi.ts): breve, del suo colore, chiara al centro. */
   fiamma(x: number, y: number, z: number, vx: number, vz: number, colore: string) {
