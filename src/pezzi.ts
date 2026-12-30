@@ -26,6 +26,17 @@ function scafo(s: number, c: string) {
   g.computeVertexNormals()
   return tinto(g, c)
 }
+/** Un tubo da `a` a `b` (punti [x, y, z]). */
+function tubo(a: number[], b: number[], r: number, c: string) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), l = A.distanceTo(B)
+  const g = new THREE.CylinderGeometry(r, r, l, 8).translate(0, l / 2, 0)
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())).translate(A.x, A.y, A.z)
+  return tinto(g, c)
+}
+/** Le due barre del portapacchi, di traverso sul tetto. */
+const barre = (z = 0.36) => [cassa(0, 0.03, z, 0.62, 0.04, 0.05, '#17191d'), cassa(0, 0.03, -z, 0.62, 0.04, 0.05, '#17191d')]
+/** Il Resegone visto da Lecco: la cresta con le sue punte, da sud a nord. */
+const CRESTA: [number, number][] = [[-0.62, 0], [-0.55, 0.08], [-0.46, 0.13], [-0.4, 0.2], [-0.35, 0.17], [-0.3, 0.26], [-0.25, 0.22], [-0.2, 0.31], [-0.15, 0.27], [-0.1, 0.35], [-0.05, 0.3], [0, 0.38], [0.05, 0.33], [0.1, 0.37], [0.15, 0.3], [0.2, 0.33], [0.26, 0.25], [0.31, 0.28], [0.37, 0.19], [0.45, 0.14], [0.54, 0.07], [0.62, 0]]
 const OGGETTI: Record<string, () => THREE.BufferGeometry[]> = {
   lucia: () => [scafo(1, '#6b3d1e'), scafo(0.94, '#a8703c'), ...[-0.3, 0, 0.3].map((z) => tinto(new THREE.TorusGeometry(0.27, 0.014, 6, 18, Math.PI).scale(z ? 0.92 : 1, 1.35, 1).translate(0, 0.24, z), '#d8b070')),
     ...[-0.34, 0.34].map((z) => cassa(0, 0.21, z, 0.42, 0.02, 0.09, '#8a5528')), cassa(0, 0.03, 0.36, 0.62, 0.04, 0.05, '#17191d'), cassa(0, 0.03, -0.36, 0.62, 0.04, 0.05, '#17191d')],
@@ -55,6 +66,35 @@ const OGGETTI: Record<string, () => THREE.BufferGeometry[]> = {
   salvagente: () => { const g = tinto(new THREE.TorusGeometry(0.33, 0.105, 14, 40).rotateX(Math.PI / 2).translate(0, 0.11, 0), '#f4f4f0'), q = g.attributes.position, c = g.attributes.color, r = new THREE.Color('#e4101f')
     for (let i = 0; i < q.count; i += 3) { const a = Math.atan2(q.getZ(i) + q.getZ(i + 1) + q.getZ(i + 2), q.getX(i) + q.getX(i + 1) + q.getX(i + 2)); if (Math.floor((a / Math.PI + 1) * 4 + 0.25) % 2) for (let k = 0; k < 3; k++) c.setXYZ(i + k, r.r, r.g, r.b) }
     return [g] },
+  bici: () => {
+    // bici da corsa di fianco, sul portabici: ruote, telaio a diamante, manubrio a corna, sella
+    const y = 0.4, zr = -0.5, zf = 0.5, t = '#e4101f', ruote = [zr, zf].flatMap((z) => [tinto(new THREE.TorusGeometry(0.33, 0.017, 6, 32).rotateY(Math.PI / 2).translate(0, y, z), '#17191d'),
+      tinto(new THREE.TorusGeometry(0.31, 0.006, 4, 32).rotateY(Math.PI / 2).translate(0, y, z), '#c3c8ce'), tinto(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10).rotateZ(Math.PI / 2).translate(0, y, z), '#9aa2ab')])
+    const pm = [0, y, -0.06], sella = [0, 0.86, -0.18], sterzo = [0, 0.82, 0.38], basso = [0, 0.66, 0.42]
+    return [...ruote, tubo(pm, sella, 0.016, t), tubo(sella, sterzo, 0.015, t), tubo(pm, basso, 0.019, t), tubo(sterzo, basso, 0.02, t), tubo(pm, [0, y, zr], 0.011, t), tubo(sella.map((v, i) => (i === 1 ? v - 0.04 : v)), [0, y, zr], 0.01, t),
+      tubo(basso, [0, y, zf], 0.012, '#c3c8ce'), tubo(sella, [0, 0.93, -0.22], 0.012, '#c3c8ce'), cassa(0, 0.95, -0.24, 0.07, 0.03, 0.24, '#17191d'), tubo([0, 0.82, 0.38], [0, 0.9, 0.42], 0.012, '#c3c8ce'),
+      tubo([-0.2, 0.9, 0.44], [0.2, 0.9, 0.44], 0.012, '#17191d'), ...[-1, 1].map((k) => tubo([k * 0.2, 0.9, 0.44], [k * 0.2, 0.8, 0.5], 0.012, '#17191d')), tinto(new THREE.TorusGeometry(0.07, 0.012, 6, 14).rotateY(Math.PI / 2).translate(0, y, -0.06), '#9aa2ab'),
+      // il portabici: una rotaia lunga e il braccio che tiene il telaio
+      cassa(0, 0.06, 0, 0.09, 0.04, 1.3, '#2a2d33'), tubo([0, 0.06, 0.05], [0, 0.66, 0.42], 0.018, '#2a2d33'), ...barre()]
+  },
+  canoa: () => {
+    const scafo = new THREE.SphereGeometry(1, 24, 12), p = scafo.attributes.position
+    for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = Math.min(p.getY(i), 0.15); p.setXYZ(i, p.getX(i) * 0.27 * (1 - 0.25 * z * z), y * 0.17 + 0.2, z * 1.15) }
+    scafo.computeVertexNormals()
+    return [tinto(scafo, '#ffc21a'), tinto(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 20).scale(1, 1, 1.9).translate(0, 0.235, -0.05), '#17191d'), cassa(0, 0.226, 0.45, 0.04, 0.012, 0.6, '#e4101f'), cassa(0, 0.226, -0.55, 0.04, 0.012, 0.5, '#e4101f'),
+      tubo([-0.3, 0.27, -0.7], [0.32, 0.27, 0.75], 0.012, '#c3c8ce'), ...[[-0.3, -0.7], [0.32, 0.75]].map(([x, z]) => cassa(x, 0.27, z, 0.02, 0.025, 0.2, '#00a8e8')),
+      ...barre(0.4), ...[-0.4, 0.4].flatMap((z) => [-1, 1].map((k) => cassa(k * 0.24, 0.12, z, 0.03, 0.16, 0.04, '#17191d')))]
+  },
+  campanaccio: () => [tornito([[0, 0.5], [0.1, 0.5], [0.13, 0.46], [0.15, 0.3], [0.19, 0.12], [0.22, 0.1], [0.2, 0.11]], '#b9873a', 22).scale(1.2, 1, 0.8),
+    tinto(new THREE.SphereGeometry(0.05, 10, 8).translate(0, 0.14, 0), '#4a3a28'), tubo([0, 0.5, 0], [0, 0.16, 0], 0.008, '#4a3a28'),
+    tinto(new THREE.TorusGeometry(0.2, 0.025, 6, 22, Math.PI).scale(1.1, 1, 1).translate(0, 0.5, 0), '#7a3b12'), cassa(0, 0.05, 0, 0.36, 0.1, 0.36, '#4a5058'), cassa(0, 0.11, 0, 0.3, 0.02, 0.3, '#2f6f2f')],
+  resegone: () => {
+    const sasso = tinto(new THREE.ExtrudeGeometry(new THREE.Shape(CRESTA.map(([z, y]) => new THREE.Vector2(z, y))), { depth: 0.16, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 }).rotateY(-Math.PI / 2).translate(0.08, 0.07, 0), '#8a8d8c')
+    // la neve sulle punte: i vertici più alti diventano bianchi
+    const q = sasso.attributes.position, c = sasso.attributes.color, neve = new THREE.Color('#f4f6f8')
+    for (let i = 0; i < q.count; i++) if (q.getY(i) > 0.4) c.setXYZ(i, neve.r, neve.g, neve.b)
+    return [sasso, cassa(0, 0.035, 0, 0.26, 0.07, 1.3, '#5b4a3a'), cassa(0, 0.073, 0, 0.27, 0.01, 1.31, '#2f6f2f')]
+  },
   coppa: () => [cassa(0, 0.06, 0, 0.3, 0.12, 0.3, '#17191d'), tornito([[0, 0.12], [0.12, 0.12], [0.11, 0.16], [0.035, 0.2], [0.03, 0.3], [0.09, 0.35], [0.19, 0.46], [0.22, 0.64], [0.235, 0.66], [0.21, 0.66], [0.17, 0.48], [0, 0.42]], '#e0a91e', 26),
     ...[-1, 1].map((s) => tinto(new THREE.TorusGeometry(0.1, 0.02, 8, 18, Math.PI * 1.15).rotateZ(-Math.PI / 2 - 0.2).scale(s, 1, 1).translate(s * 0.2, 0.54, 0), '#e0a91e'))],
 }

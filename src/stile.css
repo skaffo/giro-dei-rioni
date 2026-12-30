@@ -1651,3 +1651,19 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .pannello.arrivo .ricordi { margin-top: 10px; }
 @media (max-width: 420px) { .posto-crono { gap: 11px; padding: 10px 11px; } .posto-crono .medaglia { width: 72px; height: 72px; } .posto-crono .medaglia b { font-size: 31px; } .posto-crono strong { font-size: 21px; } .posto-crono span { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .posto-crono .medaglia, .posto-crono .medaglia::after { animation: none !important; } .posto-crono .barra em { transition: none; } }
+
+/* l'officina si vede: la chiave inglese nel colore del rione, quanti premi si hanno e i nuovi da guardare */
+.garage .apri-officina { position: relative; justify-content: flex-start; gap: 10px; background: linear-gradient(90deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08)); box-shadow: inset 4px 0 0 var(--rione); }
+.apri-officina .chiave { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--rione); color: var(--su); }
+.apri-officina .chiave svg { width: 19px; height: 19px; fill: currentColor; }
+.apri-officina span { display: grid; line-height: 1.05; font: italic 900 21px/1 var(--titoli); text-transform: uppercase; }
+.apri-officina span small { font: 600 14px/1.1 var(--testo); text-transform: none; color: #c9ccd2; }
+.apri-officina b { margin-left: auto; font: 800 15px/1 var(--testo); }
+.apri-officina.nuovi b { padding: 5px 9px; background: #e6002e; color: #fff; border-radius: 99px; animation: nuovi 1.6s ease-in-out infinite; }
+.apri-officina b:empty::before { content: 'Monta i premi'; font: 600 14px var(--testo); color: #c9ccd2; }
+@keyframes nuovi { 50% { box-shadow: 0 0 0 6px rgb(230 0 46 / 0.25); } }
+.apri-officina:hover .chiave { background: var(--su); color: var(--rione); }
+@media (max-width: 760px) and (orientation: portrait) { .garage .apri-officina { min-height: 54px; padding: 6px 12px; background: linear-gradient(90deg, #2c2f36, #1d1f24); } }
+@media (max-height: 540px) and (orientation: landscape) { .garage .garage-tasti .apri-officina { min-height: 34px; gap: 7px; padding: 3px 8px; } .apri-officina .chiave { width: 26px; height: 26px; } .apri-officina .chiave svg { width: 15px; height: 15px; } .apri-officina span { font-size: 16px; } .apri-officina span small, .apri-officina b:empty::before { display: none; } .apri-officina b { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .apri-officina.nuovi b { animation: none; } }
+.apri-officina span { min-width: 0; } .apri-officina span small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -18,6 +18,10 @@ const SUL_TETTO: Record<string, string> = {
   libro: '<path d="M34 8h46l8 6v40H34z" fill="#7d1128"/><path d="M80 10l5 5v36h-5z" fill="#efe6cf"/><path d="M46 20h24v5H46zM50 30h16v3H50z" fill="#d9a21b"/>',
   salvagente: '<circle cx="60" cy="30" r="18" fill="none" stroke="#f4f4f0" stroke-width="13"/><circle cx="60" cy="30" r="18" fill="none" stroke="#e4101f" stroke-width="13" stroke-dasharray="14.140 14.140"/>',
   coppa: '<path d="M44 8h32c0 18-5 26-13 28v8h9v8H48v-8h9v-8C49 34 44 26 44 8z" fill="#d9a21b"/><path d="M44 13H33c0 12 5 16 13 17M76 13h11c0 12-5 16-13 17" fill="none" stroke="#d9a21b" stroke-width="4"/>',
+  bici: '<g fill="none" stroke-width="3"><circle cx="30" cy="40" r="15" stroke="#17191d"/><circle cx="90" cy="40" r="15" stroke="#17191d"/><path d="M30 40 52 18h32L90 40M52 18l10 22h-32M62 40 84 18" stroke="#e4101f"/><path d="M48 14h12M82 18l-2-8h8" stroke="#17191d"/></g>',
+  canoa: '<path d="M6 32q54-16 108 0-54 18-108 0z" fill="#ffc21a"/><ellipse cx="58" cy="30" rx="14" ry="4" fill="#17191d"/><path d="M20 46 100 14" stroke="#c3c8ce" stroke-width="3"/><path d="M16 44l6-6 4 4zM98 12l6 2-4 6z" fill="#00a8e8"/>',
+  campanaccio: '<path d="M44 14h32l6 26h10v8H28v-8h10z" fill="#b9873a"/><path d="M40 16q20-16 40 0" fill="none" stroke="#7a3b12" stroke-width="5"/><circle cx="60" cy="47" r="5" fill="#4a3a28"/>',
+  resegone: '<path d="M4 54 16 44 22 36l6 4 6-12 6 6 6-14 6 8 6-16 6 10 6-6 6 12 6-6 6 10 8 6 12 12z" fill="#8a8d8c"/><path d="m46 22 6-14 6 10 6-6 4 8-6 2-4-4-6 6-4-6z" fill="#f4f6f8"/>',
   agone: '<path d="M26 30q30-24 60 0l14-12-4 12 4 12-14-12q-30 24-60 0z" fill="#9db4c0"/><path d="M26 30q30-24 60 0-30-8-60 0z" fill="#2f6f8c"/><circle cx="37" cy="29" r="2.500" fill="#111318"/>',
 }
 /** il colore del pezzo nei disegnini; l'arcobaleno è una sfumatura sola per tutto il pannello */
@@ -38,6 +42,8 @@ let ultima: Scheda = 'colore'
 
 /** Quanti premi si hanno in tutto, coi disegni. */
 export const premiVinti = (voci: VoceIndice[]) => voci.filter((v) => livreaDi(v).vinta).length + pezziVinti().length
+/** Quanti premi ci sono in tutto, vinti o no. */
+export const premiTutti = (voci: VoceIndice[]) => voci.length + FAMIGLIE.reduce((n, [f]) => n + pezziDi(f).length, 0)
 
 export function apriOfficina(ui: HTMLElement, voci: VoceIndice[], vernice: string, rione: string, cambiato: (f: Scheda) => void, chiuso: () => void) {
   const el = document.createElement('div'), prima = document.activeElement as HTMLElement | null

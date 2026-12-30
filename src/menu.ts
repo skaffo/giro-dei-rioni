@@ -19,6 +19,7 @@ import { apriRione, RIONI, storiaDi } from './rioni'
 import programma from './tracciati.json'
 import type { DatiTappa } from './pista'
 import { memoria } from './memoria'
+import { prossimoPezzo } from './premi'
 import { ICONA_RADIO } from './radio'
 import { conDiretta } from './duello'
 import { RALLY, type InCorso, type Rally, type Riga } from './rally'
@@ -65,6 +66,8 @@ export interface AzioniMenu {
   officina(poi: () => void): void
   /** quanti premi per l'auto si sono vinti */
   premi(): number
+  /** quanti premi ci sono in tutto */
+  premiTutti(): number
   /** come si gioca e crediti */
   info(): void
   /** il volto e il nome di chi gioca */
@@ -187,7 +190,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         <div class="doti"></div>
         <div class="colori" role="radiogroup" aria-label="Colore">${Object.entries(COLORI_AUTO).slice(0, COLORI_NEL_MENU).map(([k, c]) =>
           `<button class="colore ${k === d.colore ? 'scelto' : ''}" data-c="${k}" style="--col:${c}" role="radio" aria-checked="${k === d.colore}" aria-label="${NOMI_COLORI[k] ?? k}" title="${NOMI_COLORI[k] ?? k}"></button>`).join('')}</div>
-        <div class="garage-tasti"><button class="apri-parco">${testoParco()}</button><button class="apri-officina"><span>Officina</span><b></b></button></div>
+        <div class="garage-tasti"><button class="apri-parco">${testoParco()}</button><button class="apri-officina"><i class="chiave" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 6.5a5.500 5.500 0 0 1-7.400 5.200L6.300 19a2.100 2.100 0 0 1-3-3l7.300-7.300A5.500 5.500 0 0 1 17.500 1.300l-3.200 3.200.5 2.700 2.700.5 3.200-3.200c.2.600.3 1.300.3 2z"/></svg></i><span>Officina<small></small></span><b></b></button></div>
       </section>
       <section class="opzioni">
         ${bloccata ? foglioRally(R!) : d.coppa ? d.coppa.html : d.giorno ? d.giorno.html : `<div class="modi" role="radiogroup" aria-label="Modo di gioco">
@@ -318,9 +321,19 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   })
   q('.parti').addEventListener('click', () => az.parti())
   // quanti premi ci sono da montare
-  const premi = () => { const c = memoria.leggi('giro.colore'), n = az.premi(); if (c) radice.querySelectorAll<HTMLElement>('.colore').forEach((b) => { const si = b.dataset.c === c; b.classList.toggle('scelto', si); b.setAttribute('aria-checked', String(si)) }); q('.apri-officina b').textContent = n ? String(n) : ''; q('.apri-officina').setAttribute('aria-label', `Officina, ${n === 1 ? 'un premio' : `${n} premi`} per l’auto`) }
+  const premi = () => {
+    const c = memoria.leggi('giro.colore'), n = az.premi(), tutti = az.premiTutti(), visti = Number(memoria.leggi('giro.premi.visti') ?? n), nuovi = Math.max(0, n - visti)
+    if (c) radice.querySelectorAll<HTMLElement>('.colore').forEach((b) => { const si = b.dataset.c === c; b.classList.toggle('scelto', si); b.setAttribute('aria-checked', String(si)) })
+    if (memoria.leggi('giro.premi.visti') === null) memoria.scrivi('giro.premi.visti', String(n))
+    const o = q('.apri-officina')
+    const dopo = prossimoPezzo()
+    q('.apri-officina small').textContent = dopo ? `${n}/${tutti} · Prossimo: ${dopo.come.replace(/: (\d+) di (\d+)$/, ' ($1/$2)')}` : `Tutti i ${tutti} premi vinti!`
+    q('.apri-officina b').textContent = nuovi ? (nuovi === 1 ? '1 nuovo' : `${nuovi} nuovi`) : ''
+    o.classList.toggle('nuovi', nuovi > 0)
+    o.setAttribute('aria-label', `Officina: ${n} premi su ${tutti}${nuovi ? `, ${nuovi === 1 ? 'uno nuovo' : `${nuovi} nuovi`}` : ''}`)
+  }
   premi()
-  q('.apri-officina').addEventListener('click', () => az.officina(premi))
+  q('.apri-officina').addEventListener('click', () => { memoria.scrivi('giro.premi.visti', String(az.premi())); az.officina(premi) })
   q('.imposta').addEventListener('click', () => az.impostazioni())
   radice.querySelector('.in-diretta')?.addEventListener('click', () => az.diretta())
   q('.apri-radio').addEventListener('click', () => az.radio())

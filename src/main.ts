@@ -27,7 +27,7 @@ import { livreaDi, livreaScelta, scegliLivrea } from './livree'
 import { RIONI, storiaDi } from './rioni'
 import { aggiornaPodio, type SulPodio } from './podio'
 import { invitoClassifica, mostraPunti, segnaPunti } from './punti'
-import { apriOfficina, premiVinti } from './officina'
+import { apriOfficina, premiTutti, premiVinti } from './officina'
 import { anima, monta } from './pezzi'
 import { coloreOra, FAMIGLIE, montaPezzo, montati, pezziVinti } from './premi'
 import { disegnaMenu, htmlCaricamento, suColore, type Modo, type VoceIndice } from './menu'
@@ -1839,6 +1839,7 @@ class Gioco {
       qualifica: (si) => { this.conQualifica = si; memoria.scrivi('giro.qualifica', si ? 'si' : 'no') },
       officina: (poi) => apriOfficina(this.ui, this.vociLivree(), this.io.colore, this.pista.dati.colore, (f) => { if (f === 'colore') { this.colore = memoria.leggi('giro.colore')!; this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.preparaCorsa() } this.vestiIo(); if (f === 'fumo') this.provaFumo(); if (f === 'fiamme') for (const t of [0, 180, 420]) setTimeout(() => { if (this.stato === 'menu') this.fiammata() }, t) }, poi),
       premi: () => premiVinti(this.vociLivree()),
+      premiTutti: () => premiTutti(this.vociLivree()),
       impostazioni: () => apriImpostazioni(this.ui, this.ingressi, () => this.rileggiVista()),
       radio: () => apriRadio(this.ui, this.audio),
       diretta: () => this.invita(),

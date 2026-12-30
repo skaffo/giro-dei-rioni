@@ -10,7 +10,7 @@ import { RALLY } from './rally'
 import { vintiInTutto } from './rivali'
 
 export type Famiglia = 'vernice' | 'cerchi' | 'fumo' | 'fiamme' | 'luci' | 'neon' | 'tetto'
-export interface Pezzo { id: string; famiglia: Famiglia; nome: string; /** il colore, o per il tetto quale oggetto */ valore: string; idea: string; vinto: boolean; /** che cosa manca */ come: string }
+export interface Pezzo { id: string; famiglia: Famiglia; nome: string; /** il colore, o per il tetto quale oggetto */ valore: string; idea: string; vinto: boolean; /** che cosa manca */ come: string; /** quanto manca, da 0 a 1 */ quota: number }
 /** Questo valore al posto di un colore vuol dire che li fa tutti, uno dopo l'altro. */
 export const ARCOBALENO = 'arcobaleno'
 /** Il colore di adesso, da dare a fumo, fiamme e luci. */
@@ -26,6 +26,11 @@ const carte = (n: number): Regola => [cartoline, n, (x) => `Raccogli ${x} cartol
 const rivali = (n: number): Regola => [vintiInTutto, n, (x) => (x === 1 ? 'Batti chi ce l’ha con te' : `Batti ${x} volte chi ce l’ha con te`)]
 const punti = (n: number): Regola => [puntiInTutto, n, (x) => `Fai ${x} punti nel campionato`]
 const lunghe = (n: number): Regola => [() => RALLY.filter((r) => vintaGara(r.id)).length, n, (x) => (x === 1 ? 'Vinci una gara fuori dai rioni' : `Vinci ${x} gare fuori dai rioni`)]
+/** quante tappe hanno un tempo a cronometro (fantasma.ts), e quante sfide del giorno sono state corse (giorno.ts) */
+const conTempo = () => { let n = 0; try { for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i)?.startsWith('giro.fantasma2.')) n++ } catch { /* niente memoria */ } return n }
+const giorni = () => { try { const o = JSON.parse(memoria.leggi('giro.giorno.storico') || '{}'); return o && typeof o === 'object' ? Object.keys(o).length : 0 } catch { return 0 } }
+const crono = (n: number): Regola => [conTempo, n, (x) => `Fai un tempo a cronometro in ${x} gare`]
+const sfide = (n: number): Regola => [giorni, n, (x) => `Corri la sfida del giorno ${x} volte`]
 const in_ = (id: string, nome: string): Regola => [() => (vintaGara(id) ? 1 : 0), 1, () => `Vinci ${nome}`]
 
 const TUTTI: Record<Famiglia, [string, string, string, string, Regola][]> = {
@@ -65,14 +70,18 @@ const TUTTI: Record<Famiglia, [string, string, string, string, Regola][]> = {
     ['polenta', 'Il paiolo', 'polenta', 'La polenta è pronta', in_('ballabio-morterone', 'la Ballabio – Morterone')], ['agone', 'L’agone', 'agone', 'Il pesce dei missoltini', in_('lago-garlate', 'il Giro del lago di Garlate')],
     ['forbici', 'Le forbici', 'forbici', 'Premana le fa per tutto il mondo', in_('ballabio-premana', 'la Ballabio – Premana')], ['libro', 'Il libro', 'libro', 'Quel ramo del lago di Como', in_('manzoniana', 'la Manzoniana')],
     ['salvagente', 'Il salvagente', 'salvagente', 'Per il lago di Annone', in_('lago-annone', 'il Giro del lago di Annone')], ['coppa', 'La coppa', 'coppa', 'Quella grande, dei Rioni', in_('coppa-rioni', 'il Gran Giro dei Rioni')],
+    ['bici', 'La bici da corsa', 'bici', 'Sul portabici, verso il Ghisallo', sfide(5)], ['canoa', 'La canoa', 'canoa', 'Per un giro sul lago all’alba', crono(6)],
+    ['campanaccio', 'Il campanaccio', 'campanaccio', 'Quello delle mucche negli alpeggi', in_('val-san-martino', 'la Val San Martino')], ['resegone', 'Il Resegone', 'resegone', 'Le sue punte in miniatura', punti(500)],
   ],
 }
 export const FAMIGLIE: [Famiglia, string, string][] = [['vernice', 'Vernice', 'Vernice'], ['cerchi', 'Cerchi', 'Cerchi'], ['fumo', 'Fumo', 'Fumo delle gomme'], ['fiamme', 'Fiamme', 'Fiamme dallo scarico'], ['luci', 'Luci', 'Luce sotto l’auto'], ['neon', 'Neon', 'Neon sulla carrozzeria'], ['tetto', 'Tetto', 'Sul tetto']]
 
 export const pezziDi = (f: Famiglia): Pezzo[] => TUTTI[f].map(([id, nome, valore, idea, [quanti, n, dice]]) => {
   const q = quanti()
-  return { id, famiglia: f, nome, valore, idea, vinto: q >= n, come: n > 1 ? `${dice(n)}: ${Math.min(q, n)} di ${n}` : dice(n) }
+  return { id, famiglia: f, nome, valore, idea, vinto: q >= n, come: n > 1 ? `${dice(n)}: ${Math.min(q, n)} di ${n}` : dice(n), quota: Math.min(1, q / n) }
 })
+/** Il premio più vicino da vincere: quello a cui manca meno (a pari, il primo dell'elenco). */
+export const prossimoPezzo = () => FAMIGLIE.flatMap(([f]) => pezziDi(f)).filter((p) => !p.vinto).sort((a, b) => b.quota - a.quota)[0] ?? null
 export const pezziVinti = () => FAMIGLIE.flatMap(([f]) => pezziDi(f)).filter((p) => p.vinto)
 
 const scelti = (): Record<string, unknown> => { try { const o = JSON.parse(memoria.leggi('giro.pezzi') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {} } catch { return {} } }
