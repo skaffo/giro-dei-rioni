@@ -2060,5 +2060,183 @@
     "tornanti_veri": true
    }
   ]
+ },
+ {
+  "id": "barzio-culmine",
+  "numero": 29,
+  "nome": "Barzio – Culmine San Pietro",
+  "colore": "#3b6fd6",
+  "prove": [
+   {
+    "id": "barzio-culmine",
+    "nome": "Barzio – Culmine San Pietro",
+    "sottotitolo": "Da Barzio per Cremeno e Moggio, sotto la funivia di Artavaggio, poi su per i tornanti della provinciale fino al passo del Culmine di San Pietro, a 1258 metri.",
+    "monti": "valsassina",
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.9462,
+       9.4666,
+       "Via Martiri Patrioti Barziesi"
+      ],
+      [
+       45.9396,
+       9.4672,
+       "Via Provinciale"
+      ],
+      [
+       45.934,
+       9.4726,
+       "Via Ingegner Giorgio Combi"
+      ],
+      [
+       45.9324,
+       9.4737,
+       "Via Enrico Fermi"
+      ],
+      [
+       45.934,
+       9.4783,
+       "Viale delle Grigne"
+      ],
+      [
+       45.932,
+       9.4814,
+       "Viale delle Grigne"
+      ],
+      [
+       45.9316,
+       9.4862,
+       "Via Papa Giovanni XXIII"
+      ],
+      [
+       45.9303,
+       9.4897,
+       "Via Ingegner Carlo Rancilio"
+      ],
+      [
+       45.92743,
+       9.49361,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.92109,
+       9.48954,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.91692,
+       9.49128,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.91797,
+       9.49225,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.91316,
+       9.49483,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.91219,
+       9.49657,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.9128,
+       9.49724,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.9058,
+       9.49567,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ],
+      [
+       45.90166,
+       9.49595,
+       "Strada Provinciale 64 Prealpina Orobica"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "moggio-1",
+      "nome": "Barzio e Cremeno",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2000
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Barzio",
+        "riga": "Il paese sull'altopiano, sotto lo Zuccone dei Campelli",
+        "fonte": "Overture Maps",
+        "lat": 45.94604,
+        "lon": 9.46837
+       },
+       {
+        "nome": "Cremeno",
+        "riga": "Il municipio, sulla strada per Moggio",
+        "fonte": "Overture Maps",
+        "lat": 45.93481,
+        "lon": 9.47219
+       }
+      ]
+     },
+     {
+      "id": "moggio-2",
+      "nome": "Moggio",
+      "percorso": 0,
+      "tratto": [
+       2000,
+       4400
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Moggio",
+        "riga": "Il municipio, in cima a viale delle Grigne",
+        "fonte": "Overture Maps",
+        "lat": 45.9323,
+        "lon": 9.48799
+       },
+       {
+        "nome": "Funivia di Artavaggio",
+        "riga": "La cabina sale ai Piani di Artavaggio",
+        "fonte": "Overture Maps",
+        "lat": 45.9297,
+        "lon": 9.49141
+       }
+      ]
+     },
+     {
+      "id": "moggio-3",
+      "nome": "I tornanti del Culmine",
+      "percorso": 0,
+      "tratto": [
+       4400,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Culmine di San Pietro",
+        "riga": "Il passo a 1258 m, tra la Valsassina e la Val Taleggio",
+        "fonte": "Overture Maps",
+        "lat": 45.90166,
+        "lon": 9.49595
+       }
+      ]
+     }
+    ],
+    "tornanti_veri": true
+   }
+  ]
  }
 ]

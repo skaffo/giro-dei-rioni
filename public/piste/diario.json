@@ -869,35 +869,47 @@
  "maggianico": {
   "vie": [
    {
-    "nome": "Via Amilcare Ponchielli",
-    "s0": 0.0,
-    "s1": 316.0,
+    "nome": "Via Enrico Petrella",
+    "s0": 30.0,
+    "s1": 241.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Gaudenzio Ferrari",
+    "s0": 243.9,
+    "s1": 607.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Ruggero Leoncavallo",
+    "s0": 609.8,
+    "s1": 789.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Gioacchino Rossini",
+    "s0": 791.8,
+    "s1": 869.7,
     "foto": null
    },
    {
     "nome": "Via Paisiello",
-    "s0": 318.0,
-    "s1": 556.0,
+    "s0": 871.7,
+    "s1": 1055.7,
     "foto": null
    },
    {
-    "nome": "Via Giuseppe Zelioli",
-    "s0": 558.0,
-    "s1": 806.0,
+    "nome": "Via dell'Armonia",
+    "s0": 1057.7,
+    "s1": 1121.7,
     "foto": null
    },
    {
-    "nome": "Via San Rocco",
-    "s0": 808.0,
-    "s1": 944.0,
-    "foto": null
-   },
-   {
-    "nome": "Via Mario Martelli",
-    "s0": 946.0,
-    "s1": 1025.9,
+    "nome": "Via Michelangelo",
+    "s0": 1123.7,
+    "s1": 1377.6,
     "foto": {
-     "id": "1099458481969850",
+     "id": "776248008491344",
      "autore": "doriel",
      "data": "2025-09-20",
      "pano": false
@@ -905,14 +917,49 @@
    },
    {
     "nome": "Corso Emanuele Filiberto",
-    "s0": 1027.9,
-    "s1": 1981.9,
+    "s0": 1379.6,
+    "s1": 1477.5,
     "foto": {
-     "id": "1159978909329381",
+     "id": "1169586155024534",
      "autore": "doriel",
      "data": "2025-09-20",
      "pano": false
     }
+   },
+   {
+    "nome": "Via Mario Martelli",
+    "s0": 1479.5,
+    "s1": 1561.5,
+    "foto": {
+     "id": "648618301384492",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via San Rocco",
+    "s0": 1563.5,
+    "s1": 1665.5,
+    "foto": null
+   },
+   {
+    "nome": "Via alla Fonte",
+    "s0": 1667.5,
+    "s1": 1717.5,
+    "foto": null
+   },
+   {
+    "nome": "Via Pietro Mascagni",
+    "s0": 1719.5,
+    "s1": 1851.4,
+    "foto": null
+   },
+   {
+    "nome": "Via Giuseppe Verdi",
+    "s0": 1853.4,
+    "s1": 1965.4,
+    "foto": null
    }
   ],
   "porte": {
@@ -1098,21 +1145,51 @@
  "bonacina": {
   "vie": [
    {
-    "nome": "Via Galileo Galilei",
+    "nome": "Via Movedo",
     "s0": 0.0,
-    "s1": 638.0,
-    "foto": null
-   },
-   {
-    "nome": "Via Antonio Piloni",
-    "s0": 640.0,
-    "s1": 803.9,
+    "s1": 569.8,
     "foto": null
    },
    {
     "nome": "Via Sant'Egidio",
-    "s0": 805.9,
-    "s1": 1587.9,
+    "s0": 571.8,
+    "s1": 723.8,
+    "foto": null
+   },
+   {
+    "nome": "Via ai monti",
+    "s0": 725.8,
+    "s1": 767.8,
+    "foto": null
+   },
+   {
+    "nome": "Via ai Monti",
+    "s0": 769.8,
+    "s1": 809.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Timavo",
+    "s0": 811.8,
+    "s1": 923.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Antonio Piloni",
+    "s0": 925.7,
+    "s1": 1083.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Luera",
+    "s0": 1085.7,
+    "s1": 1437.6,
+    "foto": null
+   },
+   {
+    "nome": "Via Cavagna",
+    "s0": 1449.6,
+    "s1": 1757.5,
     "foto": null
    }
   ],
@@ -3125,5 +3202,297 @@
     "pano": true
    }
   }
+ },
+ "santostefano": {
+  "vie": [
+   {
+    "nome": "Lungolario Piave",
+    "s0": 0.0,
+    "s1": 1157.8,
+    "foto": {
+     "id": "4293663244211454",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Capodistria",
+    "s0": 1159.8,
+    "s1": 1255.8,
+    "foto": {
+     "id": "891925456714633",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Trento",
+    "s0": 1257.8,
+    "s1": 1323.8,
+    "foto": {
+     "id": "4420446654846619",
+     "autore": "quickness805",
+     "data": "2024-03-14",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Grado",
+    "s0": 1325.8,
+    "s1": 1447.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Trento",
+    "s0": 1497.7,
+    "s1": 1715.7,
+    "foto": {
+     "id": "1114849169938070",
+     "autore": "quickness805",
+     "data": "2024-03-14",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Pola",
+    "s0": 1717.7,
+    "s1": 1771.7,
+    "foto": null
+   },
+   {
+    "nome": "Piazzale dei Cappuccini",
+    "s0": 1797.7,
+    "s1": 1873.7,
+    "foto": {
+     "id": "273535571099000",
+     "autore": "maxxer",
+     "data": "2017-03-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Viale Filippo Turati",
+    "s0": 1875.7,
+    "s1": 1995.7,
+    "foto": {
+     "id": "489336769170776",
+     "autore": "maxxer",
+     "data": "2017-03-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Ca' Rossa",
+    "s0": 1997.7,
+    "s1": 2063.6,
+    "foto": {
+     "id": "461358071601702",
+     "autore": "maxxer",
+     "data": "2016-08-19",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giacomo Leopardi",
+    "s0": 2065.6,
+    "s1": 2191.6,
+    "foto": null
+   },
+   {
+    "nome": "via Paolo Pio Perazzo",
+    "s0": 2227.6,
+    "s1": 2275.6,
+    "foto": null
+   },
+   {
+    "nome": "Via Santo Stefano",
+    "s0": 2277.6,
+    "s1": 2319.6,
+    "foto": {
+     "id": "1107481456329439",
+     "autore": "maxxer",
+     "data": "2017-03-15",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Chiesa di San Francesco d'Assisi": {
+    "id": "818502815416102",
+    "autore": "maxxer",
+    "data": "2017-03-15",
+    "pano": false
+   },
+   "Le Caviate": {
+    "id": "1973304613600486",
+    "autore": "Hol_Ger",
+    "data": "2025-12-27",
+    "pano": true
+   }
+  }
+ },
+ "moggio-1": {
+  "vie": [
+   {
+    "nome": "Via Milano",
+    "s0": 22.0,
+    "s1": 374.0,
+    "foto": null
+   },
+   {
+    "nome": "Via Provinciale",
+    "s0": 376.0,
+    "s1": 1617.9,
+    "foto": {
+     "id": "295857601988720",
+     "autore": "maxxer",
+     "data": "2016-08-26",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Ingegner Giorgio Combi",
+    "s0": 1619.8,
+    "s1": 1781.8,
+    "foto": {
+     "id": "781699972515478",
+     "autore": "maxxer",
+     "data": "2016-08-26",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Enrico Fermi",
+    "s0": 1819.8,
+    "s1": 2129.8,
+    "foto": {
+     "id": "479742216474221",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Cremeno": {
+    "id": "890074943510427",
+    "autore": "cortix",
+    "data": "2026-01-06",
+    "pano": false
+   }
+  }
+ },
+ "moggio-2": {
+  "vie": [
+   {
+    "nome": "Via Enrico Fermi",
+    "s0": 0.0,
+    "s1": 208.0,
+    "foto": {
+     "id": "175864851107929",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Viale delle Grigne",
+    "s0": 210.0,
+    "s1": 1323.8,
+    "foto": {
+     "id": "981999775949676",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Papa Giovanni Ventitreesimo",
+    "s0": 1325.8,
+    "s1": 1527.8,
+    "foto": {
+     "id": "301893154844513",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Papa Giovanni XXIII",
+    "s0": 1529.8,
+    "s1": 1783.8,
+    "foto": {
+     "id": "932346147333872",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Ingegner Carlo Rancilio",
+    "s0": 1807.8,
+    "s1": 2419.7,
+    "foto": {
+     "id": "299363848398537",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada Provinciale 64 Prealpina Orobica",
+    "s0": 2421.7,
+    "s1": 2629.7,
+    "foto": {
+     "id": "522409479168099",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Moggio": {
+    "id": "895385196772286",
+    "autore": "cortix",
+    "data": "2026-01-01",
+    "pano": false
+   },
+   "Funivia di Artavaggio": {
+    "id": "213618090570973",
+    "autore": "kaitu",
+    "data": "2019-06-15",
+    "pano": false
+   }
+  }
+ },
+ "moggio-3": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 64 Prealpina Orobica",
+    "s0": 28.0,
+    "s1": 6290.5,
+    "foto": {
+     "id": "2914076085533634",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Valtaleggio",
+    "s0": 6292.5,
+    "s1": 6574.4,
+    "foto": {
+     "id": "371786210939233",
+     "autore": "kaitu",
+     "data": "2019-08-25",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {}
  }
 }
