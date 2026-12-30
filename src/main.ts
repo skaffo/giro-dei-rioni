@@ -49,6 +49,7 @@ import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type Met
 import { SuonoPioggia } from './pioggia-audio'
 import { conClassifica, mostraClassifica } from './classifica'
 import { motivoRisparmio, tettoFotogrammi } from './risparmio'
+import { schermoAcceso } from './schermo'
 import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
@@ -787,6 +788,7 @@ class Gioco {
     if (this.partendo) return
     this.partendo = true
     this.partenze++
+    schermoAcceso(true)
     radio.siSente(true)
     // «Riparti» a metà di una prova: si torna al primo settore
     if (this.rally && !this.pista.primo) { this.partendo = false; await this.avvia(this.prova!.id); return this.via() }
@@ -1790,6 +1792,7 @@ class Gioco {
   }
 
   private menu() {
+    schermoAcceso(false)
     this.stato = 'menu'
     radio.siSente(false)
     this.scena.sfondoPanorama(false)
@@ -2068,6 +2071,7 @@ class Gioco {
   private autoPrima: Forma[] = []
   private pezziPrima: string[] = []
   private arrivo() {
+    schermoAcceso(false)
     this.autoPrima = vinteAuto(); this.pezziPrima = pezziVinti().map((p) => p.famiglia + p.id)
     if (this.conteggio.t > 15 && !tettoFotogrammi(true)) impara(this.tolti, this.conteggio.n / this.conteggio.t) // a 30 per scelta non vuol dire che il telefono fatica
     if (this.gioco === 'rally') { void this.arrivoRally(); return }
