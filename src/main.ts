@@ -56,6 +56,7 @@ import { schermoAcceso } from './schermo'
 import { nellIndirizzo, segnaTappa, seguiIndirizzi } from './indirizzi'
 import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono, inClassificaDaSolo } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
+import { apriVideo, conVideo, Videoregistratore } from './video'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, leggiNome, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
 import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENTO, PASSO_RIFERIMENTO, PILOTI_RIFERIMENTO, provaDiOggi, registraTentativo, riferimentoDi, salvaRiferimento, SCELTA_GIORNO, schedaMenu, type ProvaGiorno } from './giorno'
@@ -99,7 +100,7 @@ interface Concorrente {
   remoto?: boolean
 }
 
-interface InReplay { t: number; ferma: boolean; passo: number; regia: Regia; presenti: boolean[]; comandi: ReturnType<typeof comandiReplay>; rimetti: () => void }
+interface InReplay { t: number; ferma: boolean; passo: number; regia: Regia; presenti: boolean[]; comandi: ReturnType<typeof comandiReplay>; rimetti: () => void; video?: { rec: Videoregistratore; fine: number } }
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const tempoTesto = (t: number) => {
@@ -985,15 +986,30 @@ class Gioco {
         ripresa: () => { const i = RIPRESE.findIndex(([k]) => k === nuovo.regia.scelta), [k, nome] = RIPRESE[(i + 1) % RIPRESE_HOME.length]; nuovo.regia.scelta = k; nuovo.regia.taglia(); return nome },
         passo: () => { nuovo.passo = nuovo.passo === 1 ? 2 : nuovo.passo === 2 ? 0.5 : 1; return nuovo.passo === 0.5 ? '½×' : `${nuovo.passo}×` },
         esci: () => this.fineReplay(),
+        video: conVideo() ? () => this.videoReplay() : undefined,
       }) }
     this.replay = nuovo
     this.stato = 'replay'
     this.ui.classList.add('in-replay')
     this.scena.staccaSegni()
   }
+  /** Il video: gli ultimi dodici secondi della corsa, con la regia, alla velocità vera. */
+  private videoReplay() {
+    const r = this.replay, reg = this.registro
+    if (!r || !reg || r.video) return
+    const fine = reg.durata - 0.25, t0 = Math.max(0, fine - 12)
+    r.t = t0; r.ferma = false; r.passo = 1; r.regia.scelta = 'regia'; r.regia.taglia(); this.scena.staccaSegni()
+    const io = this.io, esito = this.gioco === 'gara' ? `${io.posto + 1}° · ${tempoTesto(io.arrivo ?? 0)}` : tempoTesto(io.arrivo ?? 0)
+    const t = { gara: this.pista.dati.nome, esito, colore: this.pista.dati.colore, su: suColore(this.pista.dati.colore) }
+    try { r.video = { rec: new Videoregistratore(this.renderer.domElement, this.audio.flusso(), t), fine } } catch (e) { console.error(e); return }
+    r.comandi.registra(fine - t0)
+    const v = r.video
+    v.rec.finito.then((f) => { if (this.replay === r) { r.ferma = true; apriVideo(this.ui, f, t, () => { r.ferma = false }) } }).catch(console.error).finally(() => { if (r.video === v) r.video = undefined; r.comandi.registra(null) })
+  }
   private fineReplay() {
     const r = this.replay
     if (!r) return
+    r.video?.rec.ferma()
     this.replay = null
     r.comandi.togli(); this.ui.classList.remove('in-replay'); r.rimetti()
     this.scena.staccaSegni()
@@ -1004,6 +1020,7 @@ class Gioco {
   private passoReplay(dt: number) {
     const r = this.replay!, reg = this.registro!
     if (!r.ferma) r.t += dt * r.passo
+    if (r.video) { r.comandi.registra(Math.max(0, r.video.fine - r.t)); if (r.t >= r.video.fine) { r.video.rec.ferma(); r.ferma = true; r.t = r.video.fine } }
     if (r.t >= reg.durata) { this.fineReplay(); return }
     this.tutti.forEach((c, i) => {
       r.presenti[i] = reg.posa(i, r.t, c, this.pista)
@@ -1086,6 +1103,7 @@ class Gioco {
     this.meteo.aggiorna(fermo ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
     if (!this.renderer.shadowMap.autoUpdate && this.renderer.shadowMap.enabled && this.scena.sole.shadow.intensity > 0) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
     this.effetti.disegna(dt)
+    if (this.replay?.video?.rec.attivo) this.replay.video.rec.fotogramma()
     this.pausaDisegnata = this.stato === 'pausa'
     // qualità automatica: se in corsa si resta sotto i 45 fotogrammi al secondo, un gradino in meno
     if (this.stato === 'corsa') { this.conteggio.t += dtVero; this.conteggio.n++ }

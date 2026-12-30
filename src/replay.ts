@@ -150,14 +150,15 @@ export class Regia {
 }
 
 /** I comandi in basso: pausa, linea del tempo, telecamera, velocità, chiudi. */
-export function comandiReplay(ui: HTMLElement, durata: number, colori: { rione: string; su: string }, fai: { pausa(): boolean; vai(t: number): void; ripresa(): string; passo(): string; esci(): void }) {
+export function comandiReplay(ui: HTMLElement, durata: number, colori: { rione: string; su: string }, fai: { pausa(): boolean; vai(t: number): void; ripresa(): string; passo(): string; esci(): void; video?: () => void }) {
   const el = document.createElement('div')
   el.className = 'replay'
   el.style.setProperty('--rione', colori.rione); el.style.setProperty('--su', colori.su)
   el.innerHTML = `<div class="replay-segno">Replay</div><div class="replay-barra">
     <button class="r-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <input type="range" min="0" max="${durata.toFixed(2)}" step="0.05" value="0" aria-label="Momento della corsa">
-    <button class="r-ripresa" title="Cambia telecamera (C)">Regia</button><button class="r-passo" aria-label="Velocità">1×</button><button class="r-esci">Chiudi</button></div>`
+    <button class="r-ripresa" title="Cambia telecamera (C)">Regia</button><button class="r-passo" aria-label="Velocità">1×</button>${fai.video ? '<button class="r-video" title="Gli ultimi secondi in un video da mandare">Video</button>' : ''}<button class="r-esci">Chiudi</button></div>
+    <div class="replay-rec" hidden><i></i>Registro il video… <b></b></div>`
   ui.appendChild(el)
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!, linea = q<HTMLInputElement>('input'), pausa = q('.r-pausa')
   const segnaPausa = (ferma: boolean) => { pausa.setAttribute('aria-label', ferma ? 'Riprendi' : 'Pausa'); pausa.querySelector('path')!.setAttribute('d', ferma ? 'M8 4.5L19 12L8 19.5Z' : 'M8 5v14M16 5v14') }
@@ -167,6 +168,8 @@ export function comandiReplay(ui: HTMLElement, durata: number, colori: { rione: 
   q('.r-ripresa').addEventListener('click', cambia)
   q('.r-passo').addEventListener('click', () => { q('.r-passo').textContent = fai.passo() })
   q('.r-esci').addEventListener('click', () => fai.esci())
+  if (fai.video) q('.r-video').addEventListener('click', () => fai.video!())
   q('.r-esci').focus({ preventScroll: true })
-  return { segna(t: number) { linea.value = String(t); linea.style.setProperty('--fatto', `${(100 * t) / durata}%`) }, cambia, togli() { el.remove() } }
+  const rec = q('.replay-rec')
+  return { registra(resta: number | null) { rec.hidden = resta == null; el.classList.toggle('registra', resta != null); if (resta != null) rec.querySelector('b')!.textContent = `${Math.ceil(resta)} s` }, segna(t: number) { linea.value = String(t); linea.style.setProperty('--fatto', `${(100 * t) / durata}%`) }, cambia, togli() { el.remove() } }
 }

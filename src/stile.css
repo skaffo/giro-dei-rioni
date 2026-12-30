@@ -830,7 +830,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .l-barra > div, .l-barra.giu > div, .l-barra nav button::after { transition: none; } }
 
 /* ======================================================================= replay */
-.in-replay > :not(.replay) { visibility: hidden; }
+.in-replay > :not(.replay, .video-pronto) { visibility: hidden; }
 .replay { position: absolute; inset: 0; color: #fff; }
 .replay-segno { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); padding: 1px 18px 4px 16px; background: var(--rione); color: var(--su); --taglio: 9px; clip-path: var(--tabella); font: italic 900 30px/1.1 var(--titoli); text-transform: uppercase; }
 .replay-barra { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: stretch; width: min(860px, calc(100vw - 28px)); height: 52px; background: var(--lastra); pointer-events: auto; }
@@ -1796,3 +1796,10 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .l-tendina:not([hidden]) .corpo > :nth-child(6) { animation-delay: 0.12s; }
 }
 @keyframes t-entra { from { opacity: 0; transform: translateY(14px); } }
+/* il video del replay: mentre registra la barra si fa da parte e resta il punto rosso */
+.replay-rec { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--lastra); color: #fff; font: 800 18px var(--titoli); }
+.replay-rec[hidden] { display: none; }
+.replay-rec i { width: 12px; height: 12px; border-radius: 50%; background: #e2231a; animation: rec-batte 1s steps(2, start) infinite; }
+.replay.registra .replay-barra { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+@keyframes rec-batte { to { visibility: hidden; } }
+.video-anteprima { display: block; max-width: min(1100px, 94vw); max-height: calc(100dvh - 116px); background: #000; }

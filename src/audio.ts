@@ -117,6 +117,15 @@ const MAX_RIVALI = 3
 export class Audio {
   private ctx: BaseAudioContext | null = null
   private master!: GainNode
+  private uscita: AudioNode | null = null
+  private presa: MediaStreamAudioDestinationNode | null = null
+  /** Il suono del gioco come flusso, per il video del replay (video.ts). */
+  flusso(): MediaStream | null {
+    const ctx = this.ctx
+    if (!(ctx instanceof AudioContext) || !this.uscita) return null
+    if (!this.presa) { this.presa = ctx.createMediaStreamDestination(); this.uscita.connect(this.presa) }
+    return this.presa.stream
+  }
   private gioco!: GainNode // motori e contorno: tacciono in pausa e nel menu
   private motori!: GainNode
   private ambiente!: GainNode
@@ -180,6 +189,7 @@ export class Audio {
     // filtro «ovattato» (neve): aperto del tutto finché il meteo non lo chiude
     this.ovattaF = ctx.createBiquadFilter(); this.ovattaF.type = 'lowpass'; this.ovattaF.frequency.value = 20000; this.ovattaF.Q.value = 0.5
     this.master.connect(this.ovattaF).connect(morbido).connect(comp).connect(lim).connect(ctx.destination)
+    this.uscita = lim
 
     this.gioco = ctx.createGain(); this.gioco.gain.value = 0; this.gioco.connect(this.master)
     this.motori = ctx.createGain(); this.motori.gain.value = 1; this.motori.connect(this.gioco)
