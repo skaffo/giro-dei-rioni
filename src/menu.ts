@@ -394,26 +394,17 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   q('.apri-gare').addEventListener('click', apriGare)
   radice.querySelector('.apri-rione')?.addEventListener('click', () => apriRione(ui, t, suColore(t.colore)))
 
-  // trascinare sulla vetrina gira la camera; una strisciata veloce cambia auto
+  // trascinare sulla vetrina gira la camera intorno all'auto
   const vetrina = q('.vetrina')
-  let x0: number | null = null, xUltimo = 0, t0 = 0
-  vetrina.addEventListener('pointerdown', (e) => { x0 = xUltimo = e.clientX; t0 = performance.now(); vetrina.setPointerCapture(e.pointerId) })
+  let x0: number | null = null, xUltimo = 0
+  vetrina.addEventListener('pointerdown', (e) => { x0 = xUltimo = e.clientX; vetrina.setPointerCapture(e.pointerId) })
   vetrina.addEventListener('pointermove', (e) => {
     if (x0 === null) return
     az.gira(((e.clientX - xUltimo) / Math.max(200, vetrina.clientWidth)) * Math.PI)
     xUltimo = e.clientX
   })
-  const fine = (e: PointerEvent) => {
-    if (x0 === null) return
-    const dx = e.clientX - x0, dt = performance.now() - t0
-    // col mouse si gira l'auto e solo uno scatto la cambia; col dito una strisciata decisa cambia auto anche se lenta
-    const dito = e.pointerType !== 'mouse', lungo = Math.abs(dx) > Math.min(140, vetrina.clientWidth * 0.3)
-    if ((Math.abs(dx) > (dito ? 40 : 60) && dt < (dito ? 500 : 300)) || (dito && lungo)) {
-      if (dito) az.gira(((x0 - e.clientX) / Math.max(200, vetrina.clientWidth)) * Math.PI)
-      cambiaAuto(dx < 0 ? 1 : -1)
-    }
-    x0 = null
-  }
+  // trascinando si gira e basta, anche per un giro intero: l'auto si cambia con le frecce, la tastiera o «Cambia auto»
+  const fine = () => { x0 = null }
   vetrina.addEventListener('pointerup', fine)
   vetrina.addEventListener('pointercancel', () => { x0 = null })
 

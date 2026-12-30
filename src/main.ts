@@ -1614,6 +1614,8 @@ class Gioco {
   }
 
   private liberoTra = 0
+  /** quando chi gioca ha girato l'auto a mano: da lì si rispetta il suo punto di vista (al più ci si avvicina) */
+  private giratoA = -1e9
   private φScarto = 0
   private distScala = 1
   private vistaScarto = { φ: 0, k: 1 }
@@ -1651,10 +1653,11 @@ class Gioco {
       this.raggioVista.set(occhio, dir); this.raggioVista.near = 1.6; this.raggioVista.far = l
       return this.raggioVista.intersectObjects(this.ostacoli.lista, false).some((h) => { let o: THREE.Object3D | null = h.object; while (o) { if (!o.visible) return false; o = o.parent } return true })
     }
-    for (const dφ of [0, -0.55, 0.55, -1.1, 1.1, Math.PI * 0.75, -Math.PI * 0.75, Math.PI]) for (const k of [1, 0.75]) {
+    const aMano = performance.now() - this.giratoA < 8000
+    for (const dφ of aMano ? [0] : [0, -0.55, 0.55, -1.1, 1.1, Math.PI * 0.75, -Math.PI * 0.75, Math.PI]) for (const k of aMano ? [1, 0.75, 0.55] : [1, 0.75]) {
       if (!coperta(φ0 + dφ, dist * k)) { this.vistaScarto = { φ: dφ, k }; return }
     }
-    this.vistaScarto = { φ: 0, k: 0.55 }
+    this.vistaScarto = { φ: aMano ? 0 : this.vistaScarto.φ, k: 0.55 }
   }
 
   /** Da dietro, la camera non scavalca le transenne: in curva si vedrebbe l'auto attraverso i teli. */
@@ -1904,7 +1907,7 @@ class Gioco {
       info: () => apriInfo(this.ui),
       giocatore: () => apriGiocatore(this.ui, { classifica: conClassifica }),
       presentazione: () => this.presenta(),
-      gira: (dθ) => { this.orbita -= dθ },
+      gira: (dθ) => { this.orbita -= dθ; this.giratoA = performance.now() },
     })
   }
 
