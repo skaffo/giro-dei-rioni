@@ -152,7 +152,7 @@ export function htmlCaricamento(voce?: VoceIndice, coppa = '') {
 }
 
 // ---------------------------------------------------------------- menu
-const testoParco = () => `Cambia auto<span>${inCarriera() ? `<b>${vinteAuto().length}</b> su ${FORME.length}` : `<b>${FORME.length}</b>`}</span>`
+const testoParco = () => `<em class="lungo">Cambia auto</em><em class="corto">Auto</em><span>${inCarriera() ? `<b>${vinteAuto().length}</b> su ${FORME.length}` : `<b>${FORME.length}</b>`}</span>`
 
 /** Disegna il menu dentro `ui`; restituisce il riquadro dove main.ts mette l'auto in 3D. */
 export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLElement {

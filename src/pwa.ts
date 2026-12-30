@@ -53,9 +53,14 @@ export async function installa(): Promise<boolean> {
 
 /** iPhone o iPad con Safari, non ancora sulla schermata Home e mai suggerito: allora «Condividi → Aggiungi a Home». */
 export function suggerisciIOS(): boolean {
+  return installabileIOS() && memoria.leggi('giro.ios-home') !== '1'
+}
+/** iPhone o iPad con Safari e gioco non ancora sulla schermata Home: lì il pulsante «Installa» spiega come si fa
+ *  (Safari non ha una finestra di installazione da aprire). Vale sempre, anche dopo aver chiuso il suggerimento. */
+export function installabileIOS(): boolean {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const safari = !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent)
-  return ios && safari && !installato() && !inCornice() && memoria.leggi('giro.ios-home') !== '1'
+  return ios && safari && !installato() && !inCornice()
 }
 export const suggerimentoVisto = () => memoria.scrivi('giro.ios-home', '1')
 

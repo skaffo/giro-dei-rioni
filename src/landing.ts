@@ -16,7 +16,7 @@ import { logo, scritta } from './marchio'
 import riprese from './film.json'
 import { memoria } from './memoria'
 import { suColore } from './menu'
-import { avviaServiceWorker, installa, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
+import { avviaServiceWorker, installa, installabileIOS, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
 import { RALLY } from './rally'
 import programma from './tracciati.json'
 
@@ -76,7 +76,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     <header class="l-barra" inert><div><button class="l-su" aria-label="Torna all’inizio">${scritta()}</button>
       <nav aria-label="Sezioni">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}</nav>${conClassifica ? '<button class="l-classifica" data-classifica>Classifica</button>' : ''}${bottoneMio()}${APRI}<button class="l-gioca">Corri</button></div></header>
     <div class="l-tendina" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="capo">${scritta()}<button class="chiudi" aria-label="Chiudi il menu"><svg viewBox="0 0 24 24"><path d="M4 4 20 20M20 4 4 20"/></svg></button></div>
-      <div class="corpo">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}${conClassifica ? '<button data-classifica>Classifica</button>' : ''}<hr><button class="altro" data-info="gioco">Come si gioca</button><button class="altro l-condividi">Condividi</button><button class="altro" data-info="crediti">Crediti</button></div>
+      <div class="corpo">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}${conClassifica ? '<button data-classifica>Classifica</button>' : ''}<hr><button class="altro l-installa" hidden>Installa sul telefono</button><button class="altro" data-info="gioco">Come si gioca</button><button class="altro l-condividi">Condividi</button><button class="altro" data-info="crediti">Crediti</button></div>
       <button class="l-gioca">Corri</button></div>
     <section class="l-eroe">
       <div class="l-foto"></div><video class="l-film" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video>
@@ -236,11 +236,23 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   })
   apri(Math.max(0, GARE.findIndex((t) => t.id === (memoria.leggi('giro.tappa') ?? 'centro'))))
   // gioco installabile: pulsante «Installa» quando il browser lo offre, suggerimento una volta sola su iPhone
-  const inst = el.querySelector<HTMLButtonElement>('.l-installa')!
-  const stacca = quandoInstallabile((si) => { inst.hidden = !si })
-  inst.addEventListener('click', () => void installa())
-  const ios = el.querySelector<HTMLElement>('.l-ios')
-  if (ios) { suggerimentoVisto(); ios.querySelector('button')!.addEventListener('click', () => ios.remove()) }
+  // (su iPhone il pulsante resta sempre e riapre il suggerimento, che da solo si mostra una volta sola)
+  const inst = el.querySelectorAll<HTMLButtonElement>('.l-installa'), suIOS = installabileIOS()
+  const stacca = quandoInstallabile((si) => inst.forEach((b) => { b.hidden = !si && !suIOS }))
+  const suggerimento = () => {
+    let ios = el.querySelector<HTMLElement>('.l-ios')
+    if (!ios) {
+      ios = document.createElement('p'); ios.className = 'l-ios'
+      ios.innerHTML = '<span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button>'
+      el.querySelector('.l-eroe')!.appendChild(ios)
+    }
+    const c = ios; suggerimentoVisto(); c.querySelector('button')!.addEventListener('click', () => c.remove())
+  }
+  inst.forEach((b) => b.addEventListener('click', () => {
+    if (!tendina.hidden) chiudiT()
+    void installa().then((fatto) => { if (!fatto && suIOS) suggerimento() })
+  }))
+  if (el.querySelector('.l-ios')) suggerimento()
   el.querySelectorAll<HTMLButtonElement>('.l-condividi').forEach((cond) => cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: tra i rioni, lungo il lago e su per le montagne. Si gioca nel browser, anche sul telefono.' }))))
   avviaServiceWorker()
   const manca = el.querySelector<HTMLElement>('[data-manca]')!, orologio = setInterval(() => { manca.textContent = tempoMancante(msAllaProssima()) }, 1000)
