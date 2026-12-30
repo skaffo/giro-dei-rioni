@@ -848,7 +848,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   Capacitor e non con `npm run dev`. Se la registrazione fallisce, il gioco è identico, solo senza offline.
 - **Installa:** nella presentazione il pulsante «Installa» compare quando il browser lo offre (`beforeinstallprompt`); su
   iPhone e iPad, una volta sola, il suggerimento «Condividi → Aggiungi alla schermata Home».
-- **Anteprima dei link:** meta Open Graph e Twitter in `index.html`, con `public/condivisione.jpg` (1200×630, uno scatto vero
+- **Anteprima dei link:** meta Open Graph e Twitter in `index.html`, con `public/anteprima-quel-ramo.jpg` (1200×630, uno scatto vero
   del gioco al tramonto con il logo). I crawler vogliono indirizzi assoluti: se il sito cambia indirizzo, vanno cambiati
   lì e in `SITO` dentro `src/condividi.ts`.
 - **Condividi:** una funzione sola per tutto il gioco, in `src/condividi.ts`:

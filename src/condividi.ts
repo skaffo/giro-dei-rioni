@@ -28,6 +28,9 @@ function paginaChiusa(): boolean {
  */
 export function indirizzoGioco(parametri: Record<string, string> = {}): string {
   const u = new URL(paginaChiusa() ? SITO : location.href.split(/[?#]/)[0])
+  // WhatsApp e simili tengono a lungo l'anteprima di un indirizzo: «da» lo rende nuovo, così si vede quella di Quel Ramo.
+  // La pagina non lo legge; quando si cambia l'immagine di anteprima basta cambiare anche questo valore
+  u.searchParams.set('da', 'qr1')
   for (const [k, v] of Object.entries(parametri)) u.searchParams.set(k, v)
   return u.href
 }

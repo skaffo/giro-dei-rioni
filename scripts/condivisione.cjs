@@ -1,4 +1,4 @@
-// Immagine di condivisione 1200×630 (public/condivisione.jpg): uno scatto vero del gioco, Pescarenico al tramonto
+// Immagine di condivisione 1200×630 (public/anteprima-quel-ramo.jpg): uno scatto vero del gioco, Pescarenico al tramonto
 // con la vista da dietro, e sopra il logo. Uso: npm run build, npx vite preview --port 5187, poi
 // NODE_PATH=$(npm root -g) node scripts/condivisione.cjs   (lo scatto si tiene in fondo.png: cancellalo per rifarlo)
 const { chromium } = require('playwright')
@@ -32,6 +32,6 @@ const R = require('path').join(__dirname, '../public/')
     p span { color: #ff3355; }
   </style></head><body><div class="velo"></div><div class="logo">${logo}</div><p>Corse sulle strade vere di Lecco<br><span>Si gioca nel browser, anche sul telefono</span></p></body></html>`)
   await p.waitForTimeout(500)
-  await p.screenshot({ path: R + 'condivisione.jpg', type: 'jpeg', quality: 86 })
+  await p.screenshot({ path: R + 'anteprima-quel-ramo.jpg', type: 'jpeg', quality: 86 })
   await b.close()
 })()
