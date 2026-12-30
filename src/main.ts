@@ -50,6 +50,7 @@ import { SuonoPioggia } from './pioggia-audio'
 import { conClassifica, iscritto, mostraClassifica } from './classifica'
 import { motivoRisparmio, tettoFotogrammi } from './risparmio'
 import { schermoAcceso } from './schermo'
+import { nellIndirizzo, segnaTappa, seguiIndirizzi } from './indirizzi'
 import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono, inClassificaDaSolo } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, leggiNome, type Sfida } from './sfida'
@@ -1445,6 +1446,7 @@ class Gioco {
   /** Apre la pagina di presentazione sopra il gioco (che intanto si carica o resta fermo nel menu). */
   presenta() {
     radio.siSente(false)
+    segnaTappa(null) // la presentazione è l'indirizzo nudo
     this.ui.inert = true
     this.volo = 0; this.voloAuto = this.voloRipresa = -1
     // una strada che con ogni probabilità si aprirà fra poco: si scarica mentre si guarda la presentazione
@@ -1794,6 +1796,7 @@ class Gioco {
   private menu() {
     schermoAcceso(false)
     this.stato = 'menu'
+    segnaTappa(this.coppa ? null : this.pista.dati.id, !!this.giorno)
     radio.siSente(false)
     this.scena.sfondoPanorama(false)
     this.chiediMeteoVero()
@@ -2664,12 +2667,14 @@ if (frammento || duello || profilo !== null || location.hash === FRAMMENTO) hist
 const richiesta = new URLSearchParams(location.search).get('tappa') || (frammento || duello || delGiorno || profilo !== null ? '' : location.hash.slice(1))
 const gioco = new Gioco()
 const sfida = frammento ? decodificaSfida(frammento) : Promise.resolve(null)
-if (richiesta || frammento || duello || delGiorno) $('#landing').hidden = true
+const foglio = nellIndirizzo() // ?classifica, ?officina…: si va dritti al menu e si apre quel foglio
+if (richiesta || frammento || duello || delGiorno || foglio) $('#landing').hidden = true
+seguiIndirizzi()
 void sfida.then((l) => {
   if (duello) { gioco.cercaDiretta(duello); return } // la strada la dice chi ha invitato
   if (l?.ok) gioco.apriSfida(l.sfida)
   else if (l) { avvisoLink(document.body, l.motivo); if (!richiesta) gioco.presenta() }
-  else if (!richiesta && !delGiorno) gioco.presenta()
+  else if (!richiesta && !delGiorno && !foglio) gioco.presenta()
   if (profilo !== null) void arrivaProfilo(document.querySelector<HTMLElement>('#landing:not([hidden])') ?? $('#interfaccia'), profilo)
   // un collegamento a una tappa precisa va dritto al gioco; tutti gli altri passano dalla presentazione
   const tappa = (l?.ok && l.sfida.tappa) || (delGiorno && !richiesta && gioco.apriGiorno()) || richiesta || memoria.leggi('giro.tappa') || 'centro'

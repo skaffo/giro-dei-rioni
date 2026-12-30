@@ -597,13 +597,13 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .l-firma svg { display: block; width: 100%; max-width: 400px; height: auto; }
 .l-via { display: grid; justify-items: start; gap: 18px; } .l-via p { margin: 0; text-wrap: balance; max-width: 15em; font: 800 clamp(25px, 2.3vw, 34px)/1.12 var(--testo); }
 .l-fondo nav { display: flex; gap: clamp(26px, 3.4vw, 60px); } .l-fondo h3 { margin: 0 0 6px; padding-top: 10px; border-top: 4px solid var(--rione); font: 800 21px/1.2 var(--testo); } .l-fondo ul { margin: 0; padding: 0; list-style: none; }
-#landing .l-fondo nav button { display: block; min-height: 40px; padding: 4px 0; border: 0; background: none; color: #fff; font: 600 20px/1.2 var(--testo); text-align: left; text-decoration: underline transparent 3px; text-underline-offset: 6px; transition: text-decoration-color 0.2s; }
-#landing .l-fondo nav button:is(:hover, :focus-visible) { text-decoration-color: var(--rione); }
+#landing .l-fondo nav :is(button, a) { display: block; min-height: 40px; padding: 4px 0; border: 0; background: none; color: #fff; font: 600 20px/1.2 var(--testo); text-align: left; text-decoration: underline transparent 3px; text-underline-offset: 6px; transition: text-decoration-color 0.2s; }
+#landing .l-fondo nav :is(button, a):is(:hover, :focus-visible) { text-decoration-color: var(--rione); }
 .l-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 36px; margin: 0 var(--lato); padding: 18px 0 max(24px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, 0.22); }
 .l-note p { margin: 0; font: 500 17px/1.35 var(--testo); } .l-note a { color: inherit; }
 @media (max-width: 1080px) { .l-fondo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .l-fondo nav { grid-column: 1 / -1; } }
 @media (min-width: 601px) and (max-width: 1080px) { .l-fondo nav > div { flex: 1; } }
-@media (max-width: 600px) { .l-fondo { grid-template-columns: minmax(0, 1fr); } .l-firma svg { max-width: 250px; } .l-fondo nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } #landing .l-fondo nav button { font-size: 18px; } #landing .l-fondo .l-gioca { width: 100%; } #landing .l-fondo nav button { min-height: 44px; } .l-note { display: grid; } }
+@media (max-width: 600px) { .l-fondo { grid-template-columns: minmax(0, 1fr); } .l-firma svg { max-width: 250px; } .l-fondo nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } #landing .l-fondo nav :is(button, a) { font-size: 18px; } #landing .l-fondo .l-gioca { width: 100%; } #landing .l-fondo nav :is(button, a) { min-height: 44px; } .l-note { display: grid; } }
 @media (orientation: portrait) and (max-width: 900px) {
   .l-eroe { grid-template: auto 1fr auto / minmax(0, 1fr); gap: 20px; }
   .l-eroe h1 { width: min(54vw, 28vh); }

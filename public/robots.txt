@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://skaffo.github.io/giro-dei-rioni/sitemap.xml
