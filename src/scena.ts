@@ -25,6 +25,7 @@ import { caricaFerrovie, creaFerrovia, suiBinari, tratti, type Ferrovia } from '
 import { creaFunivia, type Funivia } from './funivia'
 import { fumoCamini } from './fumo'
 import { Pieghe, pieghevole } from './transenne'
+import { creaProtezioni, riparoIn, scegliProtezioni, type Protezione } from './protezioni'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
 import { fareStrada, fondoDi, type Fondo } from './strada'
 import * as T from './trame'
@@ -103,6 +104,8 @@ export class Scena {
   readonly tavolozza: Tavolozza
   /** notte, bagnato e tempo per i pezzi luminosi dell'allestimento (li scrive meteo.ts) */
   readonly festa = uniformiEvento()
+  /** gomme e paglia al posto delle transenne all'esterno delle curve veloci (protezioni.ts) */
+  protezioni: Protezione[] = []
   /** le transenne storte dagli urti */
   readonly pieghe = new Pieghe()
   /** materiali che di notte si accendono di più */
@@ -194,6 +197,9 @@ export class Scena {
         const frecce = sc.getObjectByName('frecce-curve') as THREE.InstancedMesh | undefined
         if (frecce) catarifrangente(frecce.material as THREE.MeshStandardMaterial, this.festa, 0.75)
         this.altreStrade()
+        const rip = creaProtezioni(pista, this.protezioni, this.pieghe.u, q.ombre > 0, (x, z) => pista.quotaTerreno(x, z) + 0.12, (x, z) => this.gente?.dentroCasa(x, z) ?? false, q.nome === 'bassa')
+        sc.add(rip.gruppo)
+        for (const o of rip.ingombri) this.gente?.occupa(o.x, o.z, o.r)
         // i detti lecchesi, prima degli alberi: davanti ai cartelloni non se ne piantano
         const d = pista.dati
         this.cartelli = new Cartelli(pista, this.curve, T.cartelloni(this.tavolozza.css, cartelliDi(d)), q.ombre > 0)
@@ -379,6 +385,7 @@ export class Scena {
     const pi = { P: [] as number[], U: [] as number[], I: [] as number[] }
     const marc: number[] = [], muv: number[] = [], midx: number[] = []
     const tr: number[] = [], tuv: number[] = [], tidx: number[] = []
+    const pr = (this.protezioni = scegliProtezioni(p))
     for (let i = 0; i < n; i++) {
       const nx = -p.TZ[i], nz = p.TX[i], w = p.W[i] / 2, x = p.X[i], y = p.Y[i], z = p.Z[i], s = p.S[i]
       // un tratto è di pietra se lo è uno dei suoi due estremi
@@ -404,8 +411,9 @@ export class Scena {
           f([b, b + 1, c]); f([b + 1, c + 1, c])
           f([b + 1, b + 2, c + 1]); f([b + 2, c + 2, c + 1])
           f([b + 2, b + 3, c + 2]); f([b + 3, c + 3, c + 2])
-          const t = i * 4 + lato * 2, t2 = t + 4
-          tidx.push(t, t2, t + 1, t + 1, t2, t2 + 1)
+          const t = i * 4 + lato * 2, t2 = t + 4, l = lato ? 1 : -1
+          // dove ci sono gomme o paglia la transenna non c'è
+          if (!(riparoIn(pr, p.S[i], l) && riparoIn(pr, p.S[i + 1], l))) tidx.push(t, t2, t + 1, t + 1, t2, t2 + 1)
         }
       }
     }
