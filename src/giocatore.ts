@@ -317,6 +317,17 @@ const conTifo = (v: Volto) => (Object.keys(TIFO) as Parte[]).every((k) => v[k] =
 /** Nelle miniature si toglie quello che coprirebbe la scelta: il cappello sui capelli, gli occhiali sugli occhi. */
 const scopre = (k: Parte): Partial<Volto> => k === 'capelli' ? { cappello: 0 } : k === 'occhi' || k === 'ciglia' || k === 'naso' ? { occhiali: 0, ...(k === 'ciglia' ? { cappello: 0 } : {}) } : k === 'viso' ? { barba: 0 } : {}
 
+/** Prima di correre, chi non ha ancora un pilota se lo vede proporre: al massimo una volta per visita e non più dopo
+ *  tre «Più tardi». Vale dalla presentazione e dal «Parti» del menu, sul computer come sul telefono. */
+let chiestoOra = false
+export function chiediPilota(dove: HTMLElement, o: { classifica?: boolean }, poi: () => void) {
+  const prima = memoria.leggi('giro.giocatore.chiesto'), volte = prima === 'si' ? 1 : Number(prima) || 0
+  if (haGiocatore() || chiestoOra || volte >= 3) { poi(); return }
+  chiestoOra = true
+  memoria.scrivi('giro.giocatore.chiesto', String(volte + 1))
+  apriGiocatore(dove, { prima: true, classifica: o.classifica, poi: () => poi() })
+}
+
 /** Apre la schermata dentro `dove`. `poi` parte quando si chiude; con `prima` è l'invito prima di correre. */
 export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classifica?: boolean; poi?: (salvato: boolean) => void } = {}) {
   const fuoco = document.activeElement as HTMLElement | null, el = document.createElement('div')

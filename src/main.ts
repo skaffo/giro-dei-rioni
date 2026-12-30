@@ -48,7 +48,7 @@ import { aggiornaFrancobollo, collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, ri
 import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type MeteoVero } from './meteo-vero'
 import { SuonoPioggia } from './pioggia-audio'
 import { conClassifica, mostraClassifica } from './classifica'
-import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiSono } from './giocatore'
+import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
@@ -1818,7 +1818,7 @@ class Gioco {
         this.preparaCorsa()
       },
       coppa: (id) => void this.entraCoppa(id ?? ultimaCoppa().id),
-      parti: () => scegliGuida(this.ui, this.ingressi, () => void this.via(true)),
+      parti: () => chiediPilota(this.ui, { classifica: conClassifica }, () => scegliGuida(this.ui, this.ingressi, () => void this.via(true))),
       qualifica: (si) => { this.conQualifica = si; memoria.scrivi('giro.qualifica', si ? 'si' : 'no') },
       officina: (poi) => apriOfficina(this.ui, this.vociLivree(), this.io.colore, this.pista.dati.colore, (f) => { if (f === 'colore') { this.colore = memoria.leggi('giro.colore')!; this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.preparaCorsa() } this.vestiIo(); if (f === 'fumo') this.provaFumo(); if (f === 'fiamme') for (const t of [0, 180, 420]) setTimeout(() => { if (this.stato === 'menu') this.fiammata() }, t) }, poi),
       premi: () => premiVinti(this.vociLivree()),
