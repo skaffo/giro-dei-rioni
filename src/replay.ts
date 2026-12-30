@@ -45,10 +45,10 @@ export class Registro {
   }
 }
 
-export type Ripresa = 'regia' | 'bordo' | 'drone' | 'seguito'
-export const RIPRESE: [Ripresa, string][] = [['regia', 'Regia'], ['bordo', 'A bordo'], ['drone', 'Drone'], ['seguito', 'Da dietro']]
-type Taglio = 'strada' | 'drone' | 'bordo' | 'davanti' | 'ruota' | 'seguito'
-const SCALETTA: Taglio[] = ['strada', 'ruota', 'strada', 'drone', 'strada', 'davanti', 'strada', 'bordo']
+export type Ripresa = 'regia' | 'bordo' | 'drone' | 'elicottero' | 'seguito'
+export const RIPRESE: [Ripresa, string][] = [['regia', 'Regia'], ['bordo', 'A bordo'], ['drone', 'Drone'], ['elicottero', 'Elicottero'], ['seguito', 'Da dietro']]
+type Taglio = 'strada' | 'drone' | 'elicottero' | 'bordo' | 'davanti' | 'ruota' | 'seguito'
+const SCALETTA: Taglio[] = ['strada', 'ruota', 'strada', 'elicottero', 'strada', 'davanti', 'drone', 'strada', 'bordo', 'elicottero']
 
 /** Sceglie le inquadrature e muove la telecamera. */
 export class Regia {
@@ -62,7 +62,8 @@ export class Regia {
   private lato = 1
   private nuovo = true
   private fov = 50
-  constructor(private pista: Pista, private traguardo: number, private tetto: number) {}
+  /** `elicottero`: dove sta la telecamera dell'elicottero della diretta (elicotteri.ts), se c'è */
+  constructor(private pista: Pista, private traguardo: number, private tetto: number, private elicottero: THREE.Vector3 | null = null) {}
   /** si riparte da un'inquadratura nuova (salto nel tempo, cambio di telecamera) */
   taglia() { this.nuovo = true }
 
@@ -73,6 +74,17 @@ export class Regia {
       if (Math.abs(q.d) > q.larghezza / 2 + 2.5) return false
     }
     return true
+  }
+  /** Dall'alto la vista scende sull'auto: negli ultimi metri (sotto i 25 m di quota) la linea deve passare sopra la strada. */
+  private copertaDallAlto(a: Auto) {
+    const E = this.elicottero!, h = E.y - a.y, o = Math.hypot(E.x - a.x, E.z - a.z)
+    if (h <= 1) return true
+    const fino = Math.min(o, (25 / h) * o) // tratto orizzontale in cui la linea è sotto i tetti
+    for (let k = 1; k <= 5; k++) {
+      const f = (fino * k) / 5 / Math.max(o, 1e-3), q = this.pista.trova(a.x + (E.x - a.x) * f, a.z + (E.z - a.z) * f, a.pos.i)
+      if (Math.abs(q.d) > q.larghezza / 2 + 3) return true
+    }
+    return false
   }
   /** La telecamera fissa: sul bordo della strada davanti all'auto, il più lontano possibile purché la si veda arrivare. */
   private piazza(a: Auto) {
@@ -88,7 +100,7 @@ export class Regia {
   private ingombro(a: Auto, altri: Auto[], da: number, fino: number) { return altri.some((o) => { const d = o.pos.s - a.pos.s; return d > da && d < fino }) }
   private prossimo(a: Auto, altri: Auto[]) {
     this.da = 0; this.nascosta = 0
-    if (this.scelta !== 'regia') { this.taglio = this.scelta === 'seguito' ? 'seguito' : this.scelta; return }
+    if (this.scelta !== 'regia') { this.taglio = this.scelta === 'elicottero' && !this.elicottero ? 'drone' : this.scelta; return }
     // il traguardo si vede sempre da bordo strada, appena dopo la linea
     if (a.pos.s > this.traguardo - 45 && a.pos.s < this.traguardo && this.piazza(a)) { this.taglio = 'strada'; return }
     this.n++
@@ -96,16 +108,19 @@ export class Regia {
     if (this.n === 0 && a.vx < 3) this.taglio = 'davanti'
     if ((this.taglio === 'davanti' && this.ingombro(a, altri, -1, 15)) || (this.taglio === 'ruota' && this.ingombro(a, altri, -9, 1))) this.taglio = 'strada'
     if (this.taglio === 'strada' && !this.piazza(a)) this.taglio = 'drone'
+    if (this.taglio === 'elicottero' && (!this.elicottero || this.copertaDallAlto(a))) this.taglio = 'drone'
   }
 
   muovi(dt: number, a: Auto, altri: Auto[], camera: THREE.PerspectiveCamera) {
     this.da += dt
     const d0 = Math.hypot(a.x - this.pos.x, a.z - this.pos.z), s = Math.sin(a.θ), c = Math.cos(a.θ)
+    // dall'elicottero: se una casa si mette fra la telecamera e l'auto, si cambia
+    if (this.taglio === 'elicottero' && !this.nuovo && this.scelta === 'regia') { this.nascosta = this.copertaDallAlto(a) ? this.nascosta + dt : 0; if (this.nascosta > 0.5) this.nuovo = true }
     if (this.taglio === 'strada' && !this.nuovo) {
       const passata = (a.x - this.pos.x) * a.pos.tx + (a.z - this.pos.z) * a.pos.tz > 0
       this.nascosta = this.siVede(a) ? 0 : this.nascosta + dt
       if (this.nascosta > 0.35 || (passata && d0 > 30) || (this.da > 9 && a.vx > 2)) this.nuovo = true
-    } else if (this.scelta === 'regia' && this.da > (this.taglio === 'drone' ? 6 : 4.5)) this.nuovo = true
+    } else if (this.scelta === 'regia' && this.da > (this.taglio === 'drone' || this.taglio === 'elicottero' ? 6 : 4.5)) this.nuovo = true
     // qualcuno ci viene addosso: si stacca
     else if (this.scelta === 'regia' && (this.taglio === 'davanti' || this.taglio === 'ruota') && altri.some((o) => Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 3.4)) this.nuovo = true
     const subito = this.nuovo
@@ -115,14 +130,16 @@ export class Regia {
     const strada = (ds: number, alto: number, d = 0) => { const q = this.pista.a(THREE.MathUtils.clamp(a.pos.s + ds, 0.5, this.pista.lunghezza - 1)); P.set(q.x - q.tz * d, q.y + alto, q.z + q.tx * d) }
     const dentro = () => { const q = this.pista.trova(P.x, P.z, a.pos.i), f = Math.abs(q.d) - (q.larghezza / 2 - 0.3); if (f > 0) { const l = Math.sign(q.d); P.x += q.tz * l * f; P.z -= q.tx * l * f } }
     if (T === 'strada') { P.copy(this.pos); fov = THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(4.2 / Math.max(d0, 4))), 15, 62) } // zoom: l'auto resta grande uguale
+    // dall'elicottero: teleobiettivo da lontano, l'auto grande uguale e un filo di tremolio della mano
+    else if (T === 'elicottero') { P.copy(this.elicottero!); fov = THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(8 / Math.max(P.distanceTo(G), 5))), 4, 40); G.x += s * a.vx * 0.15 + Math.sin(this.da * 2.3) * 0.25; G.z += c * a.vx * 0.15; G.y += Math.sin(this.da * 1.7) * 0.15; molla = 40 }
     else if (T === 'drone') { strada(-15, 9.5, Math.sin(this.da * 0.35) * 1.5); G.x += s * 5; G.z += c * 5; molla = 3 }
     else if (T === 'davanti') { strada(7.5, 1.25, a.pos.d * 0.6); molla = 9; fov = 46 }
     else if (T === 'ruota') { const l = a.pos.d > 0 ? -1 : 1; P.set(a.x - s * 3 + c * 1.7 * l, a.y + 0.75, a.z - c * 3 - s * 1.7 * l); dentro(); G.set(a.x + s * 5, a.y + 0.7, a.z + c * 5); molla = 16; fov = 62 }
     else if (T === 'bordo') { P.set(a.x + s * 0.25, a.y + this.tetto + 0.22, a.z + c * 0.25); G.set(a.x + s * 14, a.y + 0.6, a.z + c * 14); const q = this.pista.a(Math.min(a.pos.s + 14, this.pista.lunghezza - 1)); G.y = q.y + 0.8; molla = 60; fov = 68 }
     else { P.set(a.x - s * 6.2, a.y + 2.1, a.z - c * 6.2); dentro(); G.x += s * 3; G.z += c * 3; molla = 7; fov = 58 }
-    if (T !== 'strada') P.y = Math.max(P.y, this.pista.quotaTerreno(P.x, P.z) + 0.5)
+    if (T !== 'strada' && T !== 'elicottero') P.y = Math.max(P.y, this.pista.quotaTerreno(P.x, P.z) + 0.5)
     if (camera.aspect < 1) fov = Math.min(80, fov * 1.35)
-    const k = subito || T === 'strada' ? 1 : 1 - Math.exp(-dt * molla)
+    const k = subito || T === 'strada' || T === 'elicottero' ? 1 : 1 - Math.exp(-dt * molla)
     this.pos.lerp(P, k)
     this.guarda.lerp(G, subito ? 1 : 1 - Math.exp(-dt * (T === 'bordo' ? 14 : 18)))
     this.fov = subito ? fov : this.fov + (fov - this.fov) * (1 - Math.exp(-dt * 8))

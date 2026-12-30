@@ -977,7 +977,7 @@ class Gioco {
     // la corsa resta ferma dov'è (gli altri possono essere ancora in strada) e poi riprende da lì
     const com = this.tutti.map((c) => ({ c, cmd: c.cmd, auto: { ...c.auto } as Partial<Auto> })), tetto = new THREE.Box3().setFromObject(this.io.modello.scocca).max.y - this.io.modello.gruppo.position.y
     const prima = document.activeElement as HTMLElement | null
-    const colore = this.pista.dati.colore, nuovo: InReplay = { t: 0, ferma: false, passo: 1, regia: new Regia(this.pista, this.fineCorsa, tetto), presenti: this.tutti.map(() => true),
+    const colore = this.pista.dati.colore, nuovo: InReplay = { t: 0, ferma: false, passo: 1, regia: new Regia(this.pista, this.fineCorsa, tetto, this.scena.elicotteri?.occhio ?? null), presenti: this.tutti.map(() => true),
       rimetti: () => { for (const { c, cmd, auto } of com) { Object.assign(c.auto, auto); c.cmd = cmd; this.copiaPrec(c) } prima?.focus({ preventScroll: true }) },
       comandi: comandiReplay(this.ui, r.durata, { rione: colore, su: suColore(colore) }, {
         pausa: () => (nuovo.ferma = !nuovo.ferma),
@@ -1079,6 +1079,7 @@ class Gioco {
     this.scena.aggiorna(fermo ? 0 : dt, this.camera.position)
     const treno = this.scena.ferrovia?.vicino; if (treno) suonoTreno.senti(treno.d, treno.v)
     this.scena.uccelli?.aggiorna(fermo ? 0 : dt, this.camera.position, this.tutti.map((c) => c.modello.gruppo.position))
+    if (this.scena.elicotteri) { const m = this.stato === 'menu' || !this.auto, a = m ? null : this.v3Elicottero.set(this.auto.x, this.auto.y, this.auto.z); this.scena.elicotteri.aggiorna(fermo ? 0 : dt, a, m ? null : [this.auto.pos.tx, this.auto.pos.tz], this.scena.festa.uNotte.value, m) }
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via' || this.stato === 'settore') this.aggiornaHud(this.audio.marcia, dt)
@@ -1277,6 +1278,7 @@ class Gioco {
 
   // ---------------------------------------------------------------- chi ce l'ha con te (rivali.ts) e le ore dei campanili
   private nemico = ''
+  private v3Elicottero = new THREE.Vector3()
   private dette = new Set<Momento>()
   private ultimaBattuta = -99
   /** il rivale è davanti? null finché non si è capito */

@@ -35,6 +35,7 @@ import { vitaDiStrada } from './strada-viva'
 import { Attivita3D } from './attivita'
 import type { Parete } from './strada-viva'
 import { Uccelli } from './uccelli'
+import { Elicotteri } from './elicotteri'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
 export interface Facciate {
@@ -118,6 +119,7 @@ export class Scena {
   /** la stagione: colori dei prati e dei boschi, chiome, fiori e foglie cadute (stagioni.ts) */
   readonly stagione: Stagione = stagione()
   uccelli: Uccelli | null = null
+  elicotteri: Elicotteri | null = null
   readonly veste: Veste = VESTI[this.stagione]
   /** i detti a bordo strada (cartelli.ts), l'erba e il bosco da vicino (bosco.ts) */
   cartelli!: Cartelli
@@ -220,6 +222,9 @@ export class Scena {
       // pubblico: tutto all'arrivo e alla partenza, a gruppi fuori dalle curve più chiuse
       ['il pubblico', () => {
         const quanti = q.nome === 'alta' ? 1.6 : q.nome === 'media' ? 1.1 : 0.6
+        // gli elicotteri prima del pubblico: attorno a quello del soccorso non ci sta nessuno
+        this.elicotteri = new Elicotteri(sc, pista, (x, z, r) => this.gente?.libero(x, z, r) ?? true, q.ombre > 0)
+        const fermo = this.elicotteri.fermo; if (fermo) this.gente?.occupa(fermo.x, fermo.z, 10)
         if (pista.ultimo) this.arrivo = allestisciArrivo(sc, pista, this.tavolozza, this.gente, this.luminosi, quanti)
         if (this.gente) {
           if (pista.primo) this.gente.folla(4, 34, [-1, 1], 2, 0.45 * quanti)
