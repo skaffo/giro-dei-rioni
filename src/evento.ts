@@ -3,10 +3,12 @@
 // portali a LED, strisce luminose e cordoli nelle curve, torri faro, bandiere a vela, fumogeni, scritte
 // sull'asfalto. Nessuno sponsor, nessun marchio. Ogni famiglia di pezzi è una sola chiamata di disegno.
 
+import { glslPieghe, type uniformiPieghe } from './transenne'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Curva } from './curve'
 import type { Pista } from './pista'
+import type { Veste } from './stagioni'
 import * as T from './trame'
 
 // ---------------------------------------------------------------- tavolozza
@@ -19,17 +21,17 @@ export interface Tavolozza {
   prato: THREE.Color; bosco: THREE.Color; terra: THREE.Color; roccia: THREE.Color
 }
 
-export function tavolozza(colore: string): Tavolozza {
+export function tavolozza(colore: string, veste?: Veste): Tavolozza {
   const h = new THREE.Color(colore).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace)
   const evento = new THREE.Color().setHSL(h.h, Math.max(h.h > 0.2 && h.h < 0.45 ? 0.62 : 0.82, h.s), THREE.MathUtils.clamp(h.l, 0.47, 0.54), THREE.SRGBColorSpace)
   return {
     evento, css: `#${evento.getHexString()}`,
-    prato: new THREE.Color('#849858'), bosco: new THREE.Color('#526d47'), terra: new THREE.Color('#978a72'), roccia: new THREE.Color('#a59c90'),
+    prato: new THREE.Color(veste?.prato ?? '#849858'), bosco: new THREE.Color(veste?.bosco ?? '#526d47'), terra: new THREE.Color('#978a72'), roccia: new THREE.Color('#a59c90'),
   }
 }
 
 /** Uniformi dell'allestimento, in comune; meteo.ts scrive notte e bagnato, scena.ts il tempo. */
-export const uniformiEvento = () => ({ uTempo: { value: 0 }, uNotte: { value: 0 }, uBagnato: { value: 0 }, uNebbia: { value: 0.00015 }, uNeve: { value: 0 } })
+export const uniformiEvento = () => ({ uTempo: { value: 0 }, uNotte: { value: 0 }, uBagnato: { value: 0 }, uNebbia: { value: 0.00015 }, uNeve: { value: 0 }, uAria: { value: new THREE.Vector2(0.9, 0.42) } })
 export type UniformiEvento = ReturnType<typeof uniformiEvento>
 
 // ---------------------------------------------------------------- colore delle superfici
@@ -103,7 +105,7 @@ export interface Luminoso { mat: THREE.MeshStandardMaterial; giorno: number; not
 
 export interface Allestimento { luminosi: Luminoso[]; torri: { x: number; y: number; z: number; tx: number; tz: number }[] }
 
-export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: Tavolozza, u: UniformiEvento, leggera: boolean): Allestimento {
+export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: Tavolozza, u: UniformiEvento, leggera: boolean, pieghe: ReturnType<typeof uniformiPieghe>): Allestimento {
   const L = pista.lunghezza, luminosi: Luminoso[] = []
   const bianco = new THREE.Color('#f4f4f2')
   const porte = pista.dati.porte.map((o) => pista.sPorta(o))
@@ -145,7 +147,8 @@ export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: 
     const vs = `varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`
     const colore = { value: t.evento }
     metti(led.geometria(), new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { ...u, uColore: colore }, vertexShader: vs,
+      side: THREE.DoubleSide, uniforms: { ...u, ...pieghe, uColore: colore },
+      vertexShader: `${glslPieghe} varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 mv = modelViewMatrix * vec4(piega(position, 1.0), 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uColore; uniform float uTempo, uNotte, uNebbia; varying vec2 vU; varying float vD;
         void main(){
           // punte che corrono in avanti lungo la striscia
@@ -172,17 +175,24 @@ export function allestisci(scena: THREE.Scene, pista: Pista, curve: Curva[], t: 
 
   // ---- scritte sull'asfalto: numero e nome della tappa alla partenza, metri ogni mezzo chilometro, arrivo
   const libero = (s0: number, s1: number) => s0 > 8 && s1 < F - 12 && !curve.some((c) => s1 > c.s0 - 36 && s0 < c.s1 + 4) && !porte.some((q) => Math.abs(q - (s0 + s1) / 2) < 10)
-  const scritta = (testo: string, s0: number, lungo: number, col: string, quanto = 0.66) => {
+  // `lettera`: l'altezza vera di una maiuscola, in metri. Sulla strada si allunga di 2,3 volte, come le scritte stradali: dalla
+  // macchina torna giusta. Se non ci sta in larghezza si rimpicciolisce tutta, non si schiaccia. Restituisce dove finisce
+  const scritta = (testo: string, s0: number, lettera: number, col: string) => {
+    const { trama, largo, alto } = T.scrittaAsfalto(testo, col), spazio = pista.a(s0 + 2).w * 0.74, q = Math.min(1, spazio / (largo * lettera)), W = largo * lettera * q, lungo = alto * lettera * q * 2.3
     const st = new Strisce(pista)
-    st.aggiungi(s0, s0 + lungo, (w) => [(-w / 2) * quanto, (w / 2) * quanto], [0.03, 0.03], undefined, 1)
+    st.aggiungi(s0, s0 + lungo, () => [-W / 2, W / 2], [0.03, 0.03], undefined, 1)
     const g = st.geometria(), uv = g.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) - s0) / lungo)
-    metti(g, catarifrangente(new THREE.MeshStandardMaterial({ map: T.scrittaAsfalto(testo, col), transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), u, 0.2), 'scritta').renderOrder = 1
+    metti(g, catarifrangente(new THREE.MeshStandardMaterial({ map: trama, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), u, 0.2), 'scritta').renderOrder = 1
+    return s0 + lungo
   }
   const num = pista.dati.sigla ?? (pista.dati.numero ? String(pista.dati.numero).padStart(2, '0') : '')
-  if (num && pista.primo) scritta(num, 34, 9, t.css, 0.6)
-  if (pista.primo) scritta(pista.dati.nome.toUpperCase(), 45, 6, '#f4f4f2', 0.8)
-  if (!pista.dati.settore) for (let s = 500; s < F - 80; s += 500) for (const d of [0, 15, -15, 30, -30, 45]) if (libero(s + d, s + d + 6)) { scritta(`${s} M`, s + d, 6, '#f4f4f2'); break }
+  if (pista.primo) {
+    // chi arriva legge prima il nome e sopra il numero; i nomi lunghi di due parole vanno su due righe
+    const nome = pista.dati.nome.toUpperCase(), fine = scritta(nome.length > 10 ? nome.replace(/ (?=\S+$)/, '\n') : nome, 36, 1.35, '#f4f4f2')
+    if (num) scritta(num, fine + 1.1, 2.7, t.css)
+  }
+  if (!pista.dati.settore) for (let s = 500; s < F - 80; s += 500) for (const d of [0, 15, -15, 30, -30, 45]) if (libero(s + d, s + d + 6)) { scritta(`${s} M`, s + d, 1.1, '#f4f4f2'); break }
 
   // ---- torri faro: ai punti forti e all'esterno delle curve più chiuse
   const strette = [...curve].sort((a, b) => a.raggio - b.raggio)

@@ -133,6 +133,7 @@ export function macchie() {
 }
 
 /** Il carattere dell'evento, lo stesso del menu; finché non è arrivato, un grassetto di sistema. */
+const DETTO = (px: number) => `800 ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`
 const NERO = (px: number) => `italic 900 ${Math.round(px * 1.18)}px "Barlow Condensed", "Arial Black", "Helvetica Neue", Arial, sans-serif`
 /** Scrive centrato, rimpicciolendo finché ci sta. */
 function centrato(g: CanvasRenderingContext2D, testo: string, x: number, y: number, px: number, largo: number) {
@@ -142,7 +143,7 @@ function centrato(g: CanvasRenderingContext2D, testo: string, x: number, y: numb
 }
 
 /** Teli delle transenne: bande e punte del colore dell'evento, nome del rione, numero di tappa. 2048 px = 16 m. */
-export function transenna(colore: string, rione: string, sigla: string, gara: [string, string] = ['Giro dei Rioni', 'di Lecco']) {
+export function transenna(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Che volge a tutto gas']) {
   const [c, g] = canvas(2048, 128)
   const SCURO = '#1a1e26', CHIARO = '#f4f4f2'
   const obliquo = (x0: number, x1: number, col: string, k = 40) => {
@@ -154,7 +155,7 @@ export function transenna(colore: string, rione: string, sigla: string, gara: [s
   obliquo(1052, 1070, CHIARO); obliquo(530, 546, CHIARO); obliquo(1712, 1730, SCURO); obliquo(1746, 1756, CHIARO)
   g.fillStyle = CHIARO; centrato(g, gara[0].toUpperCase(), 806, 48, 54, 400); centrato(g, gara[1].toUpperCase(), 786, 98, 36, 380)
   g.fillStyle = SCURO; centrato(g, rione.toUpperCase(), 1400, 66, 84, 480)
-  g.fillStyle = CHIARO; centrato(g, sigla.toUpperCase().replace(/ (\d)$/, sigla.startsWith('PS') ? ' $1' : ' 0$1'), 255, 66, 76, 420)
+  g.fillStyle = CHIARO; centrato(g, sigla.toUpperCase().replace(/ (\d)$/, ' 0$1'), 255, 66, 76, 420)
   // punte in fila, simmetriche: i teli si leggono da tutti e due i lati della strada
   g.fillStyle = CHIARO
   for (const x of [1830, 1885, 1940]) { g.beginPath(); g.moveTo(x, 26); g.lineTo(x + 24, 26); g.lineTo(x + 54, 64); g.lineTo(x + 24, 102); g.lineTo(x, 102); g.lineTo(x + 30, 64); g.fill() }
@@ -162,30 +163,36 @@ export function transenna(colore: string, rione: string, sigla: string, gara: [s
   return trama(c)
 }
 
-/** I cartelloni coi detti: una riga per ognuno, 9 metri per 1,5; il dialetto grande, anche su due righe, e la traduzione sotto. */
+/** I cartelloni coi detti: una riga per ognuno, 6 metri per 2; il dialetto grande, su una, due o tre righe, e la traduzione sotto. */
 export function cartelloni(colore: string, detti: [string, string][]) {
-  const L = 1536, A = 256, [c, g] = canvas(L, A * detti.length)
+  const L = 1024, A = 352, F = 78, [c, g] = canvas(L, A * detti.length)
+  const [r, v, b] = [1, 3, 5].map((i) => (parseInt(colore.slice(i, i + 2), 16) / 255) ** 2.2), scuro = 0.21 * r + 0.72 * v + 0.07 * b > 0.27
   detti.forEach(([detto, vuolDire], k) => {
-    const y = k * A
-    g.fillStyle = '#f4f4f2'; g.fillRect(0, y, L, A)
-    g.fillStyle = colore; g.fillRect(0, y + A - 62, L, 62)
-    g.beginPath(); g.moveTo(0, y); g.lineTo(70, y); g.lineTo(20, y + A); g.lineTo(0, y + A); g.fill()
-    g.fillStyle = '#12151b'
-    // i detti lunghi si spezzano dove le due metà sono più simili
-    const p = detto.split(' ')
-    let taglio = 0
-    if (detto.length > 30) { let meglio = 1e9; for (let i = 1; i < p.length; i++) { const d = Math.abs(p.slice(0, i).join(' ').length - p.slice(i).join(' ').length); if (d < meglio) { meglio = d; taglio = i } } }
-    if (taglio) { centrato(g, p.slice(0, taglio).join(' '), L / 2 + 20, y + 52, 74, L - 180); centrato(g, p.slice(taglio).join(' '), L / 2 + 20, y + 138, 74, L - 180) }
-    else centrato(g, detto, L / 2 + 20, y + 98, 118, L - 180)
-    const [r, v, b] = [1, 3, 5].map((i) => (parseInt(colore.slice(i, i + 2), 16) / 255) ** 2.2)
-    g.fillStyle = 0.21 * r + 0.72 * v + 0.07 * b > 0.27 ? '#12151b' : '#ffffff'; centrato(g, vuolDire, L / 2, y + A - 30, 42, L - 160)
+    const y = k * A, p = detto.split(' '), quante = Math.min(p.length, detto.length > 42 ? 3 : detto.length > 17 ? 2 : 1)
+    g.fillStyle = '#12151b'; g.fillRect(0, y, L, A)
+    g.fillStyle = '#f6f5f1'; g.fillRect(9, y + 9, L - 18, A - 18)
+    g.fillStyle = colore; g.fillRect(9, y + A - F - 9, L - 18, F)
+    // si va a capo dove la riga più lunga resta più corta
+    let righe = [detto], meglio = 1e9
+    const spezza = (da: number, resto: number, fatte: string[]) => {
+      if (resto === 1) { const v = [...fatte, p.slice(da).join(' ')], m = Math.max(...v.map((x) => x.length)); if (m < meglio) { meglio = m; righe = v } return }
+      for (let i = da + 1; i <= p.length - resto + 1; i++) spezza(i, resto - 1, [...fatte, p.slice(da, i).join(' ')])
+    }
+    spezza(0, quante, [])
+    const spazio = A - F - 34
+    let px = [190, 128, 88][quante - 1]
+    g.font = DETTO(px); while (px > 40 && righe.some((x) => g.measureText(x).width > L - 90)) { px -= 3; g.font = DETTO(px) }
+    g.fillStyle = '#12151b'; g.textAlign = 'center'; g.textBaseline = 'middle'
+    righe.forEach((x, i) => g.fillText(x, L / 2, y + 20 + spazio / 2 + (i - (righe.length - 1) / 2) * px * 0.94))
+    g.fillStyle = scuro ? '#12151b' : '#ffffff'; centrato(g, vuolDire, L / 2, y + A - F / 2 - 8, 50, L - 70)
   })
-  return trama(c)
+  return trama(c, false)
 }
 
 /** Un ciuffo di foglie ritagliato, in toni di grigio-verde (il colore lo dà ogni albero); nell'angolo il legno. */
 export function fronda() {
-  const [c, g] = canvas(256, 256)
+  // tre colonne: foglie, rami spogli, aghi
+  const [c, g] = canvas(768, 256)
   let seme = 41
   const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
   for (let i = 0; i < 210; i++) {
@@ -198,11 +205,70 @@ export function fronda() {
     g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.75, l, 0); g.quadraticCurveTo(0, l * 0.75, -l, 0); g.fill(); g.restore()
   }
   g.clearRect(0, 236, 22, 20); g.fillStyle = '#b8b0a4'; g.fillRect(0, 238, 18, 18)
+  // rami spogli: si dividono verso l'alto, sempre più sottili
+  g.lineCap = 'round'
+  const ramo = (x: number, y: number, a: number, l: number, w: number) => {
+    const x1 = x + Math.cos(a) * l, y1 = y - Math.sin(a) * l, v = 165 + caso() * 70
+    g.strokeStyle = `rgb(${v | 0},${v * 0.96 | 0},${v * 0.9 | 0})`; g.lineWidth = w
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x1) / 2 + (caso() - 0.5) * l * 0.3, (y + y1) / 2, x1, y1); g.stroke()
+    if (w < 2.1) return
+    const n = 2 + (caso() < 0.55 ? 1 : 0)
+    for (let i = 0; i < n; i++) ramo(x1, y1, a + (i - (n - 1) / 2) * 0.62 + (caso() - 0.5) * 0.4, l * (0.68 + caso() * 0.18), w * 0.68)
+  }
+  g.save(); g.beginPath(); g.rect(260, 4, 248, 248); g.clip()
+  ramo(384, 250, 1.57, 66, 8.5); ramo(384, 235, 2.3, 58, 6); ramo(384, 235, 0.85, 58, 6)
+  g.restore()
+  // un ramo di conifera, dalla base (in basso) alla punta: aghi fitti che cadono di lato
+  for (let i = 0; i < 620; i++) {
+    const k = caso(), l = (1 - k) * 0.8 + 0.2, lato = caso() < 0.5 ? -1 : 1, x = 640, y = 246 - k * 232, v = 120 + caso() * 135
+    g.strokeStyle = `rgb(${v * 0.93 | 0},${v | 0},${v * 0.9 | 0})`; g.lineWidth = 2.4 + caso() * 1.6
+    const lungo = l * (60 + caso() * 52); g.beginPath(); g.moveTo(x + lato * caso() * lungo * 0.5, y - 4); g.lineTo(x + lato * lungo, y - 26 * l - 8 + caso() * 34); g.stroke()
+  }
+  return trama(c, false)
+}
+
+/** Il bordo della strada, quattro ritagli in fila: erba, erba alta con le spighe, fiori, foglie cadute. */
+export function erba() {
+  const [c, g] = canvas(1024, 256)
+  let seme = 12
+  const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
+  const filo = (x: number, alto: number, piega: number, w: number, v: number) => {
+    g.fillStyle = `rgb(${v * 0.97 | 0},${v | 0},${v * 0.84 | 0})`
+    g.beginPath(); g.moveTo(x - w, 256); g.quadraticCurveTo(x - w * 0.6 + piega * 0.25, 256 - alto * 0.6, x + piega, 256 - alto); g.quadraticCurveTo(x + w * 0.8 + piega * 0.3, 256 - alto * 0.55, x + w, 256); g.fill()
+  }
+  for (let i = 0; i < 70; i++) { const x = 30 + caso() * 196, m = 1 - Math.abs(x - 128) / 128; filo(x, 70 + m * 150 * (0.5 + caso() * 0.5), (x - 128) * 0.35 + (caso() - 0.5) * 44, 3.5 + caso() * 3, 130 + caso() * 125) }
+  for (let i = 0; i < 46; i++) { const x = 286 + caso() * 196, m = 1 - Math.abs(x - 384) / 128; filo(x, 60 + m * 120 * (0.5 + caso() * 0.5), (x - 384) * 0.3 + (caso() - 0.5) * 40, 3 + caso() * 3, 120 + caso() * 110) }
+  for (let i = 0; i < 13; i++) { const x = 306 + caso() * 156, h = 150 + caso() * 88, q = (caso() - 0.5) * 36; filo(x, h, q, 1.8, 225); g.fillStyle = '#efe6c4'; g.beginPath(); g.ellipse(x + q, 256 - h + 8, 4, 16, q * 0.012, 0, 7); g.fill() }
+  for (let i = 0; i < 40; i++) { const x = 540 + caso() * 200; filo(x, 50 + caso() * 90, (caso() - 0.5) * 40, 3 + caso() * 2, 120 + caso() * 80) }
+  const FIORI = ['#ffffff', '#ffe04a', '#fff3b8', '#d98be0', '#ff6a55', '#ffffff', '#ffd23a']
+  for (let i = 0; i < 17; i++) {
+    const x = 546 + caso() * 188, h = 90 + caso() * 130, l = 8 + caso() * 6; filo(x, h, 0, 1.6, 150)
+    g.fillStyle = FIORI[i % FIORI.length]; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.257) * l * 0.7, 256 - h + Math.sin(k * 1.257) * l * 0.7, l * 0.55, 0, 7); g.fill() }
+    g.fillStyle = '#e8a21c'; g.beginPath(); g.arc(x, 256 - h, l * 0.36, 0, 7); g.fill()
+  }
+  const SECCHE = ['#d9a441', '#b9772f', '#c98d3a', '#9c5a2c', '#e0b85c', '#8a6238']
+  for (let i = 0; i < 62; i++) {
+    const a = caso() * 6.28, d = Math.sqrt(caso()) * 104, l = 9 + caso() * 8
+    g.save(); g.translate(896 + Math.cos(a) * d, 128 + Math.sin(a) * d); g.rotate(caso() * 6.28); g.fillStyle = SECCHE[i % SECCHE.length]
+    g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.8, l, 0); g.quadraticCurveTo(0, l * 0.8, -l, 0); g.fill(); g.restore()
+  }
+  return trama(c, false)
+}
+
+/** La rete paramassi: maglie esagonali di filo zincato, con un cavo ogni tanto. */
+export function rete() {
+  const [c, g] = canvas(256, 256)
+  g.strokeStyle = '#c3c9cc'; g.lineWidth = 3.2
+  for (let j = -1; j < 5; j++) for (let i = -1; i < 5; i++) {
+    const x = i * 64 + (j % 2 ? 32 : 0), y = j * 64
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 32, y + 20); g.lineTo(x + 32, y + 64); g.moveTo(x + 32, y + 20); g.lineTo(x + 64, y); g.stroke()
+  }
+  g.strokeStyle = '#9aa1a5'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 3); g.lineTo(256, 3); g.stroke()
   return trama(c)
 }
 
 /** Fondale del podio: nome della gara, tappa e rione. */
-export function fondale(colore: string, rione: string, sigla: string, gara: [string, string] = ['Il Giro dei Rioni', 'di Lecco']) {
+export function fondale(colore: string, rione: string, sigla: string, gara: [string, string] = ['Quel Ramo', 'Che volge a tutto gas']) {
   const [c, g] = canvas(1024, 512)
   g.fillStyle = '#12151b'; g.fillRect(0, 0, 1024, 512)
   g.fillStyle = colore; g.beginPath(); g.moveTo(0, 0); g.lineTo(300, 0); g.lineTo(120, 512); g.lineTo(0, 512); g.fill()
@@ -240,18 +306,26 @@ export function vela() {
 }
 
 /** Vernice sull'asfalto: scritta grande e un po' consumata, su fondo trasparente. */
+/** Una scritta di vernice stradale, col carattere del gioco. `largo` è quanto è larga rispetto all'altezza delle lettere: chi la
+ *  posa la allunga sempre della stessa misura, così un nome corto e uno lungo hanno le stesse lettere. Su due righe con «\n». */
 export function scrittaAsfalto(testo: string, colore: string) {
-  const [c, g] = canvas(512, 512)
-  g.fillStyle = colore
-  // il testo riempie il riquadro: visto di scorcio dall'auto torna con le proporzioni giuste
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '900 200px "Arial Black", "Helvetica Neue", Arial, sans-serif'
-  const m = g.measureText(testo), h = m.actualBoundingBoxAscent
-  g.save(); g.translate(256, 496); g.scale(490 / m.width, 480 / h); g.fillText(testo, 0, 0); g.restore()
+  const righe = testo.split('\n'), prova = canvas(8, 8)[1], font = "italic 900 200px 'Barlow Condensed', 'Arial Narrow', sans-serif"
+  prova.font = font
+  const m = righe.map((r) => prova.measureText(r)), alta = Math.max(...m.map((x) => x.actualBoundingBoxAscent)), largo = Math.max(...m.map((x) => x.actualBoundingBoxLeft + x.actualBoundingBoxRight))
+  const riga = alta * 1.16, H = riga * (righe.length - 1) + alta + 16, W = largo + 16, L = 1024, A = 512, [c, g] = canvas(L, A)
+  g.save(); g.scale(L / W, A / H)
+  g.font = font; g.fillStyle = colore; g.textBaseline = 'alphabetic'
+  righe.forEach((r, i) => { const x = m[i], w = x.actualBoundingBoxLeft + x.actualBoundingBoxRight; g.fillText(r, (W - w) / 2 + x.actualBoundingBoxLeft, 8 + alta + riga * i) })
+  g.restore()
+  // la vernice consumata: granelli fini d'asfalto che riaffiorano, più fitti dove passano le ruote. Niente graffi né buchi
   g.globalCompositeOperation = 'destination-out'
   let seme = 8
   const caso = () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 }
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${caso() * 0.45})`; g.fillRect(caso() * 512, caso() * 512, 1 + caso() * 4, 4 + caso() * 26) }
-  return trama(c, false)
+  for (let i = 0; i < 5200; i++) {
+    const x = caso() * L, ruota = Math.max(Math.exp(-(((x / L - 0.27) / 0.09) ** 2)), Math.exp(-(((x / L - 0.73) / 0.09) ** 2)))
+    g.fillStyle = `rgba(0,0,0,${0.1 + caso() * (0.16 + ruota * 0.3)})`; g.fillRect(x, caso() * A, 1.5 + caso() * 2.5, 1 + caso() * 2)
+  }
+  return { trama: trama(c, false), largo: W / alta, alto: H / alta }
 }
 
 /** Scacchi bianco-neri per partenza e arrivo. */
@@ -372,6 +446,27 @@ export function porfido() {
  * Marciapiede: u 0…0,1 la faccia del cordolo, 0,1…0,22 il cordolo di granito visto da sopra,
  * poi le lastre di cemento. v: 1 = 2 m lungo la strada.
  */
+/** Muro di sostegno in pietra grigia, come quelli delle strade di montagna: 4 × 4 metri, si ripete. */
+export function muroDiPietra() {
+  const [c, g] = canvas(512, 512)
+  g.fillStyle = '#625f58'; g.fillRect(0, 0, 512, 512)
+  for (let r = 0; r < 12; r++) {
+    const y = (r * 512) / 12, h = 512 / 12
+    let x = Math.random() * -40; const inizio = x
+    while (x < 512 + inizio) {
+      const l = Math.min(34 + Math.random() * 62, 512 + inizio - x), k = 128 + Math.random() * 46
+      const pietra = (x0: number) => {
+        g.fillStyle = `rgb(${k + 5},${k + 1},${k - 8})`; g.beginPath(); g.roundRect(x0 + 2, y + 2, Math.max(l - 4, 3), h - 4, 7); g.fill()
+        g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(x0 + 6, y + 4, Math.max(l - 12, 1), 5)
+        g.fillStyle = 'rgba(20,20,24,0.13)'; g.fillRect(x0 + 6, y + h - 10, Math.max(l - 12, 1), 6)
+      }
+      pietra(x); if (x < 0) pietra(x + 512); if (x + l > 512) pietra(x - 512)
+      x += l
+    }
+  }
+  return trama(c)
+}
+
 export function marciapiede() {
   const [c, g] = canvas(512, 256)
   const X = (u: number) => u * 512

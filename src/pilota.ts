@@ -5,7 +5,7 @@
 import { fondoStrada, type Auto, type Comandi } from './fisica'
 import type { Pista } from './pista'
 import type { Livello } from './assistenza'
-import type { Forma } from './auto'
+import { compagne, FORME, type Forma } from './auto-dati'
 
 export interface Carattere {
   nome: string
@@ -20,17 +20,43 @@ export interface Carattere {
 export const PILOTI: Carattere[] = [
   { nome: 'Tino', colore: '#00a8e8', coraggio: 0.98, precisione: 0.9, corsia: -0.25, garage: ['adda', 'bione', 'tivano', 'gerenzone', 'coltignone', 'varrone'] },
   { nome: 'la Pina', colore: '#ffc800', coraggio: 0.93, precisione: 0.95, corsia: 0.2, garage: ['menaggino', 'caldone', 'cinquina', 'medale', 'barro', 'tassi', 'lariana', 'gertrude'] },
-  { nome: 'Bepi', colore: '#00a850', coraggio: 1.03, precisione: 0.75, corsia: 0, garage: ['resegone', 'grigna', 'magnodeno', 'moregallo', 'abbondio'] },
+  { nome: 'Bepi', colore: '#00a850', coraggio: 1.03, precisione: 0.75, corsia: 0, garage: ['resegone', 'grigna', 'magnodeno', 'moregallo', 'abbondio', 'bortolo'] },
   { nome: 'il Gianni', colore: '#7a22d8', coraggio: 0.99, precisione: 0.85, corsia: 0.1, garage: ['medale', 'erna', 'pizzetti', 'barro', 'orsa', 'griso'] },
-  { nome: 'la Rosi', colore: '#ff5a00', coraggio: 1.0, precisione: 0.92, corsia: 0.05, garage: ['innominato', 'gerenzone', 'breva', 'nibbio'] },
+  { nome: 'la Rosi', colore: '#ff5a00', coraggio: 1.0, precisione: 0.92, corsia: 0.05, garage: ['innominato', 'gerenzone', 'breva', 'nibbio', 'ferrer', 'fiumelatte'] },
   { nome: 'il Carletto', colore: '#e23a6e', coraggio: 0.95, precisione: 0.85, corsia: -0.1, garage: ['cristoforo', 'griso', 'bione', 'attilio'] },
-  { nome: 'Nando', colore: '#9aa4ae', coraggio: 0.9, precisione: 0.9, corsia: 0.15, garage: ['rodrigo', 'varrone', 'coltignone', 'ferrante'] },
-  { nome: 'la Marisa', colore: '#00b8a9', coraggio: 0.97, precisione: 0.95, corsia: -0.15, garage: ['gerenzone', 'tivano', 'menaggino', 'bettina', 'egidio'] },
+  { nome: 'Nando', colore: '#9aa4ae', coraggio: 0.9, precisione: 0.9, corsia: 0.15, garage: ['rodrigo', 'varrone', 'coltignone', 'ferrante', 'troggia'] },
+  { nome: 'la Marisa', colore: '#00b8a9', coraggio: 0.97, precisione: 0.95, corsia: -0.15, garage: ['gerenzone', 'tivano', 'menaggino', 'bettina', 'egidio', 'esino'] },
   { nome: 'Peppo', colore: '#1a3fe0', coraggio: 0.92, precisione: 0.8, corsia: 0.25, garage: ['tonio', 'magnodeno', 'grigna', 'menico', 'azzecca'] },
   { nome: 'il Dino', colore: '#8a5a2b', coraggio: 0.88, precisione: 0.88, corsia: 0, garage: ['tassi', 'centina', 'rodrigo', 'prassede', 'ambrogio'] },
+  { nome: 'il Giuanin', colore: '#1d6b5a', coraggio: 0.94, precisione: 0.93, corsia: -0.2, garage: ['menaggino', 'breva', 'tivano', 'cristoforo', 'legnone'] },
+  { nome: 'la Teresina', colore: '#ff8f7a', coraggio: 0.96, precisione: 0.86, corsia: 0.12, garage: ['tonio', 'menico', 'grigna', 'bettina'] },
+  { nome: 'il Luisin', colore: '#8e1b3a', coraggio: 0.91, precisione: 0.94, corsia: 0.05, garage: ['abbondio', 'cristoforo', 'centina', 'prassede', 'perpetua'] },
+  { nome: 'la Carmen', colore: '#8fb51c', coraggio: 1.01, precisione: 0.9, corsia: -0.05, garage: ['adda', 'orsa', 'innominato', 'nibbio'] },
+  { nome: 'Ercole', colore: '#6fc3f0', coraggio: 1.02, precisione: 0.8, corsia: -0.12, garage: ['bione', 'erna', 'coltignone', 'ferrer', 'pioverna'] },
 ]
 
 const g = 9.81
+
+/** I sette di una gara, estratti a sorte fra tutti: lo stesso `seme` dà sempre gli stessi. `sempre` = chi non può mancare. */
+export function estraiPiloti(seme: string, sempre = '', quanti = 7): string[] {
+  let h = 0x811c9dc5
+  for (const c of seme) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0 }
+  const caso = () => { h = (h + 0x6d2b79f5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  const altri = PILOTI.map((p) => p.nome).filter((n) => n !== sempre)
+  for (let i = altri.length - 1; i > 0; i--) { const k = Math.floor(caso() * (i + 1)); [altri[i], altri[k]] = [altri[k], altri[i]] }
+  const presi = altri.slice(0, sempre ? quanti - 1 : quanti)
+  if (sempre) presi.splice(Math.floor(caso() * quanti), 0, sempre)
+  return presi
+}
+
+/** Che auto prende ognuno: una della razza di quella del giocatore (prima fra le sue, poi fra le altre della classe), mai due uguali. `giro` le fa ruotare da una gara all'altra. */
+export function schiera(piloti: Carattere[], mia: Forma, giro: number): Forma[] {
+  const prese = new Set<Forma>([mia]), classe = compagne(mia), ruota = <T,>(L: readonly T[], di: number) => L.map((_, k) => L[(di + k) % L.length])
+  return piloti.map((c, i) => {
+    const sue = ruota(c.garage, giro), f = [...sue.filter((x) => classe.includes(x)), ...ruota(classe, giro * 3 + i * 2), ...sue, ...ruota(FORME, giro * 7 + i * 5)].find((x) => !prese.has(x))!
+    prese.add(f); return f
+  })
+}
 
 export class Pilota {
   private corsia: number
@@ -44,6 +70,8 @@ export class Pilota {
   /** in «Facile» gli avversari lasciano passare il giocatore quando arriva da dietro */
   cedi: Auto | null = null
   private cedendo = false
+  /** il giocatore, per chi ce l'ha con lui (rivali.ts): gli resta attaccato, cerca il varco per passarlo e gli chiude un po' la strada */
+  punta: Auto | null = null
 
   /** metri davanti (o dietro) al giocatore a cui tende l'elastico: dieci auto non devono stare tutte in un mucchio */
   readonly scarto: number
@@ -86,6 +114,19 @@ export class Pilota {
         this.cedendo = ds < 10
       }
     }
+    // il rivale: da dietro si affaccia dal lato libero, da davanti si mette verso la corsia di chi lo insegue (mai fino in fondo)
+    if (this.punta && !this.cedi) {
+      const io = this.punta, ds = io.pos.s - p.s, suo = io.pos.d / (p.larghezza / 2)
+      if (ds > 0 && ds < 22) voluta = suo > 0 ? -0.5 : 0.5
+      else if (ds < -5 && ds > -18) voluta = Math.max(-0.32, Math.min(0.32, suo))
+    }
+    // ruota a ruota: ognuno resta dalla sua parte, non si stringe chi è di fianco
+    const mezza = Math.max(0.5, p.larghezza / 2 - 1.2)
+    for (const b of altre) {
+      if (b === a || Math.abs(b.pos.s - p.s) > 4.6) continue
+      const spazio = a.c.mezzoFianco + b.c.mezzoFianco + 0.25, lato = p.d >= b.pos.d ? 1 : -1
+      if ((voluta * mezza - b.pos.d) * lato < spazio) voluta = Math.max(-1, Math.min(1, (b.pos.d + lato * spazio) / mezza))
+    }
     this.corsia += (voluta - this.corsia) * Math.min(1, dt * 1.5)
 
     // punto da inseguire, più lontano quando va forte
@@ -120,6 +161,11 @@ export class Pilota {
     }
     const gas = v < vMax - 0.5 ? 1 : v < vMax ? 0.4 : 0
     const freno = v > vMax + 1.5 ? Math.min(1, (v - vMax) / 4) : 0
+    // appena preso un colpo si alza il piede e si riprende l'auto; se è proprio di traverso si frena
+    if (a.sbandata > 0.25) {
+      let storta = a.θ - Math.atan2(p.tx, p.tz); storta = Math.abs(Math.atan2(Math.sin(storta), Math.cos(storta)))
+      return { sterzo, gas: storta > 0.35 ? 0 : Math.min(gas, 0.35), freno: Math.max(freno, storta > 0.6 ? 0.6 : 0), frenoAMano: false }
+    }
     return { sterzo, gas, freno, frenoAMano: false }
   }
 }
@@ -129,11 +175,16 @@ export class Pilota {
  * avanti rallenta. In «Facile» è più dolce ma tiene gli avversari a portata di vista; in «Esperto» quasi non c'è.
  * `distacco` = metri del rivale davanti al giocatore (negativo se è dietro).
  */
-export function elastico(distacco: number, livello: Livello) {
+export function elastico(distacco: number, livello: Livello, rivale = false) {
+  // chi ti punta non si fa staccare: recupera prima degli altri e, davanti, ti aspetta un po'
+  if (rivale && livello !== 'facile') {
+    const e = livello === 'esperto'
+    return distacco < -25 ? (e ? 1.05 : 1.09) : distacco > (e ? 70 : 18) ? Math.max(e ? 0.88 : 0.74, 1 - (distacco - (e ? 70 : 18)) * (e ? 0.002 : 0.005)) : 1.01
+  }
   if (livello === 'facile') {
     if (distacco > 0) return Math.max(0.7, 1 - Math.max(0, distacco - 6) * 0.008)
     return distacco < -45 ? 1.05 : 1
   }
   if (livello === 'esperto') return distacco < -80 ? 1.04 : distacco > 120 ? 0.96 : 1
-  return distacco < -60 ? 1.07 : distacco > 90 ? 0.92 : distacco > 40 ? 0.97 : 1
+  return distacco < -60 ? 1.07 : distacco > 20 ? Math.max(0.84, 1 - (distacco - 20) * 0.002) : 1
 }

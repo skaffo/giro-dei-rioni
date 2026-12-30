@@ -27,7 +27,11 @@ const POSTI: Record<string, [string, number, number, number]> = {
   pescarenico: ['Pescarenico', 45.8437, 9.3988, 201],
   rancio: ['Rancio', 45.8693, 9.3967, 347],
   sangiovanni: ['San Giovanni', 45.8664, 9.4005, 297],
-  // i settori del rally del lago
+  santostefano: ['Santo Stefano', 45.8588, 9.3912, 225],
+  olate: ['Olate', 45.8556, 9.4042, 234],
+  malavedo: ['Malavedo', 45.8650, 9.4049, 294],
+  caleotto: ['Caleotto', 45.8501, 9.3954, 212],
+  // i settori della gara lungo il lago
   'lario-1': ['Vercurago', 45.8118, 9.4288, 288],
   'lario-2': ['Pescarenico', 45.8319, 9.4069, 199],
   'lario-3': ['Lungolago', 45.85, 9.3943, 212],
@@ -41,6 +45,40 @@ const POSTI: Record<string, [string, number, number, number]> = {
   'valsassina-5': ['Taceno', 46.0231, 9.3643, 478],
   'valsassina-6': ['Casargo', 46.0331, 9.3822, 739],
   'valsassina-7': ['Premana', 46.0517, 9.4005, 901],
+  // e quelli della salita ai Piani Resinelli
+  'resinelli-1': ['Ballabio', 45.8919, 9.4238, 651],
+  'resinelli-2': ['Ballabio Superiore', 45.9014, 9.4139, 862],
+  'resinelli-3': ['Piani Resinelli', 45.906, 9.3952, 1276],
+  // il giro della Manzoniana, tutto in città
+  'manzoniana-1': ['Caleotto', 45.8532, 9.3994, 214],
+  'manzoniana-2': ['Bione', 45.8395, 9.4007, 200],
+  'manzoniana-3': ['Maggianico', 45.8345, 9.4142, 225],
+  'manzoniana-4': ['Acquate', 45.8603, 9.4103, 268],
+  // il giro del lago di Garlate
+  'garlate-1': ['Vercurago', 45.8095, 9.4215, 205],
+  'garlate-2': ['Chiuso', 45.828, 9.4165, 215],
+  'garlate-3': ['Pescarenico', 45.846, 9.3985, 203],
+  'garlate-4': ['Pescate', 45.835, 9.394, 205],
+  'garlate-5': ['Garlate', 45.8072, 9.4015, 212],
+  // le cinque gare del territorio (22–26)
+  'barro-1': ['Lungolago', 45.8535, 9.3899, 201],
+  'barro-2': ['Pescate', 45.8261, 9.3925, 250],
+  'barro-3': ['Galbiate', 45.8214, 9.3634, 263],
+  'morterone-1': ['Ballabio', 45.8925, 9.4243, 652],
+  'morterone-2': ['Morterone', 45.8814, 9.437, 832],
+  'morterone-3': ['Morterone', 45.8903, 9.4595, 1044],
+  'morterone-4': ['Morterone', 45.8891, 9.4757, 1150],
+  'onno-1': ['Malgrate', 45.8518, 9.3767, 201],
+  'onno-2': ['Parè', 45.8836, 9.3325, 205],
+  'onno-3': ['Onno', 45.9067, 9.2986, 202],
+  'carenno-1': ['Calolziocorte', 45.8007, 9.4332, 221],
+  'carenno-2': ['Carenno', 45.8024, 9.4472, 440],
+  'carenno-3': ['Carenno', 45.795, 9.4624, 609],
+  'carenno-4': ['Sopracornola', 45.7891, 9.453, 373],
+  'annone-1': ['Civate', 45.8313, 9.3517, 228],
+  'annone-2': ['Annone', 45.8192, 9.3149, 253],
+  'annone-3': ['Oggiono', 45.8, 9.3299, 269],
+  'annone-4': ['Sala al Barro', 45.8002, 9.3553, 226],
 }
 
 /** Quello che restituisce `meteoVero`: la condizione del gioco, le sfumature e il cambio previsto. */

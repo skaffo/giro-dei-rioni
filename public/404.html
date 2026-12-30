@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0c0d10">
+  <title>Fuori strada · Quel Ramo</title>
+  <!-- GitHub Pages la mostra per ogni indirizzo che non c'è, anche dentro sottocartelle: gli indirizzi sono quelli interi del sito -->
+  <link rel="icon" href="/giro-dei-rioni/favicon.ico">
+  <style>
+    @font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(/giro-dei-rioni/fonts/barlow-condensed-latin-500-normal.woff2) format('woff2'); }
+    @font-face { font-family: Barlow; font-weight: 800; font-display: swap; src: url(/giro-dei-rioni/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2'); }
+    @font-face { font-family: Barlow; font-weight: 900; font-style: italic; font-display: swap; src: url(/giro-dei-rioni/fonts/barlow-condensed-latin-900-italic.woff2) format('woff2'); }
+    * { box-sizing: border-box; margin: 0; }
+    body { min-height: 100dvh; display: grid; grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 0 clamp(20px, 5vw, 80px); padding: clamp(24px, 6vw, 90px) clamp(20px, 6vw, 90px) 0; background: #0c0d10; color: #fff; font: 500 21px/1.35 Barlow, 'Arial Narrow', sans-serif; overflow-x: hidden; }
+    h1 { font: italic 900 clamp(64px, 10vw, 150px)/.86 Barlow, 'Arial Narrow', sans-serif; text-wrap: balance; }
+    p { max-width: 30em; margin: 22px 0 28px; }
+    a { color: inherit; }
+    .corri { display: inline-block; padding: 12px 38px 14px; background: #e6002e; color: #fff; font: italic 900 34px/1 Barlow, 'Arial Narrow', sans-serif; text-decoration: none; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+    .corri:is(:hover, :focus-visible) { background: #fff; color: #0c0d10; }
+    img { display: block; width: 100%; height: auto; transform: rotate(-7deg); }
+    nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 26px; padding: 22px 0 max(26px, env(safe-area-inset-bottom)); font-weight: 800; }
+    nav a { padding: 8px 0; text-decoration-thickness: 3px; text-underline-offset: 5px; } nav a:hover { text-decoration-color: #e6002e; }
+    @media (max-width: 760px) { body { grid-template: auto auto 1fr / minmax(0, 1fr); align-items: start; } img { width: 88%; margin: 18px auto 0; } nav { align-self: end; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Fuori strada</h1>
+    <p>Questa via a Lecco non c’è, nemmeno sulla nostra mappa. Perpetua ha chiesto in giro: niente.</p>
+    <a class="corri" href="/giro-dei-rioni/">Torna in gara</a>
+  </main>
+  <img src="/giro-dei-rioni/auto/perpetua.webp" width="480" height="300" alt="">
+  <nav aria-label="Qualche strada che c’è">
+    <a href="/giro-dei-rioni/?tappa=centro">Centro</a><a href="/giro-dei-rioni/?tappa=pescarenico">Pescarenico</a><a href="/giro-dei-rioni/?tappa=laorca">Laorca</a><a href="/giro-dei-rioni/?tappa=acquate">Acquate</a><a href="/giro-dei-rioni/?tappa=resinelli-1">Piani Resinelli</a>
+  </nav>
+</body>
+</html>

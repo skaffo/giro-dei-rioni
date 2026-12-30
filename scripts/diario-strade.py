@@ -102,6 +102,8 @@ def nomi_vie(dati, segmenti, pr):
 
 
 def cerca(lat, lon, raggio, token):
+    if not token:  # senza token restano i nomi delle vie, senza foto
+        return []
     dlat = raggio / 110574
     dlon = raggio / (111320 * math.cos(math.radians(lat)))
     q = urllib.parse.urlencode({

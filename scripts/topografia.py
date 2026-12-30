@@ -20,7 +20,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 QUI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'piste')
-CREDITO = 'Altezze e usi degli edifici: Regione Lombardia, Database Geo-Topografico (CC-BY 4.0)'
+CREDITO = 'Altezze e usi degli edifici, larghezza delle strade: Regione Lombardia, Database Geo-Topografico (CC-BY 4.0)'
 USI = {'01': 'r', '02': 's', '03': 's', '04': 's', '05': 'k', '06': 's', '07': 'c', '08': 'i', '09': 'a', '10': 's', '11': 's'}
 
 

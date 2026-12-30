@@ -5,11 +5,14 @@
 // I modelli nascono con Meshy da foto libere di Commons (autori e licenze qui sotto e nei crediti) e si preparano con
 // scripts/luoghi-meshy.mjs; si scaricano solo quelli della tappa in corso. I ponti si disegnano qui, sopra l'acqua vera.
 
+import { matitone } from './matitone'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { DatiTappa, Pista } from './pista'
 import type { Scena } from './scena'
+import { mettiIsola, preparaIsola } from './isola'
 import { mettiCartelloni } from './cartelloni'
 
 export interface Luogo {
@@ -27,6 +30,8 @@ export interface Luogo {
   /** quanti metri affonda nel terreno (pendii, gradini) */
   affonda?: number
   file: string
+  /** costruito nel codice, al posto del file */
+  fatto?: () => THREE.Group
   tappe: string[]
   /** punti dentro le case del rilievo che il modello sostituisce: quelle case non si disegnano */
   togli?: [number, number][]
@@ -47,15 +52,15 @@ export const LUOGHI: Luogo[] = [
   {
     // il «Matitone»: la base tonda è una torre delle antiche mura, sopra sale il campanile
     id: 'san-nicolo', nome: 'Campanile di San Nicolò', lat: 45.856970, lon: 9.389084, verso: 247, alto: 96, pianta: [19.5, 19.5], affonda: 1,
-    file: 'san-nicolo.glb', tappe: ['centro', 'pescarenico', 'castello', 'sangiovanni', 'lario-2', 'lario-3'],
-    togli: [[45.856970, 9.389084]], illuminato: true, chiaro: 1.45,
-    fonte: 'Commons, «San Nicolò (Lecco) - Church tower»; pianta del DBGT (torre di 9 m su base tonda di 18 m)',
+    file: '', fatto: matitone, tappe: ['centro', 'pescarenico', 'castello', 'sangiovanni', 'lario-2', 'lario-3', 'manzoniana-1', 'manzoniana-4'],
+    togli: [[45.856970, 9.389084]], illuminato: true,
+    fonte: 'costruito nel codice (matitone.ts) sulle foto di Commons, categoria «San Nicolò (Lecco)»; pianta del DBGT (torre di 9 m su base tonda di 18 m)',
     foto: '«Basilica San Nicolo Matitone» di Maurizio Moro5153, CC BY-SA 4.0',
   },
   {
     // Francesco Confalonieri, 1891: Manzoni seduto, in bronzo, sul piedistallo di granito coi bassorilievi
     id: 'manzoni', nome: 'Monumento ad Alessandro Manzoni', lat: 45.85191, lon: 9.39224, verso: 200, alto: 7.5, affonda: 0.3,
-    file: 'manzoni.glb', tappe: ['centro', 'lario-2', 'lario-3'], illuminato: true, chiaro: 1.1, radura: 5,
+    file: 'manzoni.glb', tappe: ['centro', 'lario-2', 'lario-3', 'manzoniana-1'], illuminato: true, chiaro: 1.1, radura: 5,
     fonte: 'Commons, «Monument to Alessandro Manzoni (Lecco)»; altezza stimata dalla foto ❓',
     foto: 'foto Mapillary di maxxer (2016), CC BY-SA 4.0',
   },
@@ -82,7 +87,7 @@ export interface Ormeggio {
 export const BARCHE: Ormeggio[] = [
   {
     // la «lucia», la barca a remi del lago coi tre archi per il telone: al porticciolo di Pescarenico e sul lungolago
-    id: 'lucie', file: 'lucia.glb', lungo: 7, tappe: ['pescarenico', 'centro', 'lario-2', 'lario-3'],
+    id: 'lucie', file: 'lucia.glb', lungo: 7, tappe: ['pescarenico', 'centro', 'lario-2', 'lario-3', 'manzoniana-1', 'garlate-3'],
     posti: [{ lat: 45.84550, lon: 9.39660, n: 6 }, { lat: 45.85497, lon: 9.38909, n: 4 }],
     foto: 'disegnata con Meshy dalla descrizione della barca tradizionale',
   },
@@ -91,7 +96,7 @@ export const BARCHE: Ormeggio[] = [
 /** Le righe dei crediti (info.ts): da quali foto libere nascono i modelli dei luoghi. */
 export const creditiLuoghi = () => LUOGHI.map((l) => `${l.nome}: ${l.foto}`).join('; ') + '; le «lucie»: ' + BARCHE[0].foto + `; ${STADIO.nome}: ${STADIO.foto}`
 
-const visibili = (id: string) => LUOGHI.filter((l) => l.tappe.includes(id))
+export const visibili = (id: string) => LUOGHI.filter((l) => l.tappe.includes(id))
 
 /** Gli edifici del rilievo al posto dei quali c'è un luogo vero: da togliere prima di costruire le case. */
 export function togliEdifici(dati: DatiTappa) {
@@ -108,16 +113,23 @@ export function togliEdifici(dati: DatiTappa) {
   dati.edifici = dati.edifici.filter((e) => !punti.some(([x, z]) => dentro(e.p, x, z)))
 }
 
+/** I campanili della tappa, per le ore che battono (main.ts): quelli del rilievo e quelli dei luoghi veri. */
+export function campaniliDi(dati: DatiTappa) {
+  const [lat0, lon0] = dati.origine, kx = 111320 * Math.cos((lat0 * Math.PI) / 180)
+  const veri = visibili(dati.id).filter((l) => /campanil|chiesa|nicol/i.test(l.nome)).map((l) => ({ x: (l.lon - lon0) * kx, z: -(l.lat - lat0) * 110574 }))
+  return [...veri, ...dati.edifici.filter((e) => e.u === 't').map((e) => ({ x: e.p.reduce((s, q) => s + q[0], 0) / e.p.length, z: e.p.reduce((s, q) => s + q[1], 0) / e.p.length }))]
+}
+
 export interface Caricati { luoghi: { luogo: Luogo; scena: THREE.Group }[]; barche: { barca: Ormeggio; scena: THREE.Group }[] }
 
 let caricatore: GLTFLoader | null = null
 /** Scarica i modelli della tappa (insieme al resto) e toglie dal rilievo le case che sostituiscono. */
 export function caricaLuoghi(dati: DatiTappa): Promise<Caricati> {
-  togliEdifici(dati)
+  togliEdifici(dati); preparaIsola(dati)
   caricatore ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const c = caricatore
-  return Promise.all(visibili(dati.id).map((luogo) => c.loadAsync(`./luoghi/${luogo.file}`)
-    .then((g) => ({ luogo, scena: g.scene }))
+  return Promise.all(visibili(dati.id).map((luogo) => (luogo.fatto ? Promise.resolve().then(() => luogo.fatto!()) : c.loadAsync(`./luoghi/${luogo.file}`).then((g) => g.scene))
+    .then((scena) => ({ luogo, scena }))
     .catch((e) => { console.warn('[luoghi] manca', luogo.file, e); return null })))
     .then(async (l) => ({
       luoghi: l.filter((x): x is { luogo: Luogo; scena: THREE.Group } => !!x),
@@ -144,7 +156,7 @@ function radura(scena: Scena, x: number, z: number, r: number, dentro?: (x: numb
 /** Mette i luoghi nella scena: modelli, ponti e il cartellino col nome. `dove()` = metri percorsi, o null fuori gara. */
 export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove: () => number | null) {
   const pista = scena.pista, leggera = scena.q.nome === 'bassa'
-  ponti(scena)
+  ponti(scena); mettiIsola(scena)
   const stadio = STADIO.tappe.includes(pista.dati.id) ? mettiStadio(scena) : null
   mettiCartelloni(scena, STADIO)
   let caricati: Caricati
@@ -199,7 +211,7 @@ export async function mettiLuoghi(scena: Scena, attesa: Promise<Caricati>, dove:
     if (l.cartellino !== 0) nomi.push({ nome: l.nome, x, z, r: l.cartellino ?? Math.max(45, l.alto * 1.2), visto: false })
   }
   const ognuno: ((t: number) => void)[] = []
-  for (const b of caricati.barche) ognuno.push(ormeggia(scena, b.barca, b.scena))
+  for (const b of caricati.barche) ognuno.push(ormeggia(scena, b.barca, b.scena), attraversa(scena, b.barca, b.scena))
   if (nomi.length) ognuno.push(cartellino(scena, nomi, dove))
   // una volta per fotogramma (la scena chiama onBeforeRender a ogni disegno, anche col composer: basta il primo)
   const prima = scena.scena.onBeforeRender
@@ -287,6 +299,64 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
   }
   posa(0)
   return leggera ? () => {} : posa
+}
+
+/** Una lucia che attraversa il lago a remi, avanti e indietro, davanti al posto d'ormeggio. Di notte ha la lanterna accesa. */
+function attraversa(scena: Scena, b: Ormeggio, g: THREE.Group): (t: number) => void {
+  const p = scena.pista, acqua = p.dati.acqua ?? 198.5, [lat0, lon0] = p.dati.origine, kx = 111320 * Math.cos((lat0 * Math.PI) / 180)
+  const sorg = (g.getObjectByName('vicino') ?? g.getObjectByName('lontano')) as THREE.Mesh | undefined
+  if (!sorg) return () => {}
+  // il giro è un ovale stretto e lungo: si cerca il più lungo che stia tutto in acqua, partendo dalla riva degli ormeggi
+  // fra tutti vince quello che passa più vicino alla strada, a parità di lunghezza: dev'essere una cosa che si vede correndo
+  let giro: { x: number; z: number; ux: number; uz: number; a: number; b: number } | null = null, voto = -1e9
+  const partenze = b.posti.map((q) => [(q.lon - lon0) * kx, -(q.lat - lat0) * 110574]).filter(([x, z]) => Math.abs(p.trova(x, z).d) < 220)
+  for (let s = 120; s < p.traguardo - 60; s += 60) for (const l of [-34, 34, -58, 58]) { const a = p.a(s), x = a.x - a.tz * l, z = a.z + a.tx * l; if (p.quotaTerreno(x, z) <= acqua - 0.8) partenze.push([x, z]) }
+  for (const [cx, cz] of partenze) for (const lungo of [95, 65, 42]) for (let k = 0; k < 16; k++) {
+    const θ = (k / 16) * 2 * Math.PI, ux = Math.cos(θ), uz = Math.sin(θ), x = cx + ux * (lungo + 8), z = cz + uz * (lungo + 8)
+    let bene = true, vicina = 1e9, media = 0
+    for (let i = 0; i < 28 && bene; i++) {
+      const f = ((i * 11) % 28 / 28) * 2 * Math.PI, l = Math.cos(f) * (lungo + 5), m = Math.sin(f) * 17, X = x + ux * l - uz * m, Z = z + uz * l + ux * m
+      bene = p.quotaTerreno(X, Z) <= acqua - 0.8
+      if (bene) { const q = p.trova(X, Z), d = Math.abs(q.d) - q.larghezza / 2; if (d < 9) bene = false; vicina = Math.min(vicina, d); media += d / 28 }
+    }
+    const v = lungo * 0.5 - vicina - media * 0.6
+    if (bene && v > voto) { voto = v; giro = { x, z, ux, uz, a: lungo, b: 12 } }
+  }
+  if (!giro) return () => {}
+  const box = new THREE.Box3().setFromObject(sorg), dim = box.getSize(new THREE.Vector3()), centro = box.getCenter(new THREE.Vector3()), k = b.lungo / Math.max(dim.x, dim.z)
+  const geo = sorg.geometry.clone().applyMatrix4(sorg.matrixWorld); if (!geo.attributes.normal) geo.computeVertexNormals()
+  geo.translate(-centro.x, -box.min.y, -centro.z)
+  const barca = new THREE.Group(), scafo = new THREE.Mesh(geo, sorg.material), ombre = scena.q.nome !== 'bassa'
+  // la scala sta sull'oggetto: nel file i vertici sono compressi fra -1 e 1 e ingranditi lì si schiaccerebbero
+  scafo.scale.setScalar(k); if (dim.z > dim.x) scafo.rotation.y = Math.PI / 2
+  const tinta = (o: THREE.BufferGeometry, c: string) => { const n = o.toNonIndexed(), q = new THREE.Color(c), a = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([q.r, q.g, q.b], i); n.deleteAttribute('uv'); return n.setAttribute('color', new THREE.BufferAttribute(a, 3)) }
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
+  // chi rema: camicia chiara, gilè e cappello di paglia; si piega avanti e indietro coi remi
+  const uomo = new THREE.Mesh(mergeGeometries([
+    tinta(new THREE.CapsuleGeometry(0.19, 0.42, 3, 8).translate(0, 0.42, 0), '#e9e4d6'), tinta(new THREE.CylinderGeometry(0.21, 0.2, 0.34, 8).translate(0, 0.42, 0), '#5b2f2a'),
+    tinta(new THREE.SphereGeometry(0.125, 10, 8).translate(0, 0.94, 0), '#c98f68'), tinta(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 12).translate(0, 1.02, 0), '#d8bd7a'), tinta(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 10).translate(0, 1.09, 0), '#d8bd7a'),
+    ...[-1, 1].map((l) => tinta(new THREE.CapsuleGeometry(0.06, 0.42, 2, 6).rotateZ(Math.PI / 2 - 0.35).rotateY(l * 0.5).translate(0.26, 0.56, l * 0.2), '#e9e4d6')),
+    ...[-1, 1].map((l) => tinta(new THREE.CapsuleGeometry(0.08, 0.5, 2, 6).rotateZ(Math.PI / 2).translate(0.3, 0.1, l * 0.12), '#30343c')),
+  ])!, mat)
+  const remo = mergeGeometries([tinta(new THREE.CylinderGeometry(0.028, 0.035, 3.3, 6).rotateX(Math.PI / 2).translate(0, 0, 1.15), '#9a7448'), tinta(new THREE.BoxGeometry(0.17, 0.03, 0.7).translate(0, 0, 2.9), '#b98d58')])!
+  const remi = [-1, 1].map((l) => { const r = new THREE.Mesh(remo, mat), perno = new THREE.Group(); perno.position.set(0.5, 0.72, l * 0.62); r.rotation.y = l > 0 ? 0 : Math.PI; perno.add(r); return { perno, l } })
+  uomo.position.set(-0.1, 0.42, 0)
+  const luce = new THREE.MeshStandardMaterial({ color: '#ffe2ad', emissive: '#ffb24d', emissiveIntensity: 0 }), lanterna = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), luce)
+  lanterna.position.set(b.lungo * 0.4, 1.15, 0)
+  scena.luminosi.push({ mat: luce, giorno: 0, notte: 4 })
+  barca.add(scafo, uomo, lanterna, ...remi.map((r) => r.perno))
+  for (const o of [scafo, uomo]) o.castShadow = ombre
+  barca.name = 'lucia-in-viaggio'; scena.scena.add(barca)
+  const o = giro, perimetro = Math.PI * (3 * (o.a + o.b) - Math.sqrt((3 * o.a + o.b) * (o.a + 3 * o.b)))
+  return (t) => {
+    // 1,9 metri al secondo; alle punte dell'ovale rallenta e gira largo
+    const f = ((t * 1.9) / perimetro) * 2 * Math.PI + 2.2, l = Math.cos(f) * o.a, m = Math.sin(f) * o.b, dl = -Math.sin(f) * o.a, dm = Math.cos(f) * o.b, colpo = t * 2.1
+    const vx = o.ux * dl - o.uz * dm, vz = o.uz * dl + o.ux * dm
+    barca.position.set(o.x + o.ux * l - o.uz * m, acqua - 0.25 + Math.sin(t * 1.1) * 0.03, o.z + o.uz * l + o.ux * m)
+    barca.rotation.set(Math.sin(t * 0.9) * 0.02, Math.atan2(-vz, vx), Math.sin(colpo) * 0.012, 'YXZ')
+    uomo.rotation.z = Math.sin(colpo) * 0.28
+    for (const { perno, l: lato } of remi) perno.rotation.set(lato * (0.2 + Math.max(0, Math.cos(colpo)) * -0.16), lato * Math.sin(colpo) * -0.55, 0, 'YXZ')
+  }
 }
 
 // ---------------------------------------------------------------- il cartellino col nome
@@ -557,7 +627,7 @@ function mettiStadio(scena: Scena) {
 }
 
 // ---------------------------------------------------------------- i ponti
-/** Le arcate di pietra del ponte Azzone Visconti (1336–1338) e le travi degli altri ponti, dove la strada passa sull'acqua. */
+/** Il ponte Azzone Visconti (1336–1338, undici arcate, 131 metri) e le travi degli altri ponti, dove la strada passa sull'acqua. */
 function ponti(scena: Scena) {
   const p = scena.pista, acqua = p.dati.acqua ?? 198.5
   const vie = (p.dati as DatiTappa & { vie?: [string, number, string][] }).vie ?? []
@@ -578,12 +648,16 @@ function ponti(scena: Scena) {
   }
   for (const t of tratti) {
     const vecchio = /Azzone Visconti/i.test(t.nome)
-    const g = vecchio ? ponteDiPietra(p, t.s0, t.s1, acqua) : ponteDiCemento(p, t.s0, t.s1, acqua)
-    const mat = vecchio ? materialePietra() : new THREE.MeshStandardMaterial({ color: '#b9b6ae', roughness: 0.9 })
-    const m = new THREE.Mesh(g, mat)
-    m.castShadow = m.receiveShadow = true
-    m.name = vecchio ? 'ponteVecchio' : 'ponte'
-    scena.scena.add(m)
+    const aggiungi = (g: THREE.BufferGeometry, mat: THREE.Material, nome: string, ombra = true) => {
+      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = ombra; m.name = nome; scena.scena.add(m)
+    }
+    if (!vecchio) { aggiungi(ponteDiCemento(p, t.s0, t.s1, acqua), new THREE.MeshStandardMaterial({ color: '#b9b6ae', roughness: 0.9 }), 'ponte'); continue }
+    const g = ponteDiPietra(p, t.s0, t.s1, acqua), pietra = materialePietra(), conci = pietra.clone()
+    // pietra di Lecco: calda e macchiata sui muri, più chiara sui conci e sui basamenti
+    pietra.color.set('#ece6d8'); conci.color.set('#ffffff')
+    aggiungi(g.pietra, pietra, 'ponteVecchio'); aggiungi(g.conci, conci, 'ponteVecchio')
+    aggiungi(g.ferro, new THREE.MeshStandardMaterial({ color: '#5a3a30', roughness: 0.65, metalness: 0.2 }), 'ponteVecchio')
+    aggiungi(g.ringhiera, materialeRinghiera(), 'ponteVecchio', false)
   }
 }
 
@@ -595,62 +669,86 @@ function curvo(p: Pista, s0: number) {
   }
 }
 
-/** Il ponte vecchio: undici arcate a tutto sesto o ribassate dove la strada è più bassa, pile coi rostri, parapetto. */
+/** Le undici campate vere, da Lecco verso Malgrate (misurate a occhio sulle foto: conta la proporzione). La sesta è la grande. */
+const CAMPATE = [6.4, 6.4, 6.8, 8.4, 9.6, 14, 10.4, 7.6, 7, 8.6, 9.4]
+
+/** Il ponte vecchio com'è oggi: piano, di pietra chiara, archi a tutto sesto col loro giro di conci, pile quadrate coi
+ *  contrafforti tozzi e il basamento a filo d'acqua; ai lati le passerelle di ferro bruno su mensole, coi tubi sotto. */
 function ponteDiPietra(p: Pista, s0: number, s1: number, acqua: number) {
-  // si appoggia un po' oltre l'acqua, sulle spalle
-  s0 -= 4; s1 += 4
-  const L = s1 - s0, n = 11, pila = 2.6, w = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) => p.a(s0 + L * t).w)) / 2 + 0.7
-  const strada = (u: number) => p.a(s0 + u).y - 0.06, fondo = acqua - 2.6, imposta = acqua + 1.1
-  // le campate: più larghe dove c'è più altezza (al centro, sulla schiena d'asino)
-  const pesi: number[] = []
-  for (let i = 0; i < n; i++) pesi.push(Math.max(1, strada(((i + 0.5) / n) * L) - imposta - 1.2))
-  const tot = pesi.reduce((a, b) => a + b, 0), luce = L - pila * (n + 1)
-  const archi: { a: number; b: number; freccia: number }[] = []
+  s0 -= 4; s1 += 4 // si appoggia un po' oltre l'acqua, sulle spalle
+  const L = s1 - s0, n = CAMPATE.length, w = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) => p.a(s0 + L * t).w)) / 2 + 0.55
+  const strada = (u: number) => p.a(s0 + u).y - 0.06, fondo = acqua - 2.6, daLecco = p.a(s0).x > p.a(s1).x // Lecco è a est
+  const luci = daLecco ? CAMPATE : [...CAMPATE].reverse(), tot = luci.reduce((a, b) => a + b, 0), pila = (L * 0.25) / (n + 1), k = (L - pila * (n + 1)) / tot
+  const archi: { a: number; b: number; freccia: number; piede: number }[] = []
   let u = pila
-  for (let i = 0; i < n; i++) {
-    const c = (luce * pesi[i]) / tot, m = u + c / 2
-    archi.push({ a: u, b: u + c, freccia: Math.max(1.2, Math.min(c / 2, strada(m) - imposta - 1.1)) })
-    u += c + pila
+  for (const luce of luci) {
+    const c = luce * k, alto = strada(u + c / 2) - 1.15 - acqua, freccia = Math.max(1, Math.min(c / 2, alto - 0.7))
+    archi.push({ a: u, b: u + c, freccia, piede: acqua + Math.max(0.7, Math.min(alto - freccia, 2.6)) }); u += c + pila
   }
-  // la sagoma vista di fianco: dal fondo alla strada (con il parapetto sopra), con i vuoti delle arcate
+  /** i punti del giro dell'arco, da destra a sinistra, allargato di `più` */
+  const giro = (a: (typeof archi)[number], più = 0) => {
+    const c = a.b - a.a, R = (c * c / 4 + a.freccia * a.freccia) / (2 * a.freccia), cy = a.piede + a.freccia - R, φ = Math.asin(Math.min(1, c / 2 / R)), punti: [number, number][] = []
+    const Φ = a.freccia > c / 2 - 0.01 ? Math.PI / 2 : φ
+    for (let i = 0; i <= 20; i++) { const t = Math.PI / 2 - Φ + (i / 20) * 2 * Φ; punti.push([(a.a + a.b) / 2 + Math.cos(t) * (R + più), cy + Math.sin(t) * (R + più)]) }
+    return punti
+  }
   const forma = new THREE.Shape(), passi = Math.ceil(L / 2)
-  forma.moveTo(0, fondo)
-  forma.lineTo(L, fondo)
+  forma.moveTo(0, fondo); forma.lineTo(L, fondo)
   for (let i = passi; i >= 0; i--) { const uu = (i / passi) * L; forma.lineTo(uu, strada(uu)) }
   forma.lineTo(0, fondo)
   for (const a of archi) {
-    const c = a.b - a.a, R = (c * c / 4 + a.freccia * a.freccia) / (2 * a.freccia), cy = imposta + a.freccia - R, cx = (a.a + a.b) / 2
-    const φ = Math.asin(Math.min(1, c / 2 / R)), buco = new THREE.Path()
-    buco.moveTo(a.a, acqua - 1.5)
-    for (let k = 0; k <= 16; k++) { const t = Math.PI / 2 + φ - (k / 16) * 2 * φ; buco.lineTo(cx + Math.cos(t) * R, cy + Math.sin(t) * R) }
-    buco.lineTo(a.b, acqua - 1.5)
-    forma.holes.push(buco)
+    const buco = new THREE.Path(); buco.moveTo(a.b, acqua - 2)
+    for (const [x, y] of giro(a)) buco.lineTo(x, y)
+    buco.lineTo(a.a, acqua - 2); forma.holes.push(buco)
   }
-  const pezzi: THREE.BufferGeometry[] = []
-  pezzi.push(estrudi(new THREE.ExtrudeGeometry(forma, { depth: 2 * w, bevelEnabled: false, curveSegments: 2 }), p, s0, -w))
-  // il parapetto: un muretto di pietra di 1 m, oltre le transenne
+  const pietra = [estrudi(new THREE.ExtrudeGeometry(forma, { depth: 2 * w, bevelEnabled: false }), p, s0, -w)], conci: THREE.BufferGeometry[] = [], ferro: THREE.BufferGeometry[] = []
+  /** una scatola: da u0 a u1 lungo il ponte, da y0 a y1, da d0 a d1 di lato */
+  const scatola = (dove: THREE.BufferGeometry[], u0: number, u1: number, y0: number, y1: number, d0: number, d1: number) => {
+    const g = new THREE.BoxGeometry(u1 - u0, y1 - y0, Math.abs(d1 - d0)).toNonIndexed().translate((u0 + u1) / 2, (y0 + y1) / 2, (d0 + d1) / 2)
+    dove.push(estrudi(g, p, s0, 0))
+  }
   for (const lato of [-1, 1]) {
-    const par = new THREE.Shape(); par.moveTo(0, strada(0) - 0.3)
-    for (let i = 0; i <= passi; i++) { const uu = (i / passi) * L; par.lineTo(uu, strada(uu) + 0.95) }
-    for (let i = passi; i >= 0; i--) { const uu = (i / passi) * L; par.lineTo(uu, strada(uu) - 0.3) }
-    pezzi.push(estrudi(new THREE.ExtrudeGeometry(par, { depth: 0.45, bevelEnabled: false }), p, s0, lato > 0 ? w : -w - 0.45))
-  }
-  // le pile coi rostri appuntiti, a monte e a valle, fino a metà arcata
-  for (let i = 1; i < n; i++) {
-    const m = (archi[i - 1].b + archi[i].a) / 2, alto = imposta + Math.min(archi[i - 1].freccia, archi[i].freccia) * 0.55
-    for (const lato of [-1, 1]) {
-      const t = new THREE.Shape(); t.moveTo(-pila / 2, 0); t.lineTo(pila / 2, 0); t.lineTo(0, pila * 0.95); t.lineTo(-pila / 2, 0)
-      const g = new THREE.ExtrudeGeometry(t, { depth: alto - fondo, bevelEnabled: false }).rotateX(-Math.PI / 2) // ora y = quota, la punta verso -z
-      const P = g.attributes.position, out: number[] = []
-      for (let k = 0; k < P.count; k++) curvo(p, s0)(m + P.getX(k), fondo + P.getY(k), lato * (w - P.getZ(k)), out)
-      // in punta, un cappello di pietra
-      g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); pezzi.push(g)
-      const cap = new THREE.ConeGeometry(pila * 0.62, 1.5, 3, 1).toNonIndexed(), C = cap.attributes.position, o2: number[] = []
-      for (let k = 0; k < C.count; k++) curvo(p, s0)(m + C.getX(k), alto + 0.75 + C.getY(k), lato * (w + 0.35 + C.getZ(k)), o2)
-      cap.setAttribute('position', new THREE.Float32BufferAttribute(o2, 3)); pezzi.push(cap)
+    // il giro di conci intorno a ogni arco, appena in fuori: uno per uno, così si leggono le giunture
+    for (const a of archi) {
+      const dentro = giro(a), fuori = giro(a, 0.62)
+      for (let i = 0; i < 20; i++) {
+        const x = (t: number, q: [number, number][]) => [q[i][0] + (q[i + 1][0] - q[i][0]) * t, q[i][1] + (q[i + 1][1] - q[i][1]) * t] as const
+        const f = new THREE.Shape(); [x(0.04, dentro), x(0.96, dentro), x(0.96, fuori), x(0.04, fuori)].forEach(([X, Y], j) => (j ? f.lineTo(X, Y) : f.moveTo(X, Y)))
+        conci.push(estrudi(new THREE.ExtrudeGeometry(f, { depth: 0.1, bevelEnabled: false }), p, s0, lato > 0 ? w : -w - 0.1))
+      }
+    }
+    // i contrafforti quadrati davanti alle pile, col cappello piatto, e il basamento largo a filo d'acqua
+    for (let i = 1; i < n; i++) {
+      const m = (archi[i - 1].b + archi[i].a) / 2, h = pila / 2 + 0.05, cima = acqua + Math.max(2, (strada(m) - acqua) * 0.62)
+      scatola(pietra, m - h, m + h, fondo, cima, lato * (w - 0.1), lato * (w + 1.7))
+      scatola(conci, m - h - 0.14, m + h + 0.14, cima, cima + 0.24, lato * (w - 0.1), lato * (w + 1.86))
+      scatola(conci, m - h - 0.8, m + h + 0.8, fondo, acqua + 0.28, lato * (w - 0.5), lato * (w + 2.7))
     }
   }
-  return unisci(pezzi)
+  // le passerelle: trave, piano, mensole ogni tre metri e mezzo, due tubi e la ringhiera coi montanti
+  const FUORI = w + 1.35, rete: number[] = [], reteU: number[] = [], metti = curvo(p, s0)
+  for (const lato of [-1, 1]) for (let i = 0; i < passi; i++) {
+    const u0 = (i / passi) * L, u1 = ((i + 1) / passi) * L, y = (strada(u0) + strada(u1)) / 2 + 0.1
+    scatola(ferro, u0, u1, y - 0.12, y, lato * (w - 0.05), lato * FUORI)
+    scatola(ferro, u0, u1, y - 0.34, y - 0.12, lato * (FUORI - 0.12), lato * FUORI)
+    scatola(ferro, u0, u1, y - 0.62, y - 0.44, lato * (w + 0.3), lato * (w + 0.48)); scatola(ferro, u0, u1, y - 0.6, y - 0.48, lato * (w + 0.62), lato * (w + 0.74))
+    scatola(ferro, u0, u1, y + 1.06, y + 1.14, lato * (FUORI - 0.1), lato * (FUORI - 0.02)); scatola(ferro, u0, u1, y + 0.1, y + 0.15, lato * (FUORI - 0.08), lato * (FUORI - 0.04))
+    scatola(ferro, u0 - 0.04, u0 + 0.04, y - 0.1, y + 1.1, lato * (FUORI - 0.1), lato * (FUORI - 0.02))
+    if (i % 2 === 0) scatola(ferro, u0 - 0.06, u0 + 0.06, y - 0.72, y - 0.12, lato * (w - 0.05), lato * (w + 0.95))
+    const d = lato * (FUORI - 0.06), q: number[][] = [[u0, y + 0.12], [u1, y + 0.12], [u1, y + 1.08], [u0, y + 0.12], [u1, y + 1.08], [u0, y + 1.08]]
+    for (const [a, b] of q) { metti(a, b, d, rete); reteU.push(a / 1.12, b > y + 0.5 ? 1 : 0) }
+  }
+  const ringhiera = new THREE.BufferGeometry()
+  ringhiera.setAttribute('position', new THREE.Float32BufferAttribute(rete, 3)); ringhiera.setAttribute('uv', new THREE.Float32BufferAttribute(reteU, 2)); ringhiera.computeVertexNormals()
+  return { pietra: unisci(pietra), conci: unisci(conci), ferro: unisci(ferro), ringhiera }
+}
+
+/** Le bacchette della ringhiera: una trama che da lontano sfuma in un velo, così non sfarfalla. */
+function materialeRinghiera() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 8
+  const g = c.getContext('2d')!; g.fillStyle = '#5a3a30'; for (let k = 0; k < 8; k++) g.fillRect(k * 16 + 6, 0, 4, 8)
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.7 })
 }
 
 /** Ponti moderni: trave di cemento sotto la carreggiata, marciapiedi e pile a lama. */

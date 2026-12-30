@@ -3,7 +3,7 @@
 // dal numero del giorno, quindi chiunque apra il gioco oggi, in qualunque parte del mondo, trova la stessa prova.
 //
 // Come si sceglie (tutto deterministico):
-//   - la tappa: le dodici in un ordine mescolato a cicli di dodici giorni (ognuna una volta per ciclo), mai la
+//   - la tappa: le gare in città in un ordine mescolato a cicli (ognuna una volta per ciclo), mai la
 //     stessa due giorni di fila, nemmeno a cavallo fra due cicli;
 //   - l'auto: lo stesso, a cicli lunghi quanto il parco; mai la stessa entro sette giorni;
 //   - il meteo: estratto coi pesi del mese vero (neve solo da novembre a marzo, temporali soprattutto d'estate,
@@ -23,6 +23,7 @@
 // giro.giorno.fantasma (la corsa migliore di oggi), giro.giorno.rif (i tempi di riferimento di oggi).
 
 import { AUTO, FORME, type Forma } from './auto-dati'
+import { mostraClassifica } from './classifica'
 import { condividi, indirizzoGioco, mostraEsito } from './condividi'
 import type { Registrazione } from './fantasma'
 import { memoria } from './memoria'
@@ -143,26 +144,35 @@ const divInt = (a: number, b: number) => Math.floor(a / b)
 const resto = (a: number, b: number) => ((a % b) + b) % b
 
 // ---------------------------------------------------------------- tappa e auto
-const TAPPE = programma.map((t) => t.id)
+/** L'ordine di partenza del mescolamento, fisso: non segue i numeri delle gare, che possono cambiare, o cambierebbero le sfide già uscite. */
+const TAPPE = ['castello', 'centro', 'rancio', 'laorca', 'acquate', 'germanedo', 'belledo', 'pescarenico', 'maggianico', 'sangiovanni', 'chiuso', 'bonacina', 'santostefano', 'olate', 'malavedo', 'caleotto']
 /** Le auto della sfida: tutte, tranne i mezzi di servizio (soccorso e pattuglia), che in una gara non correrebbero. */
 export const AUTO_GIORNO: Forma[] = FORME.filter((f) => f !== 'pattuglia' && f !== 'sanmartino')
+/** Come per le tappe: il primo ciclo è partito con 38 auto, quelle aggiunte dopo (sempre in coda a FORME) entrano dal secondo. */
+const PRIME_AUTO = 38
+const elencoAuto = (c: number) => (c > 0 ? AUTO_GIORNO : AUTO_GIORNO.slice(0, PRIME_AUTO))
 /** Nessuna auto torna prima di tanti giorni. */
 const SETTIMANA = 7
 
-/** Ordine delle tappe nel ciclo `c` (12 giorni): mai la stessa dell'ultimo giorno del ciclo prima. */
+/** Il primo ciclo (12 giorni) è partito con dodici gare; quelle aggiunte dopo entrano dal ciclo seguente, così le
+ *  sfide già uscite non cambiano. Se si aggiungono altre gare serve un altro scaglione. */
+const PRIME = 12
+const elencoTappe = (c: number) => (c > 0 ? TAPPE : TAPPE.slice(0, PRIME))
+/** Ordine delle tappe nel ciclo `c`: mai la stessa dell'ultimo giorno del ciclo prima. */
 function cicloTappe(c: number): string[] {
-  const v = mescola(TAPPE, generatore(semeDi('tappe', c)))
-  const prima = mescola(TAPPE, generatore(semeDi('tappe', c - 1)))
+  const v = mescola(elencoTappe(c), generatore(semeDi('tappe', c)))
+  const prima = mescola(elencoTappe(c - 1), generatore(semeDi('tappe', c - 1)))
   if (v[0] === prima[prima.length - 1]) [v[0], v[1]] = [v[1], v[0]]
   return v
 }
+const tappaDi = (n: number) => (n <= PRIME ? cicloTappe(0)[resto(n - 1, PRIME)] : cicloTappe(1 + divInt(n - 1 - PRIME, TAPPE.length))[resto(n - 1 - PRIME, TAPPE.length)])
 
 /** Ordine delle auto nel ciclo `c`: i primi sei giorni non ripetono le ultime sei del ciclo prima. Gli scambi
  *  si fanno solo con la parte di mezzo, così la coda di ogni ciclo resta quella mescolata (e non serve risalire). */
 function cicloAuto(c: number): Forma[] {
-  const N = AUTO_GIORNO.length, k = SETTIMANA - 1
-  const v = mescola(AUTO_GIORNO, generatore(semeDi('auto', c)))
-  const coda = new Set(mescola(AUTO_GIORNO, generatore(semeDi('auto', c - 1))).slice(N - k))
+  const k = SETTIMANA - 1
+  const v = mescola(elencoAuto(c), generatore(semeDi('auto', c)))
+  const coda = new Set(mescola(elencoAuto(c - 1), generatore(semeDi('auto', c - 1))).slice(-k))
   let j = k
   for (let i = 0; i < k; i++) {
     if (!coda.has(v[i])) continue
@@ -201,8 +211,8 @@ export function provaDelGiorno(n: number): ProvaGiorno {
   const giàFatta = cache.get(n)
   if (giàFatta) return giàFatta
   const data = dataDi(n), mese = Number(data.slice(5, 7))
-  const tappa = cicloTappe(divInt(n - 1, TAPPE.length))[resto(n - 1, TAPPE.length)]
-  const auto = cicloAuto(divInt(n - 1, AUTO_GIORNO.length))[resto(n - 1, AUTO_GIORNO.length)]
+  const tappa = tappaDi(n)
+  const auto = n <= PRIME_AUTO ? cicloAuto(0)[resto(n - 1, PRIME_AUTO)] : cicloAuto(1 + divInt(n - 1 - PRIME_AUTO, AUTO_GIORNO.length))[resto(n - 1 - PRIME_AUTO, AUTO_GIORNO.length)]
   const tratto = generatore(semeDi('tratto', n))() < PARTE_TRATTI
   const t = programma.find((x) => x.id === tappa)!
   const p: ProvaGiorno = { n, data, tappa, nome: t.nome, colore: t.colore, auto, meteo: meteoDi(n, mese), tratto, settori: tratto ? 3 : 5 }
@@ -333,7 +343,7 @@ export function quadretti(settori: number[], rif: number[]): Colore[] {
 /** Il messaggio da mandare: corto, come quelli dei giochi delle parole. Il link lo aggiunge `condividi`. */
 export function testoCondiviso(p: ProvaGiorno, voce: Voce, rif: number[] | null): string {
   const righe = [
-    `Giro dei Rioni #${p.n} — ${dove(p)}, ${meteoTesto(p.meteo)}, ${AUTO[p.auto].nome}`,
+    `Quel Ramo #${p.n} — ${dove(p)}, ${meteoTesto(p.meteo)}, ${AUTO[p.auto].nome}`,
     `⏱ ${tempoTesto(voce.t)} · ${tentativi(voce.k)}`,
   ]
   if (rif) righe.push(quadretti(voce.s, rif).map((c) => EMOJI[c]).join(''))
@@ -351,19 +361,21 @@ function htmlQuadretti(settori: number[], rif: number[], conDistacco = true) {
   }).join('')}</ol>`
 }
 
-/** Il riquadro della presentazione: il numero, dove si corre, il tempo e l'auto, e il pulsante. */
-export function riquadroLanding(su: (colore: string) => string): string {
+/** La fascia della presentazione: dove si corre oggi, con che tempo e con che auto, quanto manca alla prossima. */
+export function fasciaLanding(su: (colore: string) => string): string {
   const p = provaDiOggi(), voce = voceDi(p.n), serie = serieDi(p.n), rif = riferimentoDi(p.n), a = AUTO[p.auto]
   const t = programma.find((x) => x.id === p.tappa)!
   const stato = voce
-    ? `<span class="l-giorno-stato">Fatta: <b>${tempoTesto(voce.t)}</b> · ${tentativi(voce.k)}${serie > 1 ? ` · serie ${giorni(serie)}` : ''}</span>${rif ? htmlQuadretti(voce.s, rif, false) : ''}`
-    : `<span class="l-giorno-stato">Uguale per tutti, oggi${serie ? ` · serie ${giorni(serie)}: non perderla` : ''}</span>`
-  return `<div class="l-giorno" style="--c:${p.colore};--sc:${su(p.colore)}">
-    <div class="l-giorno-testa"><small>Sfida del giorno</small><b>#${p.n}</b></div>
-    <svg viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/></svg>
-    <div class="l-giorno-corpo"><strong>${esc(dove(p))}</strong><span>${esc(maiuscola(meteoTesto(p.meteo)))} · ${esc(a.nome)}, ${esc(a.tipo.charAt(0).toLowerCase() + a.tipo.slice(1))}</span>${stato}</div>
-    <button class="l-giorno-b" data-t="${SCELTA_GIORNO}" aria-label="Gioca la sfida del giorno numero ${p.n}: ${esc(dove(p))}">${voce ? 'Riprova' : 'Gioca'}</button>
-  </div>`
+    ? `<p class="l-sfida-stato">Il tuo tempo: <b>${tempoTesto(voce.t)}</b>, ${tentativi(voce.k)}${serie > 1 ? `. Serie di ${giorni(serie)}` : ''}</p>${rif ? htmlQuadretti(voce.s, rif, false) : ''}`
+    : `<p class="l-sfida-stato">Una prova sola, uguale per tutti. Si ritenta quanto si vuole e conta il tempo migliore.${serie ? ` Sei a ${giorni(serie)} di fila.` : ''}</p>`
+  return `<section class="l-sfida" style="--c:${p.colore};--sc:${su(p.colore)}">
+    <div class="l-sfida-testo"><h2>Sfida del giorno <span>#${p.n}</span></h2>
+      <p class="l-sfida-dove"><b>${esc(dove(p))}</b>${esc(maiuscola(meteoTesto(p.meteo)))}, con ${esc(a.nome)}</p>${stato}
+      <p class="l-sfida-primo" hidden></p>
+      <div class="l-sfida-vai"><button data-t="${SCELTA_GIORNO}" aria-label="Gioca la sfida del giorno numero ${p.n}: ${esc(dove(p))}">${voce ? 'Riprova' : 'Gioca'}</button><p>La prossima tra <b data-manca>${tempoMancante(msAllaProssima())}</b></p></div></div>
+    <div class="l-sfida-cosa"><svg class="l-sfida-via" viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" role="img" aria-label="Il percorso di ${esc(dove(p))}"><path d="${t.d}"/><path class="corre" pathLength="1" d="${t.d}"/></svg>
+      <img src="./auto/${p.auto}.webp" alt="${esc(a.nome)}" width="480" height="300" loading="lazy" decoding="async"></div>
+  </section>`
 }
 
 /** Al posto dei modi e del meteo nel menu: che cosa si corre oggi e con quali regole. */
@@ -421,8 +433,9 @@ export function apriArrivo(ui: HTMLElement, c: Colori, d: DatiArrivo, az: { ripr
   cond.addEventListener('click', async () => {
     const testo = testoCondiviso(p, e.voce, d.rif)
     el.dataset.testo = testo
-    mostraEsito(cond, await condividi({ titolo: `Il Giro dei Rioni · sfida del giorno #${p.n}`, testo, url: linkGiorno() }))
+    mostraEsito(cond, await condividi({ titolo: `Quel Ramo · sfida del giorno #${p.n}`, testo, url: linkGiorno() }))
   })
+  mostraClassifica(el, { gara: p.tappa, giorno: p.n, tempo: d.tempo, auto: p.auto, meteo: p.meteo })
   el.querySelector<HTMLButtonElement>('.riparti')!.focus()
   return el
 }

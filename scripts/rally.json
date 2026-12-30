@@ -1,59 +1,1841 @@
 [
-  {
-    "id": "giro",
-    "nome": "Rally del Giro",
-    "gara": ["Rally del Giro", "Lecco e il suo lago"],
-    "colore": "#e6002e",
-    "prove": [
-      {
-        "id": "somasca-maggiana",
-        "nome": "Somasca – Maggiana",
-        "sottotitolo": "Da Somasca, sopra Vercurago, a Chiuso, Pescarenico, il lungolago, Abbadia e su fino alla torre di Maggiana. In galleria fra Pradello e Abbadia il cronometro si ferma.",
-        "percorsi": [
-          [[45.81176, 9.42884], [45.80947, 9.4257, "Via San Gerolamo"], [45.80789, 9.42533, "Via San Gerolamo"], [45.80788, 9.42438, "Via S. Gerolamo"], [45.816, 9.4235], [45.8285, 9.417], [45.833, 9.408, "Viale Don Giovanni Ticozzi"], [45.84116, 9.40144], [45.84535, 9.39841], [45.8485, 9.3952, "Corso Martiri della Liberazione"], [45.8536, 9.39], [45.8583, 9.3845], [45.8782, 9.3722]],
-          [[45.89533, 9.34192], [45.896, 9.337], [45.89795, 9.33268], [45.9142, 9.3232], [45.91827, 9.32362], [45.92083, 9.32775], [45.91658, 9.32862], [45.9155, 9.3302], [45.91332, 9.33208]]
-        ],
-        "settori": [
-          { "id": "lario-1", "nome": "Vercurago e Chiuso", "percorso": 0, "tratto": [0, 4691], "pendenza": 0.1,
-            "porte": [{ "nome": "Chiuso", "riga": "", "fonte": "OpenStreetMap", "lat": 45.81822, "lon": 9.41901 }, { "nome": "Maggianico", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8262, "lon": 9.4172 }] },
-          { "id": "lario-2", "nome": "Pescarenico", "percorso": 0, "tratto": [4691, 7391], "pendenza": 0.05,
-            "porte": [{ "nome": "Bione", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8411, "lon": 9.4014 }] },
-          { "id": "lario-3", "nome": "Il lungolago", "percorso": 0, "tratto": [7391, null], "pendenza": 0.04,
-            "porte": [{ "nome": "Piazza Stoppani", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8572, "lon": 9.3849 }, { "nome": "Lungolario Piave", "riga": "", "fonte": "OpenStreetMap", "lat": 45.868, "lon": 9.3798 }] },
-          { "id": "lario-4", "nome": "Abbadia Lariana", "percorso": 1, "tratto": [0, 2950], "pendenza": 0.07,
-            "porte": [{ "nome": "Val Zerbo", "riga": "", "fonte": "OpenStreetMap", "lat": 45.8979, "lon": 9.3335 }] },
-          { "id": "lario-5", "nome": "Mandello e la salita di Maggiana", "percorso": 1, "tratto": [2950, null], "pendenza": 0.13,
-            "porte": [{ "nome": "Mandello", "riga": "", "fonte": "OpenStreetMap", "lat": 45.9177, "lon": 9.3234 }, { "nome": "Metà salita", "riga": "", "fonte": "OpenStreetMap", "lat": 45.9208, "lon": 9.3277 }] }
-        ]
-      },
-      {
-        "id": "ballabio-premana",
-        "nome": "Ballabio – Premana",
-        "sottotitolo": "In Valsassina sulla provinciale vera: da Ballabio al Colle di Balisio, giù per Pasturo, Introbio e Primaluna; poi da Taceno su per i tornanti di Margno e Casargo fino a Premana. Fra Primaluna e Taceno, nel fondovalle di Cortenova, il cronometro si ferma.",
-        "monti": "valsassina",
-        "solo_lago": true,
-        "profilo_unico": true,
-        "percorsi": [
-          [[45.8932, 9.4241], [45.915, 9.436], [45.949, 9.4452, "Viale Trieste"], [45.954, 9.4457], [45.9705, 9.4533], [45.9787, 9.4485], [45.9875, 9.42]],
-          [[46.02305, 9.36447, "Via Provinciale Nord"], [46.03, 9.3805], [46.0372, 9.3842, "Via Alta"], [46.042, 9.389, "Via Alta"], [46.0535, 9.42]]
-        ],
-        "settori": [
-          { "id": "valsassina-1", "nome": "Ballabio e il Colle di Balisio", "percorso": 0, "tratto": [0, 3550], "pendenza": 0.08,
-            "porte": [{ "nome": "Ballabio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.89601, "lon": 9.42416 }, { "nome": "Colle di Balisio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.92093, "lon": 9.43923 }] },
-          { "id": "valsassina-2", "nome": "Discesa su Pasturo", "percorso": 0, "tratto": [3550, 6900], "pendenza": 0.08,
-            "porte": [{ "nome": "Pasturo", "riga": "", "fonte": "OpenStreetMap", "lat": 45.94386, "lon": 9.45044 }] },
-          { "id": "valsassina-3", "nome": "Pasturo e Introbio", "percorso": 0, "tratto": [6900, 10300], "pendenza": 0.08,
-            "porte": [{ "nome": "Sant'Eusebio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.95171, "lon": 9.44228 }, { "nome": "Introbio", "riga": "", "fonte": "OpenStreetMap", "lat": 45.97242, "lon": 9.45279 }] },
-          { "id": "valsassina-4", "nome": "Primaluna", "percorso": 0, "tratto": [10300, null], "pendenza": 0.07,
-            "porte": [{ "nome": "Primaluna", "riga": "", "fonte": "OpenStreetMap", "lat": 45.98705, "lon": 9.4301 }] },
-          { "id": "valsassina-5", "nome": "Taceno e i tornanti di Margno", "percorso": 1, "tratto": [0, 3401], "pendenza": 0.12,
-            "porte": [{ "nome": "Taceno", "riga": "", "fonte": "OpenStreetMap", "lat": 46.02298, "lon": 9.36356 }, { "nome": "Margno", "riga": "", "fonte": "OpenStreetMap", "lat": 46.03059, "lon": 9.38076 }] },
-          { "id": "valsassina-6", "nome": "Casargo e Santa Margherita", "percorso": 1, "tratto": [3401, 6601], "pendenza": 0.12,
-            "porte": [{ "nome": "Casargo", "riga": "", "fonte": "OpenStreetMap", "lat": 46.03924, "lon": 9.38787 }, { "nome": "Santa Margherita", "riga": "", "fonte": "OpenStreetMap", "lat": 46.04714, "lon": 9.39423 }] },
-          { "id": "valsassina-7", "nome": "Val Varrone e Premana", "percorso": 1, "tratto": [6601, null], "pendenza": 0.12,
-            "porte": [{ "nome": "Val Varrone", "riga": "", "fonte": "OpenStreetMap", "lat": 46.0495, "lon": 9.4166 }, { "nome": "Premana", "riga": "", "fonte": "OpenStreetMap", "lat": 46.05269, "lon": 9.42142 }] }
-        ]
-      }
+ {
+  "id": "somasca-maggiana",
+  "numero": 17,
+  "nome": "Somasca – Maggiana",
+  "colore": "#e6002e",
+  "prove": [
+   {
+    "id": "somasca-maggiana",
+    "nome": "Somasca – Maggiana",
+    "sottotitolo": "Da Somasca, sopra Vercurago, a Chiuso, Pescarenico, il lungolago, Abbadia e su fino alla torre di Maggiana. In galleria fra Pradello e Abbadia il cronometro si ferma.",
+    "percorsi": [
+     [
+      [
+       45.81176,
+       9.42884
+      ],
+      [
+       45.80947,
+       9.4257,
+       "Via San Gerolamo"
+      ],
+      [
+       45.80789,
+       9.42533,
+       "Via San Gerolamo"
+      ],
+      [
+       45.80788,
+       9.42438,
+       "Via S. Gerolamo"
+      ],
+      [
+       45.816,
+       9.4235
+      ],
+      [
+       45.8285,
+       9.417
+      ],
+      [
+       45.833,
+       9.408,
+       "Viale Don Giovanni Ticozzi"
+      ],
+      [
+       45.84116,
+       9.40144
+      ],
+      [
+       45.84535,
+       9.39841
+      ],
+      [
+       45.8485,
+       9.3952,
+       "Corso Martiri della Liberazione"
+      ],
+      [
+       45.8536,
+       9.39
+      ],
+      [
+       45.8583,
+       9.3845
+      ],
+      [
+       45.8782,
+       9.3722
+      ]
+     ],
+     [
+      [
+       45.89533,
+       9.34192
+      ],
+      [
+       45.896,
+       9.337
+      ],
+      [
+       45.89795,
+       9.33268
+      ],
+      [
+       45.9142,
+       9.3232
+      ],
+      [
+       45.91827,
+       9.32362
+      ],
+      [
+       45.92083,
+       9.32775
+      ],
+      [
+       45.91658,
+       9.32862
+      ],
+      [
+       45.9155,
+       9.3302
+      ],
+      [
+       45.91332,
+       9.33208
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "lario-1",
+      "nome": "Vercurago e Chiuso",
+      "percorso": 0,
+      "tratto": [
+       0,
+       4691
+      ],
+      "pendenza": 0.1,
+      "porte": [
+       {
+        "nome": "Chiuso",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.81822,
+        "lon": 9.41901
+       },
+       {
+        "nome": "Maggianico",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8262,
+        "lon": 9.4172
+       }
+      ]
+     },
+     {
+      "id": "lario-2",
+      "nome": "Pescarenico",
+      "percorso": 0,
+      "tratto": [
+       4691,
+       7391
+      ],
+      "pendenza": 0.05,
+      "porte": [
+       {
+        "nome": "Bione",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8411,
+        "lon": 9.4014
+       }
+      ]
+     },
+     {
+      "id": "lario-3",
+      "nome": "Il lungolago",
+      "percorso": 0,
+      "tratto": [
+       7391,
+       null
+      ],
+      "pendenza": 0.04,
+      "porte": [
+       {
+        "nome": "Piazza Stoppani",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8572,
+        "lon": 9.3849
+       },
+       {
+        "nome": "Lungolario Piave",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.868,
+        "lon": 9.3798
+       }
+      ]
+     },
+     {
+      "id": "lario-4",
+      "nome": "Abbadia Lariana",
+      "percorso": 1,
+      "tratto": [
+       0,
+       2950
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Val Zerbo",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8979,
+        "lon": 9.3335
+       }
+      ]
+     },
+     {
+      "id": "lario-5",
+      "nome": "Mandello e la salita di Maggiana",
+      "percorso": 1,
+      "tratto": [
+       2950,
+       null
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Mandello",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9177,
+        "lon": 9.3234
+       },
+       {
+        "nome": "Metà salita",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9208,
+        "lon": 9.3277
+       }
+      ]
+     }
     ]
-  }
+   }
+  ]
+ },
+ {
+  "id": "ballabio-premana",
+  "numero": 18,
+  "nome": "Ballabio – Premana",
+  "colore": "#e6002e",
+  "prove": [
+   {
+    "id": "ballabio-premana",
+    "nome": "Ballabio – Premana",
+    "sottotitolo": "In Valsassina sulla provinciale vera: da Ballabio al Colle di Balisio, giù per Pasturo, Introbio e Primaluna; poi da Taceno su per i tornanti di Margno e Casargo fino a Premana. Fra Primaluna e Taceno, nel fondovalle di Cortenova, il cronometro si ferma.",
+    "monti": "valsassina",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8932,
+       9.4241
+      ],
+      [
+       45.915,
+       9.436
+      ],
+      [
+       45.949,
+       9.4452,
+       "Viale Trieste"
+      ],
+      [
+       45.954,
+       9.4457
+      ],
+      [
+       45.9705,
+       9.4533
+      ],
+      [
+       45.9787,
+       9.4485
+      ],
+      [
+       45.9875,
+       9.42
+      ]
+     ],
+     [
+      [
+       46.02305,
+       9.36447,
+       "Via Provinciale Nord"
+      ],
+      [
+       46.03,
+       9.3805
+      ],
+      [
+       46.0372,
+       9.3842,
+       "Via Alta"
+      ],
+      [
+       46.042,
+       9.389,
+       "Via Alta"
+      ],
+      [
+       46.0535,
+       9.42
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "valsassina-1",
+      "nome": "Ballabio e il Colle di Balisio",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3550
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Ballabio",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.89601,
+        "lon": 9.42416
+       },
+       {
+        "nome": "Colle di Balisio",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.92093,
+        "lon": 9.43923
+       }
+      ]
+     },
+     {
+      "id": "valsassina-2",
+      "nome": "Discesa su Pasturo",
+      "percorso": 0,
+      "tratto": [
+       3550,
+       6900
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Pasturo",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.94386,
+        "lon": 9.45044
+       }
+      ]
+     },
+     {
+      "id": "valsassina-3",
+      "nome": "Pasturo e Introbio",
+      "percorso": 0,
+      "tratto": [
+       6900,
+       10300
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Sant'Eusebio",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.95171,
+        "lon": 9.44228
+       },
+       {
+        "nome": "Introbio",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.97242,
+        "lon": 9.45279
+       }
+      ]
+     },
+     {
+      "id": "valsassina-4",
+      "nome": "Primaluna",
+      "percorso": 0,
+      "tratto": [
+       10300,
+       null
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Primaluna",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.98705,
+        "lon": 9.4301
+       }
+      ]
+     },
+     {
+      "id": "valsassina-5",
+      "nome": "Taceno e i tornanti di Margno",
+      "percorso": 1,
+      "tratto": [
+       0,
+       3401
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Taceno",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 46.02298,
+        "lon": 9.36356
+       },
+       {
+        "nome": "Margno",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 46.03059,
+        "lon": 9.38076
+       }
+      ]
+     },
+     {
+      "id": "valsassina-6",
+      "nome": "Casargo e Santa Margherita",
+      "percorso": 1,
+      "tratto": [
+       3401,
+       6601
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Casargo",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 46.03924,
+        "lon": 9.38787
+       },
+       {
+        "nome": "Santa Margherita",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 46.04714,
+        "lon": 9.39423
+       }
+      ]
+     },
+     {
+      "id": "valsassina-7",
+      "nome": "Val Varrone e Premana",
+      "percorso": 1,
+      "tratto": [
+       6601,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Val Varrone",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 46.0495,
+        "lon": 9.4166
+       },
+       {
+        "nome": "Premana",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 46.05269,
+        "lon": 9.42142
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ballabio-resinelli",
+  "numero": 19,
+  "nome": "Ballabio – Piani Resinelli",
+  "colore": "#e6002e",
+  "prove": [
+   {
+    "id": "ballabio-resinelli",
+    "nome": "Ballabio – Piani Resinelli",
+    "sottotitolo": "La salita vera ai piedi della Grignetta: da Ballabio per via Confalonieri e poi su per i quattordici tornanti di via Piani Resinelli, fino al piazzale a 1.280 metri.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "quote_rilevate": true,
+    "percorsi": [
+     [
+      [
+       45.8919,
+       9.42386
+      ],
+      [
+       45.89669,
+       9.42426,
+       "Via Ambrogio Confalonieri"
+      ],
+      [
+       45.90012,
+       9.42069,
+       "Via Ambrogio Confalonieri"
+      ],
+      [
+       45.90298,
+       9.4198
+      ],
+      [
+       45.90606,
+       9.39518
+      ],
+      [
+       45.90537,
+       9.39374
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "resinelli-1",
+      "nome": "Ballabio e i primi tornanti",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2700
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Ballabio Superiore",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.90012,
+        "lon": 9.42069
+       },
+       {
+        "nome": "Primo tornante",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9002,
+        "lon": 9.41573
+       }
+      ]
+     },
+     {
+      "id": "resinelli-2",
+      "nome": "La salita nel bosco",
+      "percorso": 0,
+      "tratto": [
+       2700,
+       5350
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Settimo tornante",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8943,
+        "lon": 9.40665
+       }
+      ]
+     },
+     {
+      "id": "resinelli-3",
+      "nome": "Gli ultimi tornanti e il piazzale",
+      "percorso": 0,
+      "tratto": [
+       5350,
+       null
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Ultimo tornante",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.89913,
+        "lon": 9.40563
+       },
+       {
+        "nome": "Piani Resinelli",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.90561,
+        "lon": 9.39916
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "manzoniana",
+  "numero": 20,
+  "nome": "La Manzoniana",
+  "colore": "#f08a00",
+  "prove": [
+   {
+    "id": "manzoniana",
+    "nome": "La Manzoniana",
+    "sottotitolo": "Il giro della Camminata Manzoniana, sulle strade che si possono fare in auto: dal Caleotto al ponte vecchio, Pescarenico, il Bione, Maggianico, Germanedo, Acquate, Olate e ritorno",
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.85315,
+       9.39943,
+       "Largo Caleotto"
+      ],
+      [
+       45.85245,
+       9.39533,
+       "Via Dante Alighieri"
+      ],
+      [
+       45.85176,
+       9.3925,
+       "Via Dante Alighieri"
+      ],
+      [
+       45.85141,
+       9.3898,
+       "Via Aspromonte"
+      ],
+      [
+       45.84904,
+       9.3929,
+       "Via Aspromonte"
+      ],
+      [
+       45.84898,
+       9.39401,
+       "Via dell'Isola"
+      ],
+      [
+       45.84651,
+       9.39701,
+       "Via dell'Isola"
+      ],
+      [
+       45.84579,
+       9.39875,
+       "Via Antonio Corti"
+      ],
+      [
+       45.84374,
+       9.39883,
+       "Piazza Era"
+      ],
+      [
+       45.84312,
+       9.39944,
+       "Piazza Era"
+      ],
+      [
+       45.84207,
+       9.40069,
+       "Via Guado"
+      ],
+      [
+       45.83954,
+       9.40073,
+       "Via Bruno Buozzi"
+      ],
+      [
+       45.82975,
+       9.4091,
+       "Viale Don Giovanni Ticozzi"
+      ],
+      [
+       45.83001,
+       9.41125,
+       "Via al Lago"
+      ],
+      [
+       45.83155,
+       9.41279,
+       "Via Carlo Gomez"
+      ],
+      [
+       45.83141,
+       9.41466,
+       "Via Carlo Gomez"
+      ],
+      [
+       45.83373,
+       9.41471,
+       "Via Giuseppe Zelioli"
+      ],
+      [
+       45.83573,
+       9.41357,
+       "Via Paisiello"
+      ],
+      [
+       45.84,
+       9.41268,
+       "Via Alle Fornaci"
+      ],
+      [
+       45.83977,
+       9.41079,
+       "Viale Valsugana"
+      ],
+      [
+       45.84646,
+       9.41033,
+       "Via Santa Barbara"
+      ],
+      [
+       45.84752,
+       9.41352,
+       "Via Santa Barbara"
+      ],
+      [
+       45.8487,
+       9.41275,
+       "Via Giulio Fiocchi"
+      ],
+      [
+       45.85337,
+       9.41702,
+       "Via al Ponte"
+      ],
+      [
+       45.85555,
+       9.41628,
+       "Via Capolino"
+      ],
+      [
+       45.85645,
+       9.41552,
+       "Via Oratorio"
+      ],
+      [
+       45.85957,
+       9.41002,
+       "Via Maria Tramaglino"
+      ],
+      [
+       45.86034,
+       9.41031,
+       "Piazza della Vittoria"
+      ],
+      [
+       45.86095,
+       9.40977,
+       "Via Lucia"
+      ],
+      [
+       45.86204,
+       9.4102,
+       "Via Don Rodrigo"
+      ],
+      [
+       45.86356,
+       9.40822,
+       "Via Galileo Galilei"
+      ],
+      [
+       45.86279,
+       9.40541,
+       "Via Cernaia"
+      ],
+      [
+       45.86261,
+       9.40507,
+       "Via Caldone"
+      ],
+      [
+       45.8619,
+       9.40441,
+       "Via Caldone"
+      ],
+      [
+       45.86161,
+       9.40384,
+       "Via Caldone"
+      ],
+      [
+       45.86148,
+       9.40325,
+       "Via Caldone"
+      ],
+      [
+       45.86116,
+       9.40258,
+       "Via Caldone"
+      ],
+      [
+       45.86072,
+       9.4016,
+       "Via Caldone"
+      ],
+      [
+       45.86038,
+       9.40084,
+       "Via Caldone"
+      ],
+      [
+       45.85879,
+       9.39889,
+       "Via Giovanni Pascoli"
+      ],
+      [
+       45.8575,
+       9.39984,
+       "Via Giovanni Pascoli"
+      ],
+      [
+       45.85705,
+       9.40031,
+       "Via Graziano Tubi"
+      ],
+      [
+       45.85419,
+       9.39973,
+       "Via Graziano Tubi"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "manzoniana-1",
+      "nome": "Dal Caleotto a Pescarenico",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2985
+      ],
+      "pendenza": 0.06,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Piazza Manzoni",
+        "riga": "",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8517,
+        "lon": 9.3923
+       },
+       {
+        "nome": "Ponte Azzone Visconti",
+        "riga": "Quel ramo del lago di Como",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8485,
+        "lon": 9.3934
+       },
+       {
+        "nome": "Via dell'Isola",
+        "riga": "Questo matrimonio non s'ha da fare",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.84651,
+        "lon": 9.39701
+       },
+       {
+        "nome": "Piazza Era",
+        "riga": "Notte degli imbrogli",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.84374,
+        "lon": 9.39883
+       }
+      ]
+     },
+     {
+      "id": "manzoniana-2",
+      "nome": "Il Bione e Maggianico",
+      "percorso": 0,
+      "tratto": [
+       2985,
+       5900
+      ],
+      "pendenza": 0.06,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Lungo l'Adda",
+        "riga": "Addio monti",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8395,
+        "lon": 9.4007
+       },
+       {
+        "nome": "Bione",
+        "riga": "Storia di padre Cristoforo",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8328,
+        "lon": 9.4078
+       },
+       {
+        "nome": "Villa Gomes",
+        "riga": "Don Rodrigo va dall'Innominato",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.83155,
+        "lon": 9.41279
+       }
+      ]
+     },
+     {
+      "id": "manzoniana-3",
+      "nome": "Belledo e Germanedo",
+      "percorso": 0,
+      "tratto": [
+       5900,
+       9000
+      ],
+      "pendenza": 0.09,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Via alle Fornaci",
+        "riga": "Assalto ai forni",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8375,
+        "lon": 9.4133
+       },
+       {
+        "nome": "Belledo",
+        "riga": "Il tradimento di Gertrude",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.84752,
+        "lon": 9.41352
+       },
+       {
+        "nome": "Germanedo",
+        "riga": "Le comari parlano di Renzo",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8554,
+        "lon": 9.4163
+       }
+      ]
+     },
+     {
+      "id": "manzoniana-4",
+      "nome": "Acquate, Olate e il Caleotto",
+      "percorso": 0,
+      "tratto": [
+       9000,
+       null
+      ],
+      "pendenza": 0.1,
+      "pedonali": true,
+      "porte": [
+       {
+        "nome": "Acquate, piazza della Vittoria",
+        "riga": "Lucia e l'Innominato",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.86034,
+        "lon": 9.41031
+       },
+       {
+        "nome": "Sotto il palazzotto di don Rodrigo",
+        "riga": "",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8636,
+        "lon": 9.4082
+       },
+       {
+        "nome": "Olate",
+        "riga": "La peste",
+        "fonte": "Mappa della Camminata Manzoniana 2026, percorso arancione",
+        "lat": 45.8613,
+        "lon": 9.403
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lago-garlate",
+  "numero": 21,
+  "nome": "Giro del lago di Garlate",
+  "colore": "#0f9d8a",
+  "prove": [
+   {
+    "id": "lago-garlate",
+    "nome": "Giro del lago di Garlate",
+    "sottotitolo": "Dal monastero del Lavello al lungolago di Vercurago, poi Chiuso, il Bione, Pescarenico e il ponte vecchio. Si torna dall’altra riva: Pescate, Garlate e il traguardo sul lungolago di Olginate.",
+    "quote_rilevate": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.7896,
+       9.4335,
+       "Via Archimede"
+      ],
+      [
+       45.7994,
+       9.4257,
+       "Viale Alcide de Gasperi"
+      ],
+      [
+       45.8022,
+       9.4205,
+       "Viale Alcide de Gasperi"
+      ],
+      [
+       45.804,
+       9.4186,
+       "Via Trento"
+      ],
+      [
+       45.8056,
+       9.4176,
+       "Via Piave"
+      ],
+      [
+       45.8098,
+       9.4199,
+       "Via Adda"
+      ],
+      [
+       45.8134,
+       9.4212,
+       "Lungo Lago Aldo Moro"
+      ],
+      [
+       45.8145,
+       9.4228,
+       "Corso Bergamo"
+      ],
+      [
+       45.8182,
+       9.419
+      ],
+      [
+       45.8262,
+       9.4172
+      ],
+      [
+       45.833,
+       9.408,
+       "Viale Don Giovanni Ticozzi"
+      ],
+      [
+       45.84,
+       9.4025,
+       "Via Bruno Buozzi"
+      ],
+      [
+       45.8435,
+       9.402,
+       "Corso Carlo Alberto"
+      ],
+      [
+       45.847,
+       9.3965,
+       "Corso Martiri della Liberazione"
+      ],
+      [
+       45.8476,
+       9.3927,
+       "Ponte Azzone Visconti"
+      ],
+      [
+       45.838,
+       9.396
+      ],
+      [
+       45.83,
+       9.395,
+       "Via Papa Giovanni Ventitreesimo"
+      ],
+      [
+       45.816,
+       9.3972
+      ],
+      [
+       45.81,
+       9.399,
+       "Via Antonio Stoppani"
+      ],
+      [
+       45.8072,
+       9.4015,
+       "Via Cios"
+      ],
+      [
+       45.8038,
+       9.408,
+       "Via Roma"
+      ],
+      [
+       45.803,
+       9.4118,
+       "Via Professore Mario Redaelli"
+      ],
+      [
+       45.8018,
+       9.4132,
+       "Via Barozzi"
+      ],
+      [
+       45.80255,
+       9.414,
+       "Lungolago Martiri della Libertà"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "garlate-1",
+      "nome": "Il Lavello e Vercurago",
+      "percorso": 0,
+      "tratto": [
+       0,
+       4000
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Lungolago di Vercurago",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8115,
+        "lon": 9.4203
+       }
+      ]
+     },
+     {
+      "id": "garlate-2",
+      "nome": "Chiuso e Maggianico",
+      "percorso": 0,
+      "tratto": [
+       4000,
+       7400
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Chiuso",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8182,
+        "lon": 9.419
+       },
+       {
+        "nome": "Maggianico",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8262,
+        "lon": 9.4172
+       }
+      ]
+     },
+     {
+      "id": "garlate-3",
+      "nome": "Il Bione e Pescarenico",
+      "percorso": 0,
+      "tratto": [
+       7400,
+       10900
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Bione",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8411,
+        "lon": 9.4014
+       },
+       {
+        "nome": "Pescarenico",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8453,
+        "lon": 9.3994
+       }
+      ]
+     },
+     {
+      "id": "garlate-4",
+      "nome": "Pescate",
+      "percorso": 0,
+      "tratto": [
+       10900,
+       14300
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Pescate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8377,
+        "lon": 9.3953
+       },
+       {
+        "nome": "Torrette",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8226,
+        "lon": 9.3946
+       }
+      ]
+     },
+     {
+      "id": "garlate-5",
+      "nome": "Garlate e Olginate",
+      "percorso": 0,
+      "tratto": [
+       14300,
+       null
+      ],
+      "pendenza": 0.07,
+      "porte": [
+       {
+        "nome": "Garlate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.807,
+        "lon": 9.4012
+       },
+       {
+        "nome": "Museo della Seta",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8055,
+        "lon": 9.4045
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lecco-valmadrera",
+  "numero": 22,
+  "nome": "Lecco – Valmadrera",
+  "colore": "#ff5a00",
+  "prove": [
+   {
+    "id": "lecco-valmadrera",
+    "nome": "Lecco – Valmadrera",
+    "sottotitolo": "Dal lungolago di Lecco al ponte Azzone Visconti e a Pescate, poi la salita sotto il Monte Barro fino a Galbiate. Giù a Sala al Barro e arrivo a Valmadrera, davanti ai Corni di Canzo.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8536,
+       9.39
+      ],
+      [
+       45.8476,
+       9.3927,
+       "Ponte Azzone Visconti"
+      ],
+      [
+       45.8165,
+       9.3767
+      ],
+      [
+       45.8267,
+       9.3553
+      ],
+      [
+       45.8466,
+       9.3612,
+       "Viale Venticinque Aprile"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "barro-1",
+      "nome": "Lecco e Pescate",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3800
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Ponte Azzone Visconti",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8478,
+        "lon": 9.393
+       },
+       {
+        "nome": "Pescate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8349,
+        "lon": 9.3937
+       }
+      ]
+     },
+     {
+      "id": "barro-2",
+      "nome": "La salita di Galbiate",
+      "percorso": 0,
+      "tratto": [
+       3800,
+       7600
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Galbiate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8176,
+        "lon": 9.375
+       }
+      ]
+     },
+     {
+      "id": "barro-3",
+      "nome": "Sala al Barro e Valmadrera",
+      "percorso": 0,
+      "tratto": [
+       7600,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Sala al Barro",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.827,
+        "lon": 9.3551
+       },
+       {
+        "nome": "Valmadrera",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8415,
+        "lon": 9.3574
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ballabio-morterone",
+  "numero": 23,
+  "nome": "Ballabio – Morterone",
+  "colore": "#00a84f",
+  "prove": [
+   {
+    "id": "ballabio-morterone",
+    "nome": "Ballabio – Morterone",
+    "sottotitolo": "La strada provinciale 63: quindici chilometri di curve nel bosco dietro il Resegone, da Ballabio a Morterone, uno dei Comuni più piccoli d’Italia.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8925,
+       9.4243
+      ],
+      [
+       45.8874,
+       9.4272
+      ],
+      [
+       45.8772,
+       9.4833
+      ],
+      [
+       45.8752,
+       9.4817
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "morterone-1",
+      "nome": "Ballabio e i primi tornanti",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3900
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Ballabio",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8893,
+        "lon": 9.4268
+       }
+      ]
+     },
+     {
+      "id": "morterone-2",
+      "nome": "Nel bosco",
+      "percorso": 0,
+      "tratto": [
+       3900,
+       7750
+      ],
+      "pendenza": 0.12,
+      "porte": []
+     },
+     {
+      "id": "morterone-3",
+      "nome": "Dietro il Resegone",
+      "percorso": 0,
+      "tratto": [
+       7750,
+       11600
+      ],
+      "pendenza": 0.12,
+      "porte": []
+     },
+     {
+      "id": "morterone-4",
+      "nome": "Morterone",
+      "percorso": 0,
+      "tratto": [
+       11600,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Morterone",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8785,
+        "lon": 9.4838
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "malgrate-oliveto",
+  "numero": 24,
+  "nome": "Malgrate – Oliveto Lario",
+  "colore": "#1f9bff",
+  "prove": [
+   {
+    "id": "malgrate-oliveto",
+    "nome": "Malgrate – Oliveto Lario",
+    "sottotitolo": "La sponda ovest del lago: da Malgrate a Parè e poi la statale a filo d’acqua fino a Onno, Vassena e Oliveto Lario. Nelle gallerie fra Parè e il Moregallo il cronometro si ferma.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8525,
+       9.3775
+      ],
+      [
+       45.858,
+       9.3661
+      ],
+      [
+       45.86497,
+       9.36495
+      ]
+     ],
+     [
+      [
+       45.8834,
+       9.332
+      ],
+      [
+       45.9034,
+       9.3011
+      ],
+      [
+       45.9143,
+       9.2915,
+       "Via Giuseppe Garibaldi"
+      ],
+      [
+       45.922,
+       9.287,
+       "Via Luigi Cadorna"
+      ],
+      [
+       45.94,
+       9.28,
+       "Via Luigi Cadorna"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "onno-1",
+      "nome": "Malgrate e Parè",
+      "percorso": 0,
+      "tratto": [
+       0,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Malgrate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8533,
+        "lon": 9.3748
+       }
+      ]
+     },
+     {
+      "id": "onno-2",
+      "nome": "Il lago verso Onno",
+      "percorso": 1,
+      "tratto": [
+       0,
+       4000
+      ],
+      "pendenza": 0.08,
+      "porte": []
+     },
+     {
+      "id": "onno-3",
+      "nome": "Onno, Vassena e Oliveto",
+      "percorso": 1,
+      "tratto": [
+       4000,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Onno",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9125,
+        "lon": 9.2935
+       },
+       {
+        "nome": "Vassena",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.9258,
+        "lon": 9.2852
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "val-san-martino",
+  "numero": 25,
+  "nome": "Val San Martino",
+  "colore": "#e0447c",
+  "prove": [
+   {
+    "id": "val-san-martino",
+    "nome": "Val San Martino",
+    "sottotitolo": "Da Calolziocorte si sale a Carenno, si passa da Sopracornola con la pianura davanti e si torna giù a Calolziocorte: un anello sopra l’Adda.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.801,
+       9.433
+      ],
+      [
+       45.8035,
+       9.4345,
+       "Via don Achille Bolis"
+      ],
+      [
+       45.8062,
+       9.4385,
+       "Via Don Giovanni Minzoni"
+      ],
+      [
+       45.805,
+       9.443,
+       "Via Carenno"
+      ],
+      [
+       45.806,
+       9.4519,
+       "Via Calolzio"
+      ],
+      [
+       45.8016,
+       9.4607
+      ],
+      [
+       45.7936,
+       9.4593
+      ],
+      [
+       45.787,
+       9.452,
+       "Via Favirano"
+      ],
+      [
+       45.7934,
+       9.4434
+      ],
+      [
+       45.7961,
+       9.4398
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "carenno-1",
+      "nome": "Calolziocorte e la salita",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3700
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Calolziocorte",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.803,
+        "lon": 9.4332
+       }
+      ]
+     },
+     {
+      "id": "carenno-2",
+      "nome": "Carenno",
+      "percorso": 0,
+      "tratto": [
+       3700,
+       7350
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Carenno",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.802,
+        "lon": 9.4604
+       }
+      ]
+     },
+     {
+      "id": "carenno-3",
+      "nome": "Sopracornola",
+      "percorso": 0,
+      "tratto": [
+       7350,
+       11000
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Sopracornola",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.7917,
+        "lon": 9.449
+       }
+      ]
+     },
+     {
+      "id": "carenno-4",
+      "nome": "Il ritorno a Calolziocorte",
+      "percorso": 0,
+      "tratto": [
+       11000,
+       null
+      ],
+      "pendenza": 0.14,
+      "porte": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lago-annone",
+  "numero": 26,
+  "nome": "Giro del lago di Annone",
+  "colore": "#a62be0",
+  "prove": [
+   {
+    "id": "lago-annone",
+    "nome": "Giro del lago di Annone",
+    "sottotitolo": "Un anello intorno al lago di Annone, dall’altra parte del Monte Barro: Civate, Suello, Annone di Brianza, Oggiono, Sala al Barro e di nuovo Civate.",
+    "quote_rilevate": true,
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8312,
+       9.3516,
+       "Via Provinciale"
+      ],
+      [
+       45.8252,
+       9.3305
+      ],
+      [
+       45.8198,
+       9.3166
+      ],
+      [
+       45.816,
+       9.3081
+      ],
+      [
+       45.8081,
+       9.3152
+      ],
+      [
+       45.795,
+       9.3375,
+       "Via per Annone"
+      ],
+      [
+       45.7965,
+       9.354,
+       "Via Dante Alighieri"
+      ],
+      [
+       45.8042,
+       9.3587
+      ],
+      [
+       45.8236,
+       9.357
+      ],
+      [
+       45.827,
+       9.3551
+      ],
+      [
+       45.829,
+       9.3535
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "annone-1",
+      "nome": "Civate e Suello",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3450
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Civate",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8291,
+        "lon": 9.3444
+       }
+      ]
+     },
+     {
+      "id": "annone-2",
+      "nome": "Annone di Brianza",
+      "percorso": 0,
+      "tratto": [
+       3450,
+       6900
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Annone di Brianza",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8064,
+        "lon": 9.3186
+       }
+      ]
+     },
+     {
+      "id": "annone-3",
+      "nome": "Oggiono",
+      "percorso": 0,
+      "tratto": [
+       6900,
+       10350
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Oggiono",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.79,
+        "lon": 9.3458
+       }
+      ]
+     },
+     {
+      "id": "annone-4",
+      "nome": "Sala al Barro",
+      "percorso": 0,
+      "tratto": [
+       10350,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Sala al Barro",
+        "riga": "",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8236,
+        "lon": 9.357
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
 ]

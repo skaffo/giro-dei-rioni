@@ -96,17 +96,22 @@ const nelCerchio = (x, y, z, [cx, cy, r, a, b]) => z >= a && z <= b && Math.hypo
 const RITOCCHI = fs.existsSync(new URL('./auto-ritocchi.json', import.meta.url)) ? JSON.parse(fs.readFileSync(new URL('./auto-ritocchi.json', import.meta.url), 'utf8')) : {}
 const rit = RITOCCHI[nome]
 const dentroPoli = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c }
+// zone a poligono: «lato» = visto di fianco, punti (z, y); altrimenti visto davanti o dietro, punti (|x|, y); `tra` = limiti dell'altra misura
+const nelPoli = (x, y, z, g) => g.lato ? x >= g.tra[0] && x <= g.tra[1] && dentroPoli(z, y, g.p) : z >= g.tra[0] && z <= g.tra[1] && dentroPoli(x, y, g.p)
 const li = (a, b, v) => { const s = Math.min(1, Math.max(0, (v - a) / (b - a))); return s * s * (3 - 2 * s) }
 if (rit && !bozza) {
   const peso = new Float32Array(T * T), luce = []
   for (let k = 0; k < T * T; k++) {
     if (!pieno[k]) continue
     const o = k * 3, x = Math.abs(dove[o]), y = dove[o + 1], z = dove[o + 2]
-    const pezza = rit.pezze.find((b) => (b.cerchio ? nelCerchio(x, y, z, b.cerchio) : nelBox(x, y, z, b.dove))), ruota = x > (rit.ruotaX ?? 0.2) && rit.ruote.find(([cy, cz, r]) => Math.hypot(y - cy, z - cz) < r)
+    const pezza = rit.pezze.find((b) => (b.cerchio ? nelCerchio(x, y, z, b.cerchio) : b.p ? nelPoli(x, y, z, b) : nelBox(x, y, z, b.dove))), ruota = x > (rit.ruotaX ?? 0.2) && rit.ruote.find(([cy, cz, r]) => Math.hypot(y - cy, z - cz) < r)
     const tinta = pezza ? pezza.colore : ruota && Math.hypot(y - ruota[0], z - ruota[1]) < rit.mozzi[0] ? rit.mozzi[1] : null
     if (tinta) { for (let q = 0; q < 3; q++) C[o + q] = (tinta === 'vernice' ? MAG : tinta)[q]; R[o] = 255; R[o + 1] = tinta === 'vernice' ? 90 : 170; R[o + 2] = 0; continue }
-    if (ruota || rit.salva.some((b) => nelBox(x, y, z, b)) || rit.tondi.some(([cx, cy, rx, ry, a, b]) => z > a && z < b && ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1) || rit.poligoni.some((g) => z > g.z[0] && z < g.z[1] && dentroPoli(x, y, g.p))) continue
+    const alta = Math.max(C[o], C[o + 1], C[o + 2]), colorito = alta ? 1 - Math.min(C[o], C[o + 1], C[o + 2]) / alta : 0 // una zona di `salva` può avere un settimo numero: oltre quella saturazione non si salva
+    if (ruota || rit.salva.some((b) => nelBox(x, y, z, b) && colorito <= (b[6] ?? 1)) || rit.tondi.some(([cx, cy, rx, ry, a, b]) => z > a && z < b && ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1) || rit.poligoni.some((g) => z > g.z[0] && z < g.z[1] && dentroPoli(x, y, g.p))) continue
     const [r, g, b] = [C[o], C[o + 1], C[o + 2]], mx = Math.max(r, g, b), sat = mx ? (mx - Math.min(r, g, b)) / mx : 0
+    // livrea di tanti colori (nata: 'livrea'): si rivernicia tutto, restano i neri e, con `grigi`, i metalli
+    if (rit.nata === 'livrea') { if (!(mx < 62 && sat < 0.55) && !(rit.grigi && sat < 0.1 && mx < rit.grigi)) { peso[k] = 1; C[o] = C[o + 1] = C[o + 2] = 200; luce.push(200) } continue }
     peso[k] = rit.nata === 'rossa' ? li(...(rit.sat ?? [0.45, 0.65]), sat) * li(35, 70, r) * +(r === mx) : rit.nata === 'blu' ? li(0.4, 0.6, sat) * li(40, 75, b) * +(b === mx) : li(rit.soglia[0], rit.soglia[1], mx) * (1 - li(0.12, 0.22, sat))
     if (peso[k] > 0.9) luce.push(mx)
   }

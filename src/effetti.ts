@@ -32,6 +32,8 @@ export class Effetti {
   private ao: Pass | null = null
   private smaa: EffectPass | null = null
   aoVoluta: boolean
+  /** N8AO si scarica a parte: finito quando c'è (o quando si è rinunciato) */
+  pronti: Promise<void> = Promise.resolve()
   /** il pixel ratio più basso a cui `alleggerisci` può arrivare */
   minimoPixel = 1
   constructor(private renderer: THREE.WebGLRenderer, private scena: THREE.Scene, private camera: THREE.Camera, q: Qualità, ao = q.nome !== 'bassa') {
@@ -59,7 +61,28 @@ export class Effetti {
     this.composer.addPass(new EffectPass(camera, bloom, tono, colore, contrasto, vignetta))
     this.smaa = new EffectPass(camera, smaa)
     this.composer.addPass(this.smaa)
-    if (this.aoVoluta) void this.ombreggiatura(scena, camera, q)
+    if (this.aoVoluta) this.pronti = this.ombreggiatura(scena, camera, q)
+  }
+
+  /** Tutti gli shader degli effetti, per compilarli prima di disegnare (main.ts, scalda). `schermo`: scrive sulla tela. */
+  materiali(): { materiale: THREE.ShaderMaterial; schermo: boolean }[] {
+    const trovati = new Map<THREE.ShaderMaterial, boolean>(), visti = new Set<unknown>()
+    let strato: unknown[] = this.composer?.passes ?? []
+    for (const p of strato as Pass[]) if (p.renderToScreen && p.fullscreenMaterial) trovati.set(p.fullscreenMaterial as THREE.ShaderMaterial, true)
+    // a strati, dal più vicino: i passaggi stanno dentro gli effetti, che stanno dentro altri passaggi
+    for (let k = 0; k < 7 && strato.length; k++) {
+      const sotto: unknown[] = []
+      for (const o of strato) {
+        if (!o || typeof o !== 'object' || visti.has(o) || o === this.renderer || ArrayBuffer.isView(o) || (o as THREE.Texture).isTexture) continue
+        visti.add(o)
+        const m = o as THREE.ShaderMaterial & THREE.Mesh
+        if (m.isShaderMaterial) { if (!trovati.has(m)) trovati.set(m, false) }
+        else if (m.isObject3D) { if (m.isMesh && !(o === this.scena)) sotto.push(m.material) }
+        else sotto.push(...(o instanceof Map || o instanceof Set ? o.values() : Object.values(o)))
+      }
+      strato = sotto
+    }
+    return [...trovati].map(([materiale, schermo]) => ({ materiale, schermo }))
   }
 
   /** A mezza risoluzione anche in alta: a piena costava metà di ogni fotogramma.
@@ -76,6 +99,10 @@ export class Effetti {
         aoRadius: 1.6, distanceFalloff: 0.6, intensity: q.nome === 'alta' ? 1.5 : 1.3,
         halfRes: true, gammaCorrection: false, color: new THREE.Color('#1a2030'),
       })
+      // al primo disegno N8AO scopre che sa usare la profondità a livelli e rifà il suo shader, a gioco già in vista: lo si fa adesso
+      const n = ao as unknown as { depthMipsSupported: boolean; configureAOPass(p: number, orto: boolean): void; configuration: { depthMips?: boolean; depthBufferType: number } }
+      n.depthMipsSupported = !!n.configuration.depthMips && this.renderer.extensions.has('EXT_color_buffer_float')
+      n.configureAOPass(n.configuration.depthBufferType, false)
       // subito dopo il RenderPass: lavora sull'immagine ancora in HDR, prima di bloom e tonemapping
       this.composer.addPass(ao, 1)
       this.ao = ao

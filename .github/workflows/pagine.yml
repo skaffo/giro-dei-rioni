@@ -26,6 +26,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env: # indirizzo e chiave pubblica della classifica: finiscono comunque nel sito, i permessi li dà supabase/schema.sql
+          VITE_SUPABASE_URL: https://agrobzztvabjjporvheo.supabase.co
+          VITE_SUPABASE_KEY: sb_publishable_9Hnr1MfxU4OCxgV01MpwcA_UrNiC96E
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

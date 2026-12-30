@@ -1,0 +1,76 @@
+// I punti del campionato: contano le gare contro i piloti del computer e le coppe. Di ognuna resta il risultato migliore, e vale di
+// più se il livello è più alto. Si tengono qui nel browser; in rete (supabase/schema.sql, `risultati`) vanno solo se chi gioca ha
+// scelto di stare in classifica, e quelli non ancora mandati partono alla prima occasione. I conti sono gli stessi del database.
+
+import { LIVELLI, NOMI_LIVELLO, type Livello } from './assistenza'
+import { formaValida } from './auto'
+import type { Forma } from './auto-dati'
+import { chiama, conClassifica, iscritto, nuovoCodice } from './classifica'
+import { COPPE, PUNTI } from './coppa'
+import { codiceVolto, inClassificaDaSolo } from './giocatore'
+import { memoria } from './memoria'
+import { RALLY } from './rally'
+import { leggiNome } from './sfida'
+import programma from './tracciati.json'
+
+interface Risultato { posto: number; livello: number; auto: Forma; /** già in rete */ su?: boolean }
+const CHIAVE = 'giro.punti'
+const ID = new Set([...programma.map((t) => t.id), ...RALLY.map((r) => r.id), ...COPPE.map((c) => c.id)])
+export const puntiPer = (id: string, posto: number, livello: number) => (PUNTI[posto - 1] ?? 0) * livello * (id.startsWith('coppa-') ? 3 : 1)
+
+function leggi(): Record<string, Risultato> {
+  const buoni: Record<string, Risultato> = {}
+  try {
+    for (const [id, r] of Object.entries(JSON.parse(memoria.leggi(CHIAVE) || '{}') as Record<string, Risultato>)) {
+      if (ID.has(id) && r && r.posto >= 1 && r.posto <= 8 && r.livello >= 1 && r.livello <= 3 && formaValida(r.auto)) buoni[id] = { posto: Math.round(r.posto), livello: Math.round(r.livello), auto: r.auto, su: !!r.su }
+    }
+  } catch { /* si ricomincia */ }
+  // le vittorie di prima non dicono a che livello: valgono come se fossero in Facile
+  for (const id of ID) if (!buoni[id] && Number(memoria.leggi(`giro.vittorie.${id}`) || 0) > 0) buoni[id] = { posto: 1, livello: 1, auto: 'gerenzone' }
+  return buoni
+}
+const salva = (r: Record<string, Risultato>) => memoria.scrivi(CHIAVE, JSON.stringify(r))
+const totale = (r: Record<string, Risultato>) => Object.entries(r).reduce((s, [id, x]) => s + puntiPer(id, x.posto, x.livello), 0)
+
+export const puntiInTutto = () => totale(leggi())
+
+/** Segna un risultato e dice che cosa è cambiato, da scrivere all'arrivo. Va chiamata prima di aggiungere la vittoria. */
+export function segnaPunti(id: string, posto: number, livello: Livello, auto: Forma): string {
+  const tutti = leggi(), n = LIVELLI.indexOf(livello) + 1, vale = puntiPer(id, posto, n), prima = tutti[id], era = prima ? puntiPer(id, prima.posto, prima.livello) : 0
+  if (!ID.has(id) || !vale) return ''
+  if (vale > era) tutti[id] = { posto, livello: n, auto }
+  salva(tutti)
+  const cosa = id.startsWith('coppa-') ? 'questa coppa' : 'questa gara', somma = `Nel campionato hai ${totale(tutti)} punti`
+  if (vale > era) return `<b>+${vale - era} punti</b> (${posto}° in ${NOMI_LIVELLO[livello]}). ${somma}.`
+  return `${somma}. Da ${cosa} ne hai già ${era}${n < 3 ? ', a un livello più alto ne vale di più' : ''}.`
+}
+
+let inCorso: Promise<unknown> | null = null
+/** Manda quello che in rete non c'è ancora. Non disturba mai: se non riesce ci riprova la prossima volta. */
+export async function mandaPunti(): Promise<void> {
+  if (!conClassifica || !(inClassificaDaSolo() ?? !!iscritto()) || leggiNome().length < 2) return
+  if (inCorso) { await inCorso; return }
+  const tutti = leggi(), nuovi = Object.entries(tutti).filter(([, r]) => !r.su)
+  if (!nuovi.length) return
+  const c = iscritto(), codice = c ?? nuovoCodice()
+  inCorso = chiama('invia_risultati', { p_codice: codice, p_nome: leggiNome(), p_volto: codiceVolto(), p_risultati: nuovi.map(([gara, r]) => ({ gara, posto: r.posto, livello: r.livello, auto: r.auto })) })
+    .then(() => {
+      // mentre si mandava può essere arrivato un risultato migliore: quello resta da mandare
+      const ora = leggi()
+      for (const [id, r] of nuovi) if (ora[id]?.posto === r.posto && ora[id].livello === r.livello) ora[id].su = true
+      salva(ora)
+    }).catch(() => { if (!c) memoria.togli('giro.codice') }).finally(() => { inCorso = null })
+  await inCorso
+}
+/** Tolti i dati dalla rete, tutto torna da mandare (se un giorno si rientra). */
+export function puntiDaRimandare() { const t = leggi(); for (const r of Object.values(t)) r.su = false; salva(t) }
+
+/** La riga nel pannello d'arrivo, sotto il risultato; intanto i punti partono. */
+export function mostraPunti(el: HTMLElement, righe: string[]) {
+  const buone = righe.filter(Boolean)
+  if (!buone.length) return
+  const dentro = conClassifica && (inClassificaDaSolo() ?? !!iscritto()) && leggiNome().length > 1
+  const sotto = [...el.children].find((x) => x.matches('.nuovo, .vecchio'))
+  ;(sotto ?? el.querySelector('.grande')!).insertAdjacentHTML('afterend', `<div class="punti-arrivo">${buone.map((r) => `<p>${r}</p>`).join('')}${conClassifica && !dentro ? '<p>Per metterli nella classifica di tutti crea il tuo pilota dal menu.</p>' : ''}</div>`)
+  void mandaPunti()
+}

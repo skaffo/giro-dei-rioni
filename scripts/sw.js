@@ -43,7 +43,7 @@ async function tieni(indirizzi) {
   }
 }
 
-const nostro = (url) => url.origin === self.location.origin && url.href.startsWith(BASE) && !url.pathname.endsWith('/sw.js')
+const nostro = (url) => url.origin === self.location.origin && url.href.startsWith(BASE) && !/(\/sw\.js|\.mp4)$/.test(url.pathname)
 const buona = (r) => r && r.ok && r.status === 200 && r.type === 'basic'
 
 self.addEventListener('fetch', (e) => {

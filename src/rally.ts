@@ -1,5 +1,6 @@
-// I rally: un percorso lungo diviso in prove speciali. Si parte uno alla volta, vince chi somma il tempo più basso.
-// Gli avversari non sono in strada: i loro tempi escono dalla stessa fisica del gioco, con lo stesso meteo e lo stesso
+// Le gare extra (17–26): lunghe, su strade divise in settori, in gara o da soli a cronometro. Una gara può avere più prove
+// (allora i tempi si sommano), ma oggi ognuna ne ha una.
+// In gara gli avversari corrono davvero, anche nei settori che non si vedono (main.ts). A cronometro non sono in strada: i loro tempi escono dalla stessa fisica del gioco, con lo stesso meteo e lo stesso
 // livello, simulati a pezzetti mentre si gioca. Il percorso è in rally.json (scripts/tracciati.mjs).
 
 import type { Forma } from './auto'
@@ -8,13 +9,13 @@ import { curveStrette } from './curve'
 import { Auto, caratteristicheDi, PASSO } from './fisica'
 import { memoria } from './memoria'
 import type { Condizione, Sfumature } from './meteo'
-import { Pilota, PILOTI, type Carattere } from './pilota'
+import { Pilota, PILOTI, schiera, type Carattere } from './pilota'
 import { INIZIO_SETTORE, type Pista } from './pista'
 import elenco from './rally.json'
 
 /** Una prova speciale. È lunga: la strada è in più file, i settori, e il cronometro è uno solo. */
-export interface Prova { id: string; nome: string; sottotitolo: string; settori: { id: string; nome: string; metri: number }[]; km: number; salita: number; luoghi: string[]; d: string; w: number; h: number }
-export interface Rally { id: string; nome: string; colore: string; prove: Prova[]; km: number }
+export interface Prova { id: string; alt: string; quote: number[]; nome: string; sottotitolo: string; settori: { id: string; nome: string; metri: number }[]; km: number; salita: number; luoghi: string[]; d: string; m: string; w: number; h: number }
+export interface Rally { id: string; numero: number; nome: string; colore: string; prove: Prova[]; km: number }
 export const RALLY = elenco as Rally[]
 /** Il rally e la prova di un id, che può essere della prova o di un suo settore. */
 export function rallyDi(id: string) {
@@ -24,20 +25,22 @@ export function rallyDi(id: string) {
 
 /** Porta l'auto dal settore `da` al seguente, nello stesso punto della strada vera e alla stessa velocità. */
 export function passaSettore(auto: Auto, da: Pista, a: Pista) {
-  const p = auto.pos, storto = auto.θ - Math.atan2(p.tx, p.tz), { vx, vy, r } = auto, oltre = Math.max(0, p.s - da.traguardo)
+  const p = auto.pos, storto = auto.θ - Math.atan2(p.tx, p.tz), { vx, vy, r } = auto, oltre = Math.max(4 - INIZIO_SETTORE, p.s - da.traguardo)
   const s = INIZIO_SETTORE + oltre, mezza = a.a(s).w / 2 - 1
   auto.metti(a, s, Math.max(-mezza, Math.min(mezza, p.d)))
   auto.θ += storto; auto.vx = vx; auto.vy = vy; auto.r = r
 }
 
 // ---------------------------------------------------------------- equipaggi
-/** I sette piloti del computer (col giocatore si è in otto), ognuno con la stessa auto per tutto il rally. */
+/** Sette piloti del computer (col giocatore si è in otto), ognuno con la stessa auto per tutto il rally: i primi sette, o quelli estratti alla partenza. */
 export interface Iscritto { c: Carattere; forma: Forma }
 export const EQUIPAGGI: Iscritto[] = PILOTI.slice(0, 7).map((c) => ({ c, forma: c.garage[0] }))
 /** Gli equipaggi senza doppioni: chi avrebbe la stessa auto del giocatore prende un'altra del suo garage. */
-export function equipaggi(mia: Forma): Iscritto[] {
-  const prese = new Set<Forma>([mia, ...EQUIPAGGI.map((e) => e.forma)])
-  return EQUIPAGGI.map((e) => {
+export function equipaggi(mia: Forma, nomi?: string[]): Iscritto[] {
+  if (nomi) { const p = nomi.map((n) => PILOTI.find((x) => x.nome === n)!).filter(Boolean), auto = schiera(p, mia, 0); return p.map((c, i) => ({ c, forma: auto[i] })) }
+  const tutti = EQUIPAGGI
+  const prese = new Set<Forma>([mia, ...tutti.map((e) => e.forma)])
+  return tutti.map((e) => {
     if (e.forma !== mia) return e
     const forma = e.c.garage.find((f) => !prese.has(f)) ?? e.forma
     prese.add(forma)
@@ -85,7 +88,7 @@ export class Simulazione {
 
 // ---------------------------------------------------------------- il rally in corso (resta in memoria: si può smettere e riprendere)
 /** `sfumature`: il tempo vero della partenza («Adesso a Lecco»), fisso per tutto il rally */
-export interface InCorso { rally: string; forma: Forma; colore: string; meteo: Condizione; sfumature?: Sfumature; livello: Livello; miei: Passaggi[]; loro: Passaggi[][] }
+export interface InCorso { rally: string; forma: Forma; colore: string; meteo: Condizione; sfumature?: Sfumature; livello: Livello; /** i sette estratti alla partenza; manca nelle gare cominciate prima dei quindici piloti */ piloti?: string[]; miei: Passaggi[]; loro: Passaggi[][] }
 const CHIAVE = 'giro.rally'
 export function leggiInCorso(id: string): InCorso | null {
   try { const r = JSON.parse(memoria.leggi(`${CHIAVE}.${id}`) || 'null'); return r && Array.isArray(r.miei) && Array.isArray(r.loro) ? r : null } catch { return null }
@@ -99,7 +102,7 @@ const ultimo = (p: Passaggi) => p[p.length - 1]
 /** Classifica di una sola prova (fatta). */
 export const classificaProva = (r: InCorso, n: number): Riga[] => ordina([
   { nome: 'Tu', colore: r.colore, forma: r.forma, tempo: ultimo(r.miei[n]), io: true },
-  ...equipaggi(r.forma).map((e, i) => ({ nome: e.c.nome, colore: e.c.colore, forma: e.forma, tempo: ultimo(r.loro[n][i]), io: false }))])
+  ...equipaggi(r.forma, r.piloti).map((e, i) => ({ nome: e.c.nome, colore: e.c.colore, forma: e.forma, tempo: ultimo(r.loro[n][i]), io: false }))])
 /** Classifica generale dopo le prove fatte. */
 export function classificaGenerale(r: InCorso): Riga[] {
   const tot = new Map<string, Riga>()

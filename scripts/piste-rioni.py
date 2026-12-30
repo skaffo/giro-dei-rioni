@@ -277,6 +277,7 @@ def smussa_vincolato(asse, larg, margine=1.5, giri=3000):
 
 LARGHEZZA_TORNANTE = 7.0   # nelle curve raccordate la carreggiata è almeno così
 MARGINE_CURVA = 3.0        # controllo: raggio dell'asse >= mezza carreggiata + questo
+RAGGIO_TORNANTE = 7.6      # asse dei tornanti veri di una salita (tappe con «quote_rilevate»)
 RAGGIO_INTERNO = 6.0       # nelle curve raccordate: raggio del bordo interno
 
 
@@ -374,13 +375,44 @@ def tornante_dubins(p, a, b, R, max_scarto=30.0):
     return None
 
 
-def raccorda_tornanti(p, larg, giri=4000):
+def tornante_vero(p, a, b, R, minimo):
+    """Un tornante di una salita vera: fra tutte le curve di Dubins di raggio R, da finestre diverse, anche non simmetriche,
+    quella che resta più vicina alla strada (misurata nei due versi: la punta non si taglia), con raggio almeno `minimo`
+    anche negli innesti. Restituisce (linea, mezza finestra) o None."""
+    n, meglio = len(p), None
+    for wa in range(6, 62, 4):
+        for wb in range(6, 62, 4):
+            i0, i1 = a - wa, b + wb
+            if i0 < 8 or i1 > n - 9:
+                continue
+            v0, v1 = p[i0 + 4] - p[i0 - 4], p[i1 + 4] - p[i1 - 4]
+            t0, t1 = math.atan2(v0[1], v0[0]), math.atan2(v1[1], v1[0])
+            d = np.diff(p[i0 - 4:i1 + 5], axis=0); h = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); giro = h[-1] - h[0]
+            orig = p[i0:i1 + 1]
+            for L, c, pts in _dubins(p[i0], t0, p[i1], t1, R):
+                if abs(sum(k * l / R for k, l in c if k) - giro) > 0.9 or L > (i1 - i0) + 45:
+                    continue
+                sc = max(distanza_da_polilinea(pts, orig)[0].max(), distanza_da_polilinea(orig, pts)[0].max())
+                if meglio and sc >= meglio[0]:
+                    continue
+                q = ricampiona(pts, 1.0); s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; u = np.linspace(0, s_[-1], i1 - i0 + 1)
+                g = p.copy(); g[i0:i1 + 1] = np.stack([np.interp(u, s_, q[:, 0]), np.interp(u, s_, q[:, 1])], 1)
+                for _ in range(6):  # gli innesti, appena ammorbiditi
+                    g[i0 - 6:i1 + 7] = 0.5 * g[i0 - 6:i1 + 7] + 0.25 * (g[i0 - 7:i1 + 6] + g[i0 - 5:i1 + 8])
+                if raggi(g)[i0 - 6:i1 + 7].min() >= minimo:
+                    meglio = (sc, g, max(wa, wb))
+    return meglio and meglio[1:]
+
+
+def raccorda_tornanti(p, larg, giri=4000, veri=False):
     """Controllo dei tornanti impossibili. Dove il raggio dell'asse è minore di mezza carreggiata più
     MARGINE_CURVA (spigoli di 90° negli incroci, tornanti in un solo nodo OSM, inversioni secche) la curva
     si raccorda davvero: si liscia solo lì intorno, allargando la finestra finché il raggio dell'asse non
     arriva a LARGHEZZA_TORNANTE/2 + RAGGIO_INTERNO. Qui si accetta di uscire dall'asse OSM quanto serve
     (le case che restano sotto la carreggiata si tagliano dopo). Restituisce la linea e la maschera dei
-    punti raccordati (dove la carreggiata va portata ad almeno LARGHEZZA_TORNANTE)."""
+    punti raccordati (dove la carreggiata va portata ad almeno LARGHEZZA_TORNANTE).
+    `veri`: una salita di tornanti (Piani Resinelli): lisciare ne mangerebbe la punta, anche 50 m l'uno. Si mette subito
+    la curva di raggio RAGGIO_TORNANTE più vicina possibile alla punta, e la strada resta lunga quanto è."""
     p = p.copy()
     n = len(p)
     raccordo = np.zeros(n, bool)
@@ -392,9 +424,13 @@ def raccorda_tornanti(p, larg, giri=4000):
     if not len(cattive):
         return p, raccordo, []
     # gruppi di punti vicini: una curva ciascuno
+    if veri:  # le punte possono avere due spigoli vicini: un tornante solo
+        vicini = 26
+    else:
+        vicini = 15
     gruppi, g = [], [cattive[0]]
     for i in cattive[1:]:
-        if i - g[-1] <= 15:
+        if i - g[-1] <= vicini:
             g.append(i)
         else:
             gruppi.append(g); g = [i]
@@ -405,7 +441,11 @@ def raccorda_tornanti(p, larg, giri=4000):
         r0 = r[a:b + 1].min()
         w = 8
         prima = p.copy()
-        for k in range(giri):
+        d = np.diff(p[max(0, a - 14):b + 15], axis=0); h = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+        subito = tornante_vero(p, a, b, RAGGIO_TORNANTE, LARGHEZZA_TORNANTE / 2 + MARGINE_CURVA + 0.05) if veri and abs(h[-1] - h[0]) > 1.9 else None
+        if subito:
+            p, w = subito
+        for k in range(0 if subito else giri):
             i0, i1 = max(1, a - w), min(n - 2, b + w)
             r = raggi(p)
             if r[max(0, a - 5):min(n, b + 6)].min() >= obiettivo:
@@ -415,7 +455,7 @@ def raccorda_tornanti(p, larg, giri=4000):
             p = q
             if k % 60 == 59:
                 w = min(w + 4, 80)
-        if raggi(p)[max(0, a - 5):min(n, b + 6)].min() < obiettivo:
+        if not subito and raggi(p)[max(0, a - 5):min(n, b + 6)].min() < obiettivo:
             # tornante vero di montagna (Valsassina): la lisciatura semplice stringe l'ansa finché si chiude.
             # Si riparte dalla linea di prima e si mette una curva di raggio giusto (Dubins) fra i due rami
             fatto = tornante_dubins(prima, a, b, obiettivo + 0.5)
@@ -535,7 +575,7 @@ def quote_mapillary(pts, pr, cache, nome, token=''):
 PASSO_PROFILO = 6.0  # metri fra i punti del profilo unico di un percorso del rally
 
 
-def profilo_percorso(ll, m, tappa, cache):
+def profilo_percorso(ll, m, tappa, cache, rilevate=None):
     """Quote di tutto un percorso del rally, calcolate una volta sola e uguali per tutti i suoi settori: se ogni settore
     facesse le sue, nel cambio di settore (dove i file si sovrappongono) l'auto troverebbe la strada più alta o più bassa
     anche di 20 m. Stesso metodo di un settore (DEM e foto Mapillary ai minimi quadrati, poi il limite di pendenza di
@@ -551,8 +591,13 @@ def profilo_percorso(ll, m, tappa, cache):
     pts = np.array([pr.xy(a, b) for a, b in zip(lon, lat)])
     vicino = Rilievo(15, cache)
     dem = np.array([vicino.quota(a, b) for a, b in zip(lon, lat)])
-    serie = quote_mapillary(pts, pr, cache, f"percorso-{tappa['profilo']}", os.environ.get('MAPILLARY_TOKEN', ''))
-    q = profilo_quote(np.maximum(dem, QUOTA_LAGO + 1.2), PASSO_PROFILO, serie=serie)
+    serie = quote_mapillary(pts, pr, cache, f"percorso-{tappa['profilo']}", os.environ.get('MAPILLARY_TOKEN', '')) if rilevate is None else []
+    if rilevate is None:
+        q = profilo_quote(np.maximum(dem, QUOTA_LAGO + 1.2), PASSO_PROFILO, serie=serie)
+    else:
+        z = rilevate.strada(lon, lat); c = np.isfinite(z)
+        print(f'  quote rilevate sul {100 * c.mean():.0f} % della strada, scarto dal modello fino a {np.nanmax(np.abs(z - dem)):.0f} m')
+        q = liscia(np.interp(sm, sm[c], z[c]), 5)
     # pendenza massima di ogni tratto (quella del suo settore): stessi profili più alto e più basso del settore,
     # in due passate (avanti e indietro) invece della matrice di tutte le distanze
     g = np.full(len(sm), max(t[2] for t in tappa['pendenze'])) * 0.9
@@ -710,7 +755,7 @@ def corridoio(pts, larg, margine):
     return unary_union(quad)
 
 
-def costruisci(tappa, cache):
+def costruisci(tappa, cache, dbgt=None):
     import shapely
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
@@ -735,12 +780,18 @@ def costruisci(tappa, cache):
             n = n[1:]
         nodi += n; infos += c
     ll = np.array([coord[i] for i in nodi])
-    profilo = None
+    profilo = rilevate = None
+    if tappa.get('quote_rilevate'):
+        # strade di montagna: quote della strada e del versante dal rilievo della Regione, non dal modello
+        if not dbgt:
+            raise SystemExit(f"{tappa['id']}: servono le quote della Regione, con --dbgt CARTELLA")
+        from rilievo_dbgt import Quote
+        rilevate = Quote(dbgt, (*(ll.min(0) - 0.004), *(ll.max(0) + 0.004)))
     if tappa.get('tratto'):
         # un settore: solo da un metro all'altro del percorso, con un po' di strada in più prima e dopo
         m = np.r_[0, np.cumsum(np.hypot(np.diff(ll[:, 0]) * 111320 * math.cos(math.radians(ll[0][1])), np.diff(ll[:, 1]) * 110574))]
         if tappa.get('profilo'):
-            profilo = profilo_percorso(ll, m, tappa, cache)
+            profilo = profilo_percorso(ll, m, tappa, cache, rilevate)
         da, a = tappa['tratto']
         da, a = max(0, da - PRIMA_DEL_SETTORE), m[-1] if a is None else min(m[-1], a + DOPO_IL_SETTORE)
         dentro = np.nonzero((m > da + 0.5) & (m < a - 0.5))[0]
@@ -779,7 +830,7 @@ def costruisci(tappa, cache):
     gioco_a = np.clip(vera_a, LARGHEZZA_MIN, LARGHEZZA_MAX)
     gioco_a = liscia(minimo_mobile(gioco_a, 6), 13)
     smussata, lim = smussa_vincolato(asse, gioco_a)
-    smussata, raccordo_a, tornanti = raccorda_tornanti(smussata, gioco_a)
+    smussata, raccordo_a, tornanti = raccorda_tornanti(smussata, gioco_a, veri=bool(tappa.get('quote_rilevate')))
     for i, r0, r1, w in tornanti:
         if r1 >= LARGHEZZA_TORNANTE / 2 + MARGINE_CURVA:
             print(f'  curva impossibile a {i:.0f} m (raggio {r0:.1f} m): raccordata, ora raggio {r1:.1f} m, '
@@ -800,6 +851,12 @@ def costruisci(tappa, cache):
     raccordo = np.interp(s * sm[-1] / s[-1], sm, raccordo_a.astype(float)) > 0.5
     # scarto dall'asse vero
     scarto, _ = distanza_da_polilinea(pts, asse)
+    print(f'  lunga {len(smussata) and np.hypot(*np.diff(smussata, axis=0).T).sum():.0f} m, sull\'asse OSM {sa[-1]:.0f} m')
+    if tappa.get('quote_rilevate'):
+        fuori, _ = distanza_da_polilinea(asse, smussata)
+        g = pts[::2]; lontani = np.abs(np.subtract.outer(np.arange(len(g)), np.arange(len(g)))) * 4 > 45
+        rami = np.where(lontani, np.hypot(*(g[:, None] - g[None]).transpose(2, 0, 1)), 999).min(1)
+        print(f'  punte dei tornanti: la strada vera dista al massimo {fuori.max():.1f} m; rami vicini: minimo {rami.min():.1f} m a {s[::2][rami.argmin()]:.0f} m, sotto 9 m su {(rami < 9).sum() * 4} m')
     print(f'  scarto dall\'asse OSM: medio {scarto.mean():.2f} m, massimo {scarto.max():.2f} m'
           f' (oltre {SCARTO_MAX} m su {(scarto > SCARTO_MAX + 0.05).sum() * passo:.0f} m)')
 
@@ -833,7 +890,7 @@ def costruisci(tappa, cache):
     print(f'  larghezza: vera {vera.min():.1f}–{vera.max():.1f} m, in gioco {larg.min():.1f}–{larg.max():.1f} m, '
           f'ristretta per le case su {(larg < np.clip(vera, LARGHEZZA_MIN, LARGHEZZA_MAX) - 0.2).sum() * passo:.0f} m')
 
-    vicino = Rilievo(15, cache)
+    vicino = rilevate.terreno(Rilievo(15, cache)) if rilevate else Rilievo(15, cache)
     dem_strada = np.array([vicino.quota(*pr.ll(x, z)) for x, z in pts])
     serie = quote_mapillary(pts, pr, cache, tappa['id'], os.environ.get('MAPILLARY_TOKEN', '')) if profilo is None else []
     # vicino al lago il rilievo «vede» il fondo: nessuna strada di Lecco sta sotto il pelo dell'acqua
@@ -997,6 +1054,7 @@ def main():
     ap.add_argument('--scarica', action='store_true')
     # un'altra zona in un'altra cache, per esempio la Valsassina del rally: lon min,lat min,lon max,lat max
     ap.add_argument('--riquadro', help='con --scarica: lon0,lat0,lon1,lat1 (di base Lecco)')
+    ap.add_argument('--dbgt', help='pacchetti della Regione (vedi topografia.py), per le prove con «quote_rilevate»')
     ap.add_argument('tappe', nargs='*')
     a = ap.parse_args()
     os.makedirs(a.cache, exist_ok=True)
@@ -1007,19 +1065,19 @@ def main():
         scarica_overture('base/type=water', os.path.join(a.cache, 'acqua.json'), B)
     tappe = json.load(open(os.path.join(QUI, 'tappe.json')))
     prove = [{**s, 'nome': p['nome'], 'sottotitolo': p['sottotitolo'], 'passaggi': p['percorsi'][s['percorso']], 'numero': None,
-              **{k: p[k] for k in ('monti', 'solo_lago') if k in p},
+              **{k: p[k] for k in ('monti', 'solo_lago', 'quote_rilevate') if k in p},
               # profilo unico: le quote di tutto il percorso del settore, uguali per tutti i settori che ci stanno sopra
               **({'profilo': f"{p['id']}-{s['percorso']}",
                   'pendenze': [[t['tratto'][0], t['tratto'][1], t['pendenza']] for t in p['settori'] if t['percorso'] == s['percorso']]}
                  if p.get('profilo_unico') else {}),
-              'colore': r['colore'], 'citazione': None, 'sigla': f'PS {i + 1}', 'gara': r['gara'],
+              'colore': r['colore'], 'citazione': None, 'sigla': f"Gara {r['numero']}",
               'settore': {'n': k + 1, 'di': len(p['settori']), 'nome': s['nome']}}
              for r in json.load(open(os.path.join(QUI, 'rally.json'))) for i, p in enumerate(r['prove']) for k, s in enumerate(p['settori'])]
     for t in tappe + prove:
         if a.tappe and t['id'] not in a.tappe:
             continue
         print(f"Tappa {t['id']}")
-        dati = costruisci(t, a.cache)
+        dati = costruisci(t, a.cache, a.dbgt)
         out = os.path.join(RADICE, 'public', 'piste', f"{t['id']}.json")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         json.dump(dati, open(out, 'w'), separators=(',', ':'), ensure_ascii=False)

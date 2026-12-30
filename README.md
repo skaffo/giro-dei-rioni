@@ -1,6 +1,8 @@
-<img src="public/logo.svg" alt="Il Giro dei Rioni di Lecco" width="260">
+<img src="public/logo.svg" alt="Quel Ramo" width="260">
 
-# Il Giro dei Rioni di Lecco: progetto del gioco
+# Quel Ramo: progetto del gioco
+
+*Corse sulle strade vere di Lecco.*
 
 Documento di lavoro per un gioco di corsa **a tappe** in 3D, nel browser, sulle **strade vere dei rioni di Lecco**,
 con le cose più belle di ogni rione lungo il percorso. L'obiettivo: un gioco più bello e più "vero"
@@ -11,28 +13,101 @@ del Crapun 3D, con guida credibile, auto moderne inventate e luoghi riconoscibil
 
 ## Cosa c'è nel gioco
 
-Dalla presentazione si entra da due porte separate; ogni menu mostra solo le sue prove.
+Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante «Corri».
 
-| | Giro dei Rioni | Rally |
+| | Rioni (1–16) | Extra, le più lunghe (17–26) |
 |---|---|---|
-| Dove | dodici tappe, una per rione | una prova speciale, Somasca – Maggiana: 16,7 km in cinque settori |
-| Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | da soli contro il tempo, con la classifica degli stessi 7 piloti (8 in tutto, auto tutte diverse) |
+| Dove | un rione per gara, 1,4–2,9 km | Somasca – Maggiana, 16,7 km in cinque settori; Ballabio – Premana, 23,6 km in sette; Ballabio – Piani Resinelli, 8,4 km in tre; La Manzoniana, 12 km in quattro, tutta in città; Giro del lago di Garlate, 16,8 km in cinque; Lecco – Valmadrera per Galbiate, 11,2 km in tre; Ballabio – Morterone, 15,3 km in quattro; Malgrate – Oliveto Lario, 9,9 km in tre; Val San Martino, 14,5 km in quattro; Giro del lago di Annone, 13,7 km in quattro |
+| Come si corre | **gara** con 7 piloti del computer (8 auto in griglia, tutte di modello diverso) o **cronometro** contro il proprio fantasma | **gara** con i 7 piloti, che corrono anche nei settori che non si vedono, o **cronometro** da soli con la loro classifica |
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
-| In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, prova che si riprende dal settore raggiunto |
+| In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, gara che si riprende dal settore raggiunto |
 
-- **40 auto** inventate, ognuna con guida e motore suoi, otto colori: dalle auto da rally alle italiane di ogni epoca, fino al trattore, alla spiaggina e al furgoncino dei gelati
+- **48 auto** inventate, ognuna con guida e motore suoi, 24 colori (sedici nel menu, tutti in officina): dalle auto da rally alle italiane di ogni epoca, dalle monoposto ai prototipi da pista, fino al trattore, alla tre ruote e al furgoncino dei gelati
   (Innominato, Don Rodrigo, Fra Cristoforo).
+- **Griglia della stessa razza** (`CLASSI` in `src/auto-dati.ts`, `schiera` in `src/pilota.ts`): chi sceglie la monoposto trova prototipi e barchette, chi sceglie la tre ruote trova il trattore e i furgoncini. Mai due auto uguali.
+- **Il podio** (`src/podio.ts`): a fine gara, coppa o gara lunga i primi tre a figura intera, con il loro volto. Ognuno sale quando taglia davvero il traguardo.
+- **Le storie dei rioni** (`src/rioni.ts`): soprannome degli abitanti in dialetto, storia e luoghi. Si leggono mentre si carica, dal menu («Il rione dei…»), passando dai luoghi, all'arrivo e sul primo cartellone. Fonti in cima al file; dove le fonti non vanno d'accordo il gioco tace.
+- **Montagne, boschi e paesi veri** attorno alla gara: versanti dipinti da NDVI, infrarosso e pendenza (`src/monti.ts`, mappe di `scripts/monti-mappe.py`), chiome una per una dove dal satellite c'è bosco (`src/foresta.ts`), 51 400 edifici veri dei paesi attorno, anche al di là del lago (`src/paesi.ts`, `public/piste/paesi.bin` da `scripts/paesi.py`).
+- **Il campanile di San Nicolò** è costruito nel codice, a misura (`src/matitone.ts`).
 - **Meteo e ora:** di serie il **tempo vero di adesso** nella frazione della tappa (Open-Meteo), che può cambiare durante la corsa; oppure sole, tramonto, nebbia, pioggia, notte, temporale, neve, notte con la neve, a caso. Cambiano luce e aderenza.
+- **Quattro stagioni** (`src/stagioni.ts`): di serie quella di oggi, oppure si sceglie nelle impostazioni (`?stagione=inverno` per le prove). Cambiano prati, chiome, fiori, foglie a terra e la quota della neve sui monti.
+- **Boschi e bordi** (`src/bosco.ts`): latifoglie, betulle, abeti e larici secondo la quota, erba, cespugli, massi, reti paramassi, raggi di sole fra gli alberi; cappellette votive e cataste di legna (`src/strada-viva.ts`). Sui telefoni erba ridotta, o niente con la qualità bassa.
+- **Nebbia di valle** (`src/nebbia.ts`): è uno strato con una cima. Salendo ai Resinelli se ne esce, e sopra c'è il sole.
+- **Presentazione della gara** (`src/intro.ts`): tre riprese prima del semaforo, circa 5,5 secondi, si salta con un tocco e si spegne dalle impostazioni (`?intro=no`).
+- **Disegni da vincere** (`src/livree.ts`; nei testi del gioco si dice «disegno», non «livrea»): ogni gara vinta regala il disegno di quel posto, da mettere su qualunque auto. Non cambia come va.
+- **Officina** (`src/officina.ts`, `src/premi.ts`, `src/pezzi.ts`): vernici, cerchi, fumo colorato, fiamme, luci, neon sulla carrozzeria, oggetti sul tetto e numero di gara. Ogni premio dice come si vince (punti, gare, coppe, cartoline, piloti battuti); un tocco monta, un altro toglie. Solo estetica.
+- **In diretta contro un amico** (`src/duello.ts`): dal menu si crea la corsa e si manda il link; si parte affiancati, ognuno dal suo schermo, sui sedici rioni. Passa da Supabase Realtime con la sola chiave pubblica, senza salvare niente. Non dà punti.
+- **Radio** (`src/radio.ts`): stazioni italiane in diretta dai flussi pubblici delle emittenti, dal menu, in gara (tasto N) e in pausa. Volume suo, staccato da quello del gioco; ricorda la stazione e se era accesa. Si sente in gara e, nel menu, solo col suo pannello aperto. Dove l'emittente lo trasmette (RTL 102.5, Radio Freccia) si legge il brano in onda: solo artista e titolo. «La tua musica» lascia suonare un'altra app: Spotify non si può integrare perché le sue regole vietano i giochi.
+- **Classifica a punti** (`src/punti.ts`): gare e coppe danno 10-8-6-5-4-3-2-1 punti, per il livello (1, 2 o 3) e per tre nelle coppe; di ognuna resta il risultato migliore.
+- **Uccelli** (`src/uccelli.ts`): gabbiani, cigni, germani e un airone sul lago, il nibbio sui versanti, rondini in primavera e d'estate, piccioni e cornacchie sulla strada che scappano quando arrivano le auto. Cambiano a ogni caricamento; di notte e col brutto tempo non ci sono.
+- **L'Isola Viscontea** (`src/isola.ts`): mura, casa rossa, torretta a fasce e giardino, con piante, misure e alberi del rilievo della Regione; si vede da tutte le gare lì attorno.
+- **Motoscafi** (`src/lago.ts`): fino a tre, con la scia, lontani da vele e battello; di notte e col temporale restano in porto.
+- **Classifica una gara per volta** (`src/classifiche.ts`): elenco delle gare a sinistra, frecce ‹ › e tasti per passare da una all'altra; sul telefono un menu a tendina.
+- **L'auto nel profilo** (`src/auto-profilo.ts`) sta sul lungolago: lo sfondo è una foto del gioco (`public/profilo`), l'auto è vera e gira.
+- **Cartolina della vittoria** (`src/cartolina.ts`): una foto presa dal replay, col risultato, da condividere o salvare.
+- **Urti veri** (`src/fisica.ts`): le auto si toccano per come sono fatte, con massa, punto d'urto e attrito: un tamponamento spinge, un colpo sullo spigolo fa girare. Bozzi dove si è preso il colpo, schegge, scintille e rumore di lamiera.
+- **Urti contro le protezioni** (`bordi` in `src/fisica.ts`, `src/transenne.ts`): toccano i quattro spigoli dell'auto, la transenna cede fino a mezzo metro
+  e resta piegata, l'auto striscia, perde velocità o gira secondo l'angolo. Scintille, schegge, polvere, bozzi e rumore dal punto del colpo.
+- **Le montagne** (`src/monti.ts`, `src/cime.ts`): forma dal rilievo a 10 m dell'INGV e colori dal satellite, in gara e nella presentazione, dove otto cime
+  si toccano per sapere quota, storia e gara da cui si vedono.
+- **Il ponte vecchio** (`ponteDiPietra` in `src/luoghi.ts`): undici arcate diverse, speroni, passerelle e ringhiera, costruito guardando le foto.
+- **Fumo dai camini** (`src/fumo.ts`): solo d'inverno, sulle case più vicine alla strada.
+- **A passeggio e al pascolo** (`src/gente.ts`, `src/scena.ts`): otto spettatori nuovi, chi porta fuori il cane, mucche e caprioli in Valsassina.
+- **La classifica** (`src/classifiche.ts`): *Generale* (la media dei posti nelle gare corse, da cinque gare in su), *Gare*, *Oggi* e *Tu*, con
+  in quante gare si è in testa, i podi, il posto medio e per ogni gara il proprio tempo e chi sta davanti. Si apre anche dal profilo.
+- **Il tuo pilota** (`src/giocatore.ts`): prima della prima gara ci si disegna il volto (27 tagli di capelli, occhi, sopracciglia, naso, bocca, barba, segni,
+  gioielli, occhiali, cappelli e 14 vestiti; con un tocco si veste tutto bluceleste, da stadio) e si sceglie il nome, che prende il posto di «Tu» nelle classifiche. Si salta e si rifà quando si vuole da menu e presentazione.
+  Otto schede; la prima chiede nome e da dove partire (maschio, femmina, altro: ordina i tagli e propone un volto, non toglie scelte).
+  Il volto è un codice con un carattere per scelta (`giro.giocatore`): le scelte e le parti nuove si mettono in fondo al loro elenco, altrimenti i volti già fatti cambiano.
+- **Cambiare apparecchio** (`src/trasferisci.ts`): scheda «Altrove» del pilota. Un link `#profilo=…` porta volto, nome, vittorie, record e codice della classifica;
+  non passa da un server ed è personale. È una copia: poi i due apparecchi non si aggiornano a vicenda.
+- **Il tuo locale nel gioco** (`src/contatti.ts`): scheda per le attività che vogliono un cartellone o il loro locale sulla strada. L'indirizzo si mette in quel file, in due pezzi;
+  finché manca, sul sito la scheda non si vede.
+- **Classifica in rete** (`src/classifica.ts`, `supabase/schema.sql`): tempi e volti di tutti su Supabase; con «Entra in classifica da solo» i tempi partono a ogni arrivo; senza le due chiavi pubbliche il gioco va lo stesso, con i tempi solo nel browser.
+- **Cartelloni coi detti lecchesi** (`src/cartelli.ts`): su due pali, girati verso chi arriva, 64 detti con la traduzione (`src/detti.ts`); nella vista dall'alto si sdraiano per farsi leggere.
+- **Coppe** (`src/coppa.ts`): più gare di fila contro gli stessi sette piloti, con la stessa auto. Coppa del Lago (cinque gare), del Ferro, dei Monti,
+  del Resegone (quattro l'una), del Territorio (quattro gare lunghe) e Gran Giro dei Rioni (tutte e sedici). Punti 10-8-6-5-4-3-2-1, doppi all'ultima gara; ogni gara ha il suo
+  tempo; dalla seconda si parte in ordine rovesciato di classifica, quindi chi è in testa parte in fondo. Niente qualifica. A pari
+  punti conta chi ha vinto di più, poi l'ultima gara. I risultati si salvano a ogni arrivo (`giro.coppa.<id>`): si può smettere e
+  riprendere. Chi vince ha un disegno d'oro. In una coppa il titolo del menu è la coppa, si vedono
+  solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le sei coppe
+  sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
+- **Carriera e libera** (`src/carriera.ts`): in carriera si parte con quattro auto (Gerenzone, Varrone, Menico, Caldone) e le altre 44 si vincono: una
+  per ognuna delle prime 21 gare e delle prime 4 coppe (le gare 22–26 e le coppe del Resegone e del Territorio danno solo il disegno: le 48 auto sono già tutte assegnate), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 20.
+  Il menu dice che cosa c'è in palio, il parco chiuso mostra le auto da vincere in sagoma e come si aprono. In libera sono tutte aperte; si passa
+  dall'una all'altra dal parco chiuso e le vittorie valgono in tutte e due. Chi arriva per la prima volta comincia in carriera, chi giocava già
+  resta in libera (`giro.carriera`). Non c'è un salvataggio a parte: contano `giro.vittorie.*` e `giro.duelli`.
+- **Cambio di tempo nel menu**: se gli shader del tempo nuovo non sono pronti compare una rotella col nome del tempo che arriva (`cambiaTempo` in `src/main.ts`).
+- **I piloti e il rivale** (`src/rivali.ts`): i quindici piloti del computer hanno un volto disegnato (SVG a facce piatte), un mestiere e le loro battute;
+  a ogni gara ne vengono estratti sette (`estraiPiloti` in `src/pilota.ts`), in una coppa e in una gara lunga a cronometro restano quelli della partenza;
+  sono personaggi inventati. In ogni gara uno «ce l'ha con te»: in coppa è chi ti sta appena davanti in classifica (il secondo, se sei in testa;
+  alla prima gara il più veloce), in una gara sola resta lo stesso finché non lo batti. Senza qualifica parte subito davanti, non si fa staccare, si
+  affaccia per passare e copre un po' la corsia (`punta` in `src/pilota.ts`; in «Facile» lascia passare come gli altri). Parla al via, al sorpasso,
+  a un urto e all'arrivo, ogni volta una sola. Il conto delle sfide resta nel browser (`giro.duelli`).
+- **Fuochi d'artificio** (`src/fuochi.ts`): quando si vince una coppa, sei secondi a tutto schermo prima della classifica (un tocco li accorcia).
+  Spenti con «movimento ridotto».
+- **La lucia e le campane**: a Pescarenico, in centro, sulla litoranea per Mandello e nella Manzoniana una lucia attraversa il lago a remi, di notte con
+  la lanterna (`attraversa` in `src/luoghi.ts`). Passando vicino a un campanile, batte l'ora vera (`battiOre` in `src/main.ts`).
 - **Sfida del giorno** (`src/giorno.ts`, link `#giorno`): ogni giorno, uguale per tutti, una tappa o un tratto di 30–60 s con auto e meteo
   scelti dalla data di Lecco (meteo plausibile per il mese, mai il meteo vero). Cronometro a livello Normale, tentativi illimitati, conta il migliore;
   cinque settori colorati (✓ verde, ≈ giallo, ✕ nero) contro il miglior pilota del computer simulato, risultato da condividere, serie di giorni.
   In sviluppo `?oggi=AAAA-MM-GG` finge un altro giorno.
 - **Tre difficoltà** con guida assistita; tastiera, gamepad, pulsanti a schermo, trascinamento o inclinazione del telefono.
-- **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, facciate dalle foto, giardini, boschi, balconi, negozi, pubblico.
+- **Lecco com'è:** strade, case (con altezza e uso rilevati dalla Regione), chiese e campanili, lago e quote dai dati aperti, montagne vere, colori degli intonaci dalle foto, giardini, boschi, balconi, negozi, pubblico.
+- **Superfici vissute:** intonaci con colature, umido al piede e ombra di gronda, vetri che specchiano il cielo e tende diverse
+  da finestra a finestra (`src/case.ts`); prati con zone verdi, paglia, terra nuda e macchie di rovi (`src/scena.ts`, `src/bosco.ts`);
+  versanti con chiome, conifere, strati di roccia e canaloni (`src/monti.ts`); asfalto con rappezzi, crepe sigillate, olio e tombini.
+  I tetti hanno ognuno la sua tinta (cotto, bruno, pietra, cemento), coppi in rilievo, tegole cambiate, muschio e pannelli solari
+  su qualche falda a sud; quelli piani hanno la guaina a teli.
+  Tutto calcolato negli shader, senza file in più. I dettagli fini dei muri ci sono solo in qualità alta; in leggera mancano anche
+  crepe, rappezzi e tombini.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
+- **Il lago:** i monti si specchiano nell'acqua, la riva bassa è più chiara, di sera si accendono i paesi sull'altra sponda con la scia delle luci; vele, battello di linea e «lucie» all'ormeggio.
+- **Quattro telecamere** in gara (tasto C, pulsante in alto o Select): **drone**, quella di partenza (sopra la strada, dietro l'auto, guarda avanti come il volo della presentazione), **elicottero** (di lato e più lontano, segue la corsa come in televisione), dall'alto e da dietro.
+- **Replay** a fine corsa, con tutte le auto: regia automatica (bordo strada con lo zoom, drone, da davanti, ruota, a bordo) o una telecamera a scelta, linea del tempo, ½×, 1×, 2×. Nelle gare a settori si rivede l'ultimo.
 - **Suono** tutto sintetizzato: motori, gomme, eco tra le case, pioggia e vento.
 - **Qualità proporzionata al telefono** e barre di caricamento con l'avanzamento vero.
-- Record, album, risultati e preferenze restano nel browser di chi gioca: per ora non c'è un server.
+- Record, album, risultati e preferenze restano nel browser di chi gioca; in rete vanno solo i tempi che si mandano alla classifica.
 
 ## Come si prova
 
@@ -100,8 +175,8 @@ Dopo aver rifatto una tappa vanno rifatti, in quest'ordine, i dati che dipendono
 `diario-strade.py`, `strade-mapillary.py`, `facciate-mapillary.py`, `cielo-mapillary.py`,
 `territorio-sentinel.py`, `fondo-strade.py`.
 
-Tappe fatte così: Castello (1), Centro (2), Rancio (3), Laorca (4), Acquate (5), Germanedo (6), Belledo (7),
-Pescarenico (8), Maggianico (9), San Giovanni (10), Chiuso (11), Bonacina (12). Il menu le prende da
+Tappe fatte così: Centro (1), Santo Stefano (2), Castello (3), San Giovanni (4), Rancio (5), Laorca (6), Malavedo (7),
+Bonacina (8), Olate (9), Acquate (10), Germanedo (11), Belledo (12), Caleotto (13), Pescarenico (14), Maggianico (15), Chiuso (16), come un giro della città; dalla 17 alla 26 sono le gare lunghe. Il menu le prende da
 `indice.json`, non serve toccare il codice per aggiungerne.
 
 ### Il rally: aggiungere una prova
@@ -132,6 +207,7 @@ python3 scripts/territorio-sentinel.py valsassina-1 … valsassina-7      # Prem
 python3 scripts/fondo-strade.py ~/.cache/giro-valsassina valsassina-1 … valsassina-7
 node scripts/monti.mjs ~/.cache/giro-valsassina valsassina               # public/piste/monti-valsassina-*.webp
 node scripts/tracciati.mjs                                               # src/rally.json
+python3 scripts/mappa.py --cache CARTELLA --carta giro                   # public/landing/mappa-giro.webp; con --carta territorio quella delle gare lunghe (limiti in scripts/mappe.json)
 ```
 
 Campi della prova in `scripts/rally.json` che servono in montagna (le altre prove non li hanno e non cambiano):
@@ -147,6 +223,52 @@ I tornanti veri della SP67 sono più stretti di quanto la lisciatura semplice sa
 lì `raccorda_tornanti` ripiega su una curva di Dubins di raggio 10 m fra i due rami (`tornante_dubins`), che resta al massimo
 8 m dall'asse OSM. Si usa solo dove prima lo script si sarebbe fermato con «inversione secca», quindi le altre piste non cambiano.
 
+**Ballabio – Piani Resinelli** (gara 19) è la salita vera ai piedi della Grignetta: la SP62, via Confalonieri e i quattordici
+tornanti di via Piani Resinelli, da 651 a 1.284 m in 8,4 km, in tre settori. Tre cose sono diverse dalle altre gare:
+- `quote_rilevate: true`: le quote della strada e del versante vengono dal DBGT della Regione (`scripts/rilievo_dbgt.py`: mezzeria della
+  viabilità, punti quotati, linee di rottura, curve di livello), non dal modello Terrarium, che qui sbagliava la strada fino a 30 m;
+- i tornanti non si lisciano (se ne perdeva la punta, 420 m in un solo settore): `tornante_vero` cerca la curva di raggio 7,6 m più vicina
+  alla strada. L'asse dista da quello vero al massimo 7 m, solo nelle punte;
+- la carreggiata vera è spesso di 4–5 m in OpenStreetMap e circa 7 nel rilievo: si usa quella del rilievo, mai sotto i 6 m.
+
+```bash
+python3 scripts/piste-rioni.py --scarica --riquadro 9.345,45.87,9.465,45.955 --cache ~/.cache/giro-resinelli __nessuna__
+python3 scripts/piste-rioni.py --cache ~/.cache/giro-resinelli --dbgt CARTELLA resinelli-1 resinelli-2 resinelli-3   # serve anche scipy; Isoipse.zip scompattato in <comune>/isoipse
+```
+
+Poi topografia, larghezze, diario, territorio, fondo e tracciati come per le altre.
+
+**La Manzoniana** (gara 20) segue il percorso arancione (11 km) della Camminata Manzoniana 2026, dalla mappa ufficiale di LTM
+(ltmlecco.it, camminatamanzoniana.it): Caleotto, piazza Manzoni, ponte Azzone Visconti, Pescarenico, Bione, Maggianico, Belledo,
+Germanedo, Acquate, Olate e ritorno. Le porte sono i luoghi del romanzo e le scene della camminata, più o meno dove stanno sulla
+mappa. Dove si va solo a piedi si passa dalla strada più vicina: via Amendola e via Digione invece di via Porta, corso Martiri
+invece del passaggio sotto la ferrovia, viale Ticozzi invece della riva al Bione, viale Montegrappa invece della scalinata di via
+Rovereto. Circa 1,5 km sono in contromano e un centinaio di metri in zona pedonale. Il campo `pedonali: true` sta nei settori.
+
+```bash
+python3 scripts/piste-rioni.py --cache ~/.cache/giro manzoniana-1 manzoniana-2 manzoniana-3 manzoniana-4   # poi topografia, larghezze, fondo, diario, territorio e tracciati
+```
+
+**Il giro del lago di Garlate** (gara 21) parte dal monastero del Lavello, passa dal lungolago di Vercurago, Chiuso, Maggianico, il
+Bione, Pescarenico e il ponte Azzone Visconti, e torna da Pescate e Garlate fino al lungolago di Olginate. Quote dal DBGT, che qui
+vuole anche i pacchetti di Garlate, Olginate, Pescate, Calolziocorte e Vercurago, con le isoipse.
+
+```bash
+python3 scripts/piste-rioni.py --cache ~/.cache/giro-garlate --dbgt CARTELLA garlate-1 garlate-2 garlate-3 garlate-4 garlate-5   # poi come sopra
+python3 scripts/togli-coni.py garlate-1 garlate-2 garlate-3 garlate-4 garlate-5   # toglie i punti quotati presi sui tetti, che facevano collinette a punta
+```
+
+**Le cinque gare del territorio** (22–26) escono da Lecco: Pescate, Galbiate e Valmadrera (`barro-*`), Morterone (`morterone-*`, da 631 a 1157 m),
+la riva di Oliveto Lario (`onno-*`), la Val San Martino con Carenno e Sopracornola (`carenno-*`), il lago di Annone (`annone-*`). A Oliveto le gallerie di Parè
+e del Moregallo non si corrono: il cronometro si ferma e riparte dall'altra parte. Le quote vogliono i pacchetti DBGT di quei Comuni.
+
+```bash
+python3 scripts/piste-rioni.py --cache CARTELLA --dbgt CARTELLA barro-1 …   # poi topografia, togli-coni, larghezze, fondo, diario, territorio e tracciati
+```
+
+Dove i rami di un tornante passano a pochi metri l'uno dall'altro il terreno scende al ramo di sotto (`tra_rami` in `scripts/larghezze.py`) e la scena
+costruisce un **muro di sostegno in pietra** (`Scena.sostegni`): dove la strada è a mezza costa o sopra un altro suo ramo, mai sui ponti veri né sull'acqua.
+
 ### Quanto sono veri i percorsi
 
 Tutte le tappe e il rally seguono vie vere, prese da OpenStreetMap. Cosa cambia rispetto alla realtà:
@@ -155,7 +277,7 @@ Tutte le tappe e il rally seguono vie vere, prese da OpenStreetMap. Cosa cambia 
 - **zona pedonale**: circa 352 m in Centro (piazze Garibaldi, XX Settembre e Cermenati);
 - carreggiata larga almeno 6 m, spigoli delle curve arrotondati di qualche metro, alcune case rifilate dove toccavano la strada;
 - quote da un modello del terreno, con un limite di pendenza dove il modello sbagliava;
-- nel rally le case sono disegnate: niente facciate dalle foto né arredo rilevato, che ci sono nelle dodici tappe;
+- nelle gare lunghe e nei rioni 13–16 le case sono disegnate: niente facciate dalle foto né arredo rilevato, che ci sono nelle prime dodici gare;
 - in Valsassina altezze e usi delle case sono quelli di OpenStreetMap o stimati (il DBGT della Regione non è stato scaricato per
   quei Comuni); nei tornanti della SP67 la strada taglia l'ansa dell'asse OSM fino a 8 m e lì la pendenza arriva al 14–16 %;
   il tratto Primaluna – Taceno non si corre (trasferimento).
@@ -177,11 +299,16 @@ Facciate vere, colori degli intonaci e cielo a 360° (dalle foto di Mapillary):
 
 ```bash
 # altezze, usi, campanili e case mancanti; da rilanciare dopo piste-rioni.py. I pacchetti per Comune (Lecco, Malgrate, Vercurago, Abbadia
-# Lariana, Mandello del Lario) si scaricano dal Geoportale della Lombardia, «Database Geo-Topografico (DBGT)», uno per cartella
+# Lariana, Mandello del Lario, Calolziocorte e i dodici della Valsassina) si scaricano dal Geoportale della Lombardia, «Database Geo-Topografico (DBGT)», uno per cartella
 python3 scripts/topografia.py --dbgt <cartella>
+# larghezze vere delle strade di gara (fra 6 e 10,5 m), dallo stesso rilievo; dopo topografia.py. Con --prova misura e non scrive
+python3 scripts/larghezze.py --dbgt <cartella>
 MAPILLARY_TOKEN=MLY|... python3 scripts/facciate-mapillary.py   # public/piste/facciate-*.jpg e facciate.json
 MAPILLARY_TOKEN=MLY|... python3 scripts/cielo-mapillary.py      # public/piste/cielo-*.jpg e cielo.json
 ```
+
+Controllo del dicembre 2026: quasi tutti i 411 ritagli erano sbagliati (strada, alberi, parabrezza bagnati). Restano solo dieci pareti buone in Centro
+(`facciate-centro.jpg`); per le altre case si usa soltanto il colore vero dell'intonaco. Rilanciando lo script i ritagli vanno riguardati uno per uno.
 
 Colori veri del territorio (satellite Copernicus Sentinel-2) e fondo vero della strada (porfido):
 
@@ -201,10 +328,15 @@ Le montagne sono un rilievo solo per tutte le tappe, dalle tessere Terrarium (qu
 npm i --no-save sharp
 node scripts/monti.mjs ~/.cache/giro     # public/piste/monti-quote.webp e monti-normali.webp
 node scripts/monti.mjs ~/.cache/giro valsassina   # il secondo rilievo, per le prove con «monti»: "valsassina"
+# poi il rilievo a 10 m sopra a quello: tessere TINITALY 1.1 dell'INGV in <cartella>/dem
+python3 scripts/rilievo-10m.py <cartella>     # rilievo e colori dal satellite
+python3 scripts/monti-10m.py <cartella>       # public/piste/monti*-quote, -normali e -colori.webp
+python3 scripts/laghi-monti.py ~/.cache/giro-garlate/acqua.json   # sempre dopo monti-10m.py: rimette l'acqua nei laghi di Garlate e Olginate
+python3 scripts/panorama-cime.py <cartella>   # il panorama della presentazione
 ```
 
-Un'auto da vicino: `npm run dev` e poi `http://localhost:5173/prove/vetrina.html?f=gerenzone&v=0`
-(v = 0 davanti, 1 dietro, 2 dall'alto; `luci`, `notte`, `sterzo`, `sporco`, `colore` per provarne lo stato).
+Un'auto da vicino: `npm run dev` e poi `http://localhost:5173/prove/vetrina.html?f=gerenzone&v=davanti`
+(v = davanti, dietro, alto, fianco, muso, coda; `luci`, `notte`, `sterzo`, `sporco`, `colore` per provarne lo stato).
 
 Auto, pubblico, mezzi, dettagli delle case e oggetti di strada nascono con Meshy (image-to-3d, «smart topology», vernice e vestiti in magenta
 #E0109A, che il gioco sostituisce col colore scelto) e si preparano così:
@@ -230,15 +362,20 @@ Per le auto già fatte basta `node scripts/auto-compatta.mjs [nome,nome…]`; le
 
 Un GLB pesantissimo (milioni di triangoli, una trama sola) passa prima da `auto-leggera.mjs`: ne tiene circa 26 000,
 rifà la trama guardando l'originale e, con le misure scritte in `scripts/auto-ritocchi.json`, copre targhe e stemmi e
-porta la vernice al magenta. Tutto in locale, senza crediti Meshy.
+porta la vernice al magenta. Tutto in locale, senza crediti Meshy. Se l'auto nasce con una livrea di tanti colori e scritte
+(`"nata": "livrea"`) si rivernicia tutta la carrozzeria, tranne i neri e le zone in `salva`; una pezza può essere un poligono visto di
+fianco (`lato`) o di fronte.
 
 ```bash
 npm i --no-save three watlas three-mesh-bvh          # oltre ai pacchetti qui sopra
 node scripts/auto-leggera.mjs <auto.glb> <cartella dei modelli>/<nome>/model.glb [triangoli] [bozza]
 ```
 
+Un mezzo a tre ruote ha `tre: true` (la ruota davanti sta in mezzo; la quarta che il gioco si aspetta è nascosta lì dentro), un cassone senza fondo si chiude con `pianale`.
+
 Per aggiungere un'auto: `scripts/auto-meshy.mjs` (lunghezza), `src/auto-dati.ts` (nome, fanali), `src/fisica.ts` (guida),
-`src/motore.ts` (suono), `src/pilota.ts` (chi la usa in gara) e la miniatura `public/auto/<nome>.webp`.
+`src/motore.ts` (suono), `src/pilota.ts` (chi la usa in gara), `CLASSI` in `src/auto-dati.ts` (con chi corre), `src/carriera.ts` (come si vince) e la miniatura `public/auto/<nome>.webp`.
+La forma va in coda a `FORME`: così le sfide del giorno già uscite non cambiano auto (`PRIME_AUTO` in `src/giorno.ts`).
 
 Senza `VITE_MAPILLARY_TOKEN` il gioco funziona lo stesso: le foto si aprono sul sito di Mapillary.
 Il token è il *Client Token* (fatto apposta per stare nelle app), ma non va mai messo su git.
@@ -260,7 +397,7 @@ sua cartolina per l'album. Alla fine del giro c'è la classifica generale, come 
   la tappa si apre con una frase dei *Promessi sposi* (testo di pubblico dominio).
 - **Dove gira:** sul sito, su computer e su telefono, senza installare nulla.
 
-Nome: **«Il Giro dei Rioni di Lecco»**. Direzione: **rally urbano moderno**, Lecco di oggi chiusa per una notte di gara.
+Nome: **«Quel Ramo»**. Direzione: **rally urbano moderno**, Lecco di oggi chiusa per una notte di gara.
 
 ## 2. Come funziona una tappa
 
@@ -277,7 +414,7 @@ Nome: **«Il Giro dei Rioni di Lecco»**. Direzione: **rally urbano moderno**, L
 
 | Modalità | Descrizione | Priorità |
 |---|---|---|
-| **Giro dei Rioni** | Tutte le tappe in fila, classifica generale | Alta (è il gioco) |
+| **Campionato** | Tutte le gare in fila, classifica generale | Alta (è il gioco) |
 | **Tappa singola** | Una tappa a scelta, per migliorare il tempo con il fantasma | Alta |
 | **Tappa del giorno** | Ogni giorno una tappa, un'auto e un meteo uguali per tutti | Media |
 | **Rione contro rione** | Ogni giocatore corre per il suo rione; i migliori tempi fanno la classifica tra rioni | Media |
@@ -349,13 +486,13 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
-src/landing.ts             pagina di presentazione: volo sulla città, le due porte (Giro e Rally), programma, auto (con ?tappa=<id> si salta)
+src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le gare su due carte (Lecco e territorio) con le altimetrie, auto (con ?tappa=<id> si salta)
 src/rally.ts               prove, settori, equipaggi, tempi dei piloti simulati, note del navigatore, prova in corso
-src/rally.json             indice dei rally, scritto da piste-rioni.py
+src/rally.json             indice delle gare lunghe, scritto da piste-rioni.py
 src/risultati.ts           archivio dei risultati: oggi nel browser, domani un database (vedi § 6)
 src/qualita.ts             qualità di partenza secondo il telefono, e il gradino imparato dalle corse precedenti
 src/info.ts                finestra «Come si gioca» e crediti, dal menu (?) e dalla presentazione
-src/logo.ts, marchio.ts    il logo: tracciati generati da scripts/logo.mjs e SVG che prende il colore del rione
+src/logo.ts, marchio.ts    il logo: «Quel Ramo» a lettere disegnate in scripts/logo.mjs (non un carattere), tracciati generati e SVG che prende il colore del rione
 src/tracciati.json         tracciati, chilometri e luoghi del programma (scripts/tracciati.mjs, da rilanciare se cambia una pista)
 src/menu.ts                schermata d'ingresso: caricamento e menu (tappa, auto, parco chiuso, meteo)
 src/pista.ts               dati della tappa e domande sulla strada (dove sono, quanto è larga, a che quota)
@@ -364,14 +501,31 @@ src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, 
                            dallo shader secondo la larghezza, porfido dove c'è), case, alberi, lampioni, porte,
                            segni delle gomme, fumo, polvere, scintille e scarico
 src/auto.ts                carica i modelli e ne fa auto: vernice, numero, fanali, polvere e bozzi nello shader
-src/auto-dati.ts           le quaranta auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
+src/auto-dati.ts           le 48 auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
 src/evento.ts              l'allestimento della gara: portali, LED, cordoli, torri faro, bandiere, fumogeni
 src/arrivo.ts              il traguardo: traliccio col cronometro, cronometristi, tribunetta, podio di legno con le coppe,
                            bandiere del rione, gazebo, ambulanza e carro attrezzi
 src/gente.ts               pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo BatchedMesh; il pubblico
                            si muove nel vertex shader (testa che segue l'auto, applausi, braccia alzate, chi si sporge,
                            bandiere, festa all'arrivo), apre l'ombrello con la pioggia e mette il giaccone con la neve
-src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta gente c'è vicino; campane a festa all'arrivo
+src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta gente c'è vicino, le ore dei campanili e i fuochi in
+                           lontananza (niente campane né scoppi forti all'arrivo: davano fastidio)
+src/isola.ts               l'Isola Viscontea
+src/uccelli.ts             gli uccelli del lago, dei versanti e della strada
+src/transenne.ts           le protezioni che si piegano dove si urta
+src/fumo.ts                il fumo dei camini d'inverno
+src/cime.ts                le otto cime della presentazione
+src/classifica.ts          la classifica in rete (Supabase)
+src/punti.ts               i punti di gare e coppe
+src/premi.ts, pezzi.ts, officina.ts   i premi per l'auto: quali e come si vincono, come sono fatti, il pannello per montarli
+src/radio.ts               la radio dell'auto
+src/duello.ts              la corsa in diretta contro un amico
+src/carriera.ts            le auto da vincere: quali, dove e quante mancano
+src/giocatore.ts           il pilota di chi gioca: volto, nome, classifica automatica
+src/trasferisci.ts         il link che porta il profilo su un altro apparecchio
+src/contatti.ts            a chi scrive chi vuole comparire nel gioco
+src/rivali.ts              i quindici piloti: volti, battute e il conto con chi ce l'ha con te
+src/fuochi.ts              i fuochi d'artificio di chi vince una coppa, tutti nello shader
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta
 src/case.ts                le case: tipo scelto da uso vero, area e altezza (persiane, tapparelle, condominio, capannone, pietra,
                            rimessa), finestre sempre intere, tetti col colmo o piani; sui pendii almeno un piano a monte
@@ -386,10 +540,13 @@ src/audio.ts               mix e suoni: motori (anche degli avversari, spazializ
 src/motore.ts              un motore per forma d'auto (cilindri, giri, timbro) e il cambio automatico a 4 marce
 src/motore.worklet.js      sintesi del motore campione per campione (AudioWorklet, caricato da un blob)
 src/comandi.ts             tastiera, gamepad, pulsanti touch
+src/lago.ts                l'acqua (riflesso dei monti cercato sul rilievo, fondale), le luci delle sponde, le vele e il battello
+src/pausa.ts               schermata di pausa: comandi, telecamera, audio, mappa e posizione (anche da tastiera e gamepad)
+src/replay.ts              registrazione di tutte le auto, regia delle telecamere e comandi del replay
 src/fantasma.ts            registrazione e riproduzione della corsa migliore (nel browser di chi gioca)
 src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi, retromarcia se incastrati,
                            ritmo ed elastico secondo il livello, in «Facile» lasciano passare
-src/assistenza.ts          livelli di difficoltà e guida assistita: sterzo che segue la strada, frenata
+src/assistenza.ts          livelli di difficoltà e aiuti: sterzo vicino alle transenne, frenata
                            automatica, ritorno in strada (lo usano anche le simulazioni)
 src/curve.ts               curve strette segnalate: frecce sull'asfalto e cartelli a chevron sulle transenne
 src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso)
@@ -400,15 +557,19 @@ scripts/auto-meshy.mjs     da un modello Meshy a un'auto del gioco
 scripts/auto-leggera.mjs   da un GLB di milioni di triangoli a un modello leggero (ritocchi in auto-ritocchi.json)
 scripts/ambiente-meshy.mjs pubblico, mezzi, cipressi, pezzi di case e oggetti di strada in un solo file
 scripts/monti.mjs          le montagne intorno a Lecco da Terrarium, una volta sola per tutte le tappe
+scripts/rilievo-10m.py     rilievo TINITALY a 10 m e Sentinel-2, base dei due script qui sotto
+scripts/monti-10m.py       le montagne del gioco a 10 m, con i colori veri
+scripts/panorama-cime.py   il panorama delle cime nella presentazione
 scripts/doppia-carreggiata.mjs  Belledo: le due carreggiate alla stessa quota e senza toccarsi
 scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
 scripts/topografia.py      altezze, usi e volumi mancanti delle case dal Database Geo-Topografico regionale
 src/auto-grande.ts         la finestra con l'auto grande da girare, dalla presentazione
 src/detti.ts               i detti lecchesi dei cartelloni, con la traduzione
 scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su AWS)
+scripts/larghezze.py       larghezza vera delle strade di gara dallo stesso rilievo
 scripts/fondo-strade.py    tratti di porfido/cubetti (OSM paving_stones) nel JSON della tappa
 scripts/tappe.json         punti di passaggio e porte dei luoghi di ogni tappa
-scripts/rally.json         percorsi, settori e porte delle prove del rally
+scripts/rally.json         percorsi, settori e porte delle gare extra (17–20)
 public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo quando serve)
 ```
 
@@ -435,25 +596,21 @@ public/piste/*.json        una tappa per file (Laorca: 0,7 MB, si scarica solo q
 
 ### Difficoltà e guida assistita (`src/assistenza.ts`)
 
-Le strade sono larghe come quelle vere (6–7 m) e le curve a gomito sono vere: senza aiuti un principiante
-sul telefono sbatte di continuo. Tre livelli nelle ⚙ Impostazioni (valgono dalla partenza successiva;
-per le prove anche `?livello=facile|normale|esperto`):
+Tre livelli nelle ⚙ Impostazioni (valgono dalla partenza successiva; per le prove anche
+`?livello=facile|normale|esperto`). In nessuno l'auto fa le curve da sola.
 
-| | Facile (predefinito) | Normale | Esperto |
+| | Facile (predefinito col dito) | Normale (predefinito sul computer) | Esperto |
 |---|---|---|---|
-| Sterzo che segue la strada | forte (0,85) | medio (0,55) | no |
-| Frenata automatica prima delle curve | piena | parziale | no |
-| Transenne | morbide: si struscia senza rimbalzi né testacoda | quasi morbide | dure, si rimbalza |
-| Urti tra auto | gentili, il giocatore pesa 2,5 volte | un po' gentili | veri |
+| Aiuto allo sterzo | solo vicino alle transenne e mentre si sterza | no | no |
+| Frenata automatica prima delle curve | sì | no | no |
+| Transenne | morbide | si perde velocità | dure, si rimbalza |
+| Urti tra auto | il giocatore pesa 2 volte | un po' gentili | veri |
 | Controllo di stabilità | pieno | pieno | ridotto (0,6) |
 | Ritorno in strada da solo | dopo 2 s fermo | dopo 2,5 s | dopo 3,5 s |
-| Avversari | al 86 % del passo, elastico dolce, lasciano passare | al 95 % | al 102 %, quasi senza elastico |
+| Avversari | lenti in curva, aspettano e lasciano passare | un po' più lenti in curva, elastico | al limite, quasi senza elastico |
 
-- **Sterzo che segue la strada:** il dito (o la tastiera) non gira il volante ma sposta la «corsia voluta»;
-  la corsia la tiene l'assistenza puntando un punto della strada più avanti, come fanno i piloti del computer.
-  Lasciato il dito l'auto resta dov'è e fa la curva da sola; dietro a un'auto lenta sceglie il lato libero.
 - **Frenata automatica:** stesso calcolo dei piloti (curvatura nei 70 m davanti, aderenza del meteo); sul
-  cruscotto si accende la spia «curva». Si spegne nelle impostazioni («Frenata automatica: No»).
+  cruscotto si accende la spia «curva». Nelle impostazioni si accende o si spegne in ogni livello.
 - **Gas automatico:** acceso di serie sui telefoni e sui tablet: si sterza soltanto, il pulsante del gas
   sparisce e il freno (più grande) toglie il gas. Si spegne nelle impostazioni.
 - **Ritorno in strada:** se l'auto non avanza (ferma, incastrata, al contrario) l'auto torna in mezzo alla
@@ -464,11 +621,18 @@ per le prove anche `?livello=facile|normale|esperto`):
   (si leggono da dietro); gialle le curve da rallentare, rosse sotto gli 11 m.
 - **Camera:** dall'alto guarda anche dove va la strada più avanti (anticipa la curva) e sale fino a 7 m in
   più nei tratti tortuosi; da dietro segue più calma.
-- **Misure** (bot «principiante»: riflessi di 250–350 ms, sterzo a scatti come col dito, gas sempre a fondo,
-  mai freno; 12 tappe, sole/pioggia/neve, le due viste): prima in media 190 urti a tappa, +229 % di tempo,
-  incastrato in 14 gare su 24, mai sul podio. In Facile 0,2–0,5 urti a tappa (massimo 5), tempo uguale
-  agli avversari di Facile (circa +10 % su quelli di Esperto), mai incastrato, podio in 60 gare su 72.
-  In Esperto lo stesso bot resta indietro di oltre il doppio: la sfida c'è ancora.
+- **Misure** (29 dicembre 2026, solo gas e sterzo mai toccato): prima a Laorca si arrivava in 136 s contro i
+  134 di chi guida bene. Ora in Normale ce ne vogliono 187, per più di metà del tempo contro le transenne.
+
+### Comandi e urti (`src/fisica.ts`, `src/comandi.ts`)
+
+- **I comandi si leggono a ogni passo di fisica** (60 al secondo), non a ogni fotogramma: l'auto risponde uguale a 30, 60, 120 e 144 Hz. Ruote, rollio e
+  beccheggio si disegnano fra un passo e l'altro come la posizione; la camera trema con un'onda continua, non a numeri casuali.
+- **Volante di chi gioca** (`VOLANTE`): la corsa intera dello sterzo vale a ogni velocità, la traiettoria segue il muso e col volante in fondo si rallenta.
+  Prima, a 80 km/h, tenere premuto mezzo secondo girava l'auto di 140 gradi. I piloti del computer guidano come prima, con gli stessi tempi.
+- **Urti fra auto**: scatole con la lunghezza e la larghezza vere di ogni modello; la lamiera si schiaccia in qualche passo invece di scattare, la spinta agisce sul
+  punto toccato, le gomme scivolano per un attimo (`sbandata`, a metà per chi gioca) e il pilota colpito alza il piede. Affiancati, i piloti si lasciano spazio.
+- A cronometro l'auto è uguale in tutti i livelli (`aiutiDi`), perché i tempi vanno nella stessa classifica.
 
 ### Fisica di guida (proposta iniziale; vedi sopra cosa si è fatto)
 
@@ -487,6 +651,12 @@ per le prove anche `?livello=facile|normale|esperto`):
 - Strada bagnata con riflessi quando piove davvero (meteo reale), fari accesi di notte.
 - **Livelli di dettaglio**: la pista divisa a tratti caricati man mano, edifici lontani semplificati,
   qualità scelta da sola misurando i primi secondi di gioco.
+
+**Caratteri.** Un carattere solo, Barlow Condensed. Il corsivo nerissimo (900) è per titoli, numeri e pulsanti; elenchi, nomi e testi
+stanno a 600 o 800 diritto. La presentazione ha una barra in alto con le sezioni (Gare, Luoghi, Premi, Tempo, Auto), che scende dopo la prima schermata;
+nella prima schermata le auto corrono davanti alla camera. Le sue foto (`public/landing/`) sono riprese dal gioco: se cambia molto la grafica, vanno rifatte.
+I pesi sono quattro: 900 corsivo; 800 per nomi e pulsanti secondari; 600 per elenchi, voci da toccare e scritte sopra la scena;
+500 per descrizioni e testi piccoli su fondo pieno.
 
 ### Meteo e ora (`src/meteo.ts`)
 
@@ -517,7 +687,7 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
     plausibile per l'ora e il mese veri (notte d'inverno dopo il tramonto, mattine d'inverno grigie). Il menu non aspetta
     mai: si disegna con la cache o la stima e si aggiorna quando arriva la risposta (chi aspetta, al più 3 s). Cache di
     10 minuti per frazione in `localStorage` (`giro.meteoVero.<tappa>`); il service worker non tocca Open-Meteo.
-  - **Sfide e rally:** nella «sfida un amico» vale il meteo del link; nel rally il tempo della partenza (con le sue
+  - **Sfide e rally:** nella «sfida un amico» vale il meteo del link; nelle gare lunghe il tempo della partenza (con le sue
     sfumature, salvate nella prova in corso) resta fisso fino alla fine, senza cambi; la sfida del giorno ha il suo.
   - **Per gli altri moduli** (per esempio la sfida del giorno):
 
@@ -533,7 +703,7 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
     ```
 
     Anche `meteoVeroSubito(id)` (solo cache o stima, senza aspettare) e `meteoVeroInArrivo(id)` (aspetta la rete fino a
-    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori del rally (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`).
+    12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`, `resinelli-1` … `resinelli-3`, `garlate-1` … `garlate-5`, `manzoniana-1` … `manzoniana-4`, `barro-1` … `barro-3`, `morterone-1` … `morterone-4`, `onno-1` … `onno-3`, `carenno-1` … `carenno-4`, `annone-1` … `annone-4`).
 - **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
   (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
   l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.
@@ -541,19 +711,21 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   vere sui lampioni più vicini al giocatore, che si spengono piano quando escono dal gruppo; finestre accese
   a caso (sul vetro delle facciate disegnate, sulle parti scure di quelle fotografiche); faro vero
   (SpotLight) per il giocatore e coni finti sull'asfalto per gli avversari; luci di posizione sempre accese.
-- **Pioggia:** gocce in uno shader (una scatola che segue la camera, nessun calcolo sulla CPU), asfalto scuro
+- **Pioggia:** gocce in uno shader (una scatola che segue la camera, nessun calcolo sulla CPU), di lunghezza e forza diverse, a scrosci,
+  inclinate dal vento e dalla velocità; più fitte col temporale. Asfalto scuro
   e lucido con pozzanghere a chiazze che riflettono e fanno i cerchi, lago più scuro e mosso, spruzzi dalle
   ruote, gocce sullo schermo nella vista da dietro (solo qualità alta), suono in `src/pioggia-audio.ts`
   (fruscio, picchiettio, tuoni) sul bus dell'ambienza di `audio.ts`.
-- **Neve:** fiocchi lenti che ondeggiano, neve sui tetti, sui marciapiedi, sui prati e sulle montagne
+- **Neve:** fiocchi di taglie diverse che ondeggiano e fanno mulinelli, sfocati vicino all'occhio; coltre con dossi e chiazze sottili, neve sui tetti, sui marciapiedi, sui prati e sulle montagne
   (secondo la normale verso l'alto), strada scura con neve ai bordi e due solchi puliti, tracce chiare,
   foschia fitta, suono ovattato (`audio.ovatta`) e vento basso.
-- **Vento:** bandierine e chiome che si muovono nello shader, più forte con la pioggia.
+- **Vento:** raffiche che attraversano il bosco (`GLSL_VENTO` in `src/meteo.ts`): si piegano gli alberi e la foresta, l'erba, le bandierine e
+  il fumo dei camini; quando tira forte volano le foglie. Forza e direzione sono quelle vere col tempo di adesso.
 - **Guida:** `fondoStrada.aderenza` in `src/fisica.ts`: ×0,85 con la pioggia, ×0,7 con la neve, ×0,95 con la
   nebbia (si frena anche più lungo); i piloti del computer vanno più piano in curva. Con l'aiuto alla guida
   tutte le auto arrivano in fondo a tutte le tappe (prove `gara` e `goffo` con le tre aderenze).
 - **Telefono e qualità bassa:** niente luci vere oltre il faro del giocatore, pioggia e neve più rade
-  (1600 gocce invece di 4200–7000), niente gocce sullo schermo.
+  (3400 gocce invece di 5200–7600), niente gocce sullo schermo.
 
 ### Auto
 
@@ -605,17 +777,17 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
 
 Un evento sportivo di oggi sopra la scena 3D viva: nero, bianco e il colore del rione a tinta piena. Una sola forma
 ricorrente, la tabella del numero di gara con due angoli tagliati (`--tabella`).
-- **Titolo** «Il Giro dei Rioni di Lecco». Carattere Barlow Condensed (OFL, in `public/fonts/`), niente CDN.
+- **Titolo** «Quel Ramo». Carattere Barlow Condensed (OFL, in `public/fonts/`), niente CDN.
 - **Vetrina:** `.vetrina` è un riquadro vuoto del menu; `cameraVetrina()` in `main.ts` mette l'auto scelta
   al suo centro (`camera.setViewOffset`) e grande quanto il riquadro, con la camera che oscilla piano fra
   muso e fianco dal lato del centro della strada (da fuori si vedrebbero i teli delle transenne a rovescio).
   All'ingresso la camera si avvicina; con «movimento ridotto» sta ferma. Gli avversari nel menu sono nascosti.
   Il cielo è quello del meteo scelto (non più la panoramica sfocata), così la scelta del tempo si vede subito.
 - **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata; trascinare la gira. Le doti sono barre a dieci
-  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 40 auto» apre il parco chiuso.
+  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 48 auto» apre il parco chiuso.
 - **Tappe:** una striscia che scorre (da `piste/indice.json`); la scelta mostra il tracciato vero. Classe `.tappa-b[data-t]`.
-  Entrando dal Rally la striscia mostra solo le sue prove.
-- **Modo e meteo:** interruttore Gara/Cronometro, qualifica sì o no (solo nel Giro) e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).
+  Le extra sono in fondo alla stessa striscia, staccate; anche lì si sceglie fra gara e cronometro (senza qualifica).
+- **Modo e meteo:** interruttore Gara/Cronometro, qualifica sì o no (solo nelle gare in città) e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).
 - **Parti:** classe `.parti`, anche Invio. Crediti obbligatori in basso, piccoli ma leggibili.
 - **Impaginazioni:** computer (tre colonne), tablet (due), telefono in verticale (titolo in alto, auto al
   centro, foglio di carta in basso con tutto a portata di pollice), telefono in orizzontale (tre colonne strette).
@@ -663,7 +835,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 
 ### Installabile, offline e da condividere (`src/pwa.ts`, `src/condividi.ts`, `scripts/pwa.mjs`)
 
-- **Manifest** `public/manifest.webmanifest`: «Giro dei Rioni», schermo intero, colori del gioco, icone 192, 512 e
+- **Manifest** `public/manifest.webmanifest`: «Quel Ramo», schermo intero, colori del gioco, icone 192, 512 e
   maskable in `public/icone/` (ricavate da `public/icona.svg`, il marchio del gioco), più `favicon.ico` e `icona-180.png` per iPhone.
   L'orientamento resta libero (`any`): il gioco preferisce l'orizzontale ma si gioca anche in verticale.
 - **Service worker:** a ogni `npm run build` il plugin `scripts/pwa.mjs` scrive `dist/sw.js` da `scripts/sw.js`, con una
@@ -684,7 +856,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   ```ts
   import { condividi, indirizzoGioco, mostraEsito } from './condividi'
   const esito = await condividi({
-    titolo: 'Il Giro dei Rioni di Lecco',                 // facoltativo
+    titolo: 'Quel Ramo',                 // facoltativo
     testo: 'Ti sfido sul Castello: 1:23,45',              // il messaggio, senza il link
     url: indirizzoGioco({ tappa: 'castello', sfida: 'abc' }), // facoltativo: se manca, il link al gioco
   })
@@ -708,7 +880,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 
 ## 6. Classifica e fantasmi
 
-Oggi i risultati si salvano solo nel browser. `src/risultati.ts` definisce `Risultato` e l'interfaccia `Archivio`
+I risultati si salvano nel browser e, se si vuole, nella classifica in rete (`src/classifica.ts`, tabelle e regole in `supabase/schema.sql`). `src/risultati.ts` definisce `Risultato` e l'interfaccia `Archivio`
 (`salva`, `migliori`): per le gare vere si scrive un secondo archivio che parla col database, senza toccare il gioco.
 Un tempo mandato dal browser si può falsificare, quindi il server deve ricontrollarlo prima di metterlo in classifica.
 
@@ -751,7 +923,7 @@ Ogni tappa si prova prima su una pagina nascosta (come fu per il Crapun 3D) e si
 
 ## 9. Decisioni aperte ❓
 
-1. ~~Nome del gioco~~: «Il Giro dei Rioni di Lecco».
+1. ~~Nome del gioco~~: «Quel Ramo» (dal 29 dicembre 2026; prima «Il Giro dei Rioni di Lecco»).
 2. Ordine delle tappe e rione d'arrivo (proposta: si parte da Santo Stefano e si arriva a Chiuso sul lago di Garlate).
 3. Guida più arcade (divertente subito) o più simulativa (più difficile)?
 4. Modelli delle auto: liberi CC0 oppure su misura (a pagamento)?
@@ -791,7 +963,7 @@ Regole: niente schermate che bloccano la corsa, ripartenza in un tasto, comandi 
 
 Proponile come aggiunte piccole e provabili, una alla volta:
 - **ora e meteo reali** di Lecco (Open-Meteo): nebbia sul lago la mattina, fari accesi la sera, strade bagnate;
-- **dettagli vivi a strade chiuse:** bandierine del rione, campane che suonano all'ora giusta, gabbiani sul
+- **dettagli vivi a strade chiuse:** bandierine del rione, gabbiani sul
   lungolago, panni stesi, gatti sui muretti (mai persone o traffico da investire);
 - **scorciatoie segrete** sulle strade vere (una scalinata, un vicolo), che valgono la pena solo a chi le conosce;
 - **fantasma** del proprio record e di quello del primo in classifica;
@@ -829,3 +1001,11 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 - Comune di Lecco, [Palio di Lecco – la città dei Rioni](https://www.comune.lecco.it/Novita/Notizie/Arriva-il-Palio-di-Lecco-la-citta-dei-Rioni-prima-edizione) (2025)
 - italia.it, [Chiesa dei Santi Vitale e Valeria a Olate](https://www.italia.it/it/lombardia/lecco/chiesa-dei-santi-vitale-e-valeria-ad-olate)
 - Wikivoyage, [Luoghi manzoniani](https://it.wikivoyage.org/wiki/Luoghi_manzoniani)
+
+## Filmato della presentazione e motori di ricerca
+
+- `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
+  `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
+  continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 26 gare;
+  la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.

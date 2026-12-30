@@ -33,7 +33,8 @@ export async function caricaFacciate(tappa: string, max = Infinity): Promise<Fac
   const voce = (await leggi())[tappa]
   if (!voce) return null
   // senza l'atlante le case restano con l'intonaco disegnato, ma con i colori veri
-  const trama = await caricaTrama(`./piste/${voce.atlante}`, max).catch(() => null)
+  // (le tappe senza foto buone non hanno atlante: meglio la facciata disegnata che un ritaglio storto)
+  const trama = voce.atlante ? await caricaTrama(`./piste/${voce.atlante}`, max).catch(() => null) : null
   return { trama, muri: voce.muri, colori: voce.colori ?? [] }
 }
 

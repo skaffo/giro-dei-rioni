@@ -9,6 +9,7 @@
 //   dalla previsione «stessa velocità di prima» (quasi sempre 0, ±1, ±2), a interi di lunghezza variabile.
 //   Così una tappa di tre chilometri sta in un paio di KB e il link entra in un messaggio di WhatsApp.
 
+import { nomePulito, SCONVENIENTE } from './nomi'
 import * as THREE from 'three'
 import { AUTO, COLORI_AUTO, formaValida, type Forma } from './auto'
 import { condividi, indirizzoGioco } from './condividi'
@@ -36,7 +37,7 @@ const VERSIONE = 1
 const OGNI = 6
 const Q_POS = 0.05
 const Q_ANGOLO = 2048
-const NOME_MAX = 16
+export const NOME_MAX = 16
 const PREFISSO = '#sfida='
 
 /** Il nome arriva da un link: niente caratteri di controllo né spazi strani, al più 16 caratteri. */
@@ -82,18 +83,18 @@ function fnv(b: Uint8Array, fine = b.length) {
   return h >>> 0
 }
 
-const base64url = (b: Uint8Array) => {
+export const base64url = (b: Uint8Array) => {
   let s = ''
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
-const daBase64url = (s: string) => {
+export const daBase64url = (s: string) => {
   if (!/^[A-Za-z0-9_-]*$/.test(s)) throw new Error('caratteri')
   const t = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4))
   return Uint8Array.from(t, (c) => c.charCodeAt(0))
 }
 
-async function passaDa(b: Uint8Array, flusso: GenericTransformStream, max: number) {
+export async function passaDa(b: Uint8Array, flusso: GenericTransformStream, max: number) {
   const lettore = new Blob([b as BlobPart]).stream().pipeThrough(flusso as unknown as ReadableWritablePair<Uint8Array, Uint8Array>).getReader()
   const pezzi: Uint8Array[] = []
   let tot = 0
@@ -109,7 +110,7 @@ async function passaDa(b: Uint8Array, flusso: GenericTransformStream, max: numbe
   for (const p of pezzi) { out.set(p, o); o += p.length }
   return out
 }
-const comprimeQui = () => { try { return typeof CompressionStream !== 'undefined' && !!new CompressionStream('deflate-raw') } catch { return false } }
+export const comprimeQui = () => { try { return typeof CompressionStream !== 'undefined' && !!new CompressionStream('deflate-raw') } catch { return false } }
 const decomprimeQui = () => { try { return typeof DecompressionStream !== 'undefined' && !!new DecompressionStream('deflate-raw') } catch { return false } }
 
 // ---------------------------------------------------------------- codifica
@@ -177,7 +178,7 @@ export async function decodificaSfida(testo: string): Promise<Lettura> {
     if (l.byte() !== VERSIONE) return { ok: false, motivo: 'versione' }
     const tappa = l.testo(32), meteo = l.testo(16), forma = l.testo(32), colore = l.testo(16)
     const tempo = l.uv() / 100
-    const nome = pulisciNome(l.testo(NOME_MAX * 4))
+    const scritto = pulisciNome(l.testo(NOME_MAX * 4)), nome = nomePulito(scritto) ? scritto : ''
     const ogni = l.byte(), n = l.uv()
     if (!TAPPE.has(tappa) || !(CONDIZIONI as string[]).includes(meteo) || !formaValida(forma) || !Object.hasOwn(COLORI_AUTO, colore)) throw new Error('valori')
     if (!(tempo >= 5 && tempo <= 3600) || ogni < 1 || ogni > 30 || n < 2 || n > 40000 || l.resto < n * 4) throw new Error('fuori misura')
@@ -235,13 +236,13 @@ export function testoSfida(tappa: string, meteo: Condizione, tempo: number, batt
   const dove = `${nomeTappa(tappa)} ${SOTTO[meteo]}`
   return battuto
     ? `Ho battuto ${battuto} a ${dove}: ${tempoCorto(tempo)}. Adesso tocca a te 😏🏁`
-    : `Ti sfido a ${dove}: ${tempoCorto(tempo)} nel Giro dei Rioni di Lecco. Riesci a battermi? 🏁`
+    : `Ti sfido a ${dove}: ${tempoCorto(tempo)} a Quel Ramo. Riesci a battermi? 🏁`
 }
 
 // ---------------------------------------------------------------- interfaccia
 const CHIAVE_NOME = 'giro.nome'
-const leggiNome = () => { try { return pulisciNome(localStorage.getItem(CHIAVE_NOME) ?? '') } catch { return '' } }
-const scriviNome = (s: string) => { try { localStorage.setItem(CHIAVE_NOME, s) } catch { /* pazienza */ } }
+export const leggiNome = () => { try { return pulisciNome(localStorage.getItem(CHIAVE_NOME) ?? '') } catch { return '' } }
+export const scriviNome = (s: string) => { try { localStorage.setItem(CHIAVE_NOME, s) } catch { /* pazienza */ } }
 
 interface Colori { rione: string; su: string }
 
@@ -251,7 +252,7 @@ export function apriCartellino(dove: HTMLElement, s: Sfida, c: Colori, scelte: {
   el.className = 'pannello sfida-cartellino'
   el.style.setProperty('--rione', c.rione); el.style.setProperty('--su', c.su)
   const auto = AUTO[s.forma]
-  el.innerHTML = `<div class="soprattitolo">Sfida · Il Giro dei Rioni</div>
+  el.innerHTML = `<div class="soprattitolo">Sfida · Quel Ramo</div>
     <p class="sfida-frase"><b>${esc(chi(s))}</b> ti sfida a <b>${esc(nomeTappa(s.tappa))}</b> ${SOTTO[s.meteo]}:</p>
     <div class="grande sfida-tempo">${tempoCorto(s.tempo)}<span>battilo!</span></div>
     <p class="sfida-auto"><i style="background:${COLORI_AUTO[s.colore]}"></i><span>Corre con la <b>${esc(auto.nome)}</b>: la vedrai in trasparenza davanti a te.</span></p>
@@ -305,10 +306,11 @@ export function apriCreaSfida(dove: HTMLElement, c: Colori, dati: Omit<Sfida, 'n
   input.addEventListener('input', prepara)
   manda.addEventListener('click', async () => {
     const nome = pulisciNome(input.value)
+    if (!nomePulito(nome)) { esito.textContent = SCONVENIENTE; input.focus(); input.select(); return }
     scriviNome(nome)
     const url = await pronto
     el.dataset.link = url
-    const r = await condividi({ titolo: 'Il Giro dei Rioni · sfida', testo: testoSfida(dati.tappa, dati.meteo, dati.tempo, battuto), url })
+    const r = await condividi({ titolo: 'Quel Ramo · sfida', testo: testoSfida(dati.tappa, dati.meteo, dati.tempo, battuto), url })
     esito.textContent = r === 'copiato' ? 'Link copiato: incollalo in chat ✓' : r === 'condiviso' ? 'Sfida mandata ✓' : ''
     // niente foglio né appunti: il link si mostra da copiare a mano
     if (r === 'no') { esito.innerHTML = 'Copia il link a mano:<input class="sfida-link" readonly>'; const i = esito.querySelector('input')!; i.value = url; i.select() }

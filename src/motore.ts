@@ -149,6 +149,14 @@ export const PROFILI: Record<string, Profilo> = {
   azzecca: monta(FAMILIARE, 'azzecca', 6200, { corpo: 0.6 }),
   ambrogio: monta(FURGONCINO, 'ambrogio', 5200),
   egidio: monta(OTTO, 'egidio', 7600, { inerzia: 20, marmitta: 2100 }),
+  bortolo: monta(PULCINA, 'bortolo', 6100, { scoppi: 0.8 }),
+  ferrer: monta(CORSA, 'ferrer', 8200, { scoppi: 1.6, marmitta: 2000 }),
+  perpetua: monta(PULCINA, 'perpetua', 6800, { ruvido: 0.7, corpo: 0.35 }),
+  fiumelatte: monta(CORSA, 'fiumelatte', 11000, { inerzia: 15, corpo: 0.4, scoppi: 1.4, marmitta: 3000 }),
+  troggia: monta(CORSA, 'troggia', 9000, { inerzia: 18, corpo: 0.55, scoppi: 2, marmitta: 2400 }),
+  pioverna: monta(CORSA, 'pioverna', 9600, { inerzia: 17, scoppi: 1.2 }),
+  legnone: monta(OTTO, 'legnone', 8200, { inerzia: 20, corpo: 0.5, marmitta: 1500 }),
+  esino: monta(OTTO, 'esino', 7800, { scoppi: 2, corpo: 0.7, marmitta: 1900 }),
 }
 
 /** Il motore di una forma d'auto; se la forma non c'è, quello della berlinetta. */
@@ -194,7 +202,7 @@ export class Cambio {
       obiettivo = p.minimo * 1.8; k = 14
     } else if (folle) {
       this.marcia = 1
-      obiettivo = p.minimo + gas * (p.limite + 300 - p.minimo)
+      obiettivo = p.minimo + gas * (p.limite * 0.6 - p.minimo) // in griglia si tiene in tiro senza arrivare al limitatore, che a raffica assorda
       k = gas > 0.05 ? p.inerzia * (0.5 + gas) : p.inerzia * 0.4
       this.caricoVoluto = gas
     } else {

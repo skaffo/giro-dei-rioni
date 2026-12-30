@@ -7,6 +7,7 @@
 // La vernice nella trama è magenta (#E0109A): lo shader toglie il magenta e ci mette il colore scelto, lasciando
 // com'è tutto il resto (bianco e nero della livrea, vetri, gomme).
 
+import { colorDisegno, GLSL_LIVREA } from './livree'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
@@ -18,7 +19,14 @@ export { AUTO, FORME, type Forma } from './auto-dati'
 
 /** I colori del giocatore. */
 export const COLORI_AUTO: Record<string, string> = {
-  rosso: '#e4101f', arancio: '#ff5a00', giallo: '#ffc800', verde: '#00a850', azzurro: '#00a8e8', blu: '#1a3fe0', viola: '#7a22d8', bianco: '#f2f3f0',
+  rosso: '#e4101f', bordeaux: '#7d1128', arancio: '#ff5a00', giallo: '#ffc800', lime: '#a8d60a', verde: '#00a850', bosco: '#14502f', turchese: '#00b8a4', azzurro: '#00a8e8', blu: '#1a3fe0', viola: '#7a22d8', rosa: '#ff4f9a', bianco: '#f2f3f0', sabbia: '#d9bf94', grigio: '#8b9299', nero: '#17191d',
+  'giallo-fluo': '#e6ff00', 'verde-fluo': '#39ff14', 'arancio-fluo': '#ff7a1a', fucsia: '#ff14a8', lilla: '#b99cff', acqua: '#7ff0e0', oro: '#c8961e', bronzo: '#8a5a2e',
+}
+/** Quanti colori stanno nel menu; gli altri si trovano in officina e nel profilo. */
+export const COLORI_NEL_MENU = 16
+export const NOMI_COLORI: Record<string, string> = {
+  rosso: 'Rosso', bordeaux: 'Bordeaux', arancio: 'Arancio', giallo: 'Giallo', lime: 'Lime', verde: 'Verde', bosco: 'Verde bosco', turchese: 'Turchese', azzurro: 'Azzurro', blu: 'Blu', viola: 'Viola', rosa: 'Rosa', bianco: 'Bianco', sabbia: 'Sabbia', grigio: 'Grigio', nero: 'Nero',
+  'giallo-fluo': 'Giallo fluo', 'verde-fluo': 'Verde fluo', 'arancio-fluo': 'Arancio fluo', fucsia: 'Fucsia', lilla: 'Lilla', acqua: 'Acqua', oro: 'Oro', bronzo: 'Bronzo',
 }
 
 export const formaValida = (f: string | null | undefined): f is Forma => !!f && (FORME as readonly string[]).includes(f)
@@ -55,8 +63,23 @@ export interface ModelloAuto {
 
 export interface Aspetto {
   sporco: { value: number }
+  /** fango, neve e acqua addosso (0-1), e un seme per non avere due auto sporche uguali */
+  addosso: { value: THREE.Vector4 }
   /** quattro bozzi: posizione nella scocca e profondità in metri */
   ammacchi: { value: THREE.Vector4[] }
+  dondola: { z: number; vz: number; x: number; vx: number }
+  /** livrea (livree.ts): quale disegno, e il suo colore */
+  livrea: { value: THREE.Vector4 }
+  /** i pezzi vinti (pezzi.ts): la tinta dei cerchi, e quale oggetto sul tetto */
+  cerchi: { value: THREE.Vector4 }
+  tetto: string
+  /** la vernice speciale: 0 di serie, 1 opaca, 2 metallizzata, 3 cangiante, 4 cromata, 5 sfumata, e il suo secondo colore */
+  finitura: { value: THREE.Vector4 }
+  numero: { value: THREE.Texture | null }
+  /** le linee accese sulla carrozzeria: colore, e 1 se ci sono (2 = arcobaleno, che scorre) */
+  neon: { value: THREE.Vector4 }
+  ora: { value: number }
+  arcobaleno: { cerchi: boolean; luci: boolean }
   prossimo: number
   molla: { y: number; v: number; yPrec: number; vyPrec: number; nuova: boolean }
   frequenza: number
@@ -155,6 +178,26 @@ function sfoltisci() {
   }
 }
 
+/** Manda una trama alla scheda grafica a strisce, una per fotogramma: una 2048 intera ferma la pagina anche 40 ms. */
+export async function trameAStrisce(r: THREE.WebGLRenderer, t: THREE.Texture, quadro: () => Promise<unknown>) {
+  const im = t.image as ImageBitmap | undefined, alta = 256
+  if (!im || typeof ImageBitmap === 'undefined' || !(im instanceof ImageBitmap) || im.height <= alta || t.flipY || (r.properties.get(t) as { __webglTexture?: unknown }).__webglTexture) { r.initTexture(t); return }
+  const strisce = await Promise.all(Array.from({ length: Math.ceil(im.height / alta) }, (_, i) => createImageBitmap(im, 0, i * alta, im.width, Math.min(alta, im.height - i * alta), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })))
+  await quadro()
+  // solo lo spazio, senza i dati; i livelli piccoli si rifanno una volta sola, all'ultima striscia
+  const mip = t.generateMipmaps
+  t.source.dataReady = false
+  try { r.initTexture(t) } finally { t.source.dataReady = true }
+  for (const [i, s] of strisce.entries()) {
+    const x = new THREE.Texture(s as unknown as HTMLImageElement)
+    t.generateMipmaps = mip && i === strisce.length - 1
+    r.copyTextureToTexture(x, t, null, new THREE.Vector2(0, i * alta))
+    s.close()
+    await quadro()
+  }
+  t.generateMipmaps = mip
+}
+
 /** L'auto esce di scena: il suo modello può essere buttato. Si guarda dopo, non subito: chi congeda un'auto e ne
  *  crea un'altra uguale (una nuova griglia con le stesse auto) non deve scaricarla di nuovo. */
 export function congeda(m: ModelloAuto) {
@@ -222,7 +265,7 @@ function trameOmbra() {
 }
 
 // ---------------------------------------------------------------- l'auto
-const VETRO = new THREE.MeshStandardMaterial({ color: '#0a0d12', roughness: 0.12, metalness: 0.1, envMapIntensity: 0.8, side: THREE.DoubleSide })
+const VETRO = new THREE.MeshStandardMaterial({ color: '#13181c', roughness: 0.16, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide })
 
 export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = false, forma: Forma = 'gerenzone'): ModelloAuto {
   if (!formaValida(forma)) forma = 'gerenzone'
@@ -243,7 +286,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   })
 
   const aspetto: Aspetto = {
-    sporco: { value: 0 }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0,
+    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, cerchi: { value: new THREE.Vector4() }, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
     molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true },
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },
@@ -252,9 +295,18 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   const gomme = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 })
   if (trasparente) for (const m of [carrozzeria, gomme]) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false }
   // qualche sbavatura di magenta è finita sulle gomme: lì torna grigia
+  const tinteRuote = { cerchi: aspetto.cerchi, raggioRuota: { value: M.r } }
   gomme.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(diffuseColor.g), smoothstep(0.02, 0.1, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g));`)
+    Object.assign(sh.uniforms, tinteRuote)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRuota;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRuota = position.yz;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 cerchi;\nuniform float raggioRuota;\nvarying vec2 vRuota;').replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(diffuseColor.g), smoothstep(0.02, 0.1, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g));
+      // cerchi vinti: si tinge il chiaro dentro il cerchio, i vuoti fra le razze e la gomma restano neri
+      float chiaroR = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), rR = length(vRuota) / raggioRuota, bordoR = smoothstep(0.575, 0.59, rR) * (1.0 - smoothstep(0.64, 0.655, rR));
+      float tintoR = cerchi.w * max(bordoR, (1.0 - smoothstep(0.66, 0.74, rR)) * smoothstep(0.035, 0.16, chiaroR)); // il bordo c'è sempre: si vede anche sui cerchi neri
+      diffuseColor.rgb = mix(diffuseColor.rgb, cerchi.rgb * clamp(0.45 + chiaroR, 0.0, 1.0), tintoR);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      metalnessFactor *= 1.0 - tintoR * 0.75;`)
   }
   vernicia(carrozzeria, { forma, aspetto, numero, faro, stop, retro, frecce })
 
@@ -316,12 +368,12 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
   const D = AUTO[a.forma], M = MISURE[a.forma], q = (v?: number[]) => new THREE.Vector4(...((v ?? [0, -9, 0, 0]) as [number, number, number, number]))
   const vivo = (f: () => number) => ({ get value() { return f() } }) // letto a ogni fotogramma
   const uni: Record<string, { value: unknown }> = {
-    sporco: a.aspetto.sporco, ammacchi: a.aspetto.ammacchi,
+    sporco: a.aspetto.sporco, addosso: a.aspetto.addosso, ammacchi: a.aspetto.ammacchi, livrea: a.aspetto.livrea,
     luceA: { value: q(D.luci.davanti[0]) }, luceB: { value: q(D.luci.davanti[1]) }, luceD: { value: q(D.luci.dietro) },
     disegna: { value: new THREE.Vector2(D.luci.disegna === 'entrambe' ? 1 : 0, D.luci.disegna ? 1 : 0) },
     accese: { value: new THREE.Vector4() }, frecciaSD: { value: new THREE.Vector2() },
     lunga: { value: M.L }, zLuce: { value: D.luci.fino ?? 99 }, alta: { value: M.H },
-    numero: { value: a.numero > 0 ? tramaNumero(a.numero) : null },
+    numero: a.aspetto.numero, finitura: a.aspetto.finitura, neon: a.aspetto.neon, oraNeon: a.aspetto.ora,
     numTetto: { value: new THREE.Vector4(D.tetto[0], D.tetto[1], 0, a.numero > 0 ? 1 : 0) },
     numPorta: { value: new THREE.Vector4(...(D.porta ?? [0, 0, 1]), D.porta && a.numero > 0 ? 1 : 0) },
     lampeggio: vivo(() => !D.lampeggia ? 0 : document.documentElement.classList.contains('meno-movimento') ? 1.2 : Math.floor(performance.now() / 190) % 4 < 2 ? 1 : -1),
@@ -346,12 +398,17 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float zLuce, sporco, lunga, alta, lampeggio, lampY;
+        uniform vec4 addosso, finitura, neon;
+        uniform float oraNeon;
+        float spH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
+        float spR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(spH(i), spH(i + vec2(1.0, 0.0)), f.x), mix(spH(i + vec2(0.0, 1.0)), spH(i + 1.0), f.x), f.y); }
         uniform vec4 luceA, luceB, luceD, accese, numTetto, numPorta;
         uniform vec2 disegna, frecciaSD;
         uniform sampler2D numero;
         varying float vBozzo;
         varying vec3 vPos;
         varying vec3 vNor;
+        ${GLSL_LIVREA}
         // 1 dentro il riquadro della luce (uguale a destra e a sinistra), sfumato sul bordo
         float riquadro(vec4 l) {
           vec2 d = abs(vec2(abs(vPos.x) - l.x, vPos.y - l.y)) - l.zw;
@@ -367,6 +424,16 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         float rg = tr.r - tr.g, bg = tr.b - tr.g;
         float vernice = clamp(rg / 0.74, 0.0, 1.25) * smoothstep(0.05, 0.16, bg / max(rg, 0.004));
         vec3 resto = max(tr - vernice * vec3(0.7454, 0.0052, 0.3231), 0.0);
+        // vernici speciali: la cangiante gira di colore dove la lamiera sfugge allo sguardo, la sfumata va verso la coda
+        if (finitura.x > 2.5 && finitura.x < 3.5) colVernice = mix(finitura.yzw, colVernice, smoothstep(0.12, 0.62, abs(dot(normalize(vNormal), normalize(vViewPosition)))));
+        else if (finitura.x > 4.5) colVernice = mix(colVernice, finitura.yzw, 1.0 - smoothstep(-lunga * 0.34, lunga * 0.42, vPos.z));
+        else if (finitura.x > 3.5) {
+          // cromata: cielo chiaro sopra, terra scura sotto, con lo stacco netto dell'orizzonte come nel metallo vero
+          float oriz = reflect(-normalize(vViewPosition), normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0)).y;
+          colVernice = mix(colVernice, vec3(1.0), 0.45) * mix(0.16, 1.5, smoothstep(0.0, 0.1, oriz)) * (1.0 - 0.45 * smoothstep(0.25, 0.9, oriz));
+        } else if (finitura.x > 1.5) colVernice *= 0.5 + 1.15 * pow(abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.6); // metallizzata: piena di fronte, fonda di taglio
+        else if (finitura.x > 0.5) colVernice = mix(colVernice, vec3(dot(colVernice, vec3(0.3, 0.6, 0.1))), 0.22) * 0.72;
+        colVernice = mix(colVernice, livrea.yzw, clamp(disegnoLivrea(vPos, vNor.y, alta, lunga), 0.0, 1.0));
         diffuseColor.rgb = resto + vernice * colVernice;
         // il numero di gara, proiettato dall'alto e sulle portiere
         float tinta = 1.0;
@@ -389,17 +456,51 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         float chiazze = 0.8 + 0.2 * sin(vPos.z * 9.0 + sin(vPos.y * 13.0) * 3.0) * sin(vPos.y * 8.0);
         float polvere = clamp(sporco * (0.06 + 0.8 * basso) * chiazze, 0.0, 0.75);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.36, 0.29), polvere * 0.85);
-        float graffio = clamp(vBozzo * 35.0, 0.0, 1.0);
+        // fango: le ruote lo tirano sulle fiancate, più in basso e dietro ogni ruota, e la coda se lo prende tutto
+        float fango = 0.0, neveA = 0.0;
+        if (addosso.x > 0.01 || addosso.y > 0.01) {
+          float h = vPos.y / alta, coda = smoothstep(-lunga * 0.36, -lunga * 0.5, vPos.z);
+          vec2 pf = abs(vNor.x) > 0.5 ? vPos.zy : vPos.xy; pf += addosso.w + (vPos.x > 0.0 ? 7.0 : 0.0);
+          // le scie dietro le ruote: davanti a z = 0,31 della lunghezza, dietro a -0,31
+          float scia = max(exp(-pow((vPos.z - lunga * 0.2) / (lunga * 0.12), 2.0)), exp(-pow((vPos.z + lunga * 0.41) / (lunga * 0.1), 2.0)));
+          float quota = 0.2 + 0.24 * scia + 0.3 * coda;
+          // rumore a più scale, ogni volta girato: niente quadretti
+          vec2 g1 = mat2(0.8, 0.6, -0.6, 0.8) * pf; float larghe = 0.6 * spR(pf * 3.7) + 0.4 * spR(g1 * 8.3 + 3.0), fini = 0.45 * spR(g1 * 31.0) + 0.35 * spR(pf * 67.0 + 9.0) + 0.2 * spR(g1 * 131.0);
+          float schizzi = 1.0 - smoothstep(quota - 0.16, quota + 0.24, h + (larghe - 0.5) * 0.3);
+          fango = addosso.x * clamp(schizzi * (0.45 + 0.75 * smoothstep(0.66 - 0.55 * schizzi, 0.86 - 0.5 * schizzi, 0.35 * larghe + 0.65 * fini)), 0.0, 1.0) * (1.0 - smoothstep(0.75, 0.95, vNor.y));
+          vec3 terraF = mix(vec3(0.15, 0.112, 0.075), vec3(0.27, 0.215, 0.155), fini) * (1.0 - 0.35 * addosso.z);
+          diffuseColor.rgb = mix(diffuseColor.rgb, terraF, fango * 0.93);
+          // neve: si pianta sulla coda e in basso, e resta in un velo su quello che guarda in su
+          float su = smoothstep(0.7, 0.95, vNor.y) * smoothstep(0.42, 0.62, larghe + 0.25 * fini);
+          neveA = addosso.y * clamp(schizzi * (0.4 + 0.8 * smoothstep(0.3, 0.62, 0.5 * larghe + 0.5 * fini + 0.12 * coda)) + 0.6 * su, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), neveA * 0.92);
+        }
+        float graffio = clamp(vBozzo * 24.0, 0.0, 1.0);
         float righe = 0.5 + 0.5 * sin(vPos.z * 160.0 + vPos.y * 45.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05), vec3(0.4), righe * righe), graffio * 0.6);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05), vec3(0.4), righe * righe), graffio * 0.42);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(min(roughnessFactor, 0.55), 0.9, max(polvere, graffio));`)
+        float vern = min(vernice, 1.0) * tinta;
+        roughnessFactor = min(roughnessFactor, 0.55);
+        if (finitura.x > 0.5) roughnessFactor = mix(roughnessFactor, finitura.x < 1.5 ? 0.82 : finitura.x < 2.5 ? 0.4 : finitura.x < 3.5 ? 0.3 : finitura.x < 4.5 ? 0.1 : roughnessFactor, vern);
+        roughnessFactor = mix(roughnessFactor, 0.9, max(max(polvere, graffio), max(fango * (1.0 - 0.6 * addosso.z), neveA)));
+        // sotto la pioggia la vernice pulita è lucida
+        roughnessFactor = mix(roughnessFactor, 0.12, addosso.z * 0.6 * (1.0 - max(max(fango, neveA), polvere)));`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        metalnessFactor *= (1.0 - vernice) * tinta * 0.7;`)
+        metalnessFactor *= (1.0 - vernice) * tinta * 0.7;
+        if (finitura.x > 1.5 && finitura.x < 4.5) metalnessFactor = mix(metalnessFactor, finitura.x < 2.5 ? 0.6 : finitura.x < 3.5 ? 0.45 : 0.96, vern * (1.0 - max(polvere, max(fango, neveA))));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float lum = dot(tr, vec3(0.3, 0.6, 0.1)), nonVernice = 1.0 - smoothstep(0.1, 0.35, vernice);
         // di notte un filo di luce propria: l'auto si legge anche vista da dietro, lontano dai lampioni
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp((accese.x - 0.3) / 5.0, 0.0, 1.0);
+        if (neon.w > 0.5) {
+          // una linea lungo le fiancate che sale verso la coda, il giro dei paraurti e due righe sul tetto e sul cofano
+          float hN = vPos.y / alta, zN = vPos.z / lunga, axN = abs(vPos.x), riga = 0.33 + 0.07 * smoothstep(0.1, -0.42, zN), w = 0.012 + fwidth(hN);
+          bool sopraN = vNor.y > 0.62 && hN > 0.4;
+          float dN = sopraN ? abs(axN - 0.46) * 0.55 : abs(hN - riga), kN = smoothstep(w * 1.5, w * 0.5, dN), alone = exp(-dN * dN * 700.0) * 0.28;
+          vec3 cN = neon.rgb;
+          if (neon.w > 1.5) cN = 0.5 + 0.5 * cos(6.2832 * (zN * 1.1 + oraNeon + vec3(0.0, 0.33, 0.67)));
+          totalEmissiveRadiance += cN * (kN * 2.6 + alone) * (1.0 - 0.6 * max(fango, neveA));
+        }
         if (vPos.z > lunga * 0.1 && vNor.z > -0.2) {
           float k = max(riquadro(luceA), riquadro(luceB)) * nonVernice;
           float acceso = max(smoothstep(0.12, 0.5, lum), disegna.x * riquadro(luceA));
@@ -422,30 +523,50 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
           material.clearcoat *= 1.0 - max(polvere, graffio);
+          if (finitura.x > 0.5 && finitura.x < 1.5) material.clearcoat *= 1.0 - vern * 0.95;
         #endif`)
   }
   m.customProgramCacheKey = () => 'auto-giro'
 }
 
+/** Mette (o toglie, con null) la livrea di un rione sulla vernice dell'auto. */
+export function vesti(m: ModelloAuto, l: { disegno: number; colore: string } | null, vernice: string) {
+  if (!l) { m.aspetto.livrea.value.set(0, 0, 0, 0); return }
+  const c = new THREE.Color(colorDisegno(l.colore, vernice)); m.aspetto.livrea.value.set(l.disegno, c.r, c.g, c.b)
+}
+
+/** Il numero di gara sul tetto e sulle portiere. */
+export function numera(m: ModelloAuto, n: number) { m.aspetto.numero.value = tramaNumero(n) }
+
+/** Una botta da un'altra auto: la lamiera rientra dove si sono toccate e la scocca dà uno scossone.
+ *  (nx, nz) = da che parte arriva la spinta, nel mondo. */
+export function ammacca(m: ModelloAuto, a: Auto, x: number, z: number, nx: number, nz: number, forza: number) {
+  const s = m.aspetto, sn = Math.sin(a.θ), cs = Math.cos(a.θ), dx = x - a.x, dz = z - a.z
+  const lz = THREE.MathUtils.clamp(dx * sn + dz * cs, -s.d.L / 2, s.d.L / 2), lx = THREE.MathUtils.clamp(dx * cs - dz * sn, -s.d.W / 2, s.d.W / 2)
+  if (forza > 0.1) {
+    const vicino = s.ammacchi.value.find((b) => Math.hypot(b.x - lx, b.z - lz) < 0.45), b = vicino ?? s.ammacchi.value[s.prossimo++ % 4]
+    if (!vicino) b.set(lx, s.d.quota, lz, 0)
+    b.w = Math.min(0.1, b.w + forza * 0.075)
+    s.sporco.value = Math.min(1, s.sporco.value + forza * 0.05)
+  }
+  s.dondola.vz += (nx * cs - nz * sn) * forza * 1.9; s.dondola.vx += (nx * sn + nz * cs) * forza * 1.2; s.molla.v += forza * 0.5
+}
+
 /** Un passo di vita dell'auto (lo chiama la gara a ogni passo di fisica): la polvere cresce con la
  *  strada fatta e con le sgommate, gli urti contro le transenne lasciano un bozzo, la scocca molleggia
  *  sulle gobbe e sui cambi di pendenza. Niente numeri casuali: si rigioca uguale. */
-export function vivi(m: ModelloAuto, a: Auto, dt: number) {
+export function vivi(m: ModelloAuto, a: Auto, dt: number, clima = { bagnato: 0, pioggia: 0, manto: 0 }) {
   const s = m.aspetto, v = a.velocità
-  s.sporco.value = Math.min(1, s.sporco.value + dt * (v * 0.00028 + a.slittamento * 0.012))
-  const u = a.urto
-  if (u && u.forza > 0.12) {
-    const dx = u.x - a.x, dz = u.z - a.z, sn = Math.sin(a.θ), cs = Math.cos(a.θ)
-    const lz = THREE.MathUtils.clamp(dx * sn + dz * cs, -s.d.L / 2 + 0.2, s.d.L / 2 - 0.2)
-    const lx = Math.sign(dx * cs - dz * sn || 1) * s.d.W / 2 // sul fianco che ha toccato
-    // un bozzo vicino a uno già fatto lo approfondisce, se no se ne fa uno nuovo
-    const vicino = s.ammacchi.value.find((b) => Math.hypot(b.x - lx, b.z - lz) < 0.3)
-    const b = vicino ?? s.ammacchi.value[s.prossimo++ % 4]
-    if (!vicino) b.set(lx, s.d.quota, lz, 0)
-    b.w = Math.min(0.045, b.w + u.forza * 0.03)
-    s.sporco.value = Math.min(1, s.sporco.value + u.forza * 0.04)
-    s.molla.v += u.forza * 0.6
-  }
+  // l'acqua lava la polvere; il fango viene dal bordo della strada, molto di più se è bagnato; la neve si attacca col manto
+  const ad = s.addosso.value, { bagnato, pioggia, manto } = clima, asciutto = 1 - Math.max(bagnato, manto)
+  s.sporco.value = THREE.MathUtils.clamp(s.sporco.value + dt * ((v * 0.0004 + a.slittamento * 0.012) * asciutto - pioggia * 0.02), 0, 1)
+  const bordo = Math.abs(a.pos.d) > a.pos.larghezza / 2 - 1.5 ? 1 : 0, umido = bagnato * (1 - manto)
+  ad.x = Math.min(1, ad.x + dt * v * (umido * (0.0011 + 0.002 * bordo) + asciutto * bordo * 0.0006) * (1 - 0.7 * ad.x))
+  ad.y = THREE.MathUtils.clamp(ad.y + dt * (manto > 0.3 ? v * (0.0011 + 0.0016 * bordo) * manto * (1 - 0.7 * ad.y) : -0.02), 0, 1)
+  ad.z += (Math.max(pioggia, bagnato * 0.5) - ad.z) * Math.min(1, dt * 0.4)
+  // dondolio dopo una botta: rollio e beccheggio tornano a posto oscillando
+  const dn = s.dondola
+  for (const k of ['z', 'x'] as const) { const vk = k === 'z' ? 'vz' : 'vx'; dn[vk] += (-190 * dn[k] - 9 * dn[vk]) * dt; dn[k] = THREE.MathUtils.clamp(dn[k] + dn[vk] * dt, -0.13, 0.13) }
   // molleggio: una molla smorzata spinta dall'accelerazione verticale della strada
   const ml = s.molla
   if (ml.nuova) { ml.yPrec = a.y; ml.vyPrec = 0; ml.nuova = false }
@@ -461,9 +582,9 @@ export function vivi(m: ModelloAuto, a: Auto, dt: number) {
 /** Auto come uscita dal garage: per una corsa nuova. */
 export function pulisci(m: ModelloAuto) {
   const s = m.aspetto
-  s.sporco.value = 0
+  s.sporco.value = 0; s.addosso.value.set(0, 0, 0, s.addosso.value.w)
   for (const b of s.ammacchi.value) b.set(0, -9, 0, 0)
-  s.prossimo = 0
+  s.prossimo = 0; Object.assign(s.dondola, { z: 0, vz: 0, x: 0, vx: 0 })
   Object.assign(s.molla, { y: 0, v: 0, nuova: true })
   m.scocca.position.y = 0
 }

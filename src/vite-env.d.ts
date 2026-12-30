@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-interface ImportMetaEnv { readonly VITE_MAPILLARY_TOKEN?: string }
+interface ImportMetaEnv { readonly VITE_MAPILLARY_TOKEN?: string; readonly VITE_SUPABASE_URL?: string; readonly VITE_SUPABASE_KEY?: string }
 
 // n8ao (CC0) non ha i tipi: qui solo quello che usa src/effetti.ts
 declare module 'n8ao' {

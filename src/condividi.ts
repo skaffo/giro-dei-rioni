@@ -39,7 +39,7 @@ export function indirizzoGioco(parametri: Record<string, string> = {}): string {
  * - 'copiato' se il testo e il link sono finiti negli appunti (dove navigator.share manca o è bloccato),
  * - 'no' se non è riuscito niente: in quel caso conviene mostrare il link da copiare a mano.
  */
-export async function condividi({ titolo = 'Il Giro dei Rioni di Lecco', testo = '', url = indirizzoGioco() }: Condivisione = {}): Promise<Esito> {
+export async function condividi({ titolo = 'Quel Ramo', testo = '', url = indirizzoGioco() }: Condivisione = {}): Promise<Esito> {
   const dati: ShareData = { title: titolo, text: testo, url }
   try {
     if (navigator.share && (!navigator.canShare || navigator.canShare(dati))) { await navigator.share(dati); return 'condiviso' }

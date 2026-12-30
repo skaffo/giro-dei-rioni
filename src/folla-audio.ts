@@ -1,28 +1,30 @@
 // Il suono del pubblico, tutto sintetizzato: il brusio della gente che aspetta, l'applauso e il boato quando passi,
-// e all'arrivo la festa con le campane della chiesa vicina. Usa il contesto e i rumori di audio.ts (BusMeteo,
+// più forti all'arrivo; e il campanile vicino, che batte le ore. Usa il contesto e i rumori di audio.ts (BusMeteo,
 // collegato con Audio.suAvvio) e passa dal bus dell'ambienza: si attenua in pausa e tace con il muto.
 // gente.ts dice quanta gente c'è vicino alla telecamera e quanto è forte la festa (più vicino all'arrivo, più forte).
 
 import type { BusMeteo } from './audio'
 
-/** Un applauso di folla: tanti battiti di mani brevi, a caso, ognuno con il suo timbro. Si ripete senza cuciture. */
-function applauso(ctx: BaseAudioContext, secondi = 4, mani = 70) {
+/** Un applauso di folla sentito da qualche metro: centinaia di mani al secondo, ognuna morbida e quasi tutte lontane, sopra un
+ *  fruscio che le lega. Se sono poche e secche non sembra una folla: scoppietta. Si ripete senza cuciture. */
+function applauso(ctx: BaseAudioContext, secondi = 4, mani = 520) {
   const sr = ctx.sampleRate, n = Math.floor(sr * secondi), b = ctx.createBuffer(2, n, sr)
   for (let c = 0; c < 2; c++) {
     const d = b.getChannelData(c)
     for (let k = 0; k < mani * secondi; k++) {
-      const t0 = Math.floor(Math.random() * n), forza = 0.25 + Math.random() * 0.75, durata = Math.floor(sr * (0.006 + Math.random() * 0.01))
-      // un battito: rumore che si spegne subito, appena «colorato» dal passa-basso a un polo
+      // le vicine sono poche: la forza scende in fretta. Il battito sale in 3 ms e si spegne in una ventina
+      const t0 = Math.floor(Math.random() * n), forza = 0.15 + 0.5 * Math.random() ** 3, sale = sr * 0.003, cala = sr * (0.012 + Math.random() * 0.014), lisc = 0.12 + Math.random() * 0.2, lungo = Math.floor(cala * 3)
       let y = 0
-      const lisc = 0.25 + Math.random() * 0.5
-      for (let i = 0; i < durata * 3; i++) {
+      for (let i = 0; i < lungo; i++) {
         y += (Math.random() * 2 - 1 - y) * lisc
-        d[(t0 + i) % n] += y * forza * Math.exp(-i / durata)
+        d[(t0 + i) % n] += y * forza * Math.min(1, i / sale) * Math.exp(-i / cala)
       }
     }
+    // tutti allo stesso livello medio, e le punte arrotondate invece che lasciate scattare
     let m = 0
-    for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i]))
-    for (let i = 0; i < n; i++) d[i] /= m * 1.6
+    for (let i = 0; i < n; i++) m += d[i] * d[i]
+    m = Math.sqrt(m / n)
+    for (let i = 0; i < n; i++) d[i] = Math.tanh((d[i] / m) * 0.45) * 0.2
   }
   return b
 }
@@ -35,7 +37,8 @@ export class SuonoFolla {
   private campaneG: GainNode | null = null
   private vicini = 0
   private festa = 0
-  private suonate = false
+  private arrivati = false
+  private daQuando = 0
 
   /** Da chiamare una volta, quando audio.ts è pronto. */
   collega(bus: BusMeteo) {
@@ -59,7 +62,7 @@ export class SuonoFolla {
     // le mani: l'applauso registrato qui sopra, letto a due velocità per non sentire il giro
     this.mani = gain(0)
     const ap = applauso(ctx)
-    for (const r of [1, 0.93]) loop(ap, r).connect(filtro('highpass', 500)).connect(filtro('peaking', 2200, 0.8)).connect(gain(0.6)).connect(this.mani)
+    for (const r of [1, 0.93]) loop(ap, r).connect(filtro('highpass', 350)).connect(filtro('lowpass', 3000, 0.5)).connect(gain(0.6)).connect(this.mani)
     this.mani.connect(bus.ambiente)
 
     // il boato quando l'auto passa davanti: un «oooh» largo di tante voci
@@ -83,16 +86,18 @@ export class SuonoFolla {
   /** vicini = 0 … 1 quanta gente c'è attorno alla telecamera; festa = 0 … 1 dopo il traguardo, già attenuata con la distanza. */
   aggiorna(vicini: number, festa: number) {
     this.vicini = vicini; this.festa = festa
-    if (festa > 0.05 && !this.suonate) { this.suonate = true; this.campane() }
-    if (festa === 0) this.suonate = false
+    if (festa > 0.05 && !this.arrivati) this.daQuando = this.bus?.ctx.currentTime ?? 0
+    this.arrivati = festa > 0.05
     this.applica()
   }
 
   private applica() {
     if (!this.bus) return
-    const t = this.bus.ctx.currentTime, v = this.vicini, f = this.festa
+    const t = this.bus.ctx.currentTime, v = this.vicini
+    // l'applauso è pieno all'arrivo e dopo qualche secondo si calma: sotto il pannello dei risultati resta un fondo
+    const f = this.festa * (0.3 + 0.7 * Math.exp(-Math.max(0, t - this.daQuando - 3) / 4))
     this.brusio!.gain.setTargetAtTime(0.05 + v * 0.22, t, 0.6)
-    this.mani!.gain.setTargetAtTime(Math.min(0.75, v * v * 0.55 + f * 0.6), t, 0.35)
+    this.mani!.gain.setTargetAtTime(Math.min(0.6, v * v * 0.35 + f * 0.5), t, 0.35)
     this.boato!.gain.setTargetAtTime(Math.min(0.35, v * v * v * 0.25 + f * 0.18), t, 0.4)
   }
 
@@ -110,15 +115,23 @@ export class SuonoFolla {
     }
   }
 
-  /** Campane a festa: tre campane che si rincorrono per una ventina di secondi, sempre un po' fuori tempo. */
-  private campane() {
+  /** Il campanile batte le ore: `n` rintocchi lenti, sulla nota di quella campana. */
+  ore(n: number, nota: number, forza: number) {
+    if (!this.bus || this.festa > 0) return
+    const t0 = this.bus.ctx.currentTime + 0.1
+    for (let k = 0; k < n; k++) this.rintocco(nota, t0 + k * 1.7, forza)
+  }
+
+  /** Un fuoco d'artificio fra `fra` secondi, sentito da lontano: un tonfo ovattato che si apre piano e rotola fra i monti. */
+  scoppio(fra: number, forza: number) {
     if (!this.bus) return
-    const t0 = this.bus.ctx.currentTime + 0.8, note = [392, 330, 262]
-    let t = t0
-    for (let k = 0; t < t0 + 22; k++) {
-      const n = note[k % 3], piano = Math.min(1, (t - t0) / 3) * Math.min(1, (t0 + 22 - t) / 5)
-      this.rintocco(n, t, 0.5 + 0.5 * piano)
-      t += 0.62 + (Math.random() - 0.5) * 0.12
+    const { ctx, marrone, ambiente } = this.bus, t = ctx.currentTime + fra
+    for (const [f, vol, dopo, sale, dura] of [[120, 0.5, 0, 0.05, 0.9], [85, 0.2, 0.45, 0.25, 1.6]]) {
+      const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain()
+      s.buffer = marrone; s.loop = true; q.type = 'lowpass'; q.frequency.value = f
+      g.gain.setValueAtTime(0, t + dopo); g.gain.linearRampToValueAtTime(vol * forza, t + dopo + sale); g.gain.exponentialRampToValueAtTime(0.0005, t + dopo + dura)
+      s.connect(q).connect(g).connect(ambiente)
+      s.start(t + dopo, Math.random()); s.stop(t + dopo + dura + 0.05)
     }
   }
 }

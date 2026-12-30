@@ -1,75 +1,283 @@
 // La pagina di presentazione, prima del gioco: la prima schermata è la città vera del gioco ripresa in volo (la disegna
-// main.ts dietro la pagina), poi il programma delle tappe e il parco auto. Il gioco si carica mentre si legge.
+// main.ts dietro la pagina), poi le gare sulla carta e il parco auto. Il gioco si carica mentre si legge.
 
+import { attivaCime, sezioneCime } from './cime'
 import { AUTO, FORME, type Forma } from './auto'
+import { COPPE, SCELTA_COPPA, vinteCoppa } from './coppa'
+import { disegnoCoppa } from './coppe-disegni'
+import { NOMI, PERSONE, voltoDi } from './rivali'
 import { condividi, mostraEsito } from './condividi'
-import { riquadroLanding } from './giorno'
+import { conContatto } from './contatti'
+import { conClassifica, leggiClassifica } from './classifica'
+import { fasciaLanding, msAllaProssima, provaDiOggi, tempoMancante, tempoTesto } from './giorno'
+import { apriGiocatore, bottoneMio, haGiocatore } from './giocatore'
 import { apriInfo, type Scheda } from './info'
-import { logo } from './marchio'
+import { logo, scritta } from './marchio'
+import riprese from './film.json'
+import { memoria } from './memoria'
 import { suColore } from './menu'
 import { avviaServiceWorker, installa, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
 import { RALLY } from './rally'
 import programma from './tracciati.json'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+/** «in centro», «ad Acquate», «a Rancio»: dopo «Corri». */
+const aDove = (nome: string) => nome === 'Centro' ? 'in centro' : `${/^A/.test(nome) ? 'ad' : 'a'} ${nome}`
 const elenco = (v: string[]) => v.map(esc).join(', ')
+/** Tutte le gare in un elenco solo, per numero: quelle in città e quelle lunghe (rally.ts). */
+const LUNGHE = RALLY.map((r) => ({ ...r.prove[0], numero: r.numero, lunga: true, luoghi: r.prove[0].luoghi.filter((l) => l !== 'Metà salita') }))
+const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE].sort((a, b) => a.numero - b.numero)
+const posto = (t: { id: string }) => GARE.findIndex((g) => g.id === t.id)
+/** I paesi scritti sulla carta grande: nome, dove, e se la scritta finisce lì invece di cominciare. */
+const PAESI: [string, number, number, boolean?][] = [['Lecco', 444, 929, true], ['Olginate', 508, 1222, true], ['Mandello', 264, 666], ['Ballabio', 519, 779, true], ['Introbio', 645, 448], ['Premana', 552, 110], ['Resinelli', 455, 699], ['Morterone', 722, 858], ['Carenno', 690, 1184], ['Oggiono', 296, 1222, true], ['Onno', 128, 694, true], ['Valmadrera', 332, 968, true]]
+/** Il profilo in fondo alla pagina è una salita vera: Ballabio – Piani Resinelli. */
+const SALITA = GARE.find((g) => g.id === 'ballabio-resinelli')!
+/** Quanto è alta l'altimetria nel suo disegno (un'unità ogni due metri, sette nelle gare lunghe): si mostra solo quella, senza vuoto sopra. */
+const alto = (t: { quote: number[]; lunga: boolean }) => (t.quote[1] - t.quote[0]) / (t.lunga ? 7 : 2) + 2
+const numero = (i: number, [x, y]: number[]) => `<g data-i="${i}" transform="translate(${x} ${y})"><path d="M-15 -19H19V13L13 19H-19V-13Z"/><text y="11">${GARE[i].numero}</text></g>`
+const vinte = (id: string) => { const n = Number(memoria.leggi(`giro.vittorie.${id}`) || 0); return n ? `. Vinta ${n === 1 ? 'una volta' : `${n} volte`}` : '' }
 
 export interface Landing {
   /** la prima schermata si vede ancora: altrimenti è inutile disegnare il 3D */
   inVista(): boolean
   /** 0 = si vede il 3D, 1 = coperto dalla foto (prima del caricamento e negli stacchi) */
   copri(quanto: number): void
+  /** il filmato sta andando: il 3D sotto non serve */
+  film(): boolean
+  /** che posto si sta guardando, scritto in alto */
+  dove(citta: string, posto: string): void
   chiudi(): void
 }
 
-export function apriLanding(entra: (tappa?: string) => void): Landing {
+/** Le sezioni della pagina, per la barra in alto. */
+const SEZIONI = [['l-programma', 'Gare'], ['l-sfida', 'Sfida'], ['l-coppe', 'Coppe'], ['l-piloti', 'Piloti'], ['l-luoghi', 'Luoghi'], ['l-cime', 'Monti'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
+/** Le foto dei luoghi: la gara, il file, cosa si vede. La prima è la grande. */
+const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti d’autunno, con le pareti dietro'], ['centro', 'centro', 'Il lungolago al tramonto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['acquate', 'acquate', 'La gara vista dal drone, sotto le montagne']]
+/** Le livree in mostra: il rione che le regala. */
+const LIVREE = ['laorca', 'pescarenico', 'castello', 'belledo', 'rancio', 'chiuso']
+/** La stessa strada di Santo Stefano, con ogni cielo e in ogni stagione (public/landing/tempo-*.webp). */
+const CIELI: [string, [string, string][]][] = [['Tempo', [['sole', 'Sole'], ['tramonto', 'Tramonto'], ['nebbia', 'Nebbia'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']]], ['Stagione', [['primavera', 'Primavera'], ['autunno', 'Autunno'], ['inverno', 'Inverno']]]]
+
+/** Le voci in fondo alla pagina, in tre gruppi. */
+const IN_FONDO: [string, string[]][] = [['Si corre', ['l-programma', 'l-sfida', 'l-coppe', 'l-auto']], ['Si guarda', ['l-luoghi', 'l-cime', 'l-tempo', 'l-piloti', 'l-premi']]]
+
+const APRI = '<button class="l-apri" aria-haspopup="dialog" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span>Menu</span></button>'
+
+export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
+  // la prima volta che si corre si passa dal proprio pilota; se si salta non lo si chiede più
+  const entra = (tappa?: string) => {
+    if (haGiocatore() || memoria.leggi('giro.giocatore.chiesto')) { vaiInGara(tappa); return }
+    memoria.scrivi('giro.giocatore.chiesto', 'si')
+    apriGiocatore(el, { prima: true, classifica: conClassifica, poi: () => vaiInGara(tappa) })
+  }
   const el = document.getElementById('landing')!
   el.hidden = false
-  const porteRally = RALLY.map((r) => `<button class="l-gioca l-gioca-rally" data-t="${r.prove[0].id}">Rally</button>`).join('')
   el.innerHTML = `
+    <header class="l-barra" inert><div><button class="l-su" aria-label="Torna all’inizio">${scritta()}</button>
+      <nav aria-label="Sezioni">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}</nav>${conClassifica ? '<button class="l-classifica" data-classifica>Classifica</button>' : ''}${bottoneMio()}${APRI}<button class="l-gioca">Corri</button></div></header>
+    <div class="l-tendina" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="capo">${scritta()}<button class="chiudi" aria-label="Chiudi il menu"><svg viewBox="0 0 24 24"><path d="M4 4 20 20M20 4 4 20"/></svg></button></div>
+      <div class="corpo">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}${conClassifica ? '<button data-classifica>Classifica</button>' : ''}<hr><button class="altro" data-info="gioco">Come si gioca</button><button class="altro l-condividi">Condividi</button><button class="altro" data-info="crediti">Crediti</button></div>
+      <button class="l-gioca">Corri</button></div>
     <section class="l-eroe">
-      <div class="l-foto"></div>
-      <nav><button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button></nav>
+      <div class="l-foto"></div><video class="l-film" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video>
+      <nav>${bottoneMio()}${conClassifica ? '<button data-classifica>Classifica</button>' : ''}<button class="l-installa" hidden>Installa</button><button class="l-condividi">Condividi</button><button data-info="gioco">Come si gioca</button><button data-info="crediti">Crediti</button>${APRI}</nav>
       ${suggerisciIOS() ? '<p class="l-ios"><span>Per averlo come un’app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span><button aria-label="Chiudi il suggerimento">×</button></p>' : ''}
+      <p class="l-dove"><b>Santo Stefano</b><span>Gara a 8 auto in riva al lago</span></p>
       <h1>${logo()}</h1>
-      <div class="l-invito"><p>Dodici gare sulle strade vere di Lecco e un rally in due prove, lungo il lago e su per la Valsassina.</p><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div>${riquadroLanding(suColore)}</div>
+      <div class="l-invito"><p>Si corre a Lecco, sulle strade vere: ${GARE.length} gare tra i rioni, il lago dei Promessi Sposi e i tornanti della Grigna.</p><button class="l-gioca">Corri</button></div>
     </section>
-    <section class="l-tappe"><h2>Il programma</h2>
-      <ol>${programma.map((t) => `<li><button data-t="${t.id}" style="--c:${t.colore};--sc:${suColore(t.colore)}" aria-label="Corri la tappa ${t.numero}, ${esc(t.nome)}">
-        <b>${t.numero}</b><strong>${esc(t.nome)}</strong><span class="l-luoghi">${elenco(t.luoghi)}</span>
-        <svg viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/></svg>
-        <span class="l-misure">${String(t.km).replace('.', ',')} km<i>, </i><br>${t.salita} m di salita</span></button></li>`).join('')}</ol></section>
-    ${RALLY.map((r) => `<section class="l-tappe l-rally" style="--c:${r.colore};--sc:${suColore(r.colore)}"><h2>${esc(r.nome)}</h2><p>Un rally vero: si parte da soli, contro il cronometro, e vince chi ha il tempo più basso. ${esc(r.prove[0].sottotitolo)}</p>
-      <ol>${r.prove.map((t, i) => `<li><button data-t="${r.prove[0].id}" aria-label="Corri il rally ${esc(r.nome)}">
-        <b>${i + 1}</b><strong>${esc(t.nome)}</strong><span class="l-luoghi">${elenco(t.luoghi.filter((l) => l !== 'Metà salita'))}</span>
-        <svg viewBox="-6 -6 ${t.w + 12} ${t.h + 12}" aria-hidden="true"><path d="${t.d}"/></svg>
-        <span class="l-misure">${String(t.km).replace('.', ',')} km<i>, </i><br>${t.salita} m di dislivello</span></button></li>`).join('')}</ol></section>`).join('')}
-    <section class="l-tempo"><h2>Si corre con ogni tempo</h2>
-      <div>${[['sole', 'Sole'], ['pioggia', 'Pioggia'], ['notte', 'Notte'], ['neve', 'Neve']].map(([f, n]) => `<figure><img src="./landing/${f}.webp" alt="La stessa strada del gioco: ${n.toLowerCase()}" width="960" height="1080" loading="lazy" decoding="async"><figcaption>${n}</figcaption></figure>`).join('')}</div></section>
-    <section class="l-auto"><h2>Le ${FORME.length} auto</h2>
+    <section class="l-programma">
+      <div class="l-carta"><div class="citta">
+        <img src="./landing/mappa-giro.webp" alt="Carta in rilievo di Lecco, tra il lago e le montagne, con i percorsi delle gare in città" width="1500" height="1935" loading="lazy" decoding="async">
+        <svg viewBox="0 0 1000 1290" aria-hidden="true">${programma.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${programma.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
+          <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
+          ${programma.map((t) => numero(posto(t), t.n)).join('')}</svg>
+      </div><div class="territorio">
+        <img src="./landing/mappa-territorio.webp" alt="Carta in rilievo del ramo lecchese del lago e della Valsassina, con i percorsi delle gare lunghe" width="1200" height="1550" loading="lazy" decoding="async">
+        <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
+          <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
+          ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
+          ${LUNGHE.map((t, i) => numero(posto(t), [[591, 1097], [584, 744], [414, 699], [561, 983], [418, 1032], [360, 1078], [668, 778], [196, 770], [655, 1140], [205, 1118]][i])).join('')}</svg>
+      </div></div>
+      <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
+        ${[false, true].map((extra) => `${extra ? '<h3>Extra, le più lunghe</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
+          <div class="dentro" id="gara-${t.id}" hidden>
+            <svg viewBox="0 ${76 - alto(t)} 300 ${alto(t) + 2}" style="height:${Math.round(alto(t) * 1.35) + 3}px" preserveAspectRatio="none" role="img" aria-label="Altimetria: da ${t.quote[0]} a ${t.quote[1]} metri"><path d="${t.alt}L300 78L0 78Z"/></svg>
+            <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
+            <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : aDove(esc(t.nome))}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
+    ${fasciaLanding(suColore)}
+    <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Sei coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
+      <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
+    <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono quindici e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo.</p>
+      ${bottoneMio('l-mio')}
+      <ul>${NOMI.map((n) => `<li>${voltoDi(n)}<b>${n.charAt(0).toUpperCase() + n.slice(1)}</b><span>${esc(PERSONE[n].mestiere)}</span><q>${esc(PERSONE[n].motto)}</q></li>`).join('')}</ul></section>
+    <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
+      <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
+    ${sezioneCime((id) => esc(GARE.find((g) => g.id === id)!.nome))}
+    <section class="l-premi"><div class="l-premi-testo"><h2>Vinci e ridipingi l’auto</h2><p>Ogni gara ha il suo disegno. La vinci, e lo metti sull’auto che vuoi. In officina trovi anche neon, cerchi, fumo colorato, fiamme e una lucia da portare sul tetto. C’è anche una cartolina, da mandare a chi è arrivato dietro.</p></div>
+      <ul>${LIVREE.map((id) => `<li><img src="./landing/livrea-${id}.webp" alt="Un’auto con il disegno di ${esc(GARE.find((t) => t.id === id)!.nome)}" width="640" height="400" loading="lazy" decoding="async"><b>${esc(GARE.find((t) => t.id === id)!.nome)}</b></li>`).join('')}</ul>
+      <img class="l-cartolina" src="./landing/cartolina.webp" alt="La cartolina di una vittoria a Pescarenico, al tramonto" width="1000" height="813" loading="lazy" decoding="async"></section>
+    <section class="l-tempo"><div class="l-cielo"><img src="./landing/tempo-sole.webp" alt="La strada sul lago a Santo Stefano nel gioco: sole" width="1600" height="800" loading="lazy" decoding="async"></div>
+      <div class="l-cieli"><h2>Stessa strada, altro cielo</h2>${CIELI.map(([n, v]) => `<div role="group" aria-label="${n}">${v.map(([f, t]) => `<button data-cielo="${f}" aria-pressed="${f === 'sole'}">${t}</button>`).join('')}</div>`).join('')}</div></section>
+    <section class="l-auto"><h2>Le ${FORME.length} auto</h2><p>In carriera si parte con quattro e le altre si vincono. In libera ci sono tutte da subito.</p>
       <ul>${FORME.map((f) => `<li><button data-auto="${f}" style="--c:${AUTO[f].tinta};--sc:${suColore(AUTO[f].tinta)}" aria-label="Guarda da vicino ${esc(AUTO[f].nome)}"><img src="./auto/${f}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b>${AUTO[f].nome}</b> ${AUTO[f].tipo}</button></li>`).join('')}</ul></section>
-    <footer><div class="l-porte"><button class="l-gioca">Giro dei Rioni</button>${porteRally}</div><p>Nel gioco le strade sono chiuse. In città si va piano.</p>
-      <p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <button data-info="crediti">Tutti i crediti</button></p>
-      <p>Realizzato da Skaffo. © 2026 Skaffo</p></footer>`
+    <footer>
+      <svg class="l-profilo" viewBox="0 ${76 - alto(SALITA)} 300 ${alto(SALITA) + 2}" preserveAspectRatio="none" aria-hidden="true"><path d="${SALITA.alt}L300 84L0 84Z"/></svg>
+      <div class="l-fondo"><div class="l-firma">${logo()}</div>
+        <div class="l-via"><button class="l-gioca">Corri</button></div>
+        <nav aria-label="In fondo alla pagina">${IN_FONDO.map(([titolo, voci]) => `<div><h3>${titolo}</h3><ul>${voci.map((k) => `<li><button data-vai="${k}">${SEZIONI.find(([s]) => s === k)![1]}</button></li>`).join('')}</ul></div>`).join('')}
+          <div><h3>Il gioco</h3><ul><li><button data-pilota>Il tuo pilota</button></li><li><button data-info="gioco">Come si gioca</button></li><li><button class="l-condividi">Condividi</button></li><li><button data-info="crediti">Crediti</button></li>${conContatto ? '<li><button data-info="locali">Il tuo locale</button></li>' : ''}</ul></div></nav></div>
+      <div class="l-note"><p>Nel gioco le strade sono chiuse. In città si va piano.</p><p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p><p>Realizzato da Skaffo. © 2026 Skaffo</p><button class="l-su">Torna in cima</button></div></footer>`
   el.scrollTop = 0
   const foto = el.querySelector<HTMLElement>('.l-foto')!, eroe = el.querySelector<HTMLElement>('.l-eroe')!
   el.querySelectorAll<HTMLElement>('[data-info]').forEach((b) => b.addEventListener('click', () => apriInfo(el, b.dataset.info as Scheda)))
   el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))
+  attivaCime(el)
+  el.querySelectorAll('[data-classifica]').forEach((b) => b.addEventListener('click', () => void import('./classifiche').then((m) => m.apriClassifiche(el))))
+  el.querySelectorAll('[data-mio], [data-pilota]').forEach((b) => b.addEventListener('click', () => apriGiocatore(el, { classifica: conClassifica })))
+  // il cielo: la foto nuova entra di taglio sopra la vecchia, solo quando è pronta. Le altre si scaricano quando si arriva lì
+  const cielo = el.querySelector<HTMLElement>('.l-cielo')!, bottoni = [...el.querySelectorAll<HTMLElement>('[data-cielo]')], pronte = new Map<string, HTMLImageElement>()
+  const prendi = (f: string, nome: string) => {
+    let i = pronte.get(f)
+    if (!i) { i = new Image(); i.src = `./landing/tempo-${f}.webp`; i.alt = `La strada sul lago a Santo Stefano nel gioco: ${nome.toLowerCase()}`; pronte.set(f, i) }
+    return i
+  }
+  let voluto = 'sole'
+  for (const b of bottoni) b.addEventListener('click', async () => {
+    const f = b.dataset.cielo!, i = prendi(f, b.textContent!)
+    if (f === voluto) return
+    voluto = f
+    for (const x of bottoni) x.setAttribute('aria-pressed', String(x === b))
+    await i.decode().catch(() => {})
+    if (voluto !== f) return
+    i.classList.remove('entra'); cielo.append(i); void i.offsetWidth; i.classList.add('entra')
+    while (cielo.children.length > 2) cielo.firstElementChild!.remove()
+  })
+  const arriva = new IntersectionObserver((v) => {
+    if (!v.some((x) => x.isIntersecting)) return
+    arriva.disconnect()
+    if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) for (const b of bottoni) prendi(b.dataset.cielo!, b.textContent!)
+  }, { root: el })
+  arriva.observe(cielo)
+  // la barra: scende quando la prima schermata sta per finire e segna in che sezione si è
+  const barra = el.querySelector<HTMLElement>('.l-barra')!, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const voci = SEZIONI.map(([s]) => ({ b: barra.querySelector<HTMLElement>(`[data-vai="${s}"]`)!, s: el.querySelector<HTMLElement>(`.${s}`)! }))
+  const segna = () => {
+    const y = el.scrollTop, giù = y > eroe.offsetHeight * 0.6, qui = voci.filter((v) => v.s.offsetTop <= y + el.clientHeight * 0.4).pop()
+    barra.classList.toggle('giu', giù); barra.inert = !giù
+    for (const v of voci) if (v === qui) v.b.setAttribute('aria-current', 'true'); else v.b.removeAttribute('aria-current')
+  }
+  el.addEventListener('scroll', segna, { passive: true })
+  const vai = (y: number) => el.scrollTo({ top: y, behavior: calmo ? 'auto' : 'smooth' })
+  // la tendina: un tocco apre tutte le voci insieme, e si chiude da sola quando se ne sceglie una
+  const tendina = el.querySelector<HTMLElement>('.l-tendina')!, chiudiT = () => { tendina.hidden = true; removeEventListener('keydown', escT) }, escT = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudiT() }
+  el.querySelectorAll('.l-apri').forEach((b) => b.addEventListener('click', () => { tendina.hidden = false; addEventListener('keydown', escT); tendina.querySelector<HTMLElement>('.chiudi')!.focus() }))
+  tendina.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button:not(.l-condividi)')) chiudiT() })
+  el.querySelectorAll('.l-su').forEach((b) => b.addEventListener('click', () => vai(0)))
+  el.querySelectorAll<HTMLElement>('[data-vai]').forEach((b) => b.addEventListener('click', () => vai(el.querySelector<HTMLElement>(`.${b.dataset.vai}`)!.offsetTop - barra.firstElementChild!.clientHeight + 1)))
+  // le gare: una aperta alla volta, la stessa accesa in rosso sulla carta. Per quelle fuori città la carta si allarga fino alla Valsassina
+  const prog = el.querySelector<HTMLElement>('.l-programma')!, carta = prog.querySelector<HTMLElement>('.l-carta')!
+  // sul computer la carta resta accanto all'elenco e si sposta finché il percorso scelto è in mezzo alla parte che si vede
+  const affianco = matchMedia('(min-width: 901px), (min-width: 641px) and (orientation: landscape)')
+  let scelta = 0
+  const inquadra = () => {
+    for (const foglio of carta.querySelectorAll<HTMLElement>(':scope > div')) {
+      const via = foglio.querySelector<SVGPathElement>(`.via[data-i="${scelta}"]`)
+      if (!via) continue
+      const r = via.getBBox(), alta = foglio.offsetHeight, vista = carta.clientHeight, sopra = affianco.matches ? 58 : 0
+      const y = Math.max(vista - alta, Math.min(0, sopra + (vista - sopra) / 2 - ((r.y + r.height / 2) / 1290) * alta))
+      // sul telefono il foglio è più largo dello schermo: ci si sposta anche di lato
+      const largo = foglio.offsetWidth, x = Math.max(carta.clientWidth - largo, Math.min(0, carta.clientWidth / 2 - ((r.x + r.width / 2) / 1000) * largo))
+      foglio.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+    }
+  }
+  const misura = new ResizeObserver(() => { prog.style.setProperty('--barra', `${barra.firstElementChild!.clientHeight}px`); inquadra() }); misura.observe(carta)
+  /** La gara scelta si vede tutta. Dall'elenco la riga resta sotto il puntatore, anche se sopra se ne chiude un'altra. */
+  const mostra = (i: number, daRiga: boolean) => {
+    const riga = prog.querySelectorAll<HTMLElement>('.riga')[i], prima = riga.getBoundingClientRect().top
+    apri(i)
+    if (daRiga) el.scrollTop += riga.getBoundingClientRect().top - prima
+    // sul telefono la carta sta ferma in alto, sotto la barra, e la gara aperta le finisce subito sotto
+    const alto = affianco.matches ? 74 : barra.firstElementChild!.clientHeight + carta.offsetHeight + 6
+    // prima la sezione riempie lo schermo (così la carta si vede intera), poi la gara aperta ci sta tutta
+    const P = prog.getBoundingClientRect(), fondo = P.bottom - el.clientHeight
+    let d = !affianco.matches ? 0 : P.top > 0 ? P.top : fondo < 0 ? fondo : 0
+    const a = riga.getBoundingClientRect().top - alto - d, b = riga.parentElement!.getBoundingClientRect().bottom - el.clientHeight + 16 - d
+    if (a < 0) d += a; else if (b > 0) d += Math.min(a, b)
+    if (Math.abs(d) > 1) vai(el.scrollTop + d)
+  }
+  // sul telefono si guarda una gara alla volta, con le frecce o strisciando sulla carta; l'elenco intero si apre a richiesta
+  const scorri = document.createElement('div'); scorri.className = 'l-scorri'
+  scorri.innerHTML = `<button data-verso="-1" aria-label="Gara precedente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><p aria-live="polite"></p><button data-verso="1" aria-label="Gara successiva"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>`
+  carta.after(scorri)
+  const tutte = document.createElement('button'); tutte.className = 'l-tutte'; tutte.setAttribute('aria-expanded', 'false'); tutte.textContent = `Elenco delle ${GARE.length} gare`
+  prog.querySelector('.l-elenco')!.append(tutte)
+  const unaAllaVolta = () => !affianco.matches && !prog.classList.contains('aperto'), accanto = (n: number) => apri((scelta + n + GARE.length) % GARE.length)
+  scorri.querySelectorAll<HTMLElement>('button').forEach((b) => b.addEventListener('click', () => accanto(Number(b.dataset.verso))))
+  tutte.addEventListener('click', () => { const si = prog.classList.toggle('aperto'); tutte.setAttribute('aria-expanded', String(si)); tutte.textContent = si ? 'Chiudi l’elenco' : `Elenco delle ${GARE.length} gare`; if (si) mostra(scelta, false); else vai(prog.offsetTop - barra.firstElementChild!.clientHeight + 1) })
+  let dito: [number, number] | null = null
+  carta.addEventListener('touchstart', (e) => { dito = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null }, { passive: true })
+  carta.addEventListener('touchend', (e) => { if (!dito || !unaAllaVolta()) return; const dx = e.changedTouches[0].clientX - dito[0], dy = e.changedTouches[0].clientY - dito[1]; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.6) accanto(dx < 0 ? 1 : -1) }, { passive: true })
+  const apri = (i: number) => {
+    scelta = i
+    scorri.querySelector('p')!.innerHTML = `<b>${GARE[i].numero}</b><strong>${esc(GARE[i].nome)}</strong><span>${String(GARE[i].km).replace('.', ',')} km</span>`
+    prog.querySelectorAll<HTMLElement>('.riga').forEach((b, k) => { b.setAttribute('aria-expanded', String(k === i)); (b.nextElementSibling as HTMLElement).hidden = k !== i })
+    prog.querySelectorAll<SVGElement>('g[data-i]').forEach((g) => g.classList.toggle('accesa', Number(g.dataset.i) === i))
+    carta.classList.toggle('larga', GARE[i].lunga)
+    carta.querySelectorAll(`.${GARE[i].lunga ? 'territorio' : 'citta'} .scelta`).forEach((p) => { p.setAttribute('d', GARE[i].m); p.classList.remove('corre'); void p.getBoundingClientRect(); p.classList.add('corre') })
+    inquadra()
+  }
+  prog.querySelectorAll<HTMLElement | SVGElement>('[data-i]').forEach((b) => {
+    const i = Number(b.dataset.i), sopra = (sì: boolean) => prog.querySelectorAll(`[data-i="${i}"]`).forEach((x) => x.classList.toggle('sopra', sì))
+    b.addEventListener('click', () => { if (unaAllaVolta()) apri(i); else mostra(i, b.classList.contains('riga')) })
+    b.addEventListener('pointerenter', () => sopra(true)); b.addEventListener('pointerleave', () => sopra(false))
+  })
+  apri(Math.max(0, GARE.findIndex((t) => t.id === (memoria.leggi('giro.tappa') ?? 'centro'))))
   // gioco installabile: pulsante «Installa» quando il browser lo offre, suggerimento una volta sola su iPhone
   const inst = el.querySelector<HTMLButtonElement>('.l-installa')!
   const stacca = quandoInstallabile((si) => { inst.hidden = !si })
   inst.addEventListener('click', () => void installa())
   const ios = el.querySelector<HTMLElement>('.l-ios')
   if (ios) { suggerimentoVisto(); ios.querySelector('button')!.addEventListener('click', () => ios.remove()) }
-  const cond = el.querySelector<HTMLButtonElement>('.l-condividi')!
-  cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: dodici tappe tra i rioni e un rally lungo il lago. Si gioca nel browser, anche sul telefono.' })))
+  el.querySelectorAll<HTMLButtonElement>('.l-condividi').forEach((cond) => cond.addEventListener('click', async () => mostraEsito(cond, await condividi({ testo: 'Una gara in 3D sulle strade vere di Lecco: tra i rioni, lungo il lago e su per le montagne. Si gioca nel browser, anche sul telefono.' }))))
   avviaServiceWorker()
+  const manca = el.querySelector<HTMLElement>('[data-manca]')!, orologio = setInterval(() => { manca.textContent = tempoMancante(msAllaProssima()) }, 1000)
+  // il più veloce di oggi: si chiede solo quando la fascia sta per vedersi
+  const primo = el.querySelector<HTMLElement>('.l-sfida-primo')!, guarda = new IntersectionObserver((v) => {
+    if (!v.some((x) => x.isIntersecting)) return
+    guarda.disconnect()
+    const p = provaDiOggi()
+    dispatchEvent(new CustomEvent('giro:arriva', { detail: p.tappa })) // la strada di oggi si scarica già (main.ts)
+    if (conClassifica) leggiClassifica(p.tappa, p.n, 1).then(([r]) => { if (r) { primo.innerHTML = `Da battere: <b>${esc(r.nome)}</b>, ${tempoTesto(Number(r.tempo))}`; primo.hidden = false } }).catch(() => {})
+  }, { root: el, rootMargin: '300px' })
+  guarda.observe(primo.parentElement!)
+  // il filmato: pezzi di gare diverse girati nel gioco (scripts/film.mjs). Chi vuole meno movimento tiene la foto; se il telefono non
+  // lo fa partire (risparmio di energia, risparmio dati) resta il volo dal vivo sulla propria tappa
+  const film = el.querySelector<HTMLVideoElement>('.l-film')!, risparmia = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData, inPiedi = matchMedia('(orientation: portrait)')
+  let gira = false, qualeRipresa = -1
+  const dove = (citta: string, posto: string) => { const d = el.querySelector('.l-dove'); if (d) d.innerHTML = `<b>${esc(citta)}</b><span>${esc(posto)}</span>` }
+  const didascalia = () => {
+    let i = riprese.length - 1; while (i && film.currentTime < Number(riprese[i][0])) i--
+    if (gira && i !== qualeRipresa) { qualeRipresa = i; dove(String(riprese[i][1]), String(riprese[i][2])) }
+  }
+  const senza = () => { gira = false; film.remove() }
+  const carica = () => { const t = film.currentTime; film.src = `./landing/film-${inPiedi.matches ? 'alto' : 'largo'}.mp4`; film.currentTime = t; film.play().catch((e: Error) => { if (e.name !== 'AbortError') senza() }) }
+  const vista = new IntersectionObserver(([v]) => { if (!film.isConnected || !film.src) return; if (v.isIntersecting) void film.play().catch(() => {}); else film.pause() }, { root: el })
+  if (calmo || risparmia) film.remove()
+  else {
+    film.muted = true
+    film.addEventListener('playing', () => { gira = true; film.classList.add('va'); didascalia() })
+    film.addEventListener('timeupdate', didascalia); film.addEventListener('error', senza)
+    inPiedi.addEventListener('change', carica); carica(); vista.observe(eroe)
+  }
   let scritto = ''
   return {
+    film: () => gira,
     inVista: () => el.scrollTop < eroe.offsetHeight,
     copri: (q) => { const v = q.toFixed(2); if (v !== scritto) foto.style.opacity = scritto = v },
-    chiudi: () => { stacca(); el.hidden = true; el.innerHTML = '' },
+    dove: (citta, posto) => { if (!gira) dove(citta, posto) },
+    chiudi: () => { gira = false; inPiedi.removeEventListener('change', carica); vista.disconnect(); film.pause(); film.removeAttribute('src'); film.load(); clearInterval(orologio); guarda.disconnect(); misura.disconnect(); stacca(); arriva.disconnect(); el.removeEventListener('scroll', segna); el.hidden = true; el.innerHTML = '' },
   }
 }
