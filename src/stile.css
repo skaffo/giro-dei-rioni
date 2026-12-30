@@ -1601,3 +1601,21 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 }
 @media (orientation: portrait) and (max-width: 340px) { .apri-gare { margin-inline: 44px; } .gara-giro { width: 40px; } .apri-gare i { display: none; } }
 @media (orientation: portrait) and (max-width: 600px) and (max-height: 600px) { .apri-gare, .gara-giro { min-height: 52px; height: 52px; } .apri-gare b { font-size: 28px; } .apri-gare span { font-size: 22px; } }
+/* telefono in verticale: le gare in una striscia che scorre di lato (quella scelta col colore del rione),
+   e in fondo «Tutte», che apre l'elenco con i tracciati */
+@media (orientation: portrait) and (max-width: 600px) {
+  .menu .tappe { display: flex; gap: 4px; margin-right: 66px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; touch-action: pan-x; scroll-padding-inline: 40%; }
+  .menu .tappe .stacco { display: none; }
+  .menu .tappa-b { flex: none; scroll-snap-align: center; min-width: 0; width: auto; max-width: 150px; height: 58px; padding: 3px 12px 5px 10px; border-top: 0; border-left: 5px solid var(--c); justify-content: center; gap: 3px; background: var(--lastra); }
+  .menu .tappa-b b { font-size: 22px; } .menu .tappa-b span { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+  .menu .tappa-b.scelto { background: var(--c); color: var(--sc); }
+  .apri-gare { justify-self: end; width: 62px; min-height: 58px; height: 58px; margin: 0; padding: 0; justify-content: center; background: #fff; color: var(--nero); }
+  .apri-gare :is(b, span) { display: none; }
+  .apri-gare i { margin: 0; font: 800 15px/1 var(--testo); text-align: center; } .apri-gare i::after { display: none; }
+  .apri-gare i::before { content: 'Tutte'; }
+  .apri-gare i { font-size: 0; } .apri-gare i::before { font-size: 16px; }
+  .gara-giro { display: none !important; }
+  .in-coppa .tappe, .in-giorno .tappe, .in-corso .tappe { display: none; }
+  :is(.in-coppa, .in-giorno, .in-corso) .apri-gare { display: none; }
+}
+@media (orientation: portrait) and (max-width: 340px) { .apri-gare i { display: block; } .menu .tappe { margin-right: 60px; } .apri-gare { width: 56px; } }
