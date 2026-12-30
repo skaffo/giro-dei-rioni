@@ -1366,6 +1366,8 @@ class Gioco {
 
   private controllaPorte(sPrima: number) {
     if (this.io.arrivo !== null) return
+    // le attività vere lungo la strada: un cartiglio piccolo quando ci si passa davanti
+    for (const v of this.scena.attivita?.passaggi ?? []) if (sPrima < v.s - 12 && this.auto.pos.s >= v.s - 12) this.cartiglioAttivita(v.a.nome, v.a.riga, v.lato, v.a.colori[2])
     const a = this.auto, porte = this.pista.dati.porte, t = this.passi * PASSO
     while (this.prossimaPorta < this.scena.porte.length && a.pos.s >= this.scena.porte[this.prossimaPorta].s && sPrima < this.scena.porte[this.prossimaPorta].s + 5) {
       const p = porte[this.prossimaPorta]
@@ -1993,6 +1995,17 @@ class Gioco {
     if (!n || n.s0 - s > 220) { this.scriviHud('note', el, '', 'html'); return }
     const m = Math.max(0, n.s0 - s), quanto = m < 12 ? 'ora' : `${Math.round(m / 10) * 10} m`
     this.scriviHud('note', el, `<div class="nota-ora g${n.grado}">${frecciaNota(n)}<b>${n.grado || 'T'}</b><span>${testoNota(n).replace(/^\d /, '')}<i>${quanto}</i></span></div>${dopo && dopo.s0 - n.s1 < 120 ? `<div class="nota-poi">${frecciaNota(dopo)}<b>${dopo.grado || 'T'}</b></div>` : ''}`, 'html')
+  }
+
+  private cartiglioAttivita(nome: string, riga: string, lato: number, colore: string) {
+    const box = $('.cartigli', this.ui)
+    if (!box) return
+    const el = document.createElement('div')
+    el.className = 'cartiglio attivita'; el.style.setProperty('--accento', colore)
+    el.innerHTML = `<small>${lato > 0 ? 'qui a destra →' : '← qui a sinistra'}</small><b>${esc(nome)}</b>${riga ? `<p>${esc(riga)}</p>` : ''}`
+    box.appendChild(el)
+    setTimeout(() => el.classList.add('via'), 2600)
+    setTimeout(() => el.remove(), 3200)
   }
 
   private cartiglio(nome: string, riga: string, pulita: boolean) {
