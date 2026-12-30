@@ -26,7 +26,7 @@ import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa,
 import { livreaDi, livreaScelta, scegliLivrea } from './livree'
 import { RIONI, storiaDi } from './rioni'
 import { aggiornaPodio, type SulPodio } from './podio'
-import { mostraPunti, segnaPunti } from './punti'
+import { invitoClassifica, mostraPunti, segnaPunti } from './punti'
 import { apriOfficina, premiVinti } from './officina'
 import { anima, monta } from './pezzi'
 import { coloreOra, FAMIGLIE, montaPezzo, montati, pezziVinti } from './premi'
@@ -47,12 +47,12 @@ import { Scena, type Qualità } from './scena'
 import { aggiornaFrancobollo, collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, risolviMeteo, sceltaMeteo, type FrancobolloVero, type SceltaMeteo } from './meteo'
 import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type MeteoVero } from './meteo-vero'
 import { SuonoPioggia } from './pioggia-audio'
-import { conClassifica, mostraClassifica } from './classifica'
+import { conClassifica, iscritto, mostraClassifica } from './classifica'
 import { motivoRisparmio, tettoFotogrammi } from './risparmio'
 import { schermoAcceso } from './schermo'
-import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono } from './giocatore'
+import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono, inClassificaDaSolo } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
-import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
+import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, leggiNome, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
 import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENTO, PASSO_RIFERIMENTO, PILOTI_RIFERIMENTO, provaDiOggi, registraTentativo, riferimentoDi, salvaRiferimento, SCELTA_GIORNO, schedaMenu, type ProvaGiorno } from './giorno'
 
@@ -2138,6 +2138,9 @@ class Gioco {
       this.ui.appendChild(el)
       if (!corsa) mostraPunti(el, this.puntiFatti)
       if (corsa) mostraClassifica(el, { gara: d.id, giorno: 0, tempo, auto: this.forma, meteo: this.condizione })
+      // a cronometro il modulo per entrare sta in fondo, sotto la classifica: in cima un invito che ci porta
+      if (corsa && conClassifica && !((inClassificaDaSolo() ?? !!iscritto()) && leggiNome().length > 1)) invitoClassifica(el.querySelector('.nuovo, .vecchio') ?? $('.grande', el), 'Il tuo tempo può stare nella classifica di questa gara: ti serve solo un nome.',
+        () => { const m = el.querySelector<HTMLInputElement>('.online form input'), dove = m ?? el.querySelector('.online'); dove?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (m) setTimeout(() => m.focus({ preventScroll: true }), 450) })
       this.offriReplay()
       if (corsa ? sotto.includes('class="nuovo"') : titolo === 'Primo!') this.offriCartolina(corsa ? 'Nuovo record' : 'Primo posto', tempo)
       if (!corsa && titolo === 'Primo!' && !this.giorno) {

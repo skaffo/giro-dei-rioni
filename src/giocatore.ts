@@ -329,7 +329,7 @@ export function chiediPilota(dove: HTMLElement, o: { classifica?: boolean }, poi
 }
 
 /** Apre la schermata dentro `dove`. `poi` parte quando si chiude; con `prima` è l'invito prima di correre. */
-export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classifica?: boolean; poi?: (salvato: boolean) => void } = {}) {
+export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classifica?: boolean; /** «Entra in classifica» già acceso (invito di fine gara) */ online?: boolean; poi?: (salvato: boolean) => void } = {}) {
   const fuoco = document.activeElement as HTMLElement | null, el = document.createElement('div')
   let genere = (GENERI.find(([g]) => g === memoria.leggi(GENERE))?.[0] ?? 'altro') as Genere, v = haGiocatore() ? leggi(codiceVolto()) : aCaso(Math.random, genere), scheda = 0, toccato = haGiocatore()
   // l'auto con cui si parte sempre, e il suo colore: gli stessi che si scelgono nel menu
@@ -347,7 +347,7 @@ export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classific
         <fieldset class="crea-genere"><legend>Da dove partiamo?</legend><div>${GENERI.map(([g, n]) => `<button type="button" data-g="${g}" aria-pressed="${g === genere}">${n}</button>`).join('')}</div><small>Ti propone un volto e i tagli per iniziare. Poi puoi scegliere tutto quello che vuoi.</small></fieldset>
         <button type="button" class="crea-mia" aria-label="Scegli la tua auto"></button>
         ${haGiocatore() && o.classifica ? '<button type="button" class="crea-record"><span>Le tue gare<small>In quante sei in testa, i tuoi record e chi hai davanti.</small></span></button>' : ''}
-        ${o.classifica ? `<button type="button" class="crea-online" role="switch" aria-checked="${!!inClassificaDaSolo()}"><span>Entra in classifica da solo<small>A ogni arrivo si vedranno online nome, volto, tempo, auto e meteo.</small></span><i></i></button>` : ''}
+        ${o.classifica ? `<button type="button" class="crea-online" role="switch" aria-checked="${o.online || !!inClassificaDaSolo()}"><span>Entra in classifica da solo<small>A ogni arrivo si vedranno online nome, volto, tempo, auto e meteo.</small></span><i></i></button>` : ''}
         <div class="crea-porta"><b>Giochi anche su un altro apparecchio?</b>${haGiocatore() ? '<p>Crea il link e aprilo di là: ritrovi il pilota, le vittorie, i record e il posto in classifica. È una copia di adesso. Tienilo per te: chi lo apre corre al posto tuo.</p><button type="button" class="porta-crea">Crea il link</button><div class="porta-link" hidden><input readonly aria-label="Il link del tuo profilo"><button type="button" class="porta-copia">Copia</button></div>' : ''}
           <label class="porta-qui"><span>Hai già un link? Incollalo qui</span><input type="text" autocomplete="off" spellcheck="false" placeholder="https://…"></label><p class="porta-esito" role="status"></p></div>
       </div><div class="crea-pezzi" role="tabpanel" hidden></div></div>
