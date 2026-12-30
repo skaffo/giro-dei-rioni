@@ -8,7 +8,7 @@ import { sullIsola } from './isola'
 import type { Pista } from './pista'
 import type { Qualità } from './scena'
 
-export interface TempoLago { notte: number; nebbia: number; pioggia: number }
+export interface TempoLago { notte: number; nebbia: number; pioggia: number; /** 0–1,4: il vento vero (meteo.ts, km/h / 22) */ vento?: number }
 export interface Lago { aggiorna(dt: number): void; tempo(t: TempoLago): void }
 
 /** una luce che si specchia: dove sta, quanto è forte, il colore */
@@ -267,7 +267,7 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
 
   // ---------------------------------------------------------------- il movimento
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1)
-  let t = caso() * 100, mare = 1
+  let t = caso() * 100, mare = 1, aria = 0.35, corsa = 0
   const muovi = () => {
     motoscafi.forEach((g, i) => {
       const o = corse[i], w = (t * o.v) / o.r + i * 2; g.rotation.y = -w
@@ -276,8 +276,9 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
     if (vele?.visible) {
       scelti.forEach((o, i) => {
         // ognuna gira larga nel suo specchio d'acqua, un po' sbandata dal vento
-        const r = Math.min(70, o.r * 0.6), a = (t * 1.6) / r + i * 2.1
-        e.set(Math.sin(t * 0.8 + i) * 0.02, -a, 0.12 + Math.sin(t * 0.6 + i * 2) * 0.04 * mare, 'YXZ'); qt.setFromEuler(e)
+        // col vento vero vanno più svelte e si piegano di più (da 5 a 25 gradi), con le raffiche che le scuotono
+        const r = Math.min(70, o.r * 0.6), a = corsa / r + i * 2.1, piega = 0.09 + 0.26 * Math.min(aria, 1.2)
+        e.set(Math.sin(t * 0.8 + i) * 0.02, -a, piega + Math.sin(t * 0.6 + i * 2) * (0.03 + 0.04 * aria) * mare, 'YXZ'); qt.setFromEuler(e)
         v.set(o.x + Math.cos(a) * r, lago - 0.15 + Math.sin(t + i) * 0.05 * mare, o.z + Math.sin(a) * r)
         vele!.setMatrixAt(i, m4.compose(v, qt, uno))
       })
@@ -295,12 +296,14 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
   }
   muovi()
   return {
-    aggiorna(dt) { t += dt; uScorre.value.x += dt * 0.012; uScorre.value.y += dt * 0.007; muovi() },
-    tempo({ notte, nebbia, pioggia }) {
-      uNotte.value = THREE.MathUtils.smoothstep(notte, 0.15, 0.6); uVelo.value = nebbia; uMosso.value = 1 + pioggia * 0.6; mare = 1 + pioggia
+    aggiorna(dt) { t += dt; corsa += dt * (0.8 + 2.2 * Math.min(aria, 1.2)); uScorre.value.x += dt * 0.012; uScorre.value.y += dt * 0.007; muovi() },
+    tempo({ notte, nebbia, pioggia, vento = 0.35 }) {
+      aria = vento
+      uNotte.value = THREE.MathUtils.smoothstep(notte, 0.15, 0.6); uVelo.value = nebbia; uMosso.value = 1 + pioggia * 0.6 + Math.max(0, vento - 0.4) * 0.5; mare = 1 + pioggia + Math.max(0, vento - 0.5)
       for (const o of sere) o.visible = uNotte.value > 0
-      if (vele) vele.visible = notte < 0.5 && pioggia < 0.35 // col buio o col temporale si torna in porto
-      for (const m of motoscafi) m.visible = notte < 0.5 && pioggia < 0.35
+      // col buio, col temporale o col vento forte (da 30 km/h) si torna in porto
+      if (vele) vele.visible = notte < 0.5 && pioggia < 0.35 && vento < 1.36
+      for (const m of motoscafi) m.visible = notte < 0.5 && pioggia < 0.35 && vento < 1.36
       for (const m of schiume) m.color.setScalar(THREE.MathUtils.lerp(1, 0.3, notte))
       if (finestre) finestre.emissiveIntensity = uNotte.value * 1.5
     },

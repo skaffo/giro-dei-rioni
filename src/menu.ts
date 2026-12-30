@@ -198,7 +198,8 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         ${R ? '' : `<div class="riga-gara"><button class="con-qualifica" role="switch" aria-checked="${d.qualifica}" aria-label="Qualifica prima della gara">Qualifica<i></i></button>${conDiretta ? '<button class="in-diretta">Contro un amico</button>' : ''}</div>`}`}
         ${bloccata || d.giorno || d.coppa ? '' : `<div class="meteo-posto">${d.meteo?.html ?? '<div class="meteo-scelta"></div>'}</div>`}
       </section>
-      <button class="apri-gare"><b>${String(R?.rally.numero ?? t.numero ?? '').padStart(2, '0')}</b><span>${esc(t.nome)}</span><i>Cambia gara</i></button>
+      <button class="apri-gare"><b>${String(R?.rally.numero ?? t.numero ?? '').padStart(2, '0')}</b><span>${esc(t.nome)}<small>${R ? 'Rally' : `Gara ${t.numero ?? ''} di ${tappe.length}`} · ${virgola(P?.km ?? t.lunghezza / 1000)} km</small></span><i>Cambia gara</i></button>
+      ${R || tappe.length < 2 ? '' : `<button class="gara-giro prec" data-d="-1" aria-label="Gara precedente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button class="gara-giro succ" data-d="1" aria-label="Gara seguente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>`}
       <nav class="tappe" aria-label="Le gare">${tappe.map((v) => `${bottoneTappa(v, v.id === (P?.id ?? t.id))}`).join('')}</nav>
       <button class="parti"><span>Parti</span></button>
     </div>`
@@ -283,6 +284,11 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     modo = b.dataset.m as Modo
     mostraModo()
     az.modo(modo)
+  }))
+  // in verticale: ‹ › accanto al nome passano alla gara prima o dopo, senza aprire l'elenco
+  radice.querySelectorAll<HTMLButtonElement>('.gara-giro').forEach((b) => b.addEventListener('click', () => {
+    const i = tappe.findIndex((v) => v.id === t.id), n = tappe.length
+    az.tappa(tappe[(i + Number(b.dataset.d) + n) % n].id)
   }))
   radice.querySelectorAll<HTMLButtonElement>('.tappa-b').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.t !== t.id && !b.classList.contains('scelto')) az.tappa(b.dataset.t!)

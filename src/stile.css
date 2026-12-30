@@ -1584,3 +1584,20 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .menu .parti { height: 56px; } .menu .parti span { font-size: 44px; }
   .scheda-tappa .dati { padding-bottom: 2px; }
 }
+/* telefono in verticale: i colori stanno in Officina › Colore, e il posto va alla gara: più grande, con ‹ › per cambiarla al volo */
+.gara-giro { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .menu .garage .colori { display: none; }
+  .apri-gare { min-height: 62px; margin-inline: 52px; padding-inline: 12px; }
+  .apri-gare b { font-size: 32px; } .apri-gare span { display: grid; gap: 3px; font-size: 25px; }
+  .apri-gare span small { font: 600 14px/1 var(--testo); opacity: 0.85; }
+  .apri-gare i { font-size: 15px; }
+  .gara-giro { grid-area: tappe; align-self: end; display: grid; place-items: center; width: 46px; height: 62px; padding: 0; border: 0; background: var(--lastra); color: #fff; }
+  .gara-giro.prec { justify-self: start; } .gara-giro.succ { justify-self: end; }
+  .gara-giro svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; }
+  .gara-giro:active { background: var(--rione); color: var(--su); }
+  .in-coppa .gara-giro, .in-giorno .gara-giro, .in-corso .gara-giro, .menu.in-giorno .gara-giro { display: none; }
+  :is(.in-coppa, .in-giorno, .in-corso) .apri-gare { margin-inline: 0; }
+}
+@media (orientation: portrait) and (max-width: 340px) { .apri-gare { margin-inline: 44px; } .gara-giro { width: 40px; } .apri-gare i { display: none; } }
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 600px) { .apri-gare, .gara-giro { min-height: 52px; height: 52px; } .apri-gare b { font-size: 28px; } .apri-gare span { font-size: 22px; } }
