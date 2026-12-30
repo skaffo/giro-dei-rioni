@@ -9,7 +9,7 @@
 // Meteo: chi aggiunge le condizioni del tempo passa `meteo` (html e collegamento dei pulsanti);
 // senza, al suo posto resta un `<div class="meteo-scelta">` vuoto (README § 10, schermata d'ingresso).
 
-import { NOMI_COLORI, AUTO, COLORI_AUTO, COLORI_NEL_MENU, FORME, type Forma } from './auto'
+import { NOMI_COLORI, AUTO, COLORI_AUTO, COLORI_NEL_MENU, FORME, caricaAuto, type Forma } from './auto'
 import { autoAperte, autoScelta, comeSiApre, daVincere, inCarriera, scegliCarriera, vinteAuto } from './carriera'
 import { caratteristicheDi } from './fisica'
 import { conClassifica } from './classifica'
@@ -241,7 +241,20 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     forma = f
     mostraAuto()
     az.forma(forma)
+    preparaVicine()
   }
+  // le auto accanto (frecce ◀ ▶) si scaricano prima, mentre si guarda questa: così il cambio è subito
+  let vicine = 0
+  const preparaVicine = () => {
+    clearTimeout(vicine)
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    vicine = window.setTimeout(() => {
+      const mie = autoAperte(), i = mie.indexOf(forma)
+      if (i < 0 || mie.length < 2) return
+      for (const f of new Set([mie[(i + 1) % mie.length], mie[(i - 1 + mie.length) % mie.length]])) void caricaAuto(f).catch(() => {})
+    }, 900)
+  }
+  preparaVicine()
   // le frecce girano fra le auto che si possono usare
   const cambiaAuto = (passo: number) => { const mie = autoAperte(), i = mie.indexOf(forma); scegliAuto(mie[i < 0 ? 0 : (i + passo + mie.length) % mie.length]) }
   // il parco chiuso: tutte le auto in griglia, ognuna col suo colore di presentazione

@@ -1748,3 +1748,24 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 }
 @media (max-width: 360px) and (orientation: portrait) { .vd { min-width: 0; padding: 3px 6px 4px; } .vd em { font-size: 13px; } }
 @media (max-height: 540px) and (orientation: landscape) { .vetrina-dati { top: auto; bottom: 6px; } }
+/* «Tu» sul telefono: il pilota e i conti restano fermi in alto (in orizzontale a sinistra), scorre solo l'elenco delle gare */
+@media (max-width: 860px), (max-height: 540px) and (orientation: landscape) {
+  .cl-corpo.mie { overflow: hidden; padding-bottom: 0; }
+  .cl-corpo.mie .cl-tu { height: 100%; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
+  .classifiche .cl-corpo.mie .cl-mie { min-height: 0; align-content: start; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding-bottom: calc(16px + env(safe-area-inset-bottom)); -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+  .classifiche .cl-corpo.mie .cl-mie::-webkit-scrollbar { display: none; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .cl-corpo.mie .cl-tu { grid-template-columns: minmax(200px, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0 14px; }
+  .cl-corpo.mie .cl-lato { align-self: start; }
+}
+/* l'auto scelta che sta ancora arrivando: al posto di quella di prima, un'etichetta che pulsa */
+.vetrina[data-arriva]::after { content: attr(data-arriva); position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%) skewX(-10deg); padding: 8px 16px; background: rgb(16 18 22 / 0.7); color: #fff; font: italic 900 20px/1 var(--titoli); white-space: nowrap; animation: arriva 1s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes arriva { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vetrina[data-arriva]::after { animation: none; } }
+/* i nomi delle tappe nella striscia del telefono: sempre interi, la scheda si allarga quanto serve */
+@media (orientation: portrait) and (max-width: 600px) {
+  .menu .tappa-b { width: auto; min-width: 128px; flex: none; }
+  .menu .tappa-b span { max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap; padding-right: 4px; }
+}
+@media (max-height: 540px) and (orientation: landscape) { .vetrina-dati { display: none; } }
