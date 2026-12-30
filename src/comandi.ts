@@ -209,7 +209,7 @@ export class Ingressi {
       const gradi = screen.orientation?.angle ?? Number((window as { orientation?: number }).orientation ?? 0)
       const a = (gradi * Math.PI) / 180
       const lato = ux * Math.cos(a) - uy * Math.sin(a)
-      const g = -lato / Math.sin((24 * Math.PI) / 180)
+      const g = -lato / Math.sin((20 * Math.PI) / 180) // sterzo in fondo a 20 gradi (era 24: per le curve strette bisognava girare troppo il telefono)
       this.grezza = g
       const h = g - this.dritto, morta = 0.06, v = Math.abs(h) < morta ? 0 : Math.max(-1, Math.min(1, (h - Math.sign(h) * morta) / (1 - morta)))
       this.inclinata = v
@@ -312,12 +312,15 @@ export class Ingressi {
     const dolce = this.touchAttivo && !tastiera
     const k = dolce ? this.sensibilità : 1
     const v = sterzo
-    const vel = v === 0 ? 7 : Math.sign(v) !== Math.sign(this.sterzoLiscio) ? (dolce ? 6 * k : 9) : (dolce ? 2.6 * k : 4.5)
+    // col dito, appena si preme le ruote girano già di un terzo (prima si partiva da zero e l'auto sembrava non rispondere),
+    // poi si arriva in fondo in poco più di un quinto di secondo
+    if (dolce && v !== 0) { const ora = Math.sign(this.sterzoLiscio) === Math.sign(v) ? Math.abs(this.sterzoLiscio) : 0; if (ora < 0.32) this.sterzoLiscio = v * 0.32 }
+    const vel = v === 0 ? 7 : Math.sign(v) !== Math.sign(this.sterzoLiscio) ? (dolce ? 6 * k : 9) : (dolce ? 3.2 * k : 4.5)
     this.sterzoLiscio += Math.max(-vel * dt, Math.min(vel * dt, v - this.sterzoLiscio))
     sterzo = this.sterzoLiscio
 
     // trascinamento e inclinazione danno già un valore dosato: una curva morbida vicino al centro
-    const curva = (x: number) => Math.sign(x) * Math.min(1, Math.abs(x) * k) ** 1.3
+    const curva = (x: number) => Math.sign(x) * Math.min(1, Math.abs(x) * k) ** 1.15
     if (this.touchAttivo && this.modoSterzo === 'trascina' && this.trascina.id >= 0) sterzo = curva(this.trascina.valore)
     if (this.touchAttivo && this.modoSterzo === 'inclina' && this.sensore && !tastiera) {
       sterzo = curva(this.inclinazione)
