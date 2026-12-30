@@ -1,9 +1,10 @@
 // Il filmato della presentazione: pezzi di corsa di tappe diverse, girati nel gioco vero un fotogramma alla volta (l'orologio lo
-// muove lo script, quindi non saltano mai). Fa public/landing/film-largo.mp4, film-alto.mp4 (telefoni) e src/film.json con le scritte.
+// muove lo script, quindi non saltano mai). Fa public/landing/film-largo.mp4, film-alto.mp4 (in verticale), le loro versioni leggere -tel per i telefoni (con ffmpeg) e src/film.json con le scritte.
 // uso: npx vite --port 5199, poi  node scripts/film.mjs <cartella con playwright-core, mp4-muxer e sharp> <cartella dei fotogrammi> [provini|gira|monta] [largo|alto]
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { execFileSync } from 'node:child_process'
 const [moduli, dove, cosa = 'tutto', solo = ''] = process.argv.slice(2), R = new URL('..', import.meta.url).pathname
 const richiedi = createRequire(path.resolve(moduli) + '/x.js'), { chromium } = richiedi('playwright-core')
 const FPS = 30, /** com'è girato, com'è montato, bit al secondo */ FORMATI = { largo: [1920, 1080, 1920, 1080, 4_200_000], alto: [720, 1440, 720, 1440, 2_400_000] }
@@ -84,6 +85,11 @@ async function monta(b, f) {
     const u = new Uint8Array(m.target.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s)
   }, { w, h, bit, quanti: file.length, FPS, scena: SCENE[0][3].dura * FPS })
   const o = process.env.BIT ? path.join(dove, `prova-${f}-${bit}.mp4`) : `${R}public/landing/film-${f}.mp4`; fs.writeFileSync(o, Buffer.from(dati, 'base64')); console.log(o, (fs.statSync(o).size / 1e6).toFixed(1), 'MB'); await p.close()
+  // la versione leggera per i telefoni (landing.ts la usa lì): stessa immagine, metà dei dati. Serve ffmpeg; senza, resta la grande
+  if (!process.env.BIT) {
+    const tel = o.replace(/\.mp4$/, '-tel.mp4'), lato = f === 'alto' ? '540:1080' : '1280:720', tetto = f === 'alto' ? '1300k' : '1500k'
+    try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', o, '-vf', `scale=${lato}`, '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '27', '-maxrate', tetto, '-bufsize', String(parseInt(tetto) * 2) + 'k', '-pix_fmt', 'yuv420p', '-an', '-movflags', '+faststart', tel]); console.log(tel, (fs.statSync(tel).size / 1e6).toFixed(1), 'MB') } catch { console.warn('ffmpeg non c\'è: niente', tel) }
+  }
 }
 
 const b = await apri(), formati = Object.keys(FORMATI).filter((f) => !solo || f === solo)
