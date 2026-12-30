@@ -729,47 +729,102 @@
   "nome": "Maggianico",
   "colore": "#ff2a86",
   "citazione": null,
-  "sottotitolo": "Giù per la via vecchia del paese, via Ponchielli, via Paisiello davanti a Sant'Andrea, via Zelioli e via San Rocco, poi su per il corso Emanuele Filiberto",
+  "sottotitolo": "Dentro il paese per via Luini, via Petrella e via Gaudenzio Ferrari, via Rossini e via Paisiello davanti a Sant'Andrea, giù per via Michelangelo, il corso Emanuele Filiberto e via San Rocco, fino a via Verdi",
   "passaggi": [
    [
-    45.83829,
-    9.41202,
-    "Via Amilcare Ponchielli"
+    45.83282,
+    9.41781,
+    "Via Bernardino Luini"
    ],
    [
-    45.83608,
-    9.41338,
-    "Via Amilcare Ponchielli"
+    45.83264,
+    9.41794,
+    "Via Bernardino Luini"
    ],
    [
-    45.83467,
-    9.41424,
+    45.83281,
+    9.41827,
+    "Via Enrico Petrella"
+   ],
+   [
+    45.83449,
+    9.41813,
+    "Via Gaudenzio Ferrari"
+   ],
+   [
+    45.83456,
+    9.41686,
+    "Via Gaudenzio Ferrari"
+   ],
+   [
+    45.83405,
+    9.41518,
+    "Via Ruggero Leoncavallo"
+   ],
+   [
+    45.83587,
+    9.4151,
+    "Via Ruggero Leoncavallo"
+   ],
+   [
+    45.83567,
+    9.4147,
+    "Via Gioacchino Rossini"
+   ],
+   [
+    45.83506,
+    9.41416,
     "Via Paisiello"
    ],
    [
-    45.83266,
-    9.41545,
-    "Via Giuseppe Zelioli"
+    45.8337,
+    9.41457,
+    "Via dell'Armonia"
    ],
    [
-    45.83096,
-    9.4163,
-    "Via San Rocco"
+    45.83346,
+    9.41383,
+    "Via Michelangelo"
    ],
    [
-    45.83055,
-    9.41588,
+    45.83141,
+    9.41466,
+    "Via Michelangelo"
+   ],
+   [
+    45.83133,
+    9.41472,
+    "Corso Emanuele Filiberto"
+   ],
+   [
+    45.83057,
+    9.41544,
     "Via Mario Martelli"
    ],
    [
-    45.83196,
-    9.4146,
-    "Corso Emanuele Filiberto"
+    45.83078,
+    9.41625,
+    "Via San Rocco"
    ],
    [
-    45.83859,
-    9.4109,
-    "Corso Emanuele Filiberto"
+    45.8315,
+    9.41632,
+    "Via alla Fonte"
+   ],
+   [
+    45.83154,
+    9.417,
+    "Via Pietro Mascagni"
+   ],
+   [
+    45.83053,
+    9.4177,
+    "Via Giuseppe Verdi"
+   ],
+   [
+    45.83008,
+    9.41655,
+    "Via Giuseppe Verdi"
    ]
   ],
   "porte": [
@@ -880,37 +935,82 @@
   "nome": "Bonacina",
   "colore": "#5546ff",
   "citazione": null,
-  "sottotitolo": "Su per via Galileo Galilei, dentro il paese per via Piloni e poi la salita di via Sant'Egidio fino alla chiesa",
+  "sottotitolo": "Da via Movedo su per via Sant'Egidio e via ai Monti, poi giù per via Timavo, via Piloni e via Luera fino a via Gramsci e via Cavagna",
   "passaggi": [
    [
-    45.86386,
-    9.40877,
-    "Via Galileo Galilei"
+    45.86514,
+    9.41674,
+    "Via Movedo"
    ],
    [
-    45.86612,
-    9.41316,
-    "Via Galileo Galilei"
+    45.86521,
+    9.41684,
+    "Via Movedo"
    ],
    [
-    45.86719,
-    9.41639,
+    45.86668,
+    9.41868,
+    "Via Movedo"
+   ],
+   [
+    45.86763,
+    9.42067,
+    "Via Movedo"
+   ],
+   [
+    45.86798,
+    9.41929,
+    "Via Sant'Egidio"
+   ],
+   [
+    45.86779,
+    9.41806,
+    "Via ai monti"
+   ],
+   [
+    45.86806,
+    9.41767,
+    "Via ai Monti"
+   ],
+   [
+    45.86816,
+    9.4172,
+    "Via Timavo"
+   ],
+   [
+    45.86734,
+    9.41714,
     "Via Antonio Piloni"
    ],
    [
-    45.86793,
-    9.41897,
-    "Via Sant'Egidio"
+    45.86695,
+    9.4152,
+    "Via Luera"
    ],
    [
-    45.87064,
-    9.42284,
-    "Via Sant'Egidio"
+    45.86668,
+    9.41267,
+    "Via Luera"
    ],
    [
-    45.8715,
-    9.4252,
-    "Via Sant'Egidio"
+    45.86628,
+    9.4107,
+    "Via Antonio Gramsci"
+   ],
+   [
+    45.86638,
+    9.41078,
+    "Via Cavagna"
+   ],
+   [
+    45.86761,
+    9.41224,
+    "Via Cavagna"
+   ],
+   [
+    45.86817,
+    9.41299,
+    "Via Cavagna"
    ]
   ],
   "porte": [
@@ -1033,47 +1133,112 @@
   "nome": "Santo Stefano",
   "colore": "#1f9bff",
   "citazione": null,
-  "sottotitolo": "Per viale Turati fino a San Francesco, giù per via Capodistria e poi tutto lungolago, sotto il San Martino, fino al Pradello",
+  "sottotitolo": "Lungo il lago per Lungolario Piave, sotto il San Martino, poi dentro il quartiere per via Capodistria, via Grado, via Aquileia e via Trento fino ai Cappuccini, viale Turati e via Santo Stefano",
   "passaggi": [
    [
-    45.8589,
-    9.3908,
-    "Viale Filippo Turati"
+    45.87105,
+    9.37816,
+    "Lungolario Piave"
    ],
    [
-    45.8612,
-    9.3885,
-    "Viale Filippo Turati"
+    45.8708,
+    9.37819,
+    "Lungolario Piave"
    ],
    [
-    45.8624,
-    9.3854,
+    45.86882,
+    9.37832,
+    "Lungolario Piave"
+   ],
+   [
+    45.86728,
+    9.37953,
+    "Lungolario Piave"
+   ],
+   [
+    45.86611,
+    9.38174,
+    "Lungolario Piave"
+   ],
+   [
+    45.86409,
+    9.38221,
+    "Lungolario Piave"
+   ],
+   [
+    45.86225,
+    9.38268,
+    "Lungolario Piave"
+   ],
+   [
+    45.86174,
+    9.38292,
     "Via Capodistria"
    ],
    [
-    45.8641,
-    9.38225,
-    "Lungolario Piave"
+    45.86263,
+    9.38476,
+    "Via Grado"
    ],
    [
-    45.868,
-    9.3786,
-    "Lungolario Piave"
+    45.86221,
+    9.38436,
+    "Via Aquileia"
    ],
    [
-    45.872,
-    9.3778,
-    "Lungolario Piave"
+    45.86217,
+    9.38425,
+    "Via Trento"
    ],
    [
-    45.87655,
-    9.3746,
-    "Lungolario Piave"
+    45.86301,
+    9.38506,
+    "Via Trento"
    ],
    [
-    45.8778,
-    9.3722,
-    "Lungolario Piave"
+    45.86376,
+    9.38479,
+    "Via Pola"
+   ],
+   [
+    45.86373,
+    9.38495,
+    "Via Privata Vittorio Veneto"
+   ],
+   [
+    45.86359,
+    9.3855,
+    "Piazzale dei Cappuccini"
+   ],
+   [
+    45.86324,
+    9.38612,
+    "Viale Filippo Turati"
+   ],
+   [
+    45.86244,
+    9.38715,
+    "Via Ca' Rossa"
+   ],
+   [
+    45.86319,
+    9.38751,
+    "Via Giacomo Leopardi"
+   ],
+   [
+    45.86392,
+    9.38609,
+    "via Paolo Pio Perazzo"
+   ],
+   [
+    45.86411,
+    9.38642,
+    "Via Santo Stefano"
+   ],
+   [
+    45.86421,
+    9.38655,
+    "Via Santo Stefano"
    ]
   ],
   "porte": [
@@ -1090,13 +1255,6 @@
     "fonte": "OpenStreetMap",
     "lat": 45.8673,
     "lon": 9.38051
-   },
-   {
-    "nome": "Spiaggia Orsa Maggiore",
-    "riga": "",
-    "fonte": "OpenStreetMap",
-    "lat": 45.87696,
-    "lon": 9.37337
    }
   ]
  },

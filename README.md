@@ -271,6 +271,16 @@ python3 scripts/piste-rioni.py --cache CARTELLA --dbgt CARTELLA barro-1 …   # 
 terreno e dalle foto di Mapillary, e i tornanti si tengono veri col campo `tornanti_veri: true` (come con `quote_rilevate`, ma senza il rilievo).
 Esino sta nel riquadro delle montagne della Valsassina (`monti: "valsassina"`).
 
+**Barzio – Culmine San Pietro** (gara 29) parte da Barzio, passa da Cremeno e da Moggio sotto la funivia di Artavaggio e sale per i tornanti
+della SP64 fino al passo (10,8 km, da 733 a 1259 m). Strade, case e acque sono nel riquadro `9.43,45.87,9.56,45.975`:
+```
+python3 scripts/piste-rioni.py --scarica --riquadro 9.43,45.87,9.56,45.975 --cache ~/.cache/giro-moggio __nessuna__
+python3 scripts/piste-rioni.py --cache ~/.cache/giro-moggio moggio-1 moggio-2 moggio-3   # poi diario, arredo, facciate, territorio, fondo e tracciati
+```
+I percorsi più mossi dei rioni si cercano con `python3 scripts/cerca-giri.py --cache CARTELLA <tappa>`: cammina a caso sulle vie con un nome,
+scarta i rettilinei lunghi e i ritorni sulla stessa via, e disegna le proposte accanto al percorso di adesso (`--uscita CARTELLA`).
+
+
 ```bash
 python3 scripts/piste-rioni.py --scarica --riquadro 9.33,45.81,9.42,45.86 --cache ~/.cache/giro-barro __nessuna__
 python3 scripts/piste-rioni.py --scarica --riquadro 9.255,45.99,9.37,46.035 --cache ~/.cache/giro-esino __nessuna__
@@ -1027,5 +1037,5 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 - `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
   `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
   continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
-- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 26 gare;
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 29 gare;
   la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.
