@@ -116,11 +116,11 @@ insert into public.gare (id, metri) values
   ('germanedo', 1800),
   ('belledo', 2200),
   ('pescarenico', 2400),
-  ('maggianico', 2000),
+  ('maggianico', 1900),
   ('sangiovanni', 2200),
   ('chiuso', 2000),
-  ('bonacina', 1600),
-  ('santostefano', 3000),
+  ('bonacina', 1700),
+  ('santostefano', 2300),
   ('olate', 2400),
   ('malavedo', 2000),
   ('caleotto', 1500),
@@ -133,7 +133,10 @@ insert into public.gare (id, metri) values
   ('ballabio-morterone', 15300),
   ('malgrate-oliveto', 9900),
   ('val-san-martino', 14500),
-  ('lago-annone', 13700)
+  ('lago-annone', 13700),
+  ('monte-barro', 4100),
+  ('varenna-esino', 11200),
+  ('barzio-culmine', 10800)
 on conflict (id) do update set metri = excluded.metri;
 
 -- Iscrive un pilota o ne aggiorna nome e volto. La usano le due funzioni qui sotto, dal gioco non si può chiamare.
