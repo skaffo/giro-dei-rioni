@@ -173,7 +173,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
         ${!R && RIONI[t.id] ? `<button class="apri-rione">${RIONI[t.id].gente ? `Il rione dei ${esc(RIONI[t.id].gente![0])}` : 'Scopri il rione'}</button>` : ''}
         <ul class="dati">
           <li><b>${virgola(P?.km ?? t.lunghezza / 1000)}</b>km</li>
-          <li><b>${P?.salita ?? salita}</b>m di ${P ? 'dislivello' : 'salita'}</li>
+          <li><b>${P?.salita ?? salita}</b>m di dislivello</li>
           ${R ? `<li class="primato"><b>${esc(d.palio) || d.vittorie}</b> ${d.palio ? 'in palio' : d.vittorie === 1 ? 'vittoria' : 'vittorie'}</li>` : `<li><b>${t.porte.length}</b>luoghi</li>
           <li class="primato"></li>`}
         </ul>

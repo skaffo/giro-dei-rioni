@@ -123,6 +123,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
       <div class="l-fondo"><div class="l-firma">${logo()}</div>
         <div class="l-via"><button class="l-gioca">Corri</button></div>
         <nav aria-label="In fondo alla pagina">${IN_FONDO.map(([titolo, voci]) => `<div><h3>${titolo}</h3><ul>${voci.map((k) => `<li><button data-vai="${k}">${SEZIONI.find(([s]) => s === k)![1]}</button></li>`).join('')}</ul></div>`).join('')}
+          <div><h3>Le pagine</h3><ul><li><a href="./gare/">Tutte le gare</a></li><li><a href="./giorno/">La sfida del giorno</a></li><li><a href="./classifica/">La classifica</a></li></ul></div>
           <div><h3>Il gioco</h3><ul><li><button data-pilota>Il tuo pilota</button></li><li><button data-info="gioco">Come si gioca</button></li><li><button class="l-condividi">Condividi</button></li><li><button data-info="crediti">Crediti</button></li>${conContatto ? '<li><button data-info="locali">Il tuo locale</button></li>' : ''}</ul></div></nav></div>
       <div class="l-note"><p>Nel gioco le strade sono chiuse. In città si va piano.</p><p>Mappa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p><p>Realizzato da Skaffo. © 2026 Skaffo</p><button class="l-su">Torna in cima</button></div></footer>`
   el.scrollTop = 0
