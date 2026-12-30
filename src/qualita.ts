@@ -6,6 +6,7 @@
 import { telefono, tocco } from './comandi'
 import { qualitàScelta } from './impostazioni'
 import { memoria } from './memoria'
+import { risparmio } from './risparmio'
 import type { Qualità } from './scena'
 
 /** Decisa da chi gioca (o da ?q= per le prove): non si tocca. */
@@ -43,7 +44,7 @@ let gradino = -1
 export function sceltaQualità(): Qualità {
   if (telefono() && !QUALITÀ_DATA) {
     if (gradino < 0) { const g = Number(memoria.leggi(CHIAVE) ?? NaN); gradino = memoria.leggi(CHIAVE) && g >= 0 && g < TELEFONI.length ? g : gradinoIniziale(schedaGrafica()) }
-    return TELEFONI[gradino]()
+    return risparmio() ? TELEFONI[0]() : TELEFONI[gradino]()
   }
   const nome = QUALITÀ_DATA || (tocco() ? 'media' : 'alta')
   // leggera: niente ombre in tempo reale (restano quelle morbide sotto le auto) e niente composer

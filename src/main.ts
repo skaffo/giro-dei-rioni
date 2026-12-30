@@ -48,6 +48,7 @@ import { aggiornaFrancobollo, collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, ri
 import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type MeteoVero } from './meteo-vero'
 import { SuonoPioggia } from './pioggia-audio'
 import { conClassifica, mostraClassifica } from './classifica'
+import { motivoRisparmio, tettoFotogrammi } from './risparmio'
 import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, type Sfida } from './sfida'
@@ -914,11 +915,12 @@ class Gioco {
     dove.insertBefore(b, dove.children[1] ?? null)
   }
   /** Il pulsante della cartolina: dopo una vittoria o un record. `esito` va scritto grande, `sotto` in piccolo. */
-  private offriCartolina(esito: string, tempo: number) {
+  private offriCartolina(esito: string, tempo: number, su?: HTMLButtonElement) {
     const dove = $('.pannello.arrivo .bottoni', this.ui), reg = this.registro
-    if (!dove || !reg || reg.durata < 5) return
-    const b = document.createElement('button')
-    b.className = 'cartolina-b'; b.textContent = 'Cartolina'
+    if (!dove || !reg || reg.durata < 5) return false
+    // con `su` non si aggiunge un pulsante: quello «Condividi» apre la cartolina, che si manda come foto (WhatsApp, Instagram…)
+    const b = su ?? document.createElement('button')
+    if (!su) { b.className = 'cartolina-b'; b.textContent = 'Cartolina' }
     b.addEventListener('click', () => {
       const d = this.pista.dati, nome = this.rally?.nome ?? d.nome, porte = d.porte.map((o) => ({ s: this.pista.sPorta(o), nome: o.nome })), a = new Auto(this.auto.c), c = { auto: a, cmd: fermo }, altri = this.tutti.map(() => new Auto())
       const voto = (t: number) => {
@@ -932,7 +934,8 @@ class Gioco {
       apriCartolina(this.ui, { gara: `Gara ${this.rally?.numero ?? d.numero ?? ''} · ${nome}`, luogo: nome, esito, colore: d.colore, su: suColore(d.colore),
         sotto: `${tempoTesto(tempo)} · ${AUTO[this.forma].nome} · ${new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}` }, ts.length, (i) => this.scatta(ts[i], porte))
     })
-    dove.insertBefore(b, dove.children[1] ?? null)
+    if (!su) dove.insertBefore(b, dove.children[1] ?? null)
+    return true
   }
   /** Una foto del replay al secondo `t`: le auto tornano dov'erano, si disegna in grande e si rimette tutto com'era, nello
    *  stesso fotogramma (sullo schermo non si vede niente). */
@@ -1008,6 +1011,9 @@ class Gioco {
   private coperto = false
   private fotogramma() {
     const ora = performance.now()
+    // sul telefono menu e presentazione a 30 fotogrammi al secondo, e anche la gara col risparmio batteria acceso
+    const tetto = tettoFotogrammi(this.stato !== 'menu' && this.stato !== 'pausa')
+    if (tetto && ora - this.ultimoT < 1000 / tetto - 3) return
     const dt = Math.min((ora - this.ultimoT) / 1000, 0.1)
     // il semaforo segue l'orologio vero anche quando i fotogrammi sono pochi (telefoni lenti, prove senza GPU)
     const dtVero = Math.min((ora - this.ultimoT) / 1000, 0.5)
@@ -1028,7 +1034,7 @@ class Gioco {
       else if (m != null) { if (this.attesa > 50) this.avvisoDiretta(''); this.attesa = m }
       const dopo = Math.ceil(this.attesa)
       if (dopo !== prima && dopo >= 1 && dopo <= 3) { this.audio.semaforo(false); this.semaforo(4 - dopo) }
-      if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa'; this.ingressi.calibra() }
+      if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa'; this.ingressi.calibra(); this.avvisoRisparmio() }
     }
 
     const inCorsa = this.stato === 'corsa' || this.stato === 'arrivo'
@@ -1073,7 +1079,7 @@ class Gioco {
     if (this.stato === 'corsa') { this.conteggio.t += dtVero; this.conteggio.n++ }
     // già nel menu si misura (con più calma, perché si stanno scaricando le auto): così in gara si parte alla qualità giusta
     const inMenu = this.stato === 'menu' && !this.caricando && !document.hidden
-    const lenti = !QUALITÀ_DATA && !this.scaldando && (this.stato === 'corsa' || this.stato === 'via' || inMenu) ? this.fluidità.campiona(dt, inMenu ? 3 : 2) : 0
+    const lenti = !QUALITÀ_DATA && !this.scaldando && !tetto && (this.stato === 'corsa' || this.stato === 'via' || inMenu) ? this.fluidità.campiona(dt, inMenu ? 3 : 2) : 0
     if (lenti) {
       const r = this.effetti.alleggerisci(lenti) ?? (inMenu ? null : this.senzaOmbre())
       if (!inMenu) this.tolti++
@@ -2060,7 +2066,7 @@ class Gioco {
   private pezziPrima: string[] = []
   private arrivo() {
     this.autoPrima = vinteAuto(); this.pezziPrima = pezziVinti().map((p) => p.famiglia + p.id)
-    if (this.conteggio.t > 15) impara(this.tolti, this.conteggio.n / this.conteggio.t)
+    if (this.conteggio.t > 15 && !tettoFotogrammi(true)) impara(this.tolti, this.conteggio.n / this.conteggio.t) // a 30 per scelta non vuol dire che il telefono fatica
     if (this.gioco === 'rally') { void this.arrivoRally(); return }
     if (this.giorno) { void this.arrivoGiorno(); return }
     if (this.diretta) { this.arrivoDiretta(); return }
@@ -2147,7 +2153,9 @@ class Gioco {
       if (corsa) $('.sfida-b', el).addEventListener('click', () => apriCreaSfida(this.ui, { rione: d.colore, su: suColore(d.colore) },
         { tappa: d.id, meteo: this.condizione, forma: this.forma, colore: this.colore, tempo, traccia: corsa }, esito?.vinto ? sfida!.nome || 'il mio amico' : undefined))
       const cond = $<HTMLButtonElement>('.condividi', el)
-      cond.addEventListener('click', async () => {
+      // se la foto si può fare, «Condividi» manda la cartolina della corsa; senza replay resta il testo col link
+      const fotoCond = !$('.cartolina-b', el) && this.offriCartolina(this.modo === 'crono' ? `${tempoTesto(tempo)} a cronometro` : `${this.classifica().indexOf(this.io) + 1}° posto`, tempo, cond)
+      if (!fotoCond) cond.addEventListener('click', async () => {
         const pos = this.classifica().indexOf(this.io) + 1
         const esito = await condividi(`Quel Ramo · ${d.nome}: ${this.modo === 'crono' ? `${tempoTesto(tempo)} a cronometro` : `${pos}° posto in ${tempoTesto(tempo)}`}`)
         if (esito === 'copiato') cond.textContent = 'Copiato ✓'
@@ -2414,6 +2422,15 @@ class Gioco {
     apriAccetta(this.ui, this.coloriQui, this.diretta!, AUTO[this.forma].nome, { accetta: () => void this.via(true), rinuncia: () => this.lasciaDiretta(true) })
   }
   /** Una riga in mezzo allo schermo mentre si aspetta; vuota la toglie. */
+  /** Al via, una riga piccola che se ne va da sola: il risparmio batteria è acceso (una volta per tappa caricata). */
+  private risparmioDetto = ''
+  private avvisoRisparmio() {
+    const m = motivoRisparmio(), chiave = this.pista?.dati.id ?? ''
+    if (!m || this.risparmioDetto === chiave) return
+    this.risparmioDetto = chiave
+    const el = document.createElement('div'); el.className = 'avviso-risparmio'; el.setAttribute('role', 'status'); el.textContent = m
+    this.ui.appendChild(el); setTimeout(() => el.remove(), 4200)
+  }
   private avvisoDiretta(testo: string) {
     $('.avviso-diretta', this.ui)?.remove()
     if (!testo) return

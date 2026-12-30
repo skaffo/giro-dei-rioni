@@ -2,7 +2,7 @@
 // vibrazione e qualità grafica. Tutto in memoria; l'aspetto passa da classi sull'elemento <html>.
 
 import { LIVELLI, NOMI_LIVELLO, type Livello } from './assistenza'
-import { MODI_STERZO, NOMI_STERZO, tocco, type Ingressi, type ModoSterzo } from './comandi'
+import { MODI_STERZO, NOMI_STERZO, telefono, tocco, type Ingressi, type ModoSterzo } from './comandi'
 import { condividi as condividiGioco } from './condividi'
 import { memoria } from './memoria'
 
@@ -30,12 +30,14 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
     { k: 'giro.sensibilita', nome: 'Sensibilità dello sterzo', solo: 'tocco', voci: [['0.7', 'Dolce'], ['1', 'Normale'], ['1.35', 'Pronta']] },
     { k: 'giro.mancino', nome: 'Comandi', solo: 'tocco', voci: [['0', 'Sterzo a sinistra'], ['1', 'Sterzo a destra']] },
     { k: 'giro.pulsanti-grandi', nome: 'Pulsanti', solo: 'tocco', voci: [['0', 'Normali'], ['1', 'Grandi']] },
+    { k: 'giro.comandi-leggeri', nome: 'Comandi in gara', solo: 'tocco', voci: [['1', 'Trasparenti'], ['0', 'Pieni']], nota: 'qualche secondo dopo il via pedali e sterzo si fanno trasparenti per coprire meno la strada; sotto il dito tornano pieni' },
     ...('vibrate' in navigator ? [{ k: 'giro.vibra', nome: 'Vibrazione negli urti', solo: 'tocco', voci: [['1', 'Sì'], ['0', 'No']] } as Scelta] : []),
     { k: 'giro.vista', nome: 'Telecamera', voci: [['drone', 'Drone'], ['elicottero', 'Elicottero'], ['alto', 'Dall’alto'], ['dietro', 'Da dietro']], nota: 'da dove si guarda la gara; mentre corri si cambia dal pulsante in alto' },
     { k: 'giro.testo-grande', nome: 'Testo', voci: [['0', 'Normale'], ['1', 'Grande']] },
     { k: 'giro.meno-movimento', nome: 'Movimento', voci: [['0', 'Pieno'], ['1', 'Ridotto']], nota: 'meno scosse della telecamera e animazioni' },
     { k: 'giro.intro', nome: 'Presentazione', voci: [['1', 'Sì'], ['0', 'No']], nota: 'il volo sul percorso prima del via; si salta con un tasto' },
     { k: 'giro.stagione', nome: 'Stagione', voci: [['', 'Di oggi'], ['primavera', 'Primavera'], ['estate', 'Estate'], ['autunno', 'Autunno'], ['inverno', 'Inverno']], nota: 'boschi e prati; vale dalla prossima tappa caricata' },
+    ...(telefono() ? [{ k: 'giro.risparmio', nome: 'Risparmio batteria', voci: [['', 'Automatico'], ['1', 'Sempre'], ['0', 'Mai']], nota: 'grafica leggera e 30 immagini al secondo: il telefono scalda meno e la batteria dura di più. In automatico si accende con la batteria sotto il 20% (dove il browser lo dice) o col risparmio dati; vale dalla prossima tappa caricata' } as Scelta] : []),
     { k: 'giro.qualita', nome: 'Grafica', voci: [['', 'Automatica'], ['bassa', 'Leggera'], ['media', 'Media'], ['alta', 'Alta']], nota: 'vale dalla prossima tappa caricata' },
   ]
   const valore = (s: Scelta) => {
