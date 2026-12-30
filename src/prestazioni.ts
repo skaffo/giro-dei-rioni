@@ -52,3 +52,15 @@ export function pari(f: Forma, quante = 12): Forma[] {
   const k = classeDi(f), io = INDICE[f]
   return FORME.filter((x) => x !== f).sort((a, b) => (classeDi(a) === k ? 0 : 1) - (classeDi(b) === k ? 0 : 1) || Math.abs(INDICE[a] - io) - Math.abs(INDICE[b] - io)).slice(0, quante)
 }
+
+/** I numeri da scheda tecnica, dalla stessa fisica del gioco: velocità massima (km/h), 0–100 (s), tenuta in curva (g). */
+export function schedaTecnica(f: Forma) {
+  const c = caratteristicheDi(f), m = c.massa, μ = c.aderenza
+  const F = (v: number) => Math.min(c.spintaMax, c.potenza / Math.max(v, 1)) - c.resistenzaAria * v * v - 14 * v
+  let lo = 1, hi = 150
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (F(mid) > 0) lo = mid; else hi = mid }
+  let v = 0, t = 0
+  const cento = 100 / 3.6
+  while (v < cento && t < 60) { v += Math.min(F(v) / m, μ * G) * 0.01; t += 0.01 }
+  return { vmax: Math.round(lo * 3.6), zeroCento: v >= cento ? t : null, tenuta: μ * 0.92 }
+}

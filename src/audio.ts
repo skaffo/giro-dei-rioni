@@ -375,10 +375,20 @@ export class Audio {
    * Un fotogramma: cambio, motori, gomme, vento, ambienza.
    * `tempo` serve solo alle prove con OfflineAudioContext (altrimenti è l'ora del contesto).
    */
+  private sgasataDa = 0
+  private sgasataFino = 0
+  /** Nel menu, appena arriva l'auto scelta: avviamento e una sgasata in folle, come al banco del concessionario. */
+  sgasa() {
+    if (!this.ctx || !this.pronto || this.ctx.state !== 'running') return
+    this.sgasataDa = this.ctx.currentTime; this.sgasataFino = this.sgasataDa + 2.6
+  }
+
   aggiorna(dt: number, s: StatoAudio, tempo?: number) {
-    const io = s.io
+    // nel menu il motore tace, tranne la sgasata di quando si sceglie un'auto (sgasa): si accende, due colpi di gas in folle, si spegne
+    const ora = this.ctx?.currentTime ?? 0, vetrina = s.stato === 'menu' && ora < this.sgasataFino, ks = ora - this.sgasataDa
+    const io = vetrina ? { ...s.io, gas: (ks > 0.75 && ks < 1.1) || (ks > 1.45 && ks < 1.62) ? 1 : 0 } : s.io
     if (this.cambioIo.p !== profiloDi(io.forma)) this.cambioIo = new Cambio(profiloDi(io.forma))
-    const acceso = s.stato !== 'menu', pausa = s.stato === 'pausa', folle = s.stato === 'via'
+    const acceso = s.stato !== 'menu' || vetrina, pausa = s.stato === 'pausa', folle = s.stato === 'via' || vetrina
     const accensione = acceso && !this.accesoPrima
     this.accesoPrima = acceso
     if (accensione) this.cambioIo.accendi()
@@ -423,12 +433,12 @@ export class Audio {
       const via = r.wx * nx + r.wz * nz // l'auto si allontana
       const tono = Math.min(1.1, Math.max(0.9, (SUONO + 0.7 * verso) / (SUONO + 0.7 * via)))
       const vicina = d < 150
-      w.voce.imposta(t, w.cambio.giri, finita ? Math.max(0.09, w.cambio.carico) : w.cambio.carico, w.cambio.accensione, tono, suona && vicina)
+      w.voce.imposta(t, w.cambio.giri, finita ? Math.max(0.09, w.cambio.carico) : w.cambio.carico, w.cambio.accensione, tono, suona && vicina && s.stato !== 'menu')
       w.gain.gain.setTargetAtTime(vicina ? vol * (griglia ? 0.22 : 0.42) : 0, t, griglia ? 0.05 : 0.15)
       w.lp!.frequency.setTargetAtTime(700 + 9000 / (1 + d / 10), t, 0.05)
       w.pan!.pan.setTargetAtTime(Math.max(-1, Math.min(1, lato * Math.min(1, d / 4))) * 0.8, t, 0.05)
       const sr = Math.max(0, r.slittamento - 0.2) / 0.8
-      w.gomme!.gain.setTargetAtTime(suona && vicina ? sr * sr * 0.25 * (1 - this.bagnatoQ * 0.6) : 0, t, 0.05)
+      w.gomme!.gain.setTargetAtTime(suona && vicina && s.stato !== 'menu' ? sr * sr * 0.25 * (1 - this.bagnatoQ * 0.6) : 0, t, 0.05)
     }
 
     // gomme, rotolamento, vento
