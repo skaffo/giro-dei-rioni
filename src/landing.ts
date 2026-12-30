@@ -63,6 +63,21 @@ const CIELI: [string, [string, string][]][] = [['Tempo', [['sole', 'Sole'], ['tr
 /** Le voci in fondo alla pagina, in tre gruppi. */
 const IN_FONDO: [string, string[]][] = [['Si corre', ['l-programma', 'l-sfida', 'l-coppe', 'l-auto']], ['Si guarda', ['l-luoghi', 'l-cime', 'l-tempo', 'l-piloti', 'l-premi']]]
 
+/** Le voci della tendina: icona, nome e una riga che dice cosa c'è dietro. */
+const VOCI: Record<string, [string, string, string]> = {
+  'l-programma': ['Gare', `${GARE.length} gare tra rioni, laghi e valli`, 'M4 20V5m0 0h11l-2 3.5 2 3.5H4'],
+  'l-sfida': ['Sfida del giorno', 'Una gara nuova ogni giorno, uguale per tutti', 'M4 6h16v14H4zM4 10h16M8 3v5m8-5v5m-6 7 1.6 1.6L15 14'],
+  'l-coppe': ['Coppe', 'Sei campionati a punti, una gara dopo l’altra', 'M7 4h10v5a5 5 0 0 1-10 0zM4 5h3v3a3 3 0 0 1-3-3zm16 0h-3v3a3 3 0 0 0 3-3zM12 14v4m-4 3h8'],
+  'l-auto': ['Auto', 'Dalla citycar al trattore, e le livree dei rioni', 'M3 17v-5l2.5-5.5h13L21 12v5zM3 12h18M6 17v2.5m12-2.5v2.5M6.5 14.5h1m9 0h1'],
+  classifica: ['Classifica', 'I tempi di tutti, gara per gara', 'M4 20v-7h4v7m2 0V8h4v12m2 0v-10h4v10'],
+  'l-luoghi': ['Luoghi', 'I posti veri dove si corre', 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+  'l-cime': ['Monti', 'Le cime che vedi mentre corri', 'M2 20 9 8l4 6 3-4 6 10z'],
+  'l-tempo': ['Tempo', 'Sole, pioggia, nebbia, notte e neve', 'M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z'],
+  'l-piloti': ['Piloti', 'Chi trovi in griglia, e chi ce l’ha con te', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0'],
+  'l-premi': ['Premi', 'Cosa si vince e si monta in officina', 'M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z'],
+}
+const vocetendina = (v: string) => { const [nome, riga, d] = VOCI[v]; return `<button ${v === 'classifica' ? 'data-classifica' : `data-vai="${v}"`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span><b>${nome}</b><small>${riga}</small></span></button>` }
+
 const APRI = '<button class="l-apri" aria-haspopup="dialog" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span>Menu</span></button>'
 
 export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
@@ -74,7 +89,8 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     <header class="l-barra" inert><div><button class="l-su" aria-label="Torna all’inizio">${scritta()}</button>
       <nav aria-label="Sezioni">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}</nav>${conClassifica ? '<button class="l-classifica" data-classifica>Classifica</button>' : ''}${bottoneMio()}${APRI}<button class="l-gioca">Corri</button></div></header>
     <div class="l-tendina" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="capo">${scritta()}<button class="chiudi" aria-label="Chiudi il menu"><svg viewBox="0 0 24 24"><path d="M4 4 20 20M20 4 4 20"/></svg></button></div>
-      <div class="corpo">${SEZIONI.map(([s, n]) => `<button data-vai="${s}">${n}</button>`).join('')}${conClassifica ? '<button data-classifica>Classifica</button>' : ''}<hr><button class="altro l-installa" hidden>Installa sul telefono</button><button class="altro" data-info="gioco">Come si gioca</button><button class="altro l-condividi">Condividi</button><button class="altro" data-info="crediti">Crediti</button></div>
+      <div class="corpo">${bottoneMio('t-mio')}${IN_FONDO.map(([titolo, voci], g) => `<h3>${titolo}</h3><div class="t-gruppo">${voci.map((v) => vocetendina(v)).join('')}${g === 0 && conClassifica ? vocetendina('classifica') : ''}</div>`).join('')}
+        <div class="t-altro"><button class="l-installa" hidden>Installa sul telefono</button><button data-info="gioco">Come si gioca</button><button class="l-condividi">Condividi</button><button data-info="crediti">Crediti</button></div></div>
       <button class="l-gioca">Corri</button></div>
     <section class="l-eroe">
       <div class="l-foto"></div><video class="l-film" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video>

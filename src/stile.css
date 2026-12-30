@@ -1769,3 +1769,30 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   .menu .tappa-b span { max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap; padding-right: 4px; }
 }
 @media (max-height: 540px) and (orientation: landscape) { .vetrina-dati { display: none; } }
+
+/* la tendina del menu: il proprio pilota, poi le voci in due gruppi con icona e una riga che dice cosa c'è dietro */
+.l-tendina .corpo { display: block; padding: 4px 16px 18px; }
+#landing .l-tendina .corpo .t-mio { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 0 0 6px; padding: 8px 14px; border: 0; background: #23262f; color: #fff; font: 700 21px/1.1 var(--testo); text-align: left; }
+#landing .l-tendina .corpo .t-mio svg { width: 46px; height: 46px; flex: none; }
+#landing .l-tendina .corpo .t-mio span { max-width: none; }
+.l-tendina h3 { margin: 18px 0 6px; color: #9aa0ab; font: 700 14px/1 var(--testo); letter-spacing: 0.14em; text-transform: uppercase; }
+.l-tendina .t-gruppo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 3px; }
+#landing .l-tendina .t-gruppo button { display: grid; grid-template-columns: 44px minmax(0, 1fr) 14px; align-items: center; gap: 14px; min-height: 62px; padding: 8px 14px 8px 10px; border: 0; background: #1b1e25; color: #fff; text-align: left; }
+#landing .l-tendina .t-gruppo button::after { content: ''; width: 9px; height: 9px; border: solid #6d7380; border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); }
+.l-tendina .t-gruppo svg { width: 44px; height: 44px; padding: 10px; background: #e6002e; fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.l-tendina .t-gruppo span { display: grid; gap: 3px; min-width: 0; }
+.l-tendina .t-gruppo b { font: 800 21px/1.05 var(--testo); }
+.l-tendina .t-gruppo small { color: #a9aeb8; font: 500 15px/1.2 var(--testo); }
+#landing .l-tendina .t-gruppo button:is(:hover, :focus-visible) { background: #fff; color: var(--nero); }
+#landing .l-tendina .t-gruppo button:is(:hover, :focus-visible) small { color: #555b66; }
+.l-tendina .t-altro { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+#landing .l-tendina .t-altro button { min-height: 44px; padding: 0 14px; border: 2px solid #2c3039; background: none; color: #d8dbe0; font: 600 17px/1 var(--testo); }
+#landing .l-tendina .t-altro button[hidden] { display: none; }
+#landing .l-tendina .t-altro button:is(:hover, :focus-visible) { border-color: #fff; color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .l-tendina:not([hidden]) .corpo > * { animation: t-entra 0.32s cubic-bezier(.2,.8,.2,1) both; }
+  .l-tendina:not([hidden]) .corpo > :nth-child(2), .l-tendina:not([hidden]) .corpo > :nth-child(3) { animation-delay: 0.04s; }
+  .l-tendina:not([hidden]) .corpo > :nth-child(4), .l-tendina:not([hidden]) .corpo > :nth-child(5) { animation-delay: 0.08s; }
+  .l-tendina:not([hidden]) .corpo > :nth-child(6) { animation-delay: 0.12s; }
+}
+@keyframes t-entra { from { opacity: 0; transform: translateY(14px); } }
