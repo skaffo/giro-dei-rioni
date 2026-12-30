@@ -16,6 +16,21 @@ const MODERNI = ['#e9e6df', '#d9d4ca', '#c9a27e', '#dcd9c8', '#b98f74', '#eceae6
 /** Le colonne della trama T.facciate(). */
 export const STILI = { verdi: 0, brune: 1, grigie: 2, tapparelle: 3, condominio: 4, capannone: 5, pietra: 6, rimessa: 7 } as const
 
+/**
+ * Come si dividono i piani di una casa disegnata (lo stesso conto lo fa lo shader dei muri, qui sotto):
+ * il piano terra è più alto degli altri (botteghe e androni), i piani di sopra si stringono quanto serve;
+ * in metà delle case vecchie da tre piani in su l'ultimo è un sottotetto con le finestre più piccole.
+ * `quota(n)`: dove comincia il piano n, in «piani medi» dalla base; `alto`: l'altezza di un piano di sopra, nella stessa unità.
+ */
+export function divisionePiani(stile: number, seme: number, piani: number) {
+  const fr = (x: number) => x - Math.floor(x)
+  const vecchia = stile <= STILI.grigie
+  const G = piani < 2 ? 1 : vecchia ? (piani < 3 ? 1.1 : 1.1 + 0.12 * fr(seme * 7.31)) : stile <= STILI.condominio ? 1.08 : 1
+  const alto = piani < 2 ? 1 : (piani - G) / (piani - 1)
+  const sottotetto = vecchia && piani >= 3 && fr(seme * 3.17) > 0.45
+  return { G, alto, sottotetto, quota: (n: number) => (n <= 0 ? 0 : G + (n - 1) * alto) }
+}
+
 function casuale(seme: number) { return () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296 } }
 
 export function creaCase(pista: Pista, facciate: Facciate | null, leggera = false) {
@@ -58,11 +73,13 @@ export function creaCase(pista: Pista, facciate: Facciate | null, leggera = fals
     }
     if (sacra) c.lerp(ct.set('#e9e0cc'), 0.6)
     const S = stile + 0.05 + r() * 0.9 // la parte dopo la virgola è il «seme» della casa, per lo shader
+    const seme = Math.fround(S) - stile // come lo legge lo shader (l'attributo è a 32 bit)
+    const passo = stile <= STILI.grigie || stile === STILI.pietra ? 2.9 + 0.9 * seme : 3.3 // ogni casa vecchia ha le sue finestre, più fitte o più rade
     const piani = Math.max(1, Math.round(e.h / 3.1)), piano = e.h / piani
 
     // ---- muri: ogni parete ha un numero intero di finestre
     const muro = (ax: number, az: number, bx: number, bz: number, l: number) => {
-      const n = l < 1.7 || sacra ? 0 : Math.max(1, Math.round(l / 3.3)), v0 = (fondo - e.b) / piano
+      const n = l < 1.7 || sacra ? 0 : Math.max(1, Math.round(l / passo)), v0 = (fondo - e.b) / piano
       M.P.push(ax, fondo, az, bx, fondo, bz, bx, top, bz, ax, fondo, az, bx, top, bz, ax, top, az)
       // le pareti cortissime prendono la striscia d'intonaco fra due finestre
       const u0 = n ? 0 : 0.02, u1 = n || 0.05; M.U.push(u0, v0, u1, v0, u1, piani, u0, v0, u1, piani, u0, piani)
@@ -74,7 +91,7 @@ export function creaCase(pista: Pista, facciate: Facciate | null, leggera = fals
       const foto = conFoto && l > 0 && vere.get(chiave(a, b))
       if (!foto) {
         const n = muro(a[0], a[1], b[0], b[1], l)
-        if (n) pareti.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], l, larga: l / n, piano, b: e.b, h: e.h, stile })
+        if (n) pareti.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], l, larga: l / n, piano, b: e.b, h: e.h, stile, seme })
         continue
       }
       // come nello script: normale verso fuori, pezzi numerati da sinistra guardando il muro
@@ -281,13 +298,29 @@ float muR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       .replace('#include <map_fragment>', `
         {
           vec2 fU = vMapUv, dx = dFdx(vMapUv) * vec2(0.125, 0.25), dy = dFdy(vMapUv) * vec2(0.125, 0.25);
-          float seme = fract(vStile); cella = floor(fU) + seme * 57.0;
+          float seme = fract(vStile), st = floor(vStile);
+          // ---- i piani non sono tutti uguali (divisionePiani): terra più alto, sottotetto con le finestre piccole
+          bool vecchia = st < 2.5;
+          float G = vPiani < 1.5 ? 1.0 : vecchia ? (vPiani < 2.5 ? 1.1 : 1.1 + 0.12 * fract(seme * 7.31)) : st < 4.5 ? 1.08 : 1.0;
+          float alto1 = vPiani < 1.5 ? 1.0 : (vPiani - G) / (vPiani - 1.0);
+          float fl = fU.y < G ? fU.y / G : 1.0 + (fU.y - G) / alto1;
+          bool sottotetto = vecchia && vPiani > 2.5 && fract(seme * 3.17) > 0.45 && fl >= vPiani - 1.0;
+          bool bugnato = vecchia && vPiani > 1.5 && fract(seme * 5.71) < 0.5 && fl < 1.0;
+          fU.y = fl; dy *= vec2(1.0, 1.0 / (fl < 1.0 ? G : alto1)); dx *= vec2(1.0, 1.0 / (fl < 1.0 ? G : alto1));
+          cella = floor(fU) + seme * 57.0;
           float caso = fract(sin(dot(cella, vec2(12.9898, 78.233))) * 43758.5453);
           float riga = floor(fU.y) < 0.5 ? (caso < 0.62 ? 1.0 : 0.0) : (caso < 0.74 ? 3.0 : 2.0); // dal basso: terra b, terra a, alto b, alto a
           vec2 f = fract(fU); if (fU.y < 0.0) f = vec2(0.03, 0.03); // sotto terra: solo zoccolo
+          if (sottotetto) { f = vec2(0.5 + (f.x - 0.5) * 1.3, 0.5 + (f.y - 0.5) * 1.2); if (f.x < 0.02 || f.x > 0.98 || f.y < 0.02 || f.y > 0.98) f = vec2(0.03, 0.55); }
           vec2 uv = vec2((floor(vStile) + clamp(f.x, 0.008, 0.992)) * 0.125, (riga + clamp(f.y, 0.008, 0.992)) * 0.25);
           facciata = textureGrad(map, uv, dx, dy).rgb;
           diffuseColor.rgb *= facciata;
+          // piano terra a bugnato: l'intonaco più scuro e a corsi, come nei palazzi vecchi del centro (solo sul muro, non su porte e imposte)
+          if (bugnato) {
+            float sulMuro = smoothstep(0.8, 0.9, dot(facciata, vec3(0.3, 0.59, 0.11)));
+            float giunto = smoothstep(0.9, 0.97, fract(vMuroP.y / 0.46)) * (1.0 - smoothstep(0.02, 0.08, fwidth(vMuroP.y / 0.46)));
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.86, 0.84, 0.8) * (1.0 - 0.28 * giunto), sulMuro);
+          }
           // i vetri sono l'unica cosa blu della trama (la stessa regola di meteo.ts per le finestre accese)
           vetro = smoothstep(1.35, 1.9, facciata.b / (facciata.r + 0.004));
           float lungo = dot(vMuroP.xz, vec2(-vMuroN.z, vMuroN.x)), alto = vMuroP.y, pixel = fwidth(lungo) + fwidth(alto);
@@ -320,6 +353,6 @@ float muR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         material.specularColor = mix(material.specularColor, vec3(0.16) * (1.0 - 0.7 * vetroOmbra), vetro); // doppio vetro: riflette più dell'intonaco, meno dove è in ombra`)
   }
-  mat.customProgramCacheKey = () => `muri-vissuti-2-${leggera}`
+  mat.customProgramCacheKey = () => `muri-vissuti-3-${leggera}`
   return mat
 }

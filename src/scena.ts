@@ -32,6 +32,7 @@ import { allestisciArrivo, type Arrivo } from './arrivo'
 import { Gente, type Ambiente } from './gente'
 import { vitaDiStrada } from './strada-viva'
 import { Attivita3D } from './attivita'
+import type { Parete } from './strada-viva'
 import { Uccelli } from './uccelli'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
@@ -93,6 +94,8 @@ export class Scena {
   lago: Lago | null = null
   ferrovia: Ferrovia | null = null
   attivita: Attivita3D | null = null
+  /** i muri disegnati delle case (case.ts), per chi ci deve appoggiare qualcosa */
+  pareti: Parete[] = []
   funivia: Funivia | null = null
   private binari: ((x: number, z: number) => boolean) | null = null
   private piediLampioni: THREE.Vector3[] = []
@@ -527,6 +530,7 @@ export class Scena {
     const { mesh, pareti, tetti, FP, FU } = creaCase(this.pista, facciate, this.q.nome !== 'alta')
     if (mesh.length) this.scena.add(...mesh)
     // le attività vere (src/attivita.json): insegne, cartellone e cartiglio al passaggio
+    this.pareti = pareti
     this.attivita = new Attivita3D(this.pista, pareti, this.scena, this.pieghe.u)
     if (this.attivita.gruppo.children.length) this.scena.add(this.attivita.gruppo)
     if (this.gente) {
