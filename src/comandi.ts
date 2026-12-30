@@ -100,7 +100,7 @@ export class Ingressi {
   vesti() {
     if (!this.el) return
     const modo = this.modoSterzo === 'inclina' && !this.sensore ? 'pulsanti' : this.modoSterzo
-    this.el.className = `touch sterzo-${modo}${this.gasAuto ? ' gas-auto' : ''}${this.senzaPulsanti ? ' libero' : ''}`
+    this.el.className = `touch sterzo-${modo}${this.gasAuto ? ' gas-auto' : ''}${this.senzaPulsanti ? ' libero' : ''}${this.leggeri ? ' leggeri' : ''}`
     const g = document.querySelector('.guida .g-sterzo'), k = document.querySelector('.guida .g-pedali'), { sterzo, pedali } = this.spiega()
     if (g && k) { g.textContent = sterzo; k.innerHTML = pedali }
   }
@@ -111,7 +111,14 @@ export class Ingressi {
       pedali: this.senzaPulsanti ? 'Il gas va da solo<br>Un dito sullo schermo frena, due tirano il freno a mano' : this.gasAuto ? 'Il gas va da solo<br>▼ frena e fa retromarcia' : 'Tieni giù ▲ per il gas<br>▼ frena e fa retromarcia' }
   }
   /** Come si tiene il telefono adesso diventa «dritto» (al via), fino a una quindicina di gradi. */
-  calibra() { this.dritto = Math.max(-0.6, Math.min(0.6, this.grezza)) }
+  calibra() {
+    this.dritto = Math.max(-0.6, Math.min(0.6, this.grezza))
+    // al via i comandi si vedono pieni; dopo qualche secondo si fanno trasparenti e coprono meno la strada (tornano pieni sotto il dito)
+    clearTimeout(this.tLeggeri); this.leggeri = false; this.vesti()
+    if (memoria.leggi('giro.comandi-leggeri') !== '0') this.tLeggeri = setTimeout(() => { this.leggeri = true; this.vesti() }, 5000)
+  }
+  private leggeri = false
+  private tLeggeri = 0
 
   /** Pulsanti a schermo: sterzo a sinistra, pedali a destra (o al contrario per i mancini), lontani dai bordi. */
   creaTouch(contenitore: HTMLElement, gasAuto = false) {
@@ -131,6 +138,7 @@ export class Ingressi {
       </div>`
     contenitore.appendChild(el)
     this.el = el
+    clearTimeout(this.tLeggeri); this.leggeri = false
     this.lasciaTutto()
     this.touchAttivo = true
     this.vesti()

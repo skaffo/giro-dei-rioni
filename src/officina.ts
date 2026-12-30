@@ -89,7 +89,7 @@ export function apriOfficina(ui: HTMLElement, voci: VoceIndice[], vernice: strin
       <p class="off-nota"><b>${titolo}: ${vinti} di ${righe.length}</b> ${vinti ? 'Tocca per montare, tocca ancora per togliere.' : 'Qui sotto c’è scritto come si vincono.'}</p>
       <div class="off-griglia">
         <button class="off-pezzo ${su ? '' : 'su'}" data-p="" aria-pressed="${!su}">${nudo}<b>${f === 'disegni' ? 'Tinta unita' : 'Di serie'}</b><small>${su ? 'Toglie quello che c’è' : 'Montato'}</small></button>
-        ${righe.map((r) => `<button class="off-pezzo ${r.su ? 'su' : ''} ${r.vinto ? '' : 'chiuso'}" data-p="${r.id}" ${r.vinto ? `aria-pressed="${r.su}"` : 'aria-disabled="true"'}>${r.ico}${r.vinto ? '' : LUCCHETTO}<b>${r.nome}</b><small>${r.su ? 'Montato. Tocca per togliere' : r.dice}</small></button>`).join('')}</div>`
+        ${righe.map((r) => `<button class="off-pezzo ${r.su ? 'su' : ''} ${r.vinto ? '' : 'chiuso'}" data-p="${r.id}" ${r.vinto ? `aria-pressed="${r.su}"` : `aria-disabled="true" aria-label="${r.nome}: da vincere. ${r.dice}"`}>${r.ico}${r.vinto ? '' : `<span class="da-vincere">${LUCCHETTO}Da vincere</span>`}<b>${r.nome}</b><small>${r.su ? 'Montato. Tocca per togliere' : r.vinto ? r.dice : `<em>Come si vince</em>${r.dice}`}</small></button>`).join('')}</div>`
     if (stessa) el.querySelector('.off-griglia')!.scrollTop = alto
     collegaTesta()
     el.querySelectorAll<HTMLButtonElement>('.off-pezzo:not(.chiuso)').forEach((b) => b.addEventListener('click', () => {
