@@ -1498,3 +1498,27 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .crea .crea-porta input { width: 100%; min-width: 0; min-height: 44px; padding: 4px 10px; border: 0; border-bottom: 2px solid var(--nero); background: #eceef1; color: var(--nero); font: 500 16px var(--testo); }
 .crea .porta-qui { display: block; margin-top: 12px; } .crea .porta-qui span { display: block; margin-bottom: 4px; font: 700 17px var(--testo); } .crea .porta-esito { min-height: 22px; margin: 6px 0 0; }
 .arriva-profilo { position: fixed !important; z-index: 70 !important; } .crea-porta .porta-link { margin-top: 14px; } :is(#interfaccia, #landing) .crea-porta .porta-copia { margin-top: 0; }
+
+/* ---- telefono in orizzontale: nella colonna stretta di destra «Cambia auto» diventa «Auto», così sta accanto a
+   «Officina» senza accavallarsi, e la riga dei modi dà più spazio a «Cronometro», che si tagliava */
+.apri-parco .corto { display: none; }
+@media (max-height: 540px) and (orientation: landscape) {
+  .garage .garage-tasti .apri-parco .lungo { display: none; } .garage .garage-tasti .apri-parco .corto { display: inline; }
+  .garage .garage-tasti button { padding: 1px 7px; overflow: hidden; } .garage .garage-tasti { margin-top: 4px; }
+  /* la colonna è alta quanto lo spazio sopra i modi: colori e tasti più bassi, se no l'auto finisce sotto «Gara» */
+  .menu .garage { padding: 3px 9px 5px; } .menu .garage .colori { margin-top: 2px; } .menu .garage .colore { height: 18px; }
+  .menu .garage .nome-auto b { font-size: 23px; line-height: 1.05; } .garage .garage-tasti button { min-height: 26px; }
+  .garage .garage-tasti .apri-parco span { font-size: 14px; } .garage .garage-tasti .apri-parco b { font-size: 17px; }
+  .menu .modi { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr) minmax(0, 0.95fr); }
+  .menu .modi :is(.modo, .apri-coppa) { padding: 2px 6px; }
+  .menu .modi b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* telefoni bassi in orizzontale (iPhone SE con la barra di Safari): i modi e il meteo più stretti lasciano posto alla colonna dell'auto */
+@media (max-height: 340px) and (orientation: landscape) {
+  .menu .modi :is(.modo, .apri-coppa) { min-height: 32px; } .menu .riga-gara { margin-top: 5px; } .menu .meteo-posto { margin-top: 4px; }
+  .menu .meteo-scelta :is(button, .meteo-b) { min-height: 28px; padding-block: 0; }
+}
+/* telefoni stretti in orizzontale: le icone in alto stanno accanto al logo, non al centro dove coprirebbero il nome dell'auto */
+@media (max-height: 540px) and (orientation: landscape) and (max-width: 720px) {
+  .strumenti { left: calc(max(10px, env(safe-area-inset-left)) + 102px); transform: none; }
+}
