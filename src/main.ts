@@ -193,6 +193,8 @@ class Gioco {
   private orbita = 0
   /** menu: riquadro dove sta l'auto in vetrina, distanza della camera (si avvicina all'ingresso) */
   private vetrina: HTMLElement | null = null
+  /** quando è arrivata l'auto scelta nel menu (performance.now): lampi delle frecce */
+  private entrata = -1e9
   private camDist = 0
   private tempoVetrina = 0
   private misureAuto = { gruppo: null as THREE.Object3D | null, largo: 4.5, alto: 1.6 }
@@ -1429,6 +1431,10 @@ class Gioco {
       const sx = quattro || (a.velocità < 9 && c.cmd.sterzo < -0.45), dx = quattro || (a.velocità < 9 && c.cmd.sterzo > 0.45)
       m.frecce[0].emissiveIntensity = sx && lampo ? 2.6 : 0
       m.frecce[1].emissiveIntensity = dx && lampo ? 2.6 : 0
+      if (c === this.io && this.stato === 'menu') {
+        const k = (performance.now() - this.entrata) / 1000
+        if (k < 0.8 && (k < 0.22 || (k > 0.42 && k < 0.64))) { m.frecce[0].emissiveIntensity = m.frecce[1].emissiveIntensity = 2.8 }
+      }
     }
     const g = this.io.modello.gruppo.position
     this.scena.seguiOmbra(g.x, g.y, g.z)
@@ -2548,6 +2554,10 @@ class Gioco {
       this.scena.scena.add(this.io.modello.gruppo)
       this.vestiIo()
       this.preparaCorsa()
+      // l'auto nuova «si sveglia»: frecce a lampi come all'apertura col telecomando, un'affondata sulle molle e la sgasata
+      this.entrata = performance.now()
+      this.io.modello.aspetto.molla.v = -0.75
+      this.audio.sgasa()
     }
     void caricaAuto(f).then(cambia, cambia)
   }

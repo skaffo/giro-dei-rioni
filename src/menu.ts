@@ -20,7 +20,7 @@ import programma from './tracciati.json'
 import type { DatiTappa } from './pista'
 import { memoria } from './memoria'
 import { prossimoPezzo } from './premi'
-import { INDICE, targhetta } from './prestazioni'
+import { INDICE, schedaTecnica, targhetta } from './prestazioni'
 import { ICONA_RADIO } from './radio'
 import { conDiretta } from './duello'
 import { RALLY, type InCorso, type Rally, type Riga } from './rally'
@@ -185,7 +185,7 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
           <li class="primato"></li>`}
         </ul>
       </section>
-      <div class="vetrina" aria-hidden="true"></div>
+      <div class="vetrina" aria-hidden="true"><div class="vetrina-dati"></div></div>
       <button class="freccia prec" data-d="-1" aria-label="Auto precedente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
       <button class="freccia succ" data-d="1" aria-label="Auto seguente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
       <section class="garage" aria-label="La tua auto">
@@ -219,10 +219,20 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     q('.nome-auto small').innerHTML = `${targhetta(forma)} ${esc(AUTO[forma].tipo)}`
     const desc = AUTO[forma].descrizione
     q('.desc-auto').textContent = desc.charAt(0).toUpperCase() + desc.slice(1)
-    q('.doti').innerHTML = DOTI.map((k) => {
-      const n = tacche(k, forma)
-      return `<span class="dote" aria-label="${k}: ${n} su 10"><small>${k}</small><i style="--n:${n}"></i></span>`
-    }).join('')
+    // le doti coi numeri veri accanto, e sul telefono la stessa scheda in piccolo sopra l'auto (le tacche si allungano o si accorciano)
+    const st = schedaTecnica(forma)
+    const valore: Record<Dote, string> = { velocità: `${st.vmax} km/h`, spunto: st.zeroCento ? `0–100 ${virgola(st.zeroCento)} s` : '0–100 oltre 60 s', curve: `${virgola(st.tenuta, 2)} g` }
+    const doti = DOTI.map((k) => ({ k, n: tacche(k, forma), v: valore[k] }))
+    const prima = q('.doti').children.length === doti.length
+    if (!prima) q('.doti').innerHTML = doti.map(({ k }) => `<span class="dote"><small>${k}</small><i></i><em></em></span>`).join('')
+    if (!q('.vetrina-dati').children.length) q('.vetrina-dati').innerHTML = doti.map(({ k }) => `<span class="vd"><small>${k === 'curve' ? 'tenuta' : k === 'spunto' ? '0–100' : k}</small><em></em><i></i></span>`).join('')
+    doti.forEach(({ k, n, v }, i) => {
+      for (const el of [q('.doti').children[i], q('.vetrina-dati').children[i]] as HTMLElement[]) {
+        el.setAttribute('aria-label', `${k}: ${v}`)
+        el.querySelector('i')!.style.setProperty('--n', String(n))
+        el.querySelector('em')!.textContent = k === 'spunto' && el.classList.contains('vd') ? v.replace('0–100 ', '') : v
+      }
+    })
     const nome = q('.nome-auto')
     nome.classList.remove('cambia'); void nome.offsetWidth; nome.classList.add('cambia')
   }
