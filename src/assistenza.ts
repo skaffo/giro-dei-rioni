@@ -73,6 +73,9 @@ export function sterzoVerso(auto: Auto, pista: Pista, dLat: number, avanti = 4 +
 export class Assistenza {
   /** di serie solo in «Facile»; dalle impostazioni si accende o si spegne in ogni livello */
   frenataAccesa = true
+  /** gas che va da solo (inclinazione o «Gas automatico»): si alza da solo prima delle curve strette e, se serve, frena un po',
+   *  così chi inclina non entra in curva a tutto gas. Chi frena col dito frena quando vuole lui, più tardi e più forte */
+  gasAccorto = false
   /** vero mentre la frenata automatica sta frenando (per la spia sul cruscotto) */
   frena = false
   constructor(public aiuti: Aiuti) {}
@@ -112,7 +115,7 @@ export class Assistenza {
     }
 
     // frenata automatica: si toglie il gas e, se serve, si frena prima delle curve strette
-    if (this.frenataAccesa && auto.vx > 3 && cmd.freno === 0) {
+    if ((this.frenataAccesa || this.gasAccorto) && auto.vx > 3 && cmd.freno === 0) {
       const vMax = velocitàSicura(pista, p.s, 1.05 * A.margine, 7)
       if (v > vMax) out.gas = Math.min(out.gas, Math.max(0, 1 - (v - vMax) / 1.5))
       if (v > vMax + 1) {
