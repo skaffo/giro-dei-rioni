@@ -36,6 +36,7 @@ import { caricaTappa, Pista, siglaDi, INIZIO_SETTORE } from './pista'
 import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
 import { suonoTreno } from './ferrovia'
+import { mostraPosto, postoInAttesa } from './posto'
 import { creaFuochi } from './fuochi'
 import { autoScelta, inCarriera, inPalio, mancaPilota, vinteAuto } from './carriera'
 import { battuta, parla, segnaDuello, duelli, vintiInTutto, type Momento } from './rivali'
@@ -2100,7 +2101,7 @@ class Gioco {
       const record = vecchio === undefined || tempo < vecchio
       if (record) { salvaFantasma(d.id, corsa); if (!sfida) this.recFantasma = corsa }
       titolo = tempoTesto(tempo)
-      sotto = record ? (vecchio === undefined ? 'Primo tempo registrato!' : `Nuovo record! (−${virgola(vecchio - tempo, 2)} s)`) : `Record: ${tempoTesto(vecchio!)}`
+      sotto = record ? (vecchio === undefined ? 'Il tuo primo tempo qui!' : `Nuovo record! (−${virgola(vecchio - tempo, 2)} s)`) : `Record: ${tempoTesto(vecchio!)}`
       sotto = `<div class="${record ? 'nuovo' : 'vecchio'}">${sotto}</div>`
       if (esito) sotto = `<div class="sfida-esito-arrivo ${esito.vinto ? 'vinto' : 'perso'}">${esc(esito.testo)}</div>${sotto}`
     } else {
@@ -2130,7 +2131,8 @@ class Gioco {
         <div class="soprattitolo">Arrivo · ${siglaDi(d)} · ${esc(d.nome)}</div>
         <div class="grande">${titolo}</div>
         ${sotto}
-        <div class="album">${(this.rally ? [] : d.porte).map((p) => {
+        ${corsa && conClassifica ? postoInAttesa() : ''}
+        <div class="ricordi"><div class="album">${(this.rally ? [] : d.porte).map((p) => {
           const f = this.porteFatte.find((x) => x.nome === p.nome)
           const conFoto = f && foto[p.nome]
           return `<${conFoto ? 'button' : 'div'} class="francobollo ${f ? 'preso' : ''} ${conFoto ? 'con-foto' : ''}" data-porta="${esc(p.nome)}"><b>${esc(p.nome)}</b><small>${f ? (f.pulita ? 'porta pulita ★' : 'raccolta') : 'mancata'}${conFoto ? '<em>📷 guarda la strada</em>' : ''}</small></${conFoto ? 'button' : 'div'}>`
@@ -2138,13 +2140,19 @@ class Gioco {
         ${!this.rally && Object.keys(foto).length ? '<p class="nota">Le cartoline raccolte aprono la foto vera del posto.</p>' : ''}
         ${vieConFoto.length ? `<div class="vie"><small>Le vie della tappa · guarda le strade vere</small>${vieConFoto.map((v, i) => `<button class="via" data-v="${i}">${esc(v.nome)}</button>`).join('')}</div>` : ''}
         ${!this.rally && RIONI[d.id] ? `<div class="storia"><small>Lo sapevi?</small><p>${esc(storiaDi(d.id))}</p></div>` : ''}
-        ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}
+        ${this.bonus > 0 ? `<p class="nota">Bonus porte pulite: −${virgola(this.bonus)} s</p>` : ''}</div>
         <div class="bottoni">${corsa ? `<button class="riparti sfida-b">${sfida ? 'Rilancia la sfida' : 'Sfida un amico'}</button>` : ''}<button class="riparti">Riparti (R)</button><button class="menu-b">Menu</button><button class="condividi">Condividi</button></div>`
       this.ui.appendChild(el)
       if (!corsa) mostraPunti(el, this.puntiFatti)
-      if (corsa) mostraClassifica(el, { gara: d.id, giorno: 0, tempo, auto: this.forma, meteo: this.condizione })
+      if (corsa) {
+        // il posto fra tutti, in grande sotto il tempo; i ricordi della tappa (cartoline, vie, storia) dopo la classifica
+        const posto = el.querySelector<HTMLElement>('.posto-crono')
+        mostraClassifica(el, { gara: d.id, giorno: 0, tempo, auto: this.forma, meteo: this.condizione }, (p) => { if (posto) mostraPosto(posto, p, tempo) })
+        const on = el.querySelector('.online'), ricordi = el.querySelector('.ricordi')
+        if (on && ricordi) ricordi.before(on)
+      }
       // a cronometro il modulo per entrare sta in fondo, sotto la classifica: in cima un invito che ci porta
-      if (corsa && conClassifica && !((inClassificaDaSolo() ?? !!iscritto()) && leggiNome().length > 1)) invitoClassifica(el.querySelector('.nuovo, .vecchio') ?? $('.grande', el), 'Il tuo tempo può stare nella classifica di questa gara: ti serve solo un nome.',
+      if (corsa && conClassifica && !((inClassificaDaSolo() ?? !!iscritto()) && leggiNome().length > 1)) invitoClassifica(el.querySelector('.posto-crono') ?? el.querySelector('.nuovo, .vecchio') ?? $('.grande', el), 'Il posto qui sopra diventa vero: ti serve solo un nome.',
         () => { const m = el.querySelector<HTMLInputElement>('.online form input'), dove = m ?? el.querySelector('.online'); dove?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (m) setTimeout(() => m.focus({ preventScroll: true }), 450) })
       this.offriReplay()
       if (corsa ? sotto.includes('class="nuovo"') : titolo === 'Primo!') this.offriCartolina(corsa ? 'Nuovo record' : 'Primo posto', tempo)

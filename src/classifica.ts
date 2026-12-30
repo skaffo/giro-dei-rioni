@@ -55,14 +55,39 @@ export async function prenotaNome(nome: string, volto: string): Promise<boolean>
 const SPIEGA: Record<string, string> = { [OCCUPATO]: 'C’è già un pilota con questo nome: scegline un altro e il tempo entra.', 'nome non valido': 'Il nome va da 2 a 16 caratteri.', 'nome sconveniente': SCONVENIENTE, 'troppi invii': 'Aspetta qualche secondo e riprova.', 'sfida scaduta': 'Questa sfida è finita: ce n’è già una nuova.', 'tempo non valido': 'Questo tempo non può entrare in classifica.' }
 
 /** Il riquadro dentro il pannello d'arrivo, prima dei pulsanti. */
-export function mostraClassifica(pannello: HTMLElement, corsa: Corsa) {
-  if (!conClassifica) return
+/** Dove si mette la corsa appena fatta fra tutti i tempi della gara (per il riquadro grande dell'arrivo). */
+export interface Posto {
+  posizione: number; piloti: number
+  /** chi sta subito davanti, e chi è primo */
+  davanti?: RigaOnline; primo?: RigaOnline
+  /** il proprio migliore, se è meglio di questa corsa */
+  migliore?: { posizione: number; tempo: number }
+  /** oltre i primi 100: la posizione non si sa con precisione */
+  oltre: boolean
+  /** non ancora in classifica: «saresti» */
+  provvisorio: boolean
+}
+const QUANTI = 100
+
+function postoDa(l: RigaOnline[], tempo: number, piloti: number | null, provvisorio: boolean): Posto {
+  const altri = l.filter((r) => !r.mio), mio = l.find((r) => r.mio)
+  const prima = altri.filter((r) => Number(r.tempo) < tempo - 0.004)
+  const oltre = altri.length >= QUANTI - (mio ? 1 : 0) && prima.length === altri.length
+  const posizione = prima.length + 1
+  const totale = Math.max(piloti ?? 0, altri.length + 1, posizione)
+  const m = mio && Number(mio.tempo) < tempo - 0.004 ? { posizione: Number(mio.posizione), tempo: Number(mio.tempo) } : undefined
+  return { posizione, piloti: totale, davanti: prima[prima.length - 1], primo: altri[0] && Number(altri[0].tempo) < tempo ? altri[0] : undefined, migliore: m, oltre, provvisorio }
+}
+
+export function mostraClassifica(pannello: HTMLElement, corsa: Corsa, suPosto?: (p: Posto | null) => void) {
+  if (!conClassifica) { suPosto?.(null); return }
+  let piloti: number | null = null, detto = false
   const el = document.createElement('section')
   el.className = 'online'
   pannello.querySelector('.bottoni')!.before(el)
-  const righe = (l: RigaOnline[]) => l.length
+  const righe = (tutte: RigaOnline[]) => { const l = tutte.filter((r, i) => i < 5 || r.mio); return l.length
     ? `<ol class="ordine">${l.map((r) => `<li class="${r.mio ? 'tu' : ''}" style="counter-set:pos ${Number(r.posizione)}">${voltoGiocatore(r.volto || (r.mio ? codiceVolto() : ''), r.nome)}<b>${esc(r.nome)}</b><em>${esc(AUTO[r.auto as Forma]?.nome ?? '')}</em><span>${tempoTesto(Number(r.tempo))}</span></li>`).join('')}</ol>`
-    : '<p>Ancora nessun tempo: il primo può essere il tuo.</p>'
+    : '<p>Ancora nessun tempo: il primo può essere il tuo.</p>' }
   const disegna = (l: RigaOnline[] | null, nota = '', cambia = false) => {
     const dentro = !cambia && iscritto() && inClassificaDaSolo() !== false
     el.innerHTML = `<h3>Classifica online</h3>${l ? righe(l) : ''}${nota ? `<p class="online-nota" role="status">${nota}</p>` : ''}${dentro
@@ -98,6 +123,7 @@ export function mostraClassifica(pannello: HTMLElement, corsa: Corsa) {
     let nota = '', cambia = false
     try {
       const [q] = await manda(corsa, codice, nome)
+      piloti = Number(q.piloti)
       nota = `Sei <b>${Number(q.posizione)}°</b> su ${Number(q.piloti)}`
       if (Number(q.migliore) < corsa.tempo - 0.006) nota += `, col tuo migliore: ${tempoTesto(Number(q.migliore))}`
     } catch (e) {
@@ -109,7 +135,10 @@ export function mostraClassifica(pannello: HTMLElement, corsa: Corsa) {
   }
   const aggiorna = async (nota = '', cambia = false) => {
     let l: RigaOnline[] | null = null
-    try { l = await leggiClassifica(corsa.gara, corsa.giorno) } catch { nota ||= 'Classifica non raggiungibile.' }
+    try { l = await leggiClassifica(corsa.gara, corsa.giorno, QUANTI) } catch { nota ||= 'Classifica non raggiungibile.' }
+    // a ogni giro (anche dopo essere entrati) il posto si ridisegna; senza rete, una volta sola e sparisce
+    if (l || !detto) suPosto?.(l ? postoDa(l, corsa.tempo, piloti, !l.some((r) => r.mio)) : null)
+    detto = true
     el.removeAttribute('aria-busy')
     if (el.isConnected) disegna(l, nota, cambia)
   }
