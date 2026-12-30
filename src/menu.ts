@@ -285,6 +285,9 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     mostraModo()
     az.modo(modo)
   }))
+  // la striscia delle gare (in verticale scorre di lato): quella scelta in mezzo, senza muovere la pagina
+  const striscia = radice.querySelector<HTMLElement>('.tappe'), scelta = striscia?.querySelector<HTMLElement>('.tappa-b.scelto')
+  if (striscia && scelta) requestAnimationFrame(() => { striscia.scrollLeft = scelta.offsetLeft - striscia.offsetLeft - (striscia.clientWidth - scelta.offsetWidth) / 2 })
   // in verticale: ‹ › accanto al nome passano alla gara prima o dopo, senza aprire l'elenco
   radice.querySelectorAll<HTMLButtonElement>('.gara-giro').forEach((b) => b.addEventListener('click', () => {
     const i = tappe.findIndex((v) => v.id === t.id), n = tappe.length
