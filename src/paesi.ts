@@ -44,7 +44,7 @@ export function creaPaesi(sc: THREE.Scene, pista: Pista, dati: DataView, altezza
     for (let x = a - 4; x <= b + 7; x += 6) for (let z = c - 4; z <= d + 7; z += 6) prese.add(casella(x, z))
   }
   // al posto dei luoghi col modello loro, niente case
-  const luoghi = visibili(pista.dati.id).map((l) => [(l.lon - O[1]) * kx, -(l.lat - O[0]) * 110574, l.pianta ? Math.max(...l.pianta) * 0.6 : 16])
+  const luoghi = visibili(pista.dati.id).map((l) => [(l.lon - O[1]) * kx, -(l.lat - O[0]) * 110574, l.ingombro ?? (l.pianta ? Math.max(...l.pianta) * 0.6 : 16)])
   const quante = qualita === 'alta' ? 11000 : qualita === 'media' ? 6000 : 2200
   const isola = sullIsola(O)
   type Casa = { x: number; z: number; l: number; w: number; a: number; h: number; g: number; d: number }
