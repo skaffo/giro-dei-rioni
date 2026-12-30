@@ -1,0 +1,4 @@
+{
+  "treno": { "giro": 0, "vicino": 7000, "lontano": 700, "trama": 1024 },
+  "cabina": { "giro": 0, "vicino": 3000, "lontano": 300, "trama": 512 }
+}

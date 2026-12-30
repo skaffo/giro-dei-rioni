@@ -19,7 +19,7 @@ function chioma(aghi: boolean, fine: boolean) {
   m.computeVertexNormals(); return m
 }
 
-export function creaForesta(sc: THREE.Scene, pista: Pista, monti: Monti, altezza: (x: number, z: number) => number, t: Tavolozza, festa: UniformiEvento, qualita: string, nudi?: (L: { x: number; y: number; z: number; k: number }[]) => void) {
+export function creaForesta(sc: THREE.Scene, pista: Pista, monti: Monti, altezza: (x: number, z: number) => number, t: Tavolozza, festa: UniformiEvento, qualita: string, nudi?: (L: { x: number; y: number; z: number; k: number }[]) => void, vietato?: (x: number, z: number) => boolean) {
   const { terreno: T, edifici, origine, acqua, strade } = pista.dati, [ox, oz] = spostamento(monti, origine), lago = (acqua ?? -1e9) + 1
   const x1 = T.x0 + (T.nx - 1) * T.cella, z1 = T.z0 + (T.nz - 1) * T.cella, FUORI = qualita === 'alta' ? 900 : 200, PASSO = qualita === 'alta' ? 7.6 : 10.5, quanti = qualita === 'alta' ? 16000 : 6000
   // si legge solo il pezzo di mappa attorno alla tappa
@@ -40,7 +40,7 @@ export function creaForesta(sc: THREE.Scene, pista: Pista, monti: Monti, altezza
   for (const [PASSO, da, a, FUORI] of giri) for (let z = T.z0 - FUORI; z < z1 + FUORI; z += PASSO) for (let x = T.x0 - FUORI; x < x1 + FUORI; x += PASSO) {
     const X = x + (r() - 0.5) * PASSO * 0.9, Z = z + (r() - 0.5) * PASSO * 0.9, i = Math.floor(px(X, ox)) - a0, j = Math.floor(px(Z, oz)) - b0; if (i < 0 || j < 0 || i >= w || j >= h) continue
     const o = (j * w + i) * 4, verde = D[o] / 255, tipo = D[o + 2] / 255
-    if (verde < 0.72 + r() * 0.15 || tipo > 0.62 + r() * 0.12 || occupate.has(casella(X, Z))) continue
+    if (verde < 0.72 + r() * 0.15 || tipo > 0.62 + r() * 0.12 || occupate.has(casella(X, Z)) || vietato?.(X, Z)) continue
     const dentro = X > T.x0 + 3 && X < x1 - 3 && Z > T.z0 + 3 && Z < z1 - 3; if (!dentro && X > T.x0 - 3 && X < x1 + 3 && Z > T.z0 - 3 && Z < z1 + 3) continue
     const s = pista.a(pista.trova(X, Z).s), via = Math.hypot(X - s.x, Z - s.z); if (via < 62 + s.w / 2) continue
     // più in là ne basta una su tre, più grande: da lontano è la stessa macchia

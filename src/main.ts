@@ -35,6 +35,7 @@ import { elastico, estraiPiloti, Pilota, PILOTI, schiera } from './pilota'
 import { caricaTappa, Pista, siglaDi, INIZIO_SETTORE } from './pista'
 import { ambienteLeggero, caricaAmbiente } from './gente'
 import { suonoFolla } from './folla-audio'
+import { suonoTreno } from './ferrovia'
 import { creaFuochi } from './fuochi'
 import { autoScelta, inCarriera, inPalio, mancaPilota, vinteAuto } from './carriera'
 import { battuta, parla, segnaDuello, duelli, vintiInTutto, type Momento } from './rivali'
@@ -256,7 +257,7 @@ class Gioco {
     addEventListener('resize', () => this.dimensioni())
     this.ingressi.onAzione = (a) => this.azione(a)
     radio.segui(() => this.aggiornaPulsanti())
-    this.audio.suAvvio((b) => { this.suonoMeteo.collega(b); suonoFolla.collega(b) })
+    this.audio.suAvvio((b) => { this.suonoMeteo.collega(b); suonoFolla.collega(b); suonoTreno.collega(b) })
     // pagina nascosta (altra app, schermo spento): pausa
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && (this.stato === 'corsa' || this.stato === 'via')) this.azione('pausa')
@@ -1072,6 +1073,7 @@ class Gioco {
     }
     P.aggiorna(fermo ? 0 : dt)
     this.scena.aggiorna(fermo ? 0 : dt, this.camera.position)
+    const treno = this.scena.ferrovia?.vicino; if (treno) suonoTreno.senti(treno.d, treno.v)
     this.scena.uccelli?.aggiorna(fermo ? 0 : dt, this.camera.position, this.tutti.map((c) => c.modello.gruppo.position))
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)

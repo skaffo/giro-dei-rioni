@@ -21,6 +21,8 @@ import { dettiDi } from './detti'
 import { RIONI } from './rioni'
 import { fineTratto } from './giorno'
 import { creaLago, type Lago } from './lago'
+import { caricaFerrovie, creaFerrovia, suiBinari, tratti, type Ferrovia } from './ferrovia'
+import { creaFunivia, type Funivia } from './funivia'
 import { fumoCamini } from './fumo'
 import { Pieghe, pieghevole } from './transenne'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
@@ -88,6 +90,9 @@ export class Scena {
   private panorama: THREE.Texture | null = null
   /** l'acqua, le luci delle sponde, le vele e il battello (lago.ts) */
   lago: Lago | null = null
+  ferrovia: Ferrovia | null = null
+  funivia: Funivia | null = null
+  private binari: ((x: number, z: number) => boolean) | null = null
   private piediLampioni: THREE.Vector3[] = []
   /** i colori della tappa, dal colore del rione (evento.ts) */
   readonly tavolozza: Tavolozza
@@ -172,6 +177,9 @@ export class Scena {
   /** Costruisce la città un pezzo per volta: fra l'uno e l'altro il browser respira, così la barra del caricamento
    *  si muove e i tocchi rispondono. `avanti(quota, cosa)` = quanto manca, da 0 a 1. */
   async monta(avanti: (f: number, cosa: string) => void) {
+    // le ferrovie vere: si leggono prima, così boschi e alberi non crescono sui binari
+    const fd = await caricaFerrovie(), binari = fd ? tratti(fd, this.pista) : []
+    this.binari = binari.length ? suiBinari(binari) : null
     const sc = this.scena, pista = this.pista, q = this.q, passi: [string, () => void][] = [
       ['le montagne', () => this.montagne()],
       ['i prati', () => this.terreno()],
@@ -189,8 +197,9 @@ export class Scena {
       }],
       ['le case', () => this.case(this.facciate)],
       ['gli alberi', () => this.alberi()],
-      ['i boschi', () => { const m = this.territorio?.monti, a = sc.getObjectByName('montagne')?.userData.altezza; if (m && a && q.nome !== 'bassa') creaForesta(sc, pista, m, a, this.tavolozza, this.festa, q.nome, this.veste.spoglie > 0.5 ? (L) => sc.add(...creaBoschi(L.map((a) => ({ ...a, tipo: 'chioma' as const, bosco: true })), this.veste)) : undefined) }],
+      ['i boschi', () => { const m = this.territorio?.monti, a = sc.getObjectByName('montagne')?.userData.altezza; if (m && a && q.nome !== 'bassa') creaForesta(sc, pista, m, a, this.tavolozza, this.festa, q.nome, this.veste.spoglie > 0.5 ? (L) => sc.add(...creaBoschi(L.map((a) => ({ ...a, tipo: 'chioma' as const, bosco: true })), this.veste)) : undefined, this.binari ?? undefined) }],
       ['i lampioni', () => { this.lampioni(this.arredo); creaArredo(sc, pista, this.arredo); this.portali() }],
+      ['la ferrovia', () => { this.ferrovia = creaFerrovia(sc, binari, q.nome === 'bassa'); if (fd) this.funivia = creaFunivia(sc, fd.funivia, this.pista, q.nome === 'bassa', sc.getObjectByName('montagne')?.userData.altezza) }],
       ['il lago', () => { this.lago = creaLago(sc, pista, q, this.territorio?.onde ?? null, this.territorio?.lontano ?? null, this.piediLampioni, q.ombre > 0) }],
       ['le transenne', () => {
         const all = allestisci(sc, pista, this.curve, this.tavolozza, this.festa, q.nome === 'bassa', this.pieghe.u)
@@ -233,6 +242,7 @@ export class Scena {
   aggiorna(dt: number, occhio?: THREE.Vector3) {
     if (occhio) this.bordo?.aggiorna(dt, occhio)
     this.lago?.aggiorna(dt)
+    if (occhio) { this.ferrovia?.aggiorna(dt, occhio, this.festa.uNotte.value); this.funivia?.aggiorna(dt, occhio, this.festa.uNotte.value) }
     this.cielo.material.uniforms.time.value += dt
     this.festa.uTempo.value += dt
     this.pieghe.aggiorna(dt)
@@ -541,7 +551,7 @@ export class Scena {
   // ---------------------------------------------------------------- alberi
   private alberi() {
     const p = this.pista, suolo = this.suolo, leggera = this.q.nome === 'bassa', r = casuale(8)
-    const alberi = piantaAlberi(p, suolo, this.q.alberi).filter((a) => !this.cartelli.copre(a.x, a.z, 2.4 * a.k))
+    const alberi = piantaAlberi(p, suolo, this.q.alberi).filter((a) => !this.cartelli.copre(a.x, a.z, 2.4 * a.k) && !this.binari?.(a.x, a.z))
     suolo.ombraBosco(alberi)
     // vicino alla strada gli alberi curati (con l'ombra), lontano le sagome
     const raggio = leggera ? 20 : this.q.nome === 'alta' ? 42 : 30
