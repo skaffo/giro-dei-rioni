@@ -6,5 +6,6 @@ import pagine from './scripts/pagine' // le pagine di ogni gara per i motori di 
 export default defineConfig({
   base: './',
   plugins: [pagine(), pwa()],
-  build: { chunkSizeWarningLimit: 1200 },
+  // cruscotto.html: la pagina con la password di chi gestisce il gioco (src/cruscotto.ts), fuori dalla sitemap
+  build: { chunkSizeWarningLimit: 1200, rollupOptions: { input: { main: 'index.html', cruscotto: 'cruscotto.html' } } },
 })
