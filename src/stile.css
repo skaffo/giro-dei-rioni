@@ -1677,3 +1677,46 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .posto { position: relative; } .posto > .indice { position: absolute; top: 8px; right: 8px; }
 .posto.chiusa > .indice { opacity: 0.55; }
 @media (max-width: 860px), (max-height: 540px) and (orientation: landscape) { .cl-monti { display: none; } } /* sul telefono la lista scorre sopra la cresta e la mostra a pezzi */
+.cartiglio.attivita { border-top-color: var(--accento, #c8102e); width: min(280px, 62vw); padding-block: 8px 10px; } .cartiglio.attivita b { font-size: 21px; } .cartiglio.attivita p { font-size: 14px; } /* le attività vere lungo la strada (src/attivita.ts) */
+/* classifica sul telefono. In verticale il podio più basso, così sotto si vedono subito i primi dell'elenco.
+   In orizzontale il podio resta fermo a sinistra mentre l'elenco scorre a destra, e nelle gare il titolo sta in una riga sola */
+@media (orientation: portrait) and (max-width: 600px) {
+  :is(#interfaccia, #landing) .cl-podio .volto { width: 74%; justify-self: center; } :is(#interfaccia, #landing) .cl-podio :is(.g2, .g3) .volto { width: 64%; }
+  .cl-podio .g1 i { height: 66px; font-size: 60px; } .cl-podio .g2 i { height: 46px; font-size: 42px; } .cl-podio .g3 i { height: 32px; font-size: 30px; }
+  .cl-podio b { padding-top: 6px; } .cl-tabellone .cl-nota { margin-bottom: 4px; font-size: 16px; } .cl-podio { margin-top: 12px !important; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .cl-corpo:has(.cl-tabellone:not(.solo):not(.vuoto)) { padding-top: 10px; }
+  .cl-tabellone:not(.solo):not(.vuoto) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .cl-tabellone:not(.solo):not(.vuoto) .cl-sinistra { position: sticky; top: 0; }
+  .cl-tabellone .cl-nota { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; line-height: 1.25; }
+  .cl-podio { margin-top: 8px !important; gap: 4px; }
+  :is(#interfaccia, #landing) .cl-podio .volto { width: 58%; justify-self: center; } :is(#interfaccia, #landing) .cl-podio :is(.g2, .g3) .volto { width: 50%; }
+  .cl-podio b, .cl-podio .g1 b { padding-top: 4px; font-size: 16px; } .cl-podio span { font-size: 14px; }
+  .cl-podio .g1 i { height: 44px; font-size: 40px; } .cl-podio .g2 i { height: 32px; font-size: 30px; } .cl-podio .g3 i { height: 24px; font-size: 22px; }
+  .cl-altri li, .cl-tempi li { min-height: 50px; } :is(#interfaccia, #landing) :is(.cl-altri, .cl-tempi) .volto { width: 44px; height: 44px; } .cl-altri b { font-size: 19px; } .cl-altri em { font-size: 15px; }
+  .cl-capo { padding: 6px 12px; } .cl-capo h3 { font-size: 26px; } .cl-capo p { margin-top: 0; font-size: 15px; }
+  .cl-una.sola .cl-capo { display: flex; align-items: baseline; gap: 14px; } .cl-una.sola .cl-capo p::before { content: '· '; }
+  :is(#interfaccia, #landing) .cl-capo button { width: 44px; height: 40px; font-size: 30px; }
+  .cl-chi h3 { font-size: 30px; } :is(#interfaccia, #landing) .cl-chi .volto { width: 72px; height: 72px; } .cl-conti strong { font-size: 30px; } .cl-conti li { padding: 5px 8px; }
+}
+/* la striscia delle gare: sul computer numero e nome; sul telefono in verticale schede col percorso disegnato */
+.tappa-b > small, .tappa-b > svg, .tappe .fuori-citta { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .menu .tappe { gap: 6px; padding: 2px 0; scroll-snap-type: x mandatory; }
+  .menu .tappa-b { position: relative; overflow: hidden; width: 128px; max-width: none; height: 76px; padding: 6px 10px 7px; border: 0; border-top: 4px solid var(--c); justify-content: flex-start; gap: 0;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 26%, #1d2026) 0%, #1d2026 70%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+  .menu .tappa-b > svg { display: block; position: absolute; right: -6px; bottom: -8px; width: 72px; height: 62px; fill: none; stroke: var(--c); stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.55; pointer-events: none; }
+  .menu .tappa-b > svg path { vector-effect: non-scaling-stroke; }
+  .menu .tappa-b b { position: relative; font-size: 24px; line-height: 0.95; } .menu .tappa-b span { position: relative; max-width: 100%; font-size: 16px; line-height: 1.15; }
+  .menu .tappa-b > small { display: block; position: relative; margin-top: auto; font: 600 13px/1 var(--testo); color: rgba(255, 255, 255, 0.72); white-space: nowrap; }
+  .menu .tappa-b > small em { font-style: normal; color: #ffd84d; }
+  .menu .tappa-b.scelto { background: var(--c); color: var(--sc); box-shadow: 0 6px 18px -6px var(--c); }
+  .menu .tappa-b.scelto > svg { stroke: var(--sc); opacity: 0.45; } .menu .tappa-b.scelto > small { color: inherit; opacity: 0.85; } .menu .tappa-b.scelto > small em { color: inherit; }
+  .menu .tappa-b:active { transform: scale(0.97); }
+  .menu .tappe .fuori-citta { flex: none; display: grid; place-items: center; width: 30px; padding: 0; color: #fff; font: 800 12px/1.05 var(--testo); text-transform: uppercase; letter-spacing: 0.06em; writing-mode: vertical-rl; transform: rotate(180deg); opacity: 0.75; }
+  .apri-gare { height: 76px; min-height: 76px; }
+}
+/* officina: il «Monta i premi» e la freccia stanno sempre su una riga a destra; sul telefono in verticale resta solo la freccia */
+.apri-officina span { flex: 1 1 auto; } .apri-officina b { flex: none; white-space: nowrap; display: inline-flex; align-items: center; }
+@media (max-width: 760px) and (orientation: portrait) { .apri-officina b:empty::before { display: none; } .apri-officina b::after { margin-left: 4px; } }
