@@ -293,9 +293,9 @@ export class Ingressi {
 }
 
 /** Niente zoom, scroll della pagina, menu del tasto lungo o doppio tocco che ingrandisce.
- *  Restano scorrevoli solo i pannelli che lo devono essere (menu, arrivo, diario, impostazioni). */
+ *  Restano scorrevoli solo i pannelli che lo devono essere (menu, arrivo, diario, impostazioni, parco chiuso). */
 function bloccaGesti() {
-  const scorrevole = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.menu, .pannello, .diario, .impostazioni, .scorre')
+  const scorrevole = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.menu, .pannello, .diario, .impostazioni, .parco, .scorre')
   const opz = { passive: false }
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !scorrevole(e.target)) e.preventDefault() }, opz)
   document.addEventListener('touchstart', (e) => {

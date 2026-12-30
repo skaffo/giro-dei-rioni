@@ -275,7 +275,12 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
   const fine = (e: PointerEvent) => {
     if (x0 === null) return
     const dx = e.clientX - x0, dt = performance.now() - t0
-    if (dt < 300 && Math.abs(dx) > 60) cambiaAuto(dx < 0 ? 1 : -1)
+    // col mouse si gira l'auto e solo uno scatto la cambia; col dito una strisciata decisa cambia auto anche se lenta
+    const dito = e.pointerType !== 'mouse', lungo = Math.abs(dx) > Math.min(140, vetrina.clientWidth * 0.3)
+    if ((Math.abs(dx) > (dito ? 40 : 60) && dt < (dito ? 500 : 300)) || (dito && lungo)) {
+      if (dito) az.gira(((x0 - e.clientX) / Math.max(200, vetrina.clientWidth)) * Math.PI)
+      cambiaAuto(dx < 0 ? 1 : -1)
+    }
     x0 = null
   }
   vetrina.addEventListener('pointerup', fine)

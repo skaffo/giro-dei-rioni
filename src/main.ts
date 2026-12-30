@@ -1427,7 +1427,10 @@ class Gioco {
   /** Cambia l'auto del giocatore. L'auto di prima resta in vetrina finché la nuova non è arrivata (e solo se è ancora quella scelta). */
   private cambiaForma(f: Forma) {
     this.forma = f
-    this.io.auto = this.autoGiocatore(f)
+    // la nuova auto resta dov'era la vecchia finché non arriva il suo modello: senza posa sulla pista il disegno si rompe
+    const prima = this.io.auto, nuova = this.autoGiocatore(f)
+    if (prima.pos) { nuova.x = prima.x; nuova.y = prima.y; nuova.z = prima.z; nuova.θ = prima.θ; nuova.pos = prima.pos }
+    this.io.auto = nuova
     this.io.forma = f
     const cambia = () => {
       if (this.forma !== f || this.stato !== 'menu' || this.io.modello.forma === f) return
