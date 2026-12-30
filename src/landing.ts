@@ -14,6 +14,7 @@ import { apriGiocatore, bottoneMio, chiediPilota } from './giocatore'
 import { apriInfo, type Scheda } from './info'
 import { logo, scritta } from './marchio'
 import riprese from './film.json'
+import { telefono } from './comandi'
 import { memoria } from './memoria'
 import { suColore } from './menu'
 import { avviaServiceWorker, installa, installabileIOS, quandoInstallabile, suggerimentoVisto, suggerisciIOS } from './pwa'
@@ -271,7 +272,8 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     if (gira && i !== qualeRipresa) { qualeRipresa = i; dove(String(riprese[i][1]), String(riprese[i][2])) }
   }
   const senza = () => { gira = false; film.remove() }
-  const carica = () => { const t = film.currentTime; film.src = `./landing/film-${inPiedi.matches ? 'alto' : 'largo'}.mp4`; film.currentTime = t; film.play().catch((e: Error) => { if (e.name !== 'AbortError') senza() }) }
+  // sul telefono il filmato leggero (540×1080 e 1280×720): metà dei dati
+  const carica = () => { const t = film.currentTime; film.src = `./landing/film-${inPiedi.matches ? 'alto' : 'largo'}${telefono() ? '-tel' : ''}.mp4`; film.currentTime = t; film.play().catch((e: Error) => { if (e.name !== 'AbortError') senza() }) }
   const vista = new IntersectionObserver(([v]) => { if (!film.isConnected || !film.src) return; if (v.isIntersecting) void film.play().catch(() => {}); else film.pause() }, { root: el })
   if (calmo || risparmia) film.remove()
   else {
