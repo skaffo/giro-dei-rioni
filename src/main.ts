@@ -1595,8 +1595,14 @@ class Gioco {
     // si vedrebbero i teli a rovescio); trascinando la vetrina si gira dove si vuole
     if (!fermo) this.tempoVetrina += dt
     const verso = this.auto.pos.d >= 0 ? 1 : -1 // la camera sta dal lato del centro della strada
-    const φ = θa + verso * (0.32 + Math.sin(this.tempoVetrina * 0.16) * 0.17) + this.orbita
-    const dist = this.camDist
+    const φ0 = θa + verso * (0.32 + Math.sin(this.tempoVetrina * 0.16) * 0.17) + this.orbita
+    // niente davanti all'auto: se un arco, il pubblico o un portale la coprono, si gira dove la si vede (o ci si avvicina)
+    this.liberoTra -= dt
+    if (this.liberoTra <= 0) { this.liberoTra = 0.35; this.cercaVistaLibera(a, φ0, el, this.camDist) }
+    this.φScarto += (this.vistaScarto.φ - this.φScarto) * (1 - Math.exp(-dt * 2.5))
+    this.distScala += (this.vistaScarto.k - this.distScala) * (1 - Math.exp(-dt * 2.5))
+    const φ = φ0 + this.φScarto
+    const dist = this.camDist * this.distScala
     const pos = new THREE.Vector3(a.x + Math.sin(φ) * dist * Math.cos(el), a.y + 0.55 + dist * Math.sin(el), a.z + Math.cos(φ) * dist * Math.cos(el))
     // partenza fra le case (Somasca): la camera resta in strada, o ci si troverebbe dietro un portico
     if (this.pista.partenzaStretta) this.dentroStrada(pos)
@@ -1605,6 +1611,50 @@ class Gioco {
     this.camera.lookAt(a.x, a.y + 0.55, a.z)
     this.camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H)
     if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix() }
+  }
+
+  private liberoTra = 0
+  private φScarto = 0
+  private distScala = 1
+  private vistaScarto = { φ: 0, k: 1 }
+  private ostacoli: { scena: THREE.Scene | null; lista: THREE.Object3D[]; case: number[][][]; x: number; z: number } = { scena: null, lista: [], case: [], x: 0, z: 0 }
+  private raggioVista = new THREE.Raycaster()
+  /** Le cose che possono coprire l'auto in vetrina: tutto quel che è vicino e non troppo grande (case, terreno e bosco
+   *  sono enormi e costano troppo da provare: per le case basta la pianta, qui sotto). */
+  private cercaVistaLibera(a: THREE.Vector3, φ0: number, el: number, dist: number) {
+    const sc = this.scena.scena
+    if (this.ostacoli.scena !== sc || Math.hypot(a.x - this.ostacoli.x, a.z - this.ostacoli.z) > 20) {
+      const lista: THREE.Object3D[] = [], sfera = new THREE.Sphere()
+      sc.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (!m.isMesh || !m.geometry) return
+        for (const c of this.tutti) { let q: THREE.Object3D | null = o; while (q) { if (q === c.modello.gruppo) return; q = q.parent } }
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere()
+        sfera.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld)
+        if (sfera.radius > 120 || sfera.center.distanceTo(a) > 90 + sfera.radius) return
+        lista.push(m)
+      })
+      const case_ = this.pista.dati.edifici.filter((e) => e.p.some(([x, z]) => Math.hypot(x - a.x, z - a.z) < 90)).map((e) => e.p)
+      this.ostacoli = { scena: sc, lista, case: case_, x: a.x, z: a.z }
+    }
+    const occhio = new THREE.Vector3(a.x, a.y + 0.55, a.z), dir = new THREE.Vector3()
+    const dentro = (x: number, z: number) => this.ostacoli.case.some((p) => {
+      let c = false
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c
+      return c
+    })
+    const coperta = (φ: number, d: number) => {
+      const fine = new THREE.Vector3(a.x + Math.sin(φ) * d * Math.cos(el), a.y + 0.55 + d * Math.sin(el), a.z + Math.cos(φ) * d * Math.cos(el))
+      // le case: qualche punto della linea dentro una pianta
+      for (let k = 0.25; k < 1; k += 0.15) if (dentro(occhio.x + (fine.x - occhio.x) * k, occhio.z + (fine.z - occhio.z) * k)) return true
+      dir.subVectors(fine, occhio); const l = dir.length(); dir.normalize()
+      this.raggioVista.set(occhio, dir); this.raggioVista.near = 1.6; this.raggioVista.far = l
+      return this.raggioVista.intersectObjects(this.ostacoli.lista, false).some((h) => { let o: THREE.Object3D | null = h.object; while (o) { if (!o.visible) return false; o = o.parent } return true })
+    }
+    for (const dφ of [0, -0.55, 0.55, -1.1, 1.1, Math.PI * 0.75, -Math.PI * 0.75, Math.PI]) for (const k of [1, 0.75]) {
+      if (!coperta(φ0 + dφ, dist * k)) { this.vistaScarto = { φ: dφ, k }; return }
+    }
+    this.vistaScarto = { φ: 0, k: 0.55 }
   }
 
   /** Da dietro, la camera non scavalca le transenne: in curva si vedrebbe l'auto attraverso i teli. */
@@ -2547,8 +2597,15 @@ class Gioco {
     this.io.auto = this.autoGiocatore(f)
     if (era && this.pista) { this.io.auto.metti(this.pista, era.s, era.d); this.copiaPrec(this.io) }
     this.io.forma = f
+    // se il modello tarda, al posto dell'auto di prima (col nome della nuova) si vede che sta arrivando
+    const attesa = window.setTimeout(() => {
+      if (this.forma !== f || this.io.modello.forma === f || this.stato !== 'menu' || !this.vetrina) return
+      this.vetrina.dataset.arriva = `Arriva ${AUTO[f].nome}…`; this.io.modello.gruppo.visible = false
+    }, 180)
     const cambia = () => {
-      if (this.forma !== f || this.stato !== 'menu' || this.io.modello.forma === f) return
+      clearTimeout(attesa)
+      if (this.forma === f && this.vetrina) delete this.vetrina.dataset.arriva
+      if (this.forma !== f || this.stato !== 'menu' || this.io.modello.forma === f) { if (this.forma === f) this.io.modello.gruppo.visible = true; return }
       congeda(this.io.modello)
       this.io.modello = creaAuto(this.io.colore, 7, false, f)
       this.scena.scena.add(this.io.modello.gruppo)
