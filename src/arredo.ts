@@ -10,10 +10,12 @@ import type { Pista } from './pista'
 /** [tipo, x, z, angolo verso cui guarda (o null)] */
 export type Oggetto = [string, number, number, number | null]
 
-let arredo: Promise<Record<string, Oggetto[]>> | null = null
+let arredo: Promise<Record<string, Oggetto[]>> | null = null, fontane: Promise<Record<string, Oggetto[]>> | null = null
 export async function caricaArredo(tappa: string): Promise<Oggetto[]> {
   arredo ??= fetch('./piste/arredo.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-  return (await arredo)[tappa] ?? []
+  // le fontanelle e le fontane vere, da OpenStreetMap via Overture (scripts/fontanelle.py)
+  fontane ??= fetch('./piste/fontane.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  return [...((await arredo)[tappa] ?? []), ...((await fontane)[tappa] ?? [])]
 }
 
 // ---------------------------------------------------------------- facce dei cartelli (codice della strada italiano)
@@ -173,6 +175,13 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
       }
       continue
     }
+    if (tipo === 'vasca') {
+      // la fontana della piazza resta dov'è davvero (OpenStreetMap è preciso al metro), purché non sia sulla strada
+      if (Math.abs(p.d) < mezza + 3 || pista.sullaStrada(x0, z0)) continue
+      metti('vasca', new THREE.Matrix4().makeTranslation(x0, pista.quotaTerreno(x0, z0) - 0.05, z0))
+      metti('vasca-acqua', new THREE.Matrix4().makeTranslation(x0, pista.quotaTerreno(x0, z0) - 0.05, z0))
+      continue
+    }
     // le cose in piedi stanno sul marciapiede, oltre le transenne: Mapillary sbaglia la posizione
     // di qualche metro e lontano dalla strada finirebbero dentro le case
     const d = lato * (tipo === 'insegna' ? mezza + 2.0 : mezza + 0.75 + (n++ % 3) * 0.25)
@@ -216,6 +225,24 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     cestino: () => [new THREE.CylinderGeometry(0.24, 0.2, 0.85, 10).translate(0, 0.43, 0), new THREE.MeshStandardMaterial({ color: '#2f4a3a', roughness: 0.6, metalness: 0.3 })],
     rastrelliera: () => [new THREE.TorusGeometry(0.4, 0.03, 5, 12, Math.PI).translate(0, 0.05, 0), grigio],
     idrante: () => [new THREE.CylinderGeometry(0.12, 0.14, 0.75, 8).translate(0, 0.38, 0), new THREE.MeshStandardMaterial({ color: '#b3261e', roughness: 0.5 })],
+    // la fontanella di ghisa verde, colonna con la bocca e la griglia per terra
+    fontanella: () => [mergeGeometries([
+      new THREE.CylinderGeometry(0.2, 0.24, 0.12, 12).translate(0, 0.06, 0),
+      new THREE.CylinderGeometry(0.13, 0.16, 0.95, 12).translate(0, 0.55, 0),
+      new THREE.CylinderGeometry(0.17, 0.13, 0.12, 12).translate(0, 1.07, 0),
+      new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.13, 0),
+      new THREE.CylinderGeometry(0.025, 0.025, 0.22, 6).rotateX(Math.PI / 2).translate(0, 0.86, 0.2),
+      new THREE.BoxGeometry(0.4, 0.03, 0.36).translate(0, 0.015, 0.3),
+    ].map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#2c4434', roughness: 0.45, metalness: 0.5 })],
+    // la fontana in piazza: vasca tonda di pietra e la colonnina in mezzo
+    vasca: () => [mergeGeometries([
+      new THREE.CylinderGeometry(1.7, 1.8, 0.6, 28, 1, true).translate(0, 0.3, 0),
+      new THREE.CylinderGeometry(1.45, 1.45, 0.6, 28, 1, true).translate(0, 0.3, 0),
+      new THREE.RingGeometry(1.45, 1.7, 28).rotateX(-Math.PI / 2).translate(0, 0.6, 0),
+      new THREE.CylinderGeometry(0.22, 0.3, 1.3, 12).translate(0, 0.65, 0),
+      new THREE.CylinderGeometry(0.5, 0.2, 0.18, 14).translate(0, 1.32, 0),
+    ].map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#c9c2b2', roughness: 0.85, side: THREE.DoubleSide })],
+    'vasca-acqua': () => [new THREE.CircleGeometry(1.45, 28).rotateX(-Math.PI / 2).translate(0, 0.45, 0), new THREE.MeshStandardMaterial({ color: '#4f7d86', roughness: 0.08, metalness: 0.2 })],
     buca: () => [new THREE.BoxGeometry(0.42, 0.55, 0.28).translate(0, 1.1, 0), new THREE.MeshStandardMaterial({ color: '#c8102e', roughness: 0.4 })],
     palo: () => [new THREE.CylinderGeometry(0.1, 0.13, 7.5, 6).translate(0, 3.75, 0), new THREE.MeshStandardMaterial({ color: '#6d6a63', roughness: 0.8 })],
     centralina: () => [new THREE.BoxGeometry(0.8, 1.15, 0.35).translate(0, 0.58, 0), new THREE.MeshStandardMaterial({ color: '#a9aca4', roughness: 0.7 })],
@@ -244,8 +271,8 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     }
     const im = new THREE.InstancedMesh(geo, mat, lista.length)
     lista.forEach((o, i) => { im.setMatrixAt(i, o.m); if (o.c) im.setColorAt(i, col.set(o.c)) })
-    im.name = k.startsWith('cartello:') ? k : ''
-    im.castShadow = !['strisce', 'tombino', 'semaforo-luce'].includes(k) && !k.startsWith('segno:')
+    im.name = k.startsWith('cartello:') || k === 'fontanella' || k === 'vasca' ? k : ''
+    im.castShadow = !['strisce', 'tombino', 'semaforo-luce', 'vasca-acqua'].includes(k) && !k.startsWith('segno:')
     if (k === 'strisce' || k.startsWith('segno:')) im.renderOrder = 1
     scena.add(im)
   }
