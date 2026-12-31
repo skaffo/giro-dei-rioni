@@ -43,6 +43,13 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **L'Isola Viscontea** (`src/isola.ts`): mura, casa rossa, torretta a fasce e giardino, con piante, misure e alberi del rilievo della Regione; si vede da tutte le gare lì attorno.
 - **Motoscafi** (`src/lago.ts`): fino a tre, con la scia, lontani da vele e battello; di notte e col temporale restano in porto.
 - **Classifica una gara per volta** (`src/classifiche.ts`): elenco delle gare a sinistra, frecce ‹ › e tasti per passare da una all'altra; sul telefono un menu a tendina.
+- **La scheda di un pilota** (`src/classifiche.ts`): in ogni classifica si tocca un nome e si vede in quante gare è primo e sul podio, i suoi tempi gara per gara (posto su quanti, distacco dal primo o vantaggio sul secondo, auto) e i risultati contro i piloti e nelle coppe che fanno i suoi punti. Funzioni `tempi_pilota` e `risultati_pilota` in `supabase/schema.sql`.
+- **Rally senza fermarsi** (`src/main.ts`, `costruisci`/`insedia`/`passaAlVolo`): mentre si corre un settore si scarica e si monta il seguente, un pezzo alla volta; al traguardo del settore si passa nello stesso punto e alla stessa velocità, con solo una scritta piccola. Se non è ancora pronto (rete lenta, telefoni con 2 GB o meno) resta la schermata di prima.
+- **Strade più precise** (`scripts/segni-osm.py` → `public/piste/segni.json`): sensi unici veri di OpenStreetMap (lì niente linea di mezzo se la strada è stretta) e strisce pedonali in più dove OSM le segna.
+- **Recinti e arredo veri** (`scripts/arredo-osm.py` → `public/piste/osm.json`, `src/recinti.ts`): muri di pietra e di cemento, siepi, ringhiere, reti e staccionate dove le mappa OSM; idranti, panchine, cestini, fermate e pensiline del bus al loro posto.
+- **La riva del lago** (`src/riva.ts`): la linea dell'acqua si ricava dal rilievo; muraglione di pietra con la fascia bagnata e la copertina dove c'è il paese o la strada vicina, scogliera di massi altrove.
+- **Prati** (`src/bosco.ts`, `src/stagioni.ts`): verde più vario a chiazze, trifoglio e muschio, versanti a nord più scuri; cespugli a gruppi nei prati e, d'autunno e d'inverno, foglie cadute sotto gli alberi e mucchi rastrellati nei giardini.
+- **Targhette in gara** (`src/main.ts`, `.cartiglio.corto`): i luoghi e le attività che si passano escono piccole e trasparenti, di lato, senza coprire la strada.
 - **L'auto nel profilo** (`src/auto-profilo.ts`) sta sul lungolago: lo sfondo è una foto del gioco (`public/profilo`), l'auto è vera e gira.
 - **Cartolina della vittoria** (`src/cartolina.ts`): una foto presa dal replay, col risultato, da condividere o salvare.
 - **Urti veri** (`src/fisica.ts`): le auto si toccano per come sono fatte, con massa, punto d'urto e attrito: un tamponamento spinge, un colpo sullo spigolo fa girare. Bozzi dove si è preso il colpo, schegge, scintille e rumore di lamiera.
@@ -280,6 +287,10 @@ python3 scripts/piste-rioni.py --cache ~/.cache/giro-moggio moggio-1 moggio-2 mo
 Le protezioni (`src/protezioni.ts`) si scelgono da sole su ogni pista: all'esterno delle curve veloci (raggio 17–90 m, senza curve strette
 nei 50 m prima) gomme se dietro ci sono case, paglia sulle strade aperte delle gare lunghe; al loro posto la transenna non c'è, si piegano
 come lei e fanno un altro suono. Le vie laterali sono chiuse da new jersey bianchi e rossi poco oltre il marciapiede.
+
+**Calolziocorte – Erve** (gara 30) sale da Calolziocorte per i tornanti di via Don Minzoni a Rossino, poi per via Erve lungo la valle fino
+a Erve e su per via Pratomolone verso le Pozze (6,2 km, 367 m di dislivello). È nel riquadro di Lecco:
+`python3 scripts/piste-rioni.py --cache ~/.cache/giro-lecco erve-1 erve-2 erve-3`, poi diario, arredo, facciate, territorio, fondo e tracciati.
 
 I percorsi più mossi dei rioni si cercano con `python3 scripts/cerca-giri.py --cache CARTELLA <tappa>`: cammina a caso sulle vie con un nome,
 scarta i rettilinei lunghi e i ritorni sulla stessa via, e disegna le proposte accanto al percorso di adesso (`--uscita CARTELLA`).
@@ -924,6 +935,15 @@ Un tempo mandato dal browser si può falsificare, quindi il server deve ricontro
 - Il fantasma del primo in classifica si salva su Vercel Blob (input compressi, pochi kB).
 - Classifica per rione: somma dei 10 migliori tempi dei giocatori di quel rione, azzerata ogni mese.
 
+**Il cruscotto** (`cruscotto.html`, `supabase/cruscotto.sql`) è la pagina di chi gestisce il gioco: tutti i piloti e i numeri, dietro una password.
+Non c'è un link dal gioco: si apre a mano, `https://skaffo.github.io/giro-dei-rioni/cruscotto.html`. La password si sceglie solo dall'SQL Editor di
+Supabase, dopo aver lanciato `schema.sql` e `cruscotto.sql`:
+```sql
+select public.imposta_password_cruscotto('una password lunga, solo tua');   -- almeno 12 caratteri; rilanciandolo la si cambia
+```
+Nel database resta solo l'impronta bcrypt; la password non va mai nel codice del sito, che è pubblico. `schema.sql` si può rilanciare quando
+si vuole: le tabelle si creano solo se mancano e i dati restano.
+
 ## 7. Diritti, licenze e attenzione
 
 **Il gioco è di Skaffo: © 2026 Skaffo, tutti i diritti riservati.** Dati, foto, librerie e caratteri di altri restano
@@ -1041,5 +1061,5 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 - `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
   `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
   continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
-- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 29 gare;
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 30 gare;
   la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.
