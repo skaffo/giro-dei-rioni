@@ -5,10 +5,12 @@ idranti, panchine, cestini, fermate dell'autobus (con la pensilina dove c'è dav
 Legge ~/.cache/giro-lecco/infrastrutture.json (scarica_overture('base/type=infrastructure', …) di piste-rioni.py)
 e scrive public/piste/osm.json:
 
-    { "<tappa>": { "punti": [[tipo, x, z, null], …], "linee": [[tipo, altezza, [x0, z0, x1, z1, …]], …] } }
+    { "<tappa>": { "punti": [[tipo, x, z, null], …], "linee": [[tipo, altezza, [x0, z0, x1, z1, …]], …],
+                   "aree": [["parcheggio", [x0, z0, x1, z1, …]], …] } }
 
     tipi dei punti: idrante, panchina, panchina-pietra, cestino, fermata, pensilina
     tipi delle linee: muro (pietra), muro-cemento, rete (rete metallica), staccionata (legno), ringhiera, siepe
+    aree: i parcheggi all'aperto (amenity=parking, non sotterranei, a più piani o sui tetti) entro 60 m dalla strada
 
     python3 scripts/arredo-osm.py
 """
@@ -20,6 +22,8 @@ PISTE = os.path.join(QUI, '..', 'public', 'piste')
 SORGENTE = os.path.expanduser('~/.cache/giro-lecco/infrastrutture.json')
 VICINO_PUNTI = 14   # metri dal bordo della strada: oltre, dalla macchina non si notano
 VICINO_LINEE = 30   # le recinzioni si vedono anche più in là
+VICINO_AREE = 60
+COPERTI = {'underground', 'multi-storey', 'rooftop', 'garage_boxes'}
 
 
 def tags(f):
@@ -36,6 +40,8 @@ def punto(f):
         return 'cestino'
     if c == 'bus_stop':
         return 'pensilina' if t.get('shelter') == 'yes' else 'fermata'
+    if c == 'traffic_signals':
+        return 'semaforo'
     return None
 
 
@@ -62,9 +68,12 @@ def linea(f):
 
 
 def main():
-    punti, linee = [], []
+    punti, linee, aree = [], [], []
     for f in json.load(open(SORGENTE)):
         g = f['geometry']
+        if f.get('class') == 'parking' and g['type'] == 'Polygon' and tags(f).get('parking') not in COPERTI and tags(f).get('access') not in ('private',):
+            aree.append(np.array(g['coordinates'][0]))
+            continue
         if g['type'] == 'Point':
             t = punto(f)
             if t:
@@ -119,10 +128,19 @@ def main():
                     pezzo = []
             if len(pezzo) > 1:
                 ll.append([t, round(h, 2), [round(float(v), 2) for p2 in pezzo for v in p2]])
-        if lp or ll:
-            uscita[tid] = {'punti': lp, 'linee': ll}
+        la = []
+        for c in aree:
+            q = np.column_stack([(c[:, 0] - lon0) * kx, -(c[:, 1] - lat0) * ky])
+            if (q.max(0) < lo).any() or (q.min(0) > hi).any():
+                continue
+            area = 0.5 * abs(np.dot(q[:-1, 0], q[1:, 1]) - np.dot(q[1:, 0], q[:-1, 1]))
+            if area < 60 or area > 25000 or bordo(q).min() > VICINO_AREE:
+                continue
+            la.append(['parcheggio', [round(float(v), 2) for p2 in q[:-1] for v in p2]])
+        if lp or ll or la:
+            uscita[tid] = {'punti': lp, 'linee': ll, 'aree': la}
             metri = sum(sum(math.hypot(l[2][i + 2] - l[2][i], l[2][i + 3] - l[2][i + 1]) for i in range(0, len(l[2]) - 2, 2)) for l in ll)
-            print(f'{tid}: {len(lp)} punti, {metri:.0f} m di recinti')
+            print(f'{tid}: {len(lp)} punti, {metri:.0f} m di recinti, {len(la)} parcheggi')
     with open(os.path.join(PISTE, 'osm.json'), 'w') as fh:
         json.dump(uscita, fh, separators=(',', ':'))
 
