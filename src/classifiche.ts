@@ -11,10 +11,13 @@ import { dove, provaDiOggi, tempoTesto } from './giorno'
 import { suColore } from './menu'
 import { mandaPunti } from './punti'
 import { RALLY } from './rally'
+import { COPPE, ORO } from './coppa'
 import { memoria } from './memoria'
 import programma from './tracciati.json'
 
 interface Generale { posizione: number; nome: string; volto: string; media: number; vittorie: number; gare: number; mio: boolean; piloti: number }
+interface TempoPilota { gara: string; posizione: number; piloti: number; tempo: number; primo_tempo: number; secondo_tempo: number | null; auto: string }
+interface RisultatoPilota { gara: string; posto: number; livello: number; auto: string; punti: number; quando: string }
 interface Punti { posizione: number; nome: string; volto: string; punti: number; vittorie: number; gare: number; mio: boolean; piloti: number }
 interface Gara { gara: string; piloti: number; primo: string; primo_volto: string; primo_tempo: number; posizione: number | null; tempo: number | null }
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -47,13 +50,50 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   const tabellone = (l: Posto[], testa: string) => {
     if (!l.length) return `<div class="cl-tabellone vuoto">${testa}<div class="cl-podio">${[2, 1, 3].map((n) => `<div class="g${n}"><i>${n}</i></div>`).join('')}</div><p>Il podio è libero. ${scheda === PUNTI ? 'La prima vittoria' : 'Il primo tempo'} può essere ${scheda === PUNTI ? 'la tua' : 'il tuo'}.</p></div>`
     const primi = l.slice(0, 3), altri = l.slice(3)
-    return `<div class="cl-tabellone ${altri.length ? '' : 'solo'}"><div class="cl-sinistra">${testa}<ol class="cl-podio">${primi.map((r, i) => `<li class="g${i + 1} ${r.mio ? 'tu' : ''}">${volto(r)}<b>${esc(r.nome)}</b><span>${r.valore}</span><i>${Number(r.posizione)}</i></li>`).join('')}</ol></div>
-      ${altri.length ? `<ol class="cl-altri" start="4">${altri.map((r) => `<li class="${r.mio ? 'tu' : ''}"><i>${Number(r.posizione)}</i>${volto(r)}<p><b>${esc(r.nome)}</b><em>${r.sotto}</em></p><span>${r.valore}</span></li>`).join('')}</ol>` : ''}</div>`
+    const tocca = (r: Posto) => r.nome ? ` data-pilota="${esc(r.nome)}" role="button" tabindex="0" aria-label="Le gare di ${esc(r.nome)}"` : ''
+    return `<div class="cl-tabellone ${altri.length ? '' : 'solo'}"><div class="cl-sinistra">${testa}<ol class="cl-podio">${primi.map((r, i) => `<li class="g${i + 1} ${r.mio ? 'tu' : ''}"${tocca(r)}>${volto(r)}<b>${esc(r.nome)}</b><span>${r.valore}</span><i>${Number(r.posizione)}</i></li>`).join('')}</ol></div>
+      ${altri.length ? `<ol class="cl-altri" start="4">${altri.map((r) => `<li class="${r.mio ? 'tu' : ''}"${tocca(r)}><i>${Number(r.posizione)}</i>${volto(r)}<p><b>${esc(r.nome)}</b><em>${r.sotto}</em></p><span>${r.valore}</span></li>`).join('')}</ol>` : ''}</div>`
   }
   const distacco = (r: RigaOnline, primo: RigaOnline) => `+${(Number(r.tempo) - Number(primo.tempo)).toFixed(2).replace('.', ',')}`
   /** I tempi di una gara: un elenco solo, dal primo all'ultimo, con il distacco da chi sta davanti a tutti. */
   const elenco = (l: RigaOnline[] | undefined) => !l ? '<p class="cl-vuoto" role="status">Un momento…</p>' : !l.length ? '<p class="cl-vuoto">Ancora nessun tempo. Il primo può essere il tuo.</p>'
-    : `<ol class="cl-tempi">${l.map((r) => `<li class="${r.mio ? 'tu' : ''}"><i>${Number(r.posizione)}</i>${volto({ ...r, posizione: 0, valore: '', sotto: '' })}<p><b>${esc(r.nome)}</b><em>${esc(AUTO[r.auto as Forma]?.nome ?? '')}</em></p><span>${tempoTesto(Number(r.tempo))}<small>${r === l[0] ? '' : distacco(r, l[0])}</small></span></li>`).join('')}</ol>`
+    : `<ol class="cl-tempi">${l.map((r) => `<li class="${r.mio ? 'tu' : ''}" data-pilota="${esc(r.nome)}" role="button" tabindex="0" aria-label="La scheda di ${esc(r.nome)}"><i>${Number(r.posizione)}</i>${volto({ ...r, posizione: 0, valore: '', sotto: '' })}<p><b>${esc(r.nome)}</b><em>${esc(AUTO[r.auto as Forma]?.nome ?? '')}</em></p><span>${tempoTesto(Number(r.tempo))}<small>${r === l[0] ? '' : distacco(r, l[0])}</small></span></li>`).join('')}</ol>`
+
+  /** La scheda di un pilota: tocca il suo nome in una classifica qualunque e si vede dove è primo, i suoi tempi gara per
+   *  gara e i risultati contro i piloti del computer. */
+  let pilota: string | null = null
+  const schede = new Map<string, { tempi: TempoPilota[] | null; gare: RisultatoPilota[] | null } | 'rete'>()
+  const LIVELLI = ['', 'Facile', 'Normale', 'Esperto']
+  const nomeGara = (id: string) => COPPE.find((c) => c.id === id)?.nome ?? GARE.find((g) => g.id === id)?.nome ?? id
+  const sec = (x: number) => x.toFixed(2).replace('.', ',')
+  const schedaPilota = (nome: string) => {
+    const d = schede.get(nome), p = punti?.find((x) => x.nome === nome), gen = generale?.find((x) => x.nome === nome)
+    const v = p?.volto ?? gen?.volto ?? ''
+    const sotto = [p ? `${Number(p.posizione)}° a punti · ${quante(Number(p.punti), 'punto', 'punti')}` : '', gen ? `${Number(gen.posizione)}° nella generale` : ''].filter(Boolean).join(' · ')
+    const capo = `<div class="cl-capo cl-pilota"><button class="cl-indietro" aria-label="Torna alla classifica">‹</button><span class="cl-pilota-volto">${voltoGiocatore(v, nome)}</span><div><h3>${esc(nome)}</h3>${sotto ? `<p>${sotto}</p>` : ''}</div></div>`
+    if (!d) return `<div class="cl-una sola">${capo}<p class="cl-vuoto" role="status">Un momento…</p></div>`
+    if (d === 'rete') return `<div class="cl-una sola">${capo}<p class="cl-vuoto">La scheda di ${esc(nome)} non si legge: manca la rete, o il database va aggiornato.</p></div>`
+    const t = d.tempi ?? [], primo = t.filter((x) => Number(x.posizione) === 1).length, podi = t.filter((x) => Number(x.posizione) <= 3).length
+    const conti = `<ul class="cl-conti"><li><strong>${primo}</strong><span>in testa</span></li><li><strong>${podi}</strong><span>sul podio</span></li><li><strong>${t.length}</strong><span>gare col tempo</span></li></ul>`
+    const tempiHtml = t.length ? `<h4 class="cl-sez">I tempi, gara per gara</h4><ol class="cl-tempi cl-gare-pilota">${t.map((x) => {
+      const g = GARE.find((y) => y.id === x.gara), pos = Number(x.posizione), davanti = pos === 1 && x.secondo_tempo ? `${sec(Number(x.secondo_tempo) - Number(x.tempo))} s sul secondo` : pos === 1 ? 'da solo, per ora' : `+${sec(Number(x.tempo) - Number(x.primo_tempo))} dal primo`
+      return `<li class="${pos === 1 ? 'primo' : ''}" style="--c:${g?.colore ?? '#e6002e'}"><i>${pos}°<small>su ${Number(x.piloti)}</small></i><p><b>${g ? `${g.numero}. ` : ''}${esc(nomeGara(x.gara))}</b><em>${davanti} · ${esc(AUTO[x.auto as Forma]?.nome ?? x.auto)}</em></p><span>${tempoTesto(Number(x.tempo))}</span></li>`
+    }).join('')}</ol>` : d.tempi ? '<p class="cl-nota">Ancora nessun tempo in classifica.</p>' : ''
+    const r = d.gare ?? []
+    const gareHtml = r.length ? `<h4 class="cl-sez">Contro i piloti e nelle coppe</h4><ol class="cl-tempi cl-gare-pilota">${r.map((x) => {
+      const g = GARE.find((y) => y.id === x.gara), coppa = x.gara.startsWith('coppa-')
+      return `<li style="--c:${g?.colore ?? ORO}"><i>${Number(x.posto)}°</i><p><b>${esc(nomeGara(x.gara))}</b><em>${coppa ? 'Coppa · ' : ''}${LIVELLI[Number(x.livello)] ?? ''} · ${esc(AUTO[x.auto as Forma]?.nome ?? x.auto)} · punti</em></p><span>${Number(x.punti)}</span></li>`
+    }).join('')}</ol><p class="cl-nota">Di ogni gara conta il risultato migliore: posto × livello (Esperto vale il triplo di Facile), le coppe tre volte tanto.</p>` : ''
+    return `<div class="cl-una sola">${capo}${conti}${tempiHtml}${gareHtml}</div>`
+  }
+  const apriPilota = async (nome: string) => {
+    pilota = nome; disegna(); corpo.scrollTop = 0
+    if (schede.has(nome)) return
+    const nulla = () => null
+    const [tempi_, gare_] = await Promise.all([chiama<TempoPilota[]>('tempi_pilota', { p_nome: nome }).catch(nulla), chiama<RisultatoPilota[]>('risultati_pilota', { p_nome: nome }).catch(nulla)])
+    schede.set(nome, !tempi_ && !gare_ ? 'rete' : { tempi: tempi_, gare: gare_ })
+    if (el.isConnected && pilota === nome) disegna()
+  }
 
   /** Le proprie gare: quante si guidano, quanti podi, e per ognuna il tempo, il posto e quanto manca al primo. */
   const leMie = () => {
@@ -92,6 +132,7 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     corpo.classList.remove('mie')
     if (scheda === TU) { corpo.innerHTML = leMie(); corpo.classList.remove('per-gara'); corpo.classList.add('mie'); return } // si vede anche senza rete: i record di casa ci sono sempre
     if (stato === 'rete') { corpo.innerHTML = '<div class="cl-vuoto"><p role="status">La classifica non si raggiunge. Controlla la rete.</p><button class="cl-riprova">Riprova</button></div>'; return }
+    if (pilota) { corpo.innerHTML = schedaPilota(pilota); corpo.classList.remove('per-gara'); return }
     if (scheda === PUNTI) corpo.innerHTML = tabellone((punti ?? []).map((r) => ({ ...r, valore: `${Number(r.punti)}`, sotto: `${quante(Number(r.gare), 'corsa', 'corse')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'vittoria', 'vittorie')}` : ''}` })),
       '<p class="cl-nota">I punti delle gare contro i piloti e delle coppe. Di ognuna conta il risultato migliore, e in Esperto vale il triplo che in Facile.</p>')
     else if (scheda === 0) corpo.innerHTML = generale
@@ -141,9 +182,12 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   }
   el.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.cl-nome select')) void apri((e.target as HTMLSelectElement).value) })
   el.addEventListener('click', (e) => {
+    const chi = (e.target as HTMLElement).closest<HTMLElement>('[data-pilota]')
+    if (chi) { void apriPilota(chi.dataset.pilota!); return }
     const b = (e.target as HTMLElement).closest<HTMLElement>('button')
     if (!b) return
-    if (b.dataset.s) { toccata = true; scheda = Number(b.dataset.s); if (scheda === 1) void apri(aperta); else { disegna(); corpo.scrollTop = 0 } }
+    if (b.matches('.cl-indietro')) { pilota = null; disegna(); return }
+    if (b.dataset.s) { pilota = null; toccata = true; scheda = Number(b.dataset.s); if (scheda === 1) void apri(aperta); else { disegna(); corpo.scrollTop = 0 } }
     else if (b.dataset.passo) void accanto(Number(b.dataset.passo))
     else if (b.dataset.g) { scheda = 1; void apri(b.dataset.g) }
     else if (b.matches('.cl-riprova')) void carica()
@@ -156,6 +200,8 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   const tasti = (e: KeyboardEvent) => {
     if (dove_.querySelector('.crea') && !sopra) return
     e.stopPropagation()
+    if (e.key === 'Escape' && pilota) { pilota = null; disegna(); return }
+    if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).dataset?.pilota) { e.preventDefault(); void apriPilota((e.target as HTMLElement).dataset.pilota!); return }
     if (e.key === 'Escape') chiudi()
     if (scheda === 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !(e.target as HTMLElement).matches('select')) { e.preventDefault(); void accanto(e.key === 'ArrowLeft' ? -1 : 1) }
     if (e.key !== 'Tab') return
