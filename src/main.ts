@@ -129,6 +129,22 @@ const vicini = <T,>(v: T[], io: number) => { const da = Math.max(1, Math.min(v.l
 /** La presentazione in volo: non con «movimento ridotto», né nelle prove (?intro=no), né se si è scelto di saltarla sempre. */
 const conIntro = () => !menoMovimento() && memoria.leggi('giro.intro') !== '0' && new URLSearchParams(location.search).get('intro') !== 'no'
 
+/** Libera geometrie, materiali e trame di una scena. */
+function liberaScena(scena: THREE.Scene, tieni?: THREE.Scene) {
+  // quello che serve anche alla scena che resta (materiali e trame in comune) non si tocca: si ricompilerebbe in corsa
+  const usati = new Set<unknown>()
+  const roba = (o: THREE.Object3D, fai: (x: { dispose(): void }) => void) => {
+    const m = o as THREE.Mesh
+    if (m.geometry) fai(m.geometry)
+    for (const mat of [m.material ?? []].flat()) { for (const v of Object.values(mat)) if (v instanceof THREE.Texture) fai(v); fai(mat) }
+  }
+  tieni?.traverse((o) => roba(o, (x) => usati.add(x)))
+  scena.traverse((o) => roba(o, (x) => { if (!usati.has(x)) x.dispose() }))
+  if (scena.environment && scena.environment !== tieni?.environment) scena.environment.dispose()
+}
+/** Poca memoria (telefoni vecchi): due città insieme non ci stanno. */
+const memoriaPoca = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2
+
 class Gioco {
   private renderer: THREE.WebGLRenderer
   private camTaglio = false
@@ -345,23 +361,42 @@ class Gioco {
   private async montaPista(id: string) {
     let fatti = 0
     const passo = <T,>(p: Promise<T>, cosa: string) => p.finally(() => this.progresso(++fatti / 16, `Arrivano ${cosa}…`))
+    this.lasciaPremontata()
     const pronte = this.scorta?.id === id ? this.scorta.r : this.risorse(id, passo)
     this.scorta = null
+    const b = await this.costruisci(pronte, (f, cosa) => this.progresso(f, cosa))
+    this.insedia(b)
+    this.progresso(0.94, 'Accendo le luci…')
+    await new Promise((r) => setTimeout(r, 0))
+    await this.scalda({ anchEffetti: true })
+  }
+
+  /** La città di una pista, montata a parte: non tocca quella in cui si corre. `pausa`: i millisecondi fra un pezzo e
+   *  l'altro, quando si monta mentre si guida (il settore seguente di una prova). */
+  private async costruisci(pronte: ReturnType<Gioco['risorse']>, avanti: (f: number, cosa: string) => void, pausa = 0) {
     const [dati, diario, arredo, facciate, panorama, territorio, ambiente] = await pronte
     // le scritte su transenne, archi e auto usano il carattere del menu: deve esserci prima di disegnarle
     await Promise.race([Promise.all(["italic 900 60px 'Barlow Condensed'", "800 60px 'Barlow Condensed'"].map((f) => document.fonts?.load(f))).catch(() => null), new Promise((r) => setTimeout(r, 1500))])
-    this.diario = diario
-    if (this.scena) this.libera()
-    this.q = sceltaQualità()
-    this.renderer.setPixelRatio(this.q.pixel)
+    const q = pausa ? this.q : sceltaQualità()
     const luoghi = caricaLuoghi(dati) // i luoghi simbolo della tappa (luoghi.ts): toglie le case che sostituiscono
-    this.pista = new Pista(dati)
-    this.note = this.rally ? noteDi(this.pista) : []
-    this.progresso(0.5, 'Costruisco la città…')
+    const pista = new Pista(dati)
+    avanti(0.5, 'Costruisco la città…')
     await new Promise((r) => setTimeout(r, 30))
-    this.scena = new Scena(this.pista, this.renderer, this.q, arredo, facciate, panorama?.trama ?? null, territorio, ambiente)
-    await this.scena.monta((f, cosa) => this.progresso(0.5 + f * 0.42, `Monto ${cosa}…`))
-    await mettiLuoghi(this.scena, luoghi, () => (this.stato === 'corsa' ? this.auto.pos.s : null))
+    const scena = new Scena(pista, this.renderer, q, arredo, facciate, panorama?.trama ?? null, territorio, ambiente)
+    await scena.monta((f, cosa) => avanti(0.5 + f * 0.42, `Monto ${cosa}…`), pausa)
+    await mettiLuoghi(scena, luoghi, () => (this.stato === 'corsa' && this.pista === pista ? this.auto.pos.s : null))
+    return { dati, diario, pista, scena, q }
+  }
+
+  /** La città montata diventa quella in cui si corre: la vecchia si libera, effetti e meteo si rifanno. */
+  private insedia({ dati, diario, pista, scena, q }: Awaited<ReturnType<Gioco['costruisci']>>, alVolo = false) {
+    this.diario = diario
+    if (this.scena) this.libera(alVolo)
+    this.q = q
+    this.renderer.setPixelRatio(this.q.pixel)
+    this.pista = pista
+    this.note = this.rally ? noteDi(this.pista) : []
+    this.scena = scena
     this.campanili = campaniliDi(dati).map((c, i) => ({ ...c, nota: [262, 294, 330, 247, 349][i % 5] }))
     this.effetti = new Effetti(this.renderer, this.scena.scena, this.camera, this.q, conOmbreggiatura(this.q) && this.q.ao !== false)
     this.effetti.minimoPixel = èTelefono() ? 0.8 : 1
@@ -379,14 +414,23 @@ class Gioco {
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
     this.rivali = []
     this.dimensioni()
-    this.progresso(0.94, 'Accendo le luci…')
-    await new Promise((r) => setTimeout(r, 0))
-    await this.scalda({ anchEffetti: true })
+  }
+
+  /** Il settore seguente di una prova, montato mentre si corre quello di adesso. */
+  private premontata: { id: string; pronta: Awaited<ReturnType<Gioco['costruisci']>> | null; lascia: boolean } | null = null
+  private lasciaPremontata() {
+    const p = this.premontata; this.premontata = null
+    if (!p) return
+    p.lascia = true
+    if (p.pronta) liberaScena(p.pronta.scena.scena)
   }
 
   /** Fine di un settore: lo schermo si copre, il cronometro si ferma, si monta il pezzo seguente e si riparte alla stessa velocità. */
   private async cambiaSettore() {
     const da = this.pista, vecchia = this.io.auto, k = da.dati.settore!.n, prossimo = this.prova!.settori[k], { passi, passaggi, prova } = this, seguono = this.gioco === 'gara' ? [...this.rivali] : undefined
+    const pronta = this.premontata?.id === prossimo.id ? this.premontata.pronta : null
+    if (pronta) { this.premontata = null; this.passaAlVolo(pronta, k, prossimo.nome, seguono); return }
+    this.lasciaPremontata()
     this.stato = 'settore'
     const el = document.createElement('div')
     el.className = 'cambio-settore'
@@ -432,13 +476,54 @@ class Gioco {
     this.prenota()
   }
 
-  /** Mentre si corre un settore si scarica già il seguente. */
+  /** Il settore seguente era già montato: si passa senza fermare niente, nello stesso punto e alla stessa velocità. */
+  private passaAlVolo(b: Awaited<ReturnType<Gioco['costruisci']>>, k: number, nome: string, seguono?: Concorrente[]) {
+    const da = this.pista, vecchia = this.io.auto, { passi, passaggi } = this
+    this.insedia(b, true)
+    this.preparaCorsa(seguono)
+    if (seguono) for (const r of this.rivali) { if (r.settore === k - 1 && r.auto.pos.s >= da.traguardo - INIZIO_SETTORE + 6) this.avantiUnSettore(r) }
+    passaSettore(vecchia, da, this.pista)
+    const io = this.io.auto
+    Object.assign(io, { x: vecchia.x, y: vecchia.y, z: vecchia.z, θ: vecchia.θ, vx: vecchia.vx, vy: vecchia.vy, r: vecchia.r, pos: vecchia.pos })
+    this.passi = passi; this.passaggi = passaggi
+    for (const c of this.tutti) this.copiaPrec(c)
+    this.camθ = io.θ
+    this.hud()
+    this.disegnaTutte(1); this.posaCamera(1, true)
+    this.accumulo = 0; this.ultimoT = performance.now()
+    this.fluidità.azzera()
+    this.stato = 'corsa'
+    // solo una scritta piccola, come i luoghi: dove si è arrivati
+    const el = document.createElement('div')
+    el.className = 'settore-volo'
+    el.innerHTML = `<small>Settore ${k + 1} di ${this.prova!.settori.length}</small><b>${esc(nome)}</b>`
+    document.body.appendChild(el)
+    setTimeout(() => el.classList.add('via'), 2200); setTimeout(() => el.remove(), 2800)
+    this.prenota()
+  }
+
+  /** Mentre si corre un settore si scarica già il seguente, e poco dopo lo si monta, un pezzo alla volta. */
   private prenota() {
     const st = this.pista.dati.settore, p = st && this.prova?.settori[st.n]
-    if (!p || this.scorta?.id === p.id) return
-    const r = this.risorse(p.id)
-    r.catch(() => { if (this.scorta?.id === p.id) this.scorta = null })
-    this.scorta = { id: p.id, r }
+    if (!p) return
+    if (this.scorta?.id !== p.id && this.premontata?.id !== p.id) {
+      const r = this.risorse(p.id)
+      r.catch(() => { if (this.scorta?.id === p.id) this.scorta = null })
+      this.scorta = { id: p.id, r }
+    }
+    if (this.premontata?.id === p.id || this.q.nome === 'bassa' && memoriaPoca()) return
+    const pista = this.pista, r = this.scorta!.r, pm: NonNullable<Gioco['premontata']> = { id: p.id, pronta: null, lascia: false }
+    this.premontata = pm
+    void (async () => {
+      await new Promise((f) => setTimeout(f, 4000)) // prima la partenza del settore, poi il lavoro
+      if (pm.lascia || this.pista !== pista) return
+      try {
+        const b = await this.costruisci(r, () => {}, 120)
+        if (pm.lascia || this.premontata !== pm) { liberaScena(b.scena.scena); return }
+        pm.pronta = b
+        if (this.scorta?.r === r) this.scorta = null
+      } catch (e) { console.warn('settore seguente', e); if (this.premontata === pm) this.premontata = null }
+    })()
   }
 
   /** Libera la memoria della scheda grafica prima di cambiare tappa. */
@@ -496,23 +581,18 @@ class Gioco {
     void this.cambiaTempo()
   }
 
-  private libera() {
-    for (const c of this.tutti) congeda(c.modello)
-    if (this.fantasma) congeda(this.fantasma)
-    this.meteo.libera()
-    for (const m of OMBRE.values()) m.dispose()
-    OMBRE.clear()
-    this.scena.scena.traverse((o) => {
-      const m = o as THREE.Mesh
-      m.geometry?.dispose()
-      const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []
-      for (const mat of mats) {
-        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose()
-        mat.dispose()
-      }
-    })
-    this.scena.scena.environment?.dispose()
-    this.effetti.libera()
+  /** `poi`: la città nuova è già pronta e si corre; la vecchia si butta fra un po', quando la nuova è sulla scheda grafica
+   *  (così i materiali in comune non si ricompilano). */
+  private libera(poi = false) {
+    const auto = [...this.tutti.map((c) => c.modello), ...(this.fantasma ? [this.fantasma] : [])], { meteo, effetti } = this, scena = this.scena.scena
+    const via = () => {
+      for (const m of auto) congeda(m)
+      meteo.libera()
+      if (!poi) { for (const m of OMBRE.values()) m.dispose(); OMBRE.clear() }
+      liberaScena(scena, poi ? this.scena.scena : undefined)
+      effetti.libera()
+    }
+    if (poi) { for (const m of auto) m.gruppo.removeFromParent(); setTimeout(via, 1500) } else via()
     this.rivali = []
     this.fantasma = null
   }
