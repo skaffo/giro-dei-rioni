@@ -20,6 +20,8 @@ export interface DatiTappa {
   origine: [number, number]
   lunghezza: number
   percorso: [number, number, number, number][] // x, y, z, larghezza
+  /** tratti [da, a] in metri lungo il percorso dove la via è a senso unico: niente riga di mezzo */
+  unico?: [number, number][]
   porte: Porta[]
   terreno: { x0: number; z0: number; cella: number; nx: number; nz: number; h: number[] }
   lontano: { x0: number; z0: number; cella: number; n: number; h: number[] }
@@ -233,8 +235,17 @@ export class Pista {
   }
 }
 
+let segni: Promise<Record<string, { unico: [number, number][]; strisce: [number, number][] }>> | null = null
+/** La segnaletica vera da OpenStreetMap (scripts/segni-osm.py): tratti a senso unico e attraversamenti pedonali segnati. */
+export function caricaSegni(id: string) {
+  segni ??= fetch('./piste/segni.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  return segni.then((t) => t[id] ?? { unico: [], strisce: [] })
+}
+
 export async function caricaTappa(id: string): Promise<DatiTappa> {
-  const r = await fetch(`./piste/${id}.json`)
+  const [r, sg] = await Promise.all([fetch(`./piste/${id}.json`), caricaSegni(id)])
   if (!r.ok) throw new Error(`Tappa ${id} non trovata`)
-  return r.json()
+  const d: DatiTappa = await r.json()
+  d.unico ??= sg.unico
+  return d
 }

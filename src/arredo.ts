@@ -5,7 +5,7 @@
 
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { Pista } from './pista'
+import { caricaSegni, type Pista } from './pista'
 
 /** [tipo, x, z, angolo verso cui guarda (o null)] */
 export type Oggetto = [string, number, number, number | null]
@@ -15,7 +15,11 @@ export async function caricaArredo(tappa: string): Promise<Oggetto[]> {
   arredo ??= fetch('./piste/arredo.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   // le fontanelle e le fontane vere, da OpenStreetMap via Overture (scripts/fontanelle.py)
   fontane ??= fetch('./piste/fontane.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-  return [...((await arredo)[tappa] ?? []), ...((await fontane)[tappa] ?? [])]
+  const tutti = [...((await arredo)[tappa] ?? []), ...((await fontane)[tappa] ?? [])]
+  // gli attraversamenti pedonali segnati in OpenStreetMap, dove le foto di Mapillary non li avevano visti
+  const viste = tutti.filter((o) => o[0] === 'strisce')
+  for (const [x, z] of (await caricaSegni(tappa)).strisce) if (!viste.some((o) => Math.hypot(o[1] - x, o[2] - z) < 9)) tutti.push(['strisce', x, z, null])
+  return tutti
 }
 
 // ---------------------------------------------------------------- facce dei cartelli (codice della strada italiano)
