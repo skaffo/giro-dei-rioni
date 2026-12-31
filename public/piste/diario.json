@@ -3494,5 +3494,120 @@
    }
   ],
   "porte": {}
+ },
+ "erve-1": {
+  "vie": [
+   {
+    "nome": "Via Martiri della Libertà",
+    "s0": 0.0,
+    "s1": 138.0,
+    "foto": {
+     "id": "313613893612638",
+     "autore": "mapaolavarani",
+     "data": "2020-12-18",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via don Achille Bolis",
+    "s0": 139.9,
+    "s1": 885.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Don Giovanni Minzoni",
+    "s0": 887.7,
+    "s1": 2491.1,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Calolziocorte": {
+    "id": "3988665327857594",
+    "autore": "mapaolavarani",
+    "data": "2020-12-18",
+    "pano": false
+   }
+  }
+ },
+ "erve-2": {
+  "vie": [
+   {
+    "nome": "Via Don Giovanni Minzoni",
+    "s0": 0.0,
+    "s1": 555.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Erve",
+    "s0": 557.8,
+    "s1": 1977.3,
+    "foto": null
+   },
+   {
+    "nome": "Via Roma",
+    "s0": 1979.3,
+    "s1": 2527.1,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "erve-3": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 741.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Cereda",
+    "s0": 743.8,
+    "s1": 1193.7,
+    "foto": {
+     "id": "472117920690293",
+     "autore": "kaitu",
+     "data": "2017-11-04",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Pratomolone",
+    "s0": 1195.7,
+    "s1": 1511.6,
+    "foto": {
+     "id": "253024743282738",
+     "autore": "kaitu",
+     "data": "2017-11-04",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Resegone",
+    "s0": 1513.6,
+    "s1": 1713.6,
+    "foto": {
+     "id": "137536131735656",
+     "autore": "kaitu",
+     "data": "2017-11-04",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Sorgente San Carlo": {
+    "id": "837512680452137",
+    "autore": "kaitu",
+    "data": "2017-11-04",
+    "pano": true
+   },
+   "Pozze di Erve": {
+    "id": "513816963361627",
+    "autore": "kaitu",
+    "data": "2017-11-04",
+    "pano": true
+   }
+  }
  }
 }

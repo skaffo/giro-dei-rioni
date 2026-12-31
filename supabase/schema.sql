@@ -136,7 +136,8 @@ insert into public.gare (id, metri) values
   ('lago-annone', 13700),
   ('monte-barro', 4100),
   ('varenna-esino', 11200),
-  ('barzio-culmine', 10800)
+  ('barzio-culmine', 10800),
+  ('calolzio-erve', 6200)
 on conflict (id) do update set metri = excluded.metri;
 
 -- Iscrive un pilota o ne aggiorna nome e volto. La usano le due funzioni qui sotto, dal gioco non si può chiamare.

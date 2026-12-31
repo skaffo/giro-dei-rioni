@@ -2238,5 +2238,182 @@
     "tornanti_veri": true
    }
   ]
+ },
+ {
+  "id": "calolzio-erve",
+  "numero": 30,
+  "nome": "Calolziocorte – Erve",
+  "colore": "#8a5cf0",
+  "prove": [
+   {
+    "id": "calolzio-erve",
+    "nome": "Calolziocorte – Erve",
+    "sottotitolo": "Da Calolziocorte su per i tornanti di Rossino, poi lungo la valle fino a Erve, sotto il Resegone, e in cima al paese verso le Pozze.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8016,
+       9.433,
+       "Via Martiri della Libertà"
+      ],
+      [
+       45.8052,
+       9.4343,
+       "Via Don Giovanni Minzoni"
+      ],
+      [
+       45.8062,
+       9.4381,
+       "Via Don Giovanni Minzoni"
+      ],
+      [
+       45.8067,
+       9.4427,
+       "Via Don Giovanni Minzoni"
+      ],
+      [
+       45.80801,
+       9.44353,
+       "Via Erve"
+      ],
+      [
+       45.81068,
+       9.44424,
+       "Via Erve"
+      ],
+      [
+       45.81314,
+       9.44679,
+       "Via Erve"
+      ],
+      [
+       45.81533,
+       9.44574,
+       "Via Erve"
+      ],
+      [
+       45.81807,
+       9.44804,
+       "Via Erve"
+      ],
+      [
+       45.81877,
+       9.4502,
+       "Via Erve"
+      ],
+      [
+       45.81972,
+       9.45117,
+       "Via Erve"
+      ],
+      [
+       45.82045,
+       9.4515,
+       "Via Roma"
+      ],
+      [
+       45.82092,
+       9.45195,
+       "Via Cereda"
+      ],
+      [
+       45.82115,
+       9.45255,
+       "Via Cereda"
+      ],
+      [
+       45.8217,
+       9.453,
+       "Via Cereda"
+      ],
+      [
+       45.825,
+       9.4541,
+       "Via Pratomolone"
+      ],
+      [
+       45.8283,
+       9.4544,
+       "Via Pratomolone"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "erve-1",
+      "nome": "Calolziocorte e Rossino",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2300
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Calolziocorte",
+        "riga": "Si parte dal municipio, verso la Val San Martino",
+        "fonte": "Overture Maps",
+        "lat": 45.80152,
+        "lon": 9.43288
+       },
+       {
+        "nome": "Castello di Rossino",
+        "riga": "Il castello sopra Calolziocorte",
+        "fonte": "Overture Maps",
+        "lat": 45.80493,
+        "lon": 9.43845
+       }
+      ]
+     },
+     {
+      "id": "erve-2",
+      "nome": "Su per la valle",
+      "percorso": 0,
+      "tratto": [
+       2300,
+       4600
+      ],
+      "pendenza": 0.12,
+      "porte": []
+     },
+     {
+      "id": "erve-3",
+      "nome": "Erve e le Pozze",
+      "percorso": 0,
+      "tratto": [
+       4600,
+       null
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Erve",
+        "riga": "Il municipio, in fondo alla valle",
+        "fonte": "Overture Maps",
+        "lat": 45.81973,
+        "lon": 9.45124
+       },
+       {
+        "nome": "Sorgente San Carlo",
+        "riga": "L'acqua di Erve, sopra il paese",
+        "fonte": "Overture Maps",
+        "lat": 45.82354,
+        "lon": 9.4539
+       },
+       {
+        "nome": "Pozze di Erve",
+        "riga": "In cima al paese, sotto il Resegone",
+        "fonte": "Overture Maps",
+        "lat": 45.82868,
+        "lon": 9.45439
+       }
+      ]
+     }
+    ],
+    "tornanti_veri": true
+   }
+  ]
  }
 ]
