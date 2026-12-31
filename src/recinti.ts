@@ -9,9 +9,10 @@ import * as T from './trame'
 
 export type Linea = [string, number, number[]]
 
-let osm: Promise<Record<string, { punti: [string, number, number, null][]; linee: Linea[] }>> | null = null
+export type Area = [string, number[]]
+let osm: Promise<Record<string, { punti: [string, number, number, null][]; linee: Linea[]; aree?: Area[] }>> | null = null
 /** L'arredo vero di OpenStreetMap di una tappa: i punti (idranti, panchine…) e le linee (recinti). */
-let pronto: Record<string, { punti: [string, number, number, null][]; linee: Linea[] }> = {}
+let pronto: Record<string, { punti: [string, number, number, null][]; linee: Linea[]; aree?: Area[] }> = {}
 export function caricaOsm(tappa: string) {
   osm ??= fetch('./piste/osm.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (pronto = t))
   return osm.then((t) => t[tappa] ?? { punti: [], linee: [] })
@@ -25,6 +26,8 @@ export function caricaAlberi() {
 export const alberiOsm = (tappa: string) => alberiPronti[tappa] ?? []
 /** Le linee già scaricate (caricaArredo le chiede prima di montare la scena). */
 export const lineeOsm = (tappa: string): Linea[] => pronto[tappa]?.linee ?? []
+/** I parcheggi all'aperto (poligoni x, z, x, z…). */
+export const areeOsm = (tappa: string): Area[] => pronto[tappa]?.aree ?? []
 
 /** Una trama trasparente: la rete a maglie romboidali o le sbarre della ringhiera (2 m per ripetizione). */
 function grata(tipo: 'rete' | 'ringhiera') {

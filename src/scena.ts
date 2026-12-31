@@ -14,7 +14,8 @@ import { Cartelli } from './cartelli'
 import { stagione, VESTI, type Stagione, type Veste } from './stagioni'
 import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
-import { alberiOsm, lineeOsm, recintiVeri } from './recinti'
+import { alberiOsm, areeOsm, lineeOsm, recintiVeri } from './recinti'
+import { parcheggiVeri } from './parcheggi'
 import { mercato } from './mercato'
 import { riva } from './riva'
 import { segnaCurve, type Curva } from './curve'
@@ -615,6 +616,8 @@ export class Scena {
     // prima i recinti veri di OpenStreetMap: dove ci sono, le siepi e i muretti inventati non si mettono
     const gente = this.gente
     recintiVeri(this.scena, p, lineeOsm(p.dati.id), (x, z, r) => gente?.occupa(x, z, r), foglie)
+    // e i parcheggi veri, con le auto ferme
+    parcheggiVeri(this.scena, p, areeOsm(p.dati.id), gente ?? null, leggera ? 0.35 : 0.6)
     if (this.gente) {
       this.scena.add(...creaRecinti(p, suolo, this.gente, foglie, leggera ? 0.5 : 1))
     }
