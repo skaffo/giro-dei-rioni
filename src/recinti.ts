@@ -30,6 +30,13 @@ export function caricaElettrodotti() {
   elettrodotti ??= fetch('./piste/elettrodotti.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (elettrodottiPronti = t))
   return elettrodotti
 }
+let battelli: Promise<Record<string, { nome: string; p: number[] }[]>> | null = null, battelliPronti: Record<string, { nome: string; p: number[] }[]> = {}
+/** Le rotte vere dei battelli di linea (scripts/battelli-osm.py), dalla più vicina al percorso. */
+export function caricaBattelli() {
+  battelli ??= fetch('./piste/battelli.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (battelliPronti = t))
+  return battelli
+}
+export const battelliOsm = (tappa: string) => battelliPronti[tappa] ?? []
 export const elettrodottiOsm = (tappa: string) => elettrodottiPronti[tappa] ?? []
 /** Le linee già scaricate (caricaArredo le chiede prima di montare la scena). */
 export const lineeOsm = (tappa: string): Linea[] => pronto[tappa]?.linee ?? []

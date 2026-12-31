@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { sullIsola } from './isola'
+import { battelliOsm } from './recinti'
 import type { Pista } from './pista'
 import type { Qualità } from './scena'
 
@@ -180,9 +181,17 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
     vele.frustumCulled = false; vele.name = 'vele'; sc.add(vele)
   }
   // il battello di linea: scafo bianco, due ponti, la fila dei finestrini che di sera si accende
+  // sulle rotte vere di OpenStreetMap (battelli-osm.py), avanti e indietro tra i pontili a 7 m/s (25 km/h) con
+  // la sosta di 40 s; dove non ce ne sono, il giro largo di prima nello specchio d'acqua più ampio
+  const vere = battelliOsm(pista.dati.id).slice(0, leggera ? 1 : 3).map((r) => {
+    const p: number[][] = []; for (let i = 0; i < r.p.length; i += 2) p.push([r.p[i], r.p[i + 1]])
+    const cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))
+    return { p, cum, l: cum[cum.length - 1] }
+  }).filter((r) => r.l > 300)
   let battello: THREE.Group | null = null, finestre: THREE.MeshStandardMaterial | null = null
+  const flotta: THREE.Group[] = []
   const primaLuce = luci.length
-  if (rotta) {
+  if (rotta || vere.length) {
     battello = new THREE.Group(); battello.name = 'battello'
     const blocco = (w: number, h: number, l: number, y: number, z: number, c: string) => colora(new THREE.BoxGeometry(w, h, l).translate(0, y, z), c)
     const corpo = new THREE.Mesh(mergeGeometries([scafo(32, 6.4, 2.2, '#f2f2ee').translate(0, 0.7, 0), scafo(32.1, 6.5, 0.4, '#1c4f86').translate(0, 0.9, 0), blocco(5.4, 0.5, 21, 2.1, -2.5, '#f2f2ee'), blocco(5.4, 0.35, 21, 4.05, -2.5, '#f2f2ee'),
@@ -191,8 +200,9 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
       blocco(3.6, 2, 3, 5.1, 4.5, '#f2f2ee'), blocco(1.3, 1.6, 1.8, 7, -5, '#1c4f86'), colora(new THREE.CylinderGeometry(0.05, 0.08, 4, 5).translate(0, 8, 4), '#9aa0a6')])!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }))
     finestre = new THREE.MeshStandardMaterial({ color: '#25323c', roughness: 0.2, emissive: '#ffc983', emissiveIntensity: 0 })
     const vetri = [[5.1, 1.5, 20.4, 3.1, -2.5], [3.7, 0.8, 2.9, 5.3, 4.6]].map(([w, h, l, y, z]) => new THREE.BoxGeometry(w, h, l).translate(0, y, z))
-    battello.add(corpo, new THREE.Mesh(mergeGeometries(vetri)!, finestre)); sc.add(battello)
-    for (let i = 0; i < 5; i++) luci.push({ x: 0, y: lago + 3.2, z: 0, f: 1, c: CALDA })
+    battello.add(corpo, new THREE.Mesh(mergeGeometries(vetri)!, finestre)); sc.add(battello); flotta.push(battello)
+    for (let k = 1; k < vere.length; k++) { const b = battello.clone(); b.name = `battello-${k}`; sc.add(b); flotta.push(b) }
+    for (let i = 0; i < 5 * flotta.length; i++) luci.push({ x: 0, y: lago + 3.2, z: 0, f: 1, c: CALDA })
   }
 
   // i motoscafi: uno di legno lucido, uno bianco, uno blu; chi guida, il parabrezza e la scia che si apre a V
@@ -284,15 +294,32 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
       })
       vele.instanceMatrix.needsUpdate = true
     }
-    if (battello && rotta) {
-      const r = rotta.r - 28, a = (t * 4) / r
-      battello.position.set(rotta.x + Math.cos(a) * r, lago - 0.35 + Math.sin(t * 0.7) * 0.05, rotta.z + Math.sin(a) * r)
-      battello.rotation.set(0, -a, Math.sin(t * 0.5) * 0.012)
+    flotta.forEach((b, k) => {
+      let x: number, z: number, θ: number
+      const r = vere[k]
+      if (r) {
+        // andata, sosta, ritorno, sosta: ognuno sfasato; rallenta negli ultimi 120 m prima del pontile
+        const V = 7, SOSTA = 40, viaggio = r.l / V + 2 * (120 / V), giro = 2 * (viaggio + SOSTA)
+        const u = (t + k * giro * 0.37) % giro, ritorno = u >= viaggio + SOSTA, w = Math.min(viaggio, ritorno ? u - viaggio - SOSTA : u)
+        // percorso con rallentamento: velocità piena nel mezzo, che scende a metà su 120 m ai due capi (tempo in più: 120/V per capo)
+        const fr = w / viaggio, lineare = fr * r.l, morbido = r.l * (fr < 0.5 ? 2 * fr * fr : 1 - 2 * (1 - fr) ** 2)
+        const peso = Math.min(1, 240 / r.l), d0 = lineare * (1 - peso) + morbido * peso, d = ritorno ? r.l - d0 : d0
+        let i = 1; while (i < r.cum.length - 1 && r.cum[i] < d) i++
+        const a0 = r.p[i - 1], a1 = r.p[i], f = (d - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1] || 1)
+        x = a0[0] + (a1[0] - a0[0]) * f; z = a0[1] + (a1[1] - a0[1]) * f
+        θ = Math.atan2(a1[0] - a0[0], a1[1] - a0[1]) + (ritorno ? Math.PI : 0)
+        const ud = b.userData as { θ?: number }; if (ud.θ !== undefined) { let dθ = θ - ud.θ; dθ = Math.atan2(Math.sin(dθ), Math.cos(dθ)); θ = ud.θ + dθ * 0.04 } ud.θ = θ
+      } else if (rotta) {
+        const rr = rotta.r - 28, a = (t * 4) / rr
+        x = rotta.x + Math.cos(a) * rr; z = rotta.z + Math.sin(a) * rr; θ = Math.atan2(-Math.sin(a), Math.cos(a))
+      } else return
+      b.position.set(x, lago - 0.35 + Math.sin(t * 0.7 + k) * 0.05, z)
+      b.rotation.set(0, θ, Math.sin(t * 0.5 + k) * 0.012)
       if (uNotte.value > 0) {
-        for (let i = 0; i < 5; i++) { const z = (i - 2) * 4.2 - 2.5; aLuce.setXYZW(primaLuce + i, battello.position.x - Math.sin(a) * z, lago + 3, battello.position.z + Math.cos(a) * z, 1) }
+        for (let i = 0; i < 5; i++) { const zz = (i - 2) * 4.2 - 2.5; aLuce.setXYZW(primaLuce + k * 5 + i, x + Math.sin(θ) * zz, lago + 3, z + Math.cos(θ) * zz, 1) }
         aLuce.needsUpdate = true
       }
-    }
+    })
   }
   muovi()
   return {

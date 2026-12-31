@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { caricaSegni, type Pista } from './pista'
-import { caricaAlberi, caricaElettrodotti, caricaOsm } from './recinti'
+import { caricaAlberi, caricaBattelli, caricaElettrodotti, caricaOsm } from './recinti'
 
 /** [tipo, x, z, angolo verso cui guarda (o null)] */
 export type Oggetto = [string, number, number, number | null]
@@ -19,7 +19,7 @@ export async function caricaArredo(tappa: string): Promise<Oggetto[]> {
   const tutti = [...((await arredo)[tappa] ?? []), ...((await fontane)[tappa] ?? [])]
   // idranti, panchine, cestini e fermate segnati in OpenStreetMap: restano dove sono davvero (scripts/arredo-osm.py)
   const base = (t: string) => t.replace('-pietra', '')
-  const [osm] = await Promise.all([caricaOsm(tappa), caricaAlberi(), caricaElettrodotti()])
+  const [osm] = await Promise.all([caricaOsm(tappa), caricaAlberi(), caricaElettrodotti(), caricaBattelli()])
   for (const [t, x, z] of osm.punti)
     // i lampioni di OpenStreetMap sono al loro posto: li monta la scena insieme a quelli visti da Mapillary
     if (t === 'lampione') { if (!tutti.some((o) => o[0] === 'lampione' && Math.hypot(o[1] - x, o[2] - z) < 6)) tutti.push(['lampione-osm', x, z, null]) }
