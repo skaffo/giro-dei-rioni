@@ -14,6 +14,7 @@ import { Cartelli } from './cartelli'
 import { stagione, VESTI, type Stagione, type Veste } from './stagioni'
 import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
+import { lineeOsm, recintiVeri } from './recinti'
 import { mercato } from './mercato'
 import { segnaCurve, type Curva } from './curve'
 import { siglaDi, type Pista } from './pista'
@@ -596,12 +597,15 @@ export class Scena {
     this.bordo = new Bordo(p, suolo, this.veste, this.q, (x, z, r) => this.cartelli.copre(x, z, r))
     this.bordo.raggiFra(curati)
     this.scena.add(this.bordo.gruppo)
+    // le siepi: fogliame a macchie chiare e scure
+    const foglie = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.6 })
+    tinteggia(foglie, 'foglie', `
+      float m = texture2D(tMacchie, (vManP.xy + vManP.z * 0.7) / 2.6).r + texture2D(tMacchie, (vManP.zy + vManP.x * 0.6) / 0.9).r;
+      diffuseColor.rgb *= 0.5 + 1.0 * smoothstep(0.55, 1.45, m);`, { tMacchie: { value: this.macchie } })
+    // prima i recinti veri di OpenStreetMap: dove ci sono, le siepi e i muretti inventati non si mettono
+    const gente = this.gente
+    recintiVeri(this.scena, p, lineeOsm(p.dati.id), (x, z, r) => gente?.occupa(x, z, r), foglie)
     if (this.gente) {
-      // le siepi: fogliame a macchie chiare e scure
-      const foglie = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.6 })
-      tinteggia(foglie, 'foglie', `
-        float m = texture2D(tMacchie, (vManP.xy + vManP.z * 0.7) / 2.6).r + texture2D(tMacchie, (vManP.zy + vManP.x * 0.6) / 0.9).r;
-        diffuseColor.rgb *= 0.5 + 1.0 * smoothstep(0.55, 1.45, m);`, { tMacchie: { value: this.macchie } })
       this.scena.add(...creaRecinti(p, suolo, this.gente, foglie, leggera ? 0.5 : 1))
     }
   }

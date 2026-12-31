@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { caricaSegni, type Pista } from './pista'
+import { caricaOsm } from './recinti'
 
 /** [tipo, x, z, angolo verso cui guarda (o null)] */
 export type Oggetto = [string, number, number, number | null]
@@ -16,10 +17,25 @@ export async function caricaArredo(tappa: string): Promise<Oggetto[]> {
   // le fontanelle e le fontane vere, da OpenStreetMap via Overture (scripts/fontanelle.py)
   fontane ??= fetch('./piste/fontane.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   const tutti = [...((await arredo)[tappa] ?? []), ...((await fontane)[tappa] ?? [])]
+  // idranti, panchine, cestini e fermate segnati in OpenStreetMap: restano dove sono davvero (scripts/arredo-osm.py)
+  const base = (t: string) => t.replace('-pietra', '')
+  for (const [t, x, z] of (await caricaOsm(tappa)).punti)
+    if (!tutti.some((o) => base(o[0]) === base(t) && Math.hypot(o[1] - x, o[2] - z) < 6)) tutti.push([`osm:${t}`, x, z, null])
   // gli attraversamenti pedonali segnati in OpenStreetMap, dove le foto di Mapillary non li avevano visti
   const viste = tutti.filter((o) => o[0] === 'strisce')
   for (const [x, z] of (await caricaSegni(tappa)).strisce) if (!viste.some((o) => Math.hypot(o[1] - x, o[2] - z) < 9)) tutti.push(['strisce', x, z, null])
   return tutti
+}
+
+/** Il cartello della palina: bianco col bordo blu e la scritta BUS. */
+function fermataTrama(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = c.height = 128
+  const g = c.getContext('2d')!
+  g.fillStyle = '#0b4ea2'; g.fillRect(0, 0, 128, 128)
+  g.fillStyle = '#f8f7f3'; g.fillRect(8, 8, 112, 112)
+  g.fillStyle = '#0b4ea2'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.fillText('BUS', 64, 78)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+  return t
 }
 
 // ---------------------------------------------------------------- facce dei cartelli (codice della strada italiano)
@@ -186,6 +202,15 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
       metti('vasca-acqua', new THREE.Matrix4().makeTranslation(x0, pista.quotaTerreno(x0, z0) - 0.05, z0))
       continue
     }
+    if (tipo.startsWith('osm:')) {
+      // OpenStreetMap è preciso al metro: al suo posto, girato verso la strada; spinto sul marciapiede se cadrebbe in carreggiata
+      const fuori = Math.abs(p.d) - mezza, d = lato * Math.max(Math.abs(p.d), mezza + 0.9)
+      const x = fuori < 0.9 ? a.x + rx * d : x0, z = fuori < 0.9 ? a.z + rz * d : z0
+      if (pista.sullaStrada(x, z)) continue
+      const y = Math.max(Math.abs(d) < mezza + 3 ? a.y + 0.16 : -1e9, pista.quotaTerreno(x, z))
+      metti(tipo.slice(4), new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(su, Math.atan2(-rx * lato, -rz * lato)), new THREE.Vector3(1, 1, 1)))
+      continue
+    }
     // le cose in piedi stanno sul marciapiede, oltre le transenne: Mapillary sbaglia la posizione
     // di qualche metro e lontano dalla strada finirebbero dentro le case
     const d = lato * (tipo === 'insegna' ? mezza + 2.0 : mezza + 0.75 + (n++ % 3) * 0.25)
@@ -228,7 +253,32 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     ].map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#7a5636', roughness: 0.8 })],
     cestino: () => [new THREE.CylinderGeometry(0.24, 0.2, 0.85, 10).translate(0, 0.43, 0), new THREE.MeshStandardMaterial({ color: '#2f4a3a', roughness: 0.6, metalness: 0.3 })],
     rastrelliera: () => [new THREE.TorusGeometry(0.4, 0.03, 5, 12, Math.PI).translate(0, 0.05, 0), grigio],
-    idrante: () => [new THREE.CylinderGeometry(0.12, 0.14, 0.75, 8).translate(0, 0.38, 0), new THREE.MeshStandardMaterial({ color: '#b3261e', roughness: 0.5 })],
+    // l'idrante a colonna: base a flangia, fusto, due bocche laterali col tappo e la cupola in cima
+    idrante: () => [mergeGeometries([
+      new THREE.CylinderGeometry(0.17, 0.19, 0.08, 10).translate(0, 0.04, 0),
+      new THREE.CylinderGeometry(0.11, 0.12, 0.72, 10).translate(0, 0.44, 0),
+      new THREE.CylinderGeometry(0.135, 0.135, 0.06, 10).translate(0, 0.8, 0),
+      new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.83, 0),
+      new THREE.CylinderGeometry(0.05, 0.05, 0.32, 8).rotateZ(Math.PI / 2).translate(0, 0.6, 0),
+      new THREE.CylinderGeometry(0.065, 0.065, 0.04, 8).rotateZ(Math.PI / 2).translate(0.17, 0.6, 0),
+      new THREE.CylinderGeometry(0.065, 0.065, 0.04, 8).rotateZ(Math.PI / 2).translate(-0.17, 0.6, 0),
+    ].map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#b3261e', roughness: 0.5 })],
+    // la panchina di pietra (o di cemento) senza schienale dei giardini e dei lungolago
+    'panchina-pietra': () => [mergeGeometries([
+      new THREE.BoxGeometry(1.8, 0.12, 0.5).translate(0, 0.42, 0),
+      new THREE.BoxGeometry(0.3, 0.36, 0.42).translate(-0.62, 0.18, 0),
+      new THREE.BoxGeometry(0.3, 0.36, 0.42).translate(0.62, 0.18, 0),
+    ].map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#b9b4a8', roughness: 0.9 })],
+    // la palina della fermata: palo e cartello bianco col bordo blu e la scritta BUS (canvas, niente marchi)
+    fermata: () => [new THREE.BoxGeometry(0.45, 0.6, 0.03).translate(0, 2.35, 0.05), new THREE.MeshStandardMaterial({ map: fermataTrama(), roughness: 0.5 })],
+    'palo-fermata': () => [new THREE.CylinderGeometry(0.035, 0.035, 2.7, 6).translate(0, 1.35, 0), grigio],
+    // la pensilina dove OpenStreetMap la segna: telaio grigio, tetto, vetro sul retro e la panca
+    pensilina: () => [mergeGeometries([
+      ...[-1.45, 1.45].flatMap((x) => [new THREE.BoxGeometry(0.08, 2.4, 0.08).translate(x, 1.2, -0.65), new THREE.BoxGeometry(0.08, 2.4, 0.08).translate(x, 1.2, 0.55)]),
+      new THREE.BoxGeometry(3.2, 0.1, 1.5).translate(0, 2.45, -0.05),
+      new THREE.BoxGeometry(2.4, 0.05, 0.35).translate(0, 0.48, -0.45),
+    ].map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#7d858a', roughness: 0.45, metalness: 0.6 })],
+    'pensilina-vetro': () => [new THREE.BoxGeometry(2.9, 2.0, 0.02).translate(0, 1.25, -0.66), new THREE.MeshStandardMaterial({ color: '#c8dde3', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.32 })],
     // la fontanella di ghisa verde, colonna con la bocca e la griglia per terra
     fontanella: () => [mergeGeometries([
       new THREE.CylinderGeometry(0.2, 0.24, 0.12, 12).translate(0, 0.06, 0),
@@ -255,6 +305,8 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
     strisce: () => [new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: strisceTrama(), transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false })],
   }
   if (gruppi.has('semaforo')) gruppi.set('semaforo-luce', gruppi.get('semaforo')!)
+  if (gruppi.has('pensilina')) gruppi.set('pensilina-vetro', gruppi.get('pensilina')!)
+  if (gruppi.has('fermata')) gruppi.set('palo-fermata', gruppi.get('fermata')!)
 
   const col = new THREE.Color()
   for (const [k, lista] of gruppi) {
