@@ -1830,3 +1830,9 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .cl-una.sola > .cl-conti li { flex: 1; display: grid; justify-items: center; padding: 8px 4px; background: #1e2129; }
 .cl-una.sola > .cl-conti strong { font: italic 900 30px/1 var(--titoli); } .cl-una.sola > .cl-conti span { font-size: 13px; color: #c9ced8; }
 .cl-pilota > div { min-width: 0; } .cl-pilota > div p { margin: 2px 0 0 !important; font-size: 15px !important; }
+/* rally: il settore seguente era già pronto, si passa senza fermarsi; solo il nome, piccolo, al centro sopra la strada */
+.settore-volo { position: fixed; z-index: 30; left: 50%; top: 40%; translate: -50% 0; text-align: center; border-left: 0; border-bottom: 3px solid var(--rione, #e6002e); display: grid; gap: 2px; padding: 7px 12px 8px; background: rgb(16 18 20 / 0.5); backdrop-filter: blur(6px); color: #fff; pointer-events: none; animation: settore-entra 0.35s ease-out; transition: opacity 0.5s, transform 0.5s; }
+.settore-volo small { font: 700 12px var(--testo); letter-spacing: 0.05em; text-transform: uppercase; color: #c9ced8; }
+.settore-volo b { font: italic 900 20px/1.05 var(--titoli); }
+.settore-volo.via { opacity: 0; transform: translateY(-8px); }
+@keyframes settore-entra { from { opacity: 0; transform: translateY(8px); } }

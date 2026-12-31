@@ -189,7 +189,7 @@ export class Scena {
 
   /** Costruisce la città un pezzo per volta: fra l'uno e l'altro il browser respira, così la barra del caricamento
    *  si muove e i tocchi rispondono. `avanti(quota, cosa)` = quanto manca, da 0 a 1. */
-  async monta(avanti: (f: number, cosa: string) => void) {
+  async monta(avanti: (f: number, cosa: string) => void, pausa = 0) {
     // le ferrovie vere: si leggono prima, così boschi e alberi non crescono sui binari
     const fd = await caricaFerrovie(), binari = fd ? tratti(fd, this.pista) : []
     this.binari = binari.length ? suiBinari(binari) : null
@@ -242,7 +242,7 @@ export class Scena {
     ]
     for (const [i, [cosa, fai]] of passi.entries()) {
       avanti(i / passi.length, cosa)
-      await new Promise((ok) => setTimeout(ok, 0))
+      await new Promise((ok) => setTimeout(ok, pausa))
       fai()
     }
     avanti(1, 'le ultime cose')
