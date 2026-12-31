@@ -16,6 +16,7 @@ import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suo
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
 import { lineeOsm, recintiVeri } from './recinti'
 import { mercato } from './mercato'
+import { riva } from './riva'
 import { segnaCurve, type Curva } from './curve'
 import { siglaDi, type Pista } from './pista'
 import type { Territorio } from './territorio'
@@ -456,6 +457,7 @@ export class Scena {
     this.scena.add(marciapiede, teli)
 
     this.sostegni()
+    riva(this.scena, this.pista, this.suolo ?? null, this.q.nome === 'bassa')
 
     // righe a scacchi di partenza e d'arrivo
     for (const s of [...(p.primo ? [6] : []), ...(p.ultimo ? [p.traguardo] : [])]) {

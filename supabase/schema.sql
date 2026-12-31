@@ -273,6 +273,28 @@ language sql stable security definer set search_path = '' as $$
   where r.riga <= least(greatest(coalesce(p_quanti, 50), 1), 100) or r.mio order by r.riga;
 $$;
 
+-- Le gare di un pilota della classifica a punti: per ognuna il risultato migliore, i punti, il livello e l'auto.
+create or replace function public.risultati_pilota(p_nome text)
+returns table (gara text, posto smallint, livello smallint, auto text, punti integer, quando timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select t.gara, t.posto, t.livello, t.auto, t.punti, t.quando from public.risultati t join public.piloti p on p.id = t.pilota
+  where p.chiave = public.chiave_nome(p_nome) order by t.punti desc, t.quando desc limit 100;
+$$;
+-- E i suoi tempi: per ogni gara il posto nella classifica dei tempi, su quanti, e quanto manca al primo (o di quanto è davanti).
+create or replace function public.tempi_pilota(p_nome text)
+returns table (gara text, posizione bigint, piloti bigint, tempo numeric, primo_tempo numeric, secondo_tempo numeric, auto text)
+language sql stable security definer set search_path = '' as $$
+  with tutti as (
+    select t.gara, t.tempo, t.auto, t.pilota, rank() over (partition by t.gara order by t.tempo) as posto, count(*) over (partition by t.gara) as quanti,
+      min(t.tempo) over (partition by t.gara) as primo, nth_value(t.tempo, 2) over (partition by t.gara order by t.tempo rows between unbounded preceding and unbounded following) as secondo
+    from public.tempi t where t.giorno = 0
+  )
+  select a.gara, a.posto, a.quanti, a.tempo, a.primo, a.secondo, a.auto from tutti a join public.piloti p on p.id = a.pilota
+  where p.chiave = public.chiave_nome(p_nome) order by a.posto, a.gara;
+$$;
+revoke all on function public.risultati_pilota(text), public.tempi_pilota(text) from public;
+grant execute on function public.risultati_pilota(text), public.tempi_pilota(text) to anon, authenticated;
+
 -- Una riga per gara: quanti sono, chi è primo e, con il proprio codice, il proprio posto.
 create or replace function public.riepilogo(p_codice text default null)
 returns table (gara text, piloti bigint, primo text, primo_volto text, primo_tempo numeric, posizione bigint, tempo numeric)

@@ -1813,3 +1813,20 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .cartiglio.corto .bonus { margin-top: 3px; font-size: 13px; color: var(--nero); }
 .testo-grande .cartiglio.corto b { font-size: 23px; } .testo-grande .cartiglio.corto small { font-size: 14px; }
 @media (max-width: 600px), (max-height: 540px) { .cartiglio.corto { max-width: 52vw; padding: 3px 9px 4px 8px; } .cartiglio.corto b { font-size: 15px; } .cartiglio.corto small { font-size: 10.5px; } }
+/* classifica a punti: tocca un pilota e si vedono le sue gare */
+.classifiche [data-pilota] { cursor: pointer; transition: background 0.15s; }
+.classifiche [data-pilota]:hover, .classifiche [data-pilota]:focus-visible { background: rgb(255 255 255 / 0.08); outline: none; }
+.cl-una.sola .cl-capo.cl-pilota, .cl-pilota { display: flex; align-items: center; gap: 10px; }
+.cl-pilota h3 { margin: 0; } .cl-pilota p { margin: 0 0 0 auto; font-weight: 700; opacity: 0.8; }
+.cl-pilota .cl-indietro { min-width: 40px; min-height: 40px; font: 800 24px var(--testo); }
+.cl-gare-pilota li { grid-template-columns: 52px minmax(0, 1fr) auto; } .cl-gare-pilota li i { color: var(--c); }
+.cl-gare-pilota li span small { font-size: 0.7em; opacity: 0.7; }
+.cl-pilota-volto { flex: none; width: 64px; height: 64px; overflow: hidden; } .cl-pilota-volto > * { width: 100% !important; height: 100% !important; }
+.cl-pilota h3 { font-size: clamp(28px, 7vw, 46px); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cl-sez { margin: 18px 0 8px; font: 800 15px var(--testo); text-transform: uppercase; letter-spacing: 0.06em; color: #c9ced8; }
+.cl-gare-pilota li i small { display: block; font: 600 11px var(--testo); font-style: normal; opacity: 0.7; }
+.cl-gare-pilota li.primo i { color: #ffd23f; }
+.cl-una.sola > .cl-conti { display: flex; gap: 10px; margin: 4px 0 6px; padding: 0; list-style: none; }
+.cl-una.sola > .cl-conti li { flex: 1; display: grid; justify-items: center; padding: 8px 4px; background: #1e2129; }
+.cl-una.sola > .cl-conti strong { font: italic 900 30px/1 var(--titoli); } .cl-una.sola > .cl-conti span { font-size: 13px; color: #c9ced8; }
+.cl-pilota > div { min-width: 0; } .cl-pilota > div p { margin: 2px 0 0 !important; font-size: 15px !important; }
