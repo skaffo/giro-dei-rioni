@@ -1836,3 +1836,9 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .settore-volo b { font: italic 900 20px/1.05 var(--titoli); }
 .settore-volo.via { opacity: 0; transform: translateY(-8px); }
 @keyframes settore-entra { from { opacity: 0; transform: translateY(8px); } }
+
+/* iPhone: niente schermo intero dalle pagine web, si spiega come averlo dalla schermata Home */
+.ios-schermo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; width: min(320px, 86vw);
+  background: rgba(16, 20, 28, 0.94); color: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.45); pointer-events: auto; font-size: 14px; line-height: 1.45; text-align: center }
+.ios-schermo b:first-child { display: block; font-size: 16px; margin-bottom: 6px }
+.ios-schermo button { margin-top: 12px; border: 0; border-radius: 999px; padding: 8px 22px; background: #1f9bff; color: #fff; font: inherit; font-weight: 700 }
