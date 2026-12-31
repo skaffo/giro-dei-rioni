@@ -79,11 +79,26 @@ export class Suolo {
 export interface Albero { x: number; y: number; z: number; k: number; tipo: 'chioma' | 'abete' | 'larice' | 'pioppo'; bosco: boolean }
 
 /** Dove stanno gli alberi: boschi a macchie sul verde vero, qualche albero nei prati, uno o due per giardino. */
-export function piantaAlberi(p: Pista, suolo: Suolo, quanti: number): Albero[] {
+export function piantaAlberi(p: Pista, suolo: Suolo, quanti: number, veri: [number, number, number][] = []): Albero[] {
   const r = casuale(5), out: Albero[] = [], acqua = (p.dati.acqua ?? -1e9) + 0.6
+  // gli alberi veri di OpenStreetMap: lì dove sono, e intorno (14 m) niente alberi inventati
+  const griglia = new Map<string, [number, number][]>(), cella = (x: number, z: number) => `${Math.floor(x / 14)},${Math.floor(z / 14)}`
+  for (const [x, z] of veri) { const c = cella(x, z); (griglia.get(c) ?? griglia.set(c, []).get(c)!).push([x, z]) }
+  const vicinoVero = (x: number, z: number) => {
+    const i = Math.floor(x / 14), j = Math.floor(z / 14)
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [u, v] of griglia.get(`${i + a},${j + b}`) ?? []) if (Math.hypot(u - x, v - z) < 14) return true
+    return false
+  }
   const metti = (x: number, z: number, tipo: Albero['tipo'], k: number, bosco: boolean, aria: number) => {
+    if (veri.length && vicinoVero(x, z)) return
     const a = p.a(p.trova(x, z).s); if (Math.hypot(x - a.x, z - a.z) < a.w / 2 + aria) return
     const y = p.quotaTerreno(x, z); if (y > acqua) out.push({ x, y, z, k, tipo, bosco })
+  }
+  for (const [x, z, conifera] of veri) {
+    // sul marciapiede sì, in carreggiata no (un aggancio sbagliato della mappa)
+    const a = p.a(p.trova(x, z).s); if (Math.hypot(x - a.x, z - a.z) < a.w / 2 + 1.2) continue
+    const y = p.quotaTerreno(x, z); if (y <= acqua) continue
+    out.push({ x, y, z, k: conifera ? 0.85 + r() * 0.35 : 1.0 + r() * 0.35, tipo: conifera ? 'abete' : 'chioma', bosco: false })
   }
   // giardini
   for (const e of p.dati.edifici) {

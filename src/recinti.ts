@@ -16,6 +16,13 @@ export function caricaOsm(tappa: string) {
   osm ??= fetch('./piste/osm.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (pronto = t))
   return osm.then((t) => t[tappa] ?? { punti: [], linee: [] })
 }
+/** Gli alberi veri mappati uno per uno vicino al percorso (scripts/alberi-osm.py): [x, z, 0 latifoglia | 1 conifera]. */
+let alberi: Promise<Record<string, [number, number, number][]>> | null = null, alberiPronti: Record<string, [number, number, number][]> = {}
+export function caricaAlberi() {
+  alberi ??= fetch('./piste/alberi.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (alberiPronti = t))
+  return alberi
+}
+export const alberiOsm = (tappa: string) => alberiPronti[tappa] ?? []
 /** Le linee già scaricate (caricaArredo le chiede prima di montare la scena). */
 export const lineeOsm = (tappa: string): Linea[] => pronto[tappa]?.linee ?? []
 

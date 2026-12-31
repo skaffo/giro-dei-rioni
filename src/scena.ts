@@ -14,7 +14,7 @@ import { Cartelli } from './cartelli'
 import { stagione, VESTI, type Stagione, type Veste } from './stagioni'
 import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
-import { lineeOsm, recintiVeri } from './recinti'
+import { alberiOsm, lineeOsm, recintiVeri } from './recinti'
 import { mercato } from './mercato'
 import { riva } from './riva'
 import { segnaCurve, type Curva } from './curve'
@@ -587,7 +587,7 @@ export class Scena {
   // ---------------------------------------------------------------- alberi
   private alberi() {
     const p = this.pista, suolo = this.suolo, leggera = this.q.nome === 'bassa', r = casuale(8)
-    const alberi = piantaAlberi(p, suolo, this.q.alberi).filter((a) => !this.cartelli.copre(a.x, a.z, 2.4 * a.k) && !this.binari?.(a.x, a.z))
+    const alberi = piantaAlberi(p, suolo, this.q.alberi, alberiOsm(p.dati.id)).filter((a) => !this.cartelli.copre(a.x, a.z, 2.4 * a.k) && !this.binari?.(a.x, a.z))
     suolo.ombraBosco(alberi)
     // vicino alla strada gli alberi curati (con l'ombra), lontano le sagome
     const raggio = leggera ? 20 : this.q.nome === 'alta' ? 42 : 30
