@@ -7,7 +7,7 @@ import type { Pista } from './pista'
 import * as T from './trame'
 
 /** Che cosa succede in ogni punto della pista: serve allo shader e a chi alza gli spruzzi. */
-export interface Fondo { tinta: Float32Array; usura: Float32Array; curva: Float32Array; gomma: Float32Array; conca: Float32Array; taglio: Uint8Array }
+export interface Fondo { tinta: Float32Array; usura: Float32Array; curva: Float32Array; gomma: Float32Array; conca: Float32Array; taglio: Uint8Array; unico: Uint8Array }
 
 const caso = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
 const fra = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
@@ -15,7 +15,7 @@ const fra = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 const VISSUTO: Record<string, number> = { primary: 0.3, secondary: 0.42, tertiary: 0.55, residential: 0.68, unclassified: 0.72 }
 
 export function fondoDi(p: Pista): Fondo {
-  const n = p.n, tinta = new Float32Array(n), usura = new Float32Array(n), curva = new Float32Array(n), gomma = new Float32Array(n), conca = new Float32Array(n), taglio = new Uint8Array(n)
+  const n = p.n, tinta = new Float32Array(n), usura = new Float32Array(n), curva = new Float32Array(n), gomma = new Float32Array(n), conca = new Float32Array(n), taglio = new Uint8Array(n), unico = new Uint8Array(n)
   // le vie una dopo l'altra; quelle lunghe si dividono ancora, perché l'asfalto si rifà a pezzi
   const vie = (p.dati as { vie?: [string, number, string][] }).vie ?? [], tot = vie.reduce((s, v) => s + v[1], 0) || 1
   const pezzi: { fino: number; tinta: number; usura: number }[] = []
@@ -48,7 +48,9 @@ export function fondoDi(p: Pista): Fondo {
   for (let i = n - 1; i >= 0; i--) v[i] = Math.min(32, Math.sqrt(9 / Math.max(Math.abs(curva[i]), 0.004)), i < n - 1 ? Math.sqrt(v[i + 1] ** 2 + 14 * (p.S[i + 1] - p.S[i])) : 32)
   for (let i = 0; i < n - 1; i++) if (v[i] - v[i + 1] > 0.12) gomma[i] = 1
   for (let giro = 0; giro < 3; giro++) for (let i = 1; i < n - 1; i++) gomma[i] = (gomma[i - 1] + 2 * gomma[i] + gomma[i + 1]) / 4
-  return { tinta, usura, curva, gomma, conca, taglio }
+  // a senso unico (OpenStreetMap): in città la riga di mezzo non c'è
+  for (const [a, b] of p.dati.unico ?? []) for (let i = 0; i < n; i++) if (p.S[i] >= a && p.S[i] <= b) unico[i] = 1
+  return { tinta, usura, curva, gomma, conca, taglio, unico }
 }
 
 /** La strada pronta da mettere in scena; il meteo ci aggiunge acqua e neve (cerca `vStrada`, `vLarg` e `vForma`). */
@@ -65,13 +67,13 @@ export function fareStrada(p: Pista, f: Fondo, diPietra: (s: number) => boolean,
       const giunta = f.taglio[i] && j === i ? 0 : f.taglio[i + 1] && j === i + 1 ? 0 : 1
       for (const lato of [-1, 1]) {
         P.push(p.X[j] + nx * w * lato, p.Y[j] + 0.02, p.Z[j] + nz * w * lato); N.push(...no)
-        U.push(lato * w, p.S[j]); L.push(2 * w); M.push(f.tinta[i], f.usura[i], f.gomma[j], giunta * (p.S[i + 1] - p.S[i])); F.push(f.curva[j], f.conca[j])
+        U.push(lato * w, p.S[j]); L.push(2 * w); M.push(f.tinta[i], f.usura[i], f.gomma[j], giunta * (p.S[i + 1] - p.S[i])); F.push(f.curva[j], f.conca[j], f.unico[j])
       }
     }
     I.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
   }
   const g = new THREE.BufferGeometry()
-  for (const [nome, dati, k] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['larg', L, 1], ['manto', M, 4], ['forma', F, 2]] as const) g.setAttribute(nome, new THREE.Float32BufferAttribute(dati, k))
+  for (const [nome, dati, k] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['larg', L, 1], ['manto', M, 4], ['forma', F, 3]] as const) g.setAttribute(nome, new THREE.Float32BufferAttribute(dati, k))
   g.setIndex(I)
   const A = T.asfaltoVero()
   for (const t of [A.colore, A.normali]) t.repeat.set(0.25, 0.25)
@@ -79,10 +81,10 @@ export function fareStrada(p: Pista, f: Fondo, diPietra: (s: number) => boolean,
   const bassa = qualita === 'bassa', alta = qualita === 'alta'
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float larg; attribute vec4 manto; attribute vec2 forma;\nvarying vec2 vStrada; varying float vLarg; varying vec4 vManto; varying vec2 vForma;')
+      .replace('#include <common>', '#include <common>\nattribute float larg; attribute vec4 manto; attribute vec3 forma;\nvarying vec2 vStrada; varying float vLarg; varying vec4 vManto; varying vec3 vForma;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvStrada = uv; vLarg = larg; vManto = manto; vForma = forma;')
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vStrada; varying float vLarg; varying vec4 vManto; varying vec2 vForma;
+      .replace('#include <common>', `#include <common>\nvarying vec2 vStrada; varying float vLarg; varying vec4 vManto; varying vec3 vForma;
 float strH(vec2 p) { return fract(sin(dot(p, vec2(63.7, 157.3))) * 31415.927); }
 float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(strH(i), strH(i + vec2(1.0, 0.0)), f.x), mix(strH(i + vec2(0.0, 1.0)), strH(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -92,7 +94,8 @@ float strR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
           // il manto della via: scuro se rifatto, chiaro e caldo se vecchio, con i sassolini più in vista
           diffuseColor.rgb *= vManto.x * mix(vec3(0.97, 0.985, 1.02), vec3(1.03, 1.0, 0.955), vecchio);
           float bordo = step(4.2, W) * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, abs(d - (W * 0.5 - 0.3))));
-          float mezzo = step(5.6, W) * step(fract(s / 7.5), 0.4) * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, d));
+          // a senso unico niente riga di mezzo, se non è larga per due corsie: allora le divide la riga tratteggiata
+          float mezzo = step(5.6, W) * (1.0 - step(0.5, vForma.z) * (1.0 - step(8.5, W))) * step(fract(s / 7.5), 0.4) * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, d));
           // quanto è consumata la vernice: più sulle vie vecchie, e sul bordo interno delle curve, che tutti tagliano
           float interno = smoothstep(0.008, 0.035, abs(vForma.x)) * step(0.0, x * vForma.x);
           float via = clamp(0.16 + 0.5 * vecchio + 0.45 * interno * step(1.0, d), 0.0, 0.92);
