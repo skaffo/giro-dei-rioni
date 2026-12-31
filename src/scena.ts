@@ -603,6 +603,7 @@ export class Scena {
     this.scena.add(...creaBoschi(soli, this.veste), ...alberiVicini(p, curati, this.veste, this.q))
     this.bordo = new Bordo(p, suolo, this.veste, this.q, (x, z, r) => this.cartelli.copre(x, z, r))
     this.bordo.raggiFra(curati)
+    this.bordo.foglieCadute(alberi.filter((a) => a.tipo === 'chioma' && !a.bosco))
     this.scena.add(this.bordo.gruppo)
     // le siepi: fogliame a macchie chiare e scure
     const foglie = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.6 })
