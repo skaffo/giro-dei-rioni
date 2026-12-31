@@ -37,6 +37,13 @@ export function caricaBattelli() {
   return battelli
 }
 export const battelliOsm = (tappa: string) => battelliPronti[tappa] ?? []
+let locali: Promise<Record<string, [number, number, number][]>> | null = null, localiPronti: Record<string, [number, number, number][]> = {}
+/** I bar, caffè, gelaterie, pizzerie, ristoranti e pub veri (scripts/locali-overture.py): [x, z, tipo]. */
+export function caricaLocali() {
+  locali ??= fetch('./piste/locali.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (localiPronti = t))
+  return locali
+}
+export const localiVeri = (tappa: string) => localiPronti[tappa] ?? []
 export const elettrodottiOsm = (tappa: string) => elettrodottiPronti[tappa] ?? []
 /** Le linee già scaricate (caricaArredo le chiede prima di montare la scena). */
 export const lineeOsm = (tappa: string): Linea[] => pronto[tappa]?.linee ?? []

@@ -76,6 +76,7 @@ function crediti() {
     ['Meteo «Adesso a Lecco»', `${link('https://open-meteo.com/', 'Meteo: Open-Meteo.com')}, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}`],
     ['Colori del territorio e delle montagne', 'contiene dati Copernicus Sentinel modificati 2025'],
     ['Facciate, arredo e foto delle strade', `${link('https://www.mapillary.com', 'Mapillary')}, ${link('https://creativecommons.org/licenses/by-sa/4.0/deed.it', 'CC BY-SA 4.0')}<span class="autori"></span>`],
+    ['Bar, caffè e ristoranti', `${link('https://overturemaps.org', 'Overture Maps Foundation')}, luoghi, ${link('https://cdla.dev/permissive-2-0/', 'CDLA Permissive 2.0')}`],
     ['Auto, pubblico e oggetti', 'modelli generati con Meshy'],
     ['Paesi attorno alle gare', `© ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')}, ODbL, tramite Overture Maps`],
     ['Storie dei rioni', `schede dei rioni del Comune di Lecco, scritte con le scuole primarie, e ${link('https://leccotourism.it', 'leccotourism.it')}`],
