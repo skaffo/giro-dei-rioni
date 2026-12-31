@@ -87,6 +87,24 @@ function conifera(palchi: number, rada: boolean) {
   return a.geometria()
 }
 
+/** Foglie cadute viste dall'alto, su fondo trasparente: fitte al centro, rade verso il bordo. Marroni e ruggine;
+ *  d'inverno, già bagnate e passate, più scure. */
+function foglieTrama(inverno: boolean) {
+  const c = document.createElement('canvas'); c.width = c.height = 256
+  const g = c.getContext('2d')!, r = casuale(17)
+  const tinte = inverno ? ['#6b4a2c', '#7a5534', '#5d4128', '#86643c', '#4f3a26'] : ['#a8612a', '#c2852f', '#8e4f26', '#d1a03c', '#7a5530', '#b0702c']
+  for (let i = 0; i < 1700; i++) {
+    const a = r() * 6.28, d = Math.sqrt(r()) * 124
+    if (r() < (d / 124) ** 2.2) continue // verso il bordo si diradano
+    const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, l = 3 + r() * 4
+    g.save(); g.translate(x, y); g.rotate(r() * 6.28); g.fillStyle = tinte[Math.floor(r() * tinte.length)]; g.globalAlpha = 0.85 + r() * 0.15
+    g.beginPath(); g.ellipse(0, 0, l, l * 0.55, 0, 0, Math.PI * 2); g.fill()
+    g.strokeStyle = 'rgba(40,25,12,0.35)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore()
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+  return t
+}
+
 /** Un cespuglio: ciuffi bassi attorno a un cuore di rametti. */
 function cespuglio(n: number, colonna: number) {
   const r = casuale(61), a = new Pianta(), centro = V(0, 0.1, 0)
@@ -151,6 +169,7 @@ export class Bordo {
     if (q.nome !== 'bassa') this.erba(q.nome === 'alta' ? 3 : telefono ? 0.7 : 1.5)
     this.cespugli(q.nome === 'alta' ? 1 : q.nome === 'media' ? 0.6 : 0.3)
     this.sassi(q.nome === 'alta' ? 1 : q.nome === 'media' ? 0.6 : 0.3)
+    this.cespugliDeiPrati(q.nome === 'alta' ? 1 : q.nome === 'media' ? 0.65 : 0.3)
     this.reti()
   }
 
@@ -233,6 +252,77 @@ export class Bordo {
       const im = new THREE.InstancedMesh(g(), mat, M.length)
       M.forEach((x, i) => { im.setMatrixAt(i, x); im.setColorAt(i, c.set(tinte[Math.floor(r() * tinte.length)]).offsetHSL(0, 0, (r() - 0.5) * 0.06)) })
       im.name = 'alberi'; im.castShadow = im.receiveShadow = true; this.gruppo.add(im)
+    }
+  }
+
+  /** I prati grandi, anche lontano dalla strada: macchie di rovi, noccioli e biancospini lungo i bordi dei campi
+   *  e a gruppetti nei pendii, mai nei giardini curati. Fino a 140 m dalla gara, che più in là non si notano. */
+  private cespugliDeiPrati(quanti: number) {
+    const r = casuale(113), su = this.suolo, v = this.veste, vivi: THREE.Matrix4[] = [], nudi: THREE.Matrix4[] = [], PASSO = 6.5
+    const max = Math.round(4000 * quanti)
+    for (let z = su.z0 + 4; z < su.z0 + su.H - 4; z += PASSO) for (let x = su.x0 + 4; x < su.x0 + su.W - 4; x += PASSO) {
+      // macchie di una trentina di metri, e dentro ogni macchia cespugli fitti al centro e radi ai bordi
+      const macchia = rumore(x / 34 + 3.1, z / 34 + 7.7) * 0.75 + rumore(x / 9, z / 9) * 0.25
+      if (macchia < 0.5 || r() > 0.35 + (macchia - 0.5) * 4) continue
+      const px = x + (r() - 0.5) * PASSO, pz = z + (r() - 0.5) * PASSO
+      const t = this.p.trova(px, pz), a = this.p.a(t.s), fuori = Math.abs(t.d) - a.w / 2
+      if (fuori < 8 || fuori > 140 || su.uso(px, pz) !== '' || !su.verde(px, pz) || this.copre(px, pz) || this.p.sullaStrada(px, pz, 3)) continue
+      const y = this.p.quotaTerreno(px, pz)
+      if (y < (this.p.dati.acqua ?? -1e9) + 0.6) continue
+      const pende = Math.hypot(this.p.quotaTerreno(px + 2, pz) - this.p.quotaTerreno(px - 2, pz), this.p.quotaTerreno(px, pz + 2) - this.p.quotaTerreno(px, pz - 2)) / 4
+      if (pende > 0.9) continue // sulla roccia no
+      // un gruppetto: il cespuglio grande e uno o due più piccoli attaccati, come i rovi che si allargano
+      const nudo = r() < v.spoglie * 0.55, quanti = 1 + Math.floor(r() * 3)
+      for (let j = 0; j < quanti; j++) {
+        const k = (1.1 + r() ** 2 * 2.2) * (j ? 0.65 : 1), qx = px + (j ? (r() - 0.5) * 3.4 : 0), qz = pz + (j ? (r() - 0.5) * 3.4 : 0)
+        const m = new THREE.Matrix4().compose(V(qx, (j ? this.p.quotaTerreno(qx, qz) : y) - 0.2, qz), new THREE.Quaternion().setFromAxisAngle(SU, r() * 6.28), V(k * (1.1 + r() * 0.4), k * (0.6 + r() * 0.4), k * (1.1 + r() * 0.4)))
+        ;(nudo ? nudi : vivi).push(m)
+      }
+    }
+    // troppi per il telefono: se ne tolgono a caso, così restano dappertutto e non solo nelle prime righe
+    for (const M of [vivi, nudi]) { const tieni = Math.round(M.length * Math.min(1, max / Math.max(1, vivi.length + nudi.length))); while (M.length > tieni) M.splice(Math.floor(r() * M.length), 1) }
+    const mat = new THREE.MeshStandardMaterial({ map: T.fronda(), vertexColors: true, alphaTest: 0.4, roughness: 0.95, envMapIntensity: 0.4, side: THREE.DoubleSide }), c = new THREE.Color()
+    const verdi = ['#3f6236', '#4a6e3c', '#566f37', '#5b7a42', ...(v.spoglie > 0.5 ? [] : v.chiome)]
+    for (const [M, g, tinte] of [[vivi, () => cespuglio(this.q.nome === 'bassa' ? 8 : 13, 0), verdi], [nudi, () => cespuglio(9, 1), ['#9c8470', '#8d7665', '#a88e72', '#7f6c5e']]] as [THREE.Matrix4[], () => THREE.BufferGeometry, string[]][]) {
+      if (!M.length) continue
+      const im = new THREE.InstancedMesh(g(), mat, M.length)
+      M.forEach((x, i) => { im.setMatrixAt(i, x); im.setColorAt(i, c.set(tinte[Math.floor(r() * tinte.length)]).offsetHSL(0, 0, (r() - 0.5) * 0.07)) })
+      im.name = 'alberi'; im.castShadow = this.q.nome === 'alta'; im.receiveShadow = true; this.gruppo.add(im)
+    }
+  }
+
+  /** Le foglie cadute sotto gli alberi isolati (autunno e inverno): un tappeto che si dirada verso il bordo della chioma,
+   *  e nei giardini qualche mucchio già rastrellato. */
+  foglieCadute(alberi: Albero[]) {
+    const v = this.veste
+    if (v.secche < 0.2) return
+    const r = casuale(131), tappeti: THREE.Matrix4[] = [], mucchi: THREE.Matrix4[] = [], q = new THREE.Quaternion()
+    for (const a of alberi) {
+      const t = this.p.trova(a.x, a.z), b = this.p.a(t.s), fuori = Math.abs(t.d) - b.w / 2
+      if (fuori < 1.5 || fuori > 120 || r() > 0.8) continue
+      const raggio = (2.2 + r() * 1.6) * a.k
+      // il vento le porta da una parte: il centro del tappeto non è sotto il tronco
+      const w = r() * 6.28, x = a.x + Math.cos(w) * raggio * 0.2, z = a.z + Math.sin(w) * raggio * 0.2
+      if (this.p.sullaStrada(x, z, raggio * 0.8)) continue
+      tappeti.push(new THREE.Matrix4().compose(V(x, this.p.quotaTerreno(x, z) + 0.03, z), q.setFromAxisAngle(SU, r() * 6.28), V(raggio, 1, raggio * (0.8 + r() * 0.4))))
+      if (this.suolo.uso(a.x, a.z) === 'g' && r() < 0.35) {
+        const d = raggio * (0.6 + r() * 0.4), mx = a.x + Math.cos(w + 2) * d, mz = a.z + Math.sin(w + 2) * d, k = 0.45 + r() * 0.4
+        if (!this.p.sullaStrada(mx, mz, 1.5) && !this.copre(mx, mz)) mucchi.push(new THREE.Matrix4().compose(V(mx, this.p.quotaTerreno(mx, mz) - 0.04, mz), q.setFromAxisAngle(SU, r() * 6.28), V(k * 1.3, k * 0.55, k)))
+      }
+    }
+    const trama = foglieTrama(v.spoglie > 0.5)
+    if (tappeti.length) {
+      // un disco di trama trasparente, che segue il terreno solo nel suo piano: basta, è largo pochi metri
+      const g = new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2)
+      const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ map: trama, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }), tappeti.length)
+      tappeti.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; im.renderOrder = 1; this.gruppo.add(im)
+    }
+    if (mucchi.length) {
+      const g = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), P = g.attributes.position
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = 0.85 + 0.3 * rumore(x * 2.3 + 5, z * 2.1 + y * 3); P.setXYZ(i, x * f, y * f, z * f) }
+      g.computeVertexNormals()
+      const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ map: trama, color: '#d9c3a6', roughness: 1 }), mucchi.length)
+      mucchi.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = im.receiveShadow = true; this.gruppo.add(im)
     }
   }
 
