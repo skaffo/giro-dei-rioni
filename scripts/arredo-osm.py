@@ -8,7 +8,7 @@ e scrive public/piste/osm.json:
     { "<tappa>": { "punti": [[tipo, x, z, null], …], "linee": [[tipo, altezza, [x0, z0, x1, z1, …]], …],
                    "aree": [["parcheggio", [x0, z0, x1, z1, …]], …] } }
 
-    tipi dei punti: idrante, panchina, panchina-pietra, cestino, fermata, pensilina
+    tipi dei punti: idrante, panchina, panchina-pietra, cestino, fermata, pensilina, semaforo, lampione
     tipi delle linee: muro (pietra), muro-cemento, rete (rete metallica), staccionata (legno), ringhiera, siepe
     aree: i parcheggi all'aperto (amenity=parking, non sotterranei, a più piani o sui tetti) entro 60 m dalla strada
 
@@ -42,6 +42,8 @@ def punto(f):
         return 'pensilina' if t.get('shelter') == 'yes' else 'fermata'
     if c == 'traffic_signals':
         return 'semaforo'
+    if c == 'street_lamp' and t.get('lamp_mount') != 'wall':
+        return 'lampione'
     return None
 
 

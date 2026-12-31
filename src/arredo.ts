@@ -21,7 +21,9 @@ export async function caricaArredo(tappa: string): Promise<Oggetto[]> {
   const base = (t: string) => t.replace('-pietra', '')
   const [osm] = await Promise.all([caricaOsm(tappa), caricaAlberi(), caricaElettrodotti()])
   for (const [t, x, z] of osm.punti)
-    if (!tutti.some((o) => base(o[0]) === base(t) && Math.hypot(o[1] - x, o[2] - z) < 6)) tutti.push([`osm:${t}`, x, z, null])
+    // i lampioni di OpenStreetMap sono al loro posto: li monta la scena insieme a quelli visti da Mapillary
+    if (t === 'lampione') { if (!tutti.some((o) => o[0] === 'lampione' && Math.hypot(o[1] - x, o[2] - z) < 6)) tutti.push(['lampione-osm', x, z, null]) }
+    else if (!tutti.some((o) => base(o[0]) === base(t) && Math.hypot(o[1] - x, o[2] - z) < 6)) tutti.push([`osm:${t}`, x, z, null])
   // gli attraversamenti pedonali segnati in OpenStreetMap, dove le foto di Mapillary non li avevano visti
   const viste = tutti.filter((o) => o[0] === 'strisce')
   for (const [x, z] of (await caricaSegni(tappa)).strisce) if (!viste.some((o) => Math.hypot(o[1] - x, o[2] - z) < 9)) tutti.push(['strisce', x, z, null])
@@ -162,7 +164,7 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
   let n = 0
   const cartelli: { x: number; z: number }[] = []
   for (const [tipo, x0, z0, ang] of oggetti) {
-    if (tipo === 'lampione') continue // i lampioni li disegna la scena, con le bandierine
+    if (tipo === 'lampione' || tipo === 'lampione-osm') continue // i lampioni li disegna la scena, con le bandierine
     const p = pista.trova(x0, z0)
     const a = pista.a(p.s)
     const mezza = a.w / 2
@@ -337,16 +339,19 @@ export function creaArredo(scena: THREE.Scene, pista: Pista, oggetti: Oggetto[])
 
 /** I lampioni veri, portati oltre le transenne; null se Mapillary non ne conosce abbastanza. */
 export function lampioniVeri(pista: Pista, oggetti: Oggetto[]): { x: number; y: number; z: number; θ: number; s: number; lato: number }[] | null {
-  const l = oggetti.filter((o) => o[0] === 'lampione')
+  const l = oggetti.filter((o) => o[0] === 'lampione' || o[0] === 'lampione-osm')
   if (l.length < 12) return null
   const fuori: { x: number; y: number; z: number; θ: number; s: number; lato: number }[] = []
-  for (const [, x0, z0] of l) {
+  for (const [tipo, x0, z0] of l) {
     const p = pista.trova(x0, z0)
     const a = pista.a(p.s)
     const lato = Math.sign(p.d) || 1
-    const d = lato * (a.w / 2 + 0.75)
     const rx = -a.tz, rz = a.tx
-    const x = a.x + rx * d, z = a.z + rz * d
+    // Mapillary sbaglia di qualche metro: al bordo della strada. OpenStreetMap è preciso: resta dov'è,
+    // purché non sia in carreggiata (allora sul bordo anche lui)
+    const vicino = tipo === 'lampione' || Math.abs(p.d) < a.w / 2 + 0.75
+    const d = vicino ? lato * (a.w / 2 + 0.75) : p.d
+    const x = vicino ? a.x + rx * d : x0, z = vicino ? a.z + rz * d : z0
     if (pista.sullaStrada(x, z)) continue
     const y = Math.abs(d) < a.w / 2 + 4 ? a.y + 0.16 : pista.quotaTerreno(x, z)
     // il braccio del lampione va verso la strada
