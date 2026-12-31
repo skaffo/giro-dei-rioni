@@ -14,7 +14,8 @@ import { Cartelli } from './cartelli'
 import { stagione, VESTI, type Stagione, type Veste } from './stagioni'
 import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
-import { alberiOsm, areeOsm, lineeOsm, recintiVeri } from './recinti'
+import { alberiOsm, areeOsm, elettrodottiOsm, lineeOsm, recintiVeri } from './recinti'
+import { elettrodotti } from './elettrodotti'
 import { parcheggiVeri } from './parcheggi'
 import { mercato } from './mercato'
 import { riva } from './riva'
@@ -618,6 +619,7 @@ export class Scena {
     recintiVeri(this.scena, p, lineeOsm(p.dati.id), (x, z, r) => gente?.occupa(x, z, r), foglie)
     // e i parcheggi veri, con le auto ferme
     parcheggiVeri(this.scena, p, areeOsm(p.dati.id), gente ?? null, leggera ? 0.35 : 0.6)
+    elettrodotti(this.scena, p, elettrodottiOsm(p.dati.id), (x, z) => gente?.dentroCasa(x, z) ?? false)
     if (this.gente) {
       this.scena.add(...creaRecinti(p, suolo, this.gente, foglie, leggera ? 0.5 : 1))
     }

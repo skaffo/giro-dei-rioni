@@ -24,6 +24,13 @@ export function caricaAlberi() {
   return alberi
 }
 export const alberiOsm = (tappa: string) => alberiPronti[tappa] ?? []
+let elettrodotti: Promise<Record<string, [number, number[]][]>> | null = null, elettrodottiPronti: Record<string, [number, number[]][]> = {}
+/** Gli elettrodotti veri (scripts/elettrodotti-osm.py): [kV, [x, z, …]] con un sostegno a ogni vertice. */
+export function caricaElettrodotti() {
+  elettrodotti ??= fetch('./piste/elettrodotti.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((t) => (elettrodottiPronti = t))
+  return elettrodotti
+}
+export const elettrodottiOsm = (tappa: string) => elettrodottiPronti[tappa] ?? []
 /** Le linee già scaricate (caricaArredo le chiede prima di montare la scena). */
 export const lineeOsm = (tappa: string): Linea[] => pronto[tappa]?.linee ?? []
 /** I parcheggi all'aperto (poligoni x, z, x, z…). */
