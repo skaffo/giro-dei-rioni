@@ -24,7 +24,16 @@ interface Dati {
   meteo: Record<string, number>
   sfide: { giorno: number; piloti: number }[]
   elenco: Pilota[]
+  // dalla versione con i migliori (rilanciare cruscotto.sql): prima non ci sono
+  tornati?: number
+  ore?: { h: number; n: number }[]
+  settimana?: { d: number; n: number }[]
+  livelli?: Record<string, number>
+  coppe?: { coppa: string; finite: number; vinte: number }[]
+  podi?: { nome: string; volto: string; podi: number; primi: number }[]
 }
+const COPPE: Record<string, string> = { 'coppa-lago': 'Coppa del Lago', 'coppa-ferro': 'Coppa del Ferro', 'coppa-monti': 'Coppa dei Monti', 'coppa-resegone': 'Coppa del Resegone', 'coppa-territorio': 'Coppa del Territorio', 'coppa-rioni': 'Gran Giro dei Rioni' }
+const GIORNI = ['', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
 
 const radice = document.getElementById('cruscotto')!
 document.head.insertAdjacentHTML('beforeend', `<style>${STILE()}</style>`)
@@ -73,7 +82,9 @@ async function entra(password: string) {
 }
 
 /** Una colonna di barre giorno per giorno: una serie sola, un colore solo, il valore al passaggio del dito o del mouse. */
-function barre(titolo: string, valori: { g: string; v: number }[], colore: string) {
+/** Colonne: di serie una per giorno; `fuori` per altre misure (ore, giorni della settimana). */
+function barre(titolo: string, valori: { g: string; v: number }[], colore: string, fuori?: { nome: (g: string) => string; quanti: string; fine: string }) {
+  const et = fuori?.nome ?? data
   const W = 600, H = 150, max = Math.max(1, ...valori.map((x) => x.v)), passo = W / valori.length, larga = Math.max(2, passo - 2)
   const tacca = Math.pow(10, Math.floor(Math.log10(max))), alto = Math.ceil(max / tacca) * tacca
   const y = (v: number) => H - (v / alto) * H
@@ -81,21 +92,37 @@ function barre(titolo: string, valori: { g: string; v: number }[], colore: strin
   const segni = valori.map((x, i) => {
     const h = H - y(x.v), r = Math.min(3, larga / 2, h)
     const forma = h > 0 ? `<path d="M${i * passo + 1} ${H}V${y(x.v) + r}q0 -${r} ${r} -${r}h${larga - 2 * r}q${r} 0 ${r} ${r}V${H}Z" fill="${colore}"/>` : ''
-    return `<g class="cr-colonna" tabindex="0" data-t="${esc(`${data(x.g)}: ${n(x.v)}`)}"><rect x="${i * passo}" y="0" width="${passo}" height="${H}" fill="transparent"/>${forma}</g>`
+    return `<g class="cr-colonna" tabindex="0" data-t="${esc(`${et(x.g)}: ${n(x.v)}`)}"><rect x="${i * passo}" y="0" width="${passo}" height="${H}" fill="transparent"/>${forma}</g>`
   }).join('')
   const tot = valori.reduce((a, x) => a + x.v, 0)
-  return `<figure class="cr-grafico"><figcaption><b>${esc(titolo)}</b><span>${n(tot)} in ${valori.length} giorni</span></figcaption>
-    <div class="cr-tela"><svg viewBox="0 -14 ${W} ${H + 30}" preserveAspectRatio="none" role="img" aria-label="${esc(titolo)}, ultimi ${valori.length} giorni">
+  return `<figure class="cr-grafico"><figcaption><b>${esc(titolo)}</b><span>${n(tot)} ${fuori ? fuori.quanti : `in ${valori.length} giorni`}</span></figcaption>
+    <div class="cr-tela"><svg viewBox="0 -14 ${W} ${H + 30}" preserveAspectRatio="none" role="img" aria-label="${esc(titolo)}${fuori ? '' : `, ultimi ${valori.length} giorni`}">
       <g class="cr-griglia">${righe}</g>${segni}<line class="cr-base" x1="0" x2="${W}" y1="${H}" y2="${H}"/>
-      <text class="cr-asse" x="0" y="${H + 14}">${data(valori[0].g)}</text><text class="cr-asse" x="${W}" y="${H + 14}" text-anchor="end">oggi</text></svg>
+      <text class="cr-asse" x="0" y="${H + 14}">${esc(et(valori[0].g))}</text><text class="cr-asse" x="${W}" y="${H + 14}" text-anchor="end">${esc(fuori?.fine ?? 'oggi')}</text></svg>
       <div class="cr-suggerimento" hidden></div></div>
-    <details><summary>Tabella</summary><table><thead><tr><th>Giorno</th><th>${esc(titolo)}</th></tr></thead><tbody>${valori.filter((x) => x.v).map((x) => `<tr><td>${data(x.g)}</td><td>${n(x.v)}</td></tr>`).join('') || '<tr><td colspan="2">Nessuno</td></tr>'}</tbody></table></details></figure>`
+    <details><summary>Tabella</summary><table><thead><tr><th>${fuori ? '' : 'Giorno'}</th><th>${esc(titolo)}</th></tr></thead><tbody>${valori.filter((x) => x.v).map((x) => `<tr><td>${esc(et(x.g))}</td><td>${n(x.v)}</td></tr>`).join('') || '<tr><td colspan="2">Nessuno</td></tr>'}</tbody></table></details></figure>`
 }
 
 function mostra(d: Dati, password: string) {
   const tile = (v: number, etichetta: string, sotto = '') => `<div class="cr-tile"><strong>${n(v)}</strong><span>${etichetta}</span>${sotto ? `<small>${sotto}</small>` : ''}</div>`
   const autoMax = Math.max(1, ...d.auto.map((a) => a.volte))
   const meteo = Object.entries(d.meteo).sort((a, b) => b[1] - a[1])
+  // i migliori: dall'elenco (punti, vittorie, record, gare) e dai podi nelle classifiche dei tempi
+  const primi = (k: 'punti' | 'vittorie' | 'record' | 'gare', titolo: string, unita: string) => {
+    const l = [...d.elenco].filter((p) => p[k] > 0).sort((a, b) => b[k] - a[k] || a.nome.localeCompare(b.nome, 'it')).slice(0, 10)
+    return `<div class="cr-scheda"><h2>${titolo}</h2>${l.length ? `<ol class="cr-migliori">${l.map((p, i) => `<li class="${i < 3 ? `m${i + 1}` : ''}"><i>${i + 1}</i>${voltoGiocatore(p.volto, p.nome)}<b>${esc(p.nome)}</b><span>${n(p[k])}<small> ${unita}</small></span></li>`).join('')}</ol>` : '<p class="cr-vuoto">Ancora nessuno</p>'}</div>`
+  }
+  const podi = d.podi ?? []
+  const tornati = d.tornati
+  // le gare (una per numero) dove nessuno ha ancora messo un tempo
+  const fatte = new Set(d.gare.map((g) => GARE.get(g.gara)?.numero))
+  const mai = [...new Map([...GARE.values()].map((g) => [g.numero, g])).values()].filter((g) => !fatte.has(g.numero)).sort((a, b) => a.numero - b.numero)
+  const ore = Array.from({ length: 24 }, (_, h) => ({ g: `${h}`, v: d.ore?.find((x) => x.h === h)?.n ?? 0 }))
+  const sett = Array.from({ length: 7 }, (_, i) => ({ g: GIORNI[i + 1], v: d.settimana?.find((x) => x.d === i + 1)?.n ?? 0 }))
+  const livelli = d.livelli ? [['Facile', d.livelli['1'] ?? 0], ['Normale', d.livelli['2'] ?? 0], ['Esperto', d.livelli['3'] ?? 0]] as [string, number][] : []
+  const livMax = Math.max(1, ...livelli.map((x) => x[1]))
+  const lista = (l: [string, number][], max: number, colore = '#1f9bff') => `<ol class="cr-lista">${l.map(([t, v]) => `<li><span>${esc(t)}</span><i style="--k:${v / max};--c:${colore}"></i><b>${n(v)}</b></li>`).join('')}</ol>`
+  const nuovo = !!d.ore
   radice.innerHTML = `
     <header class="cr-testa"><h1>Cruscotto</h1><span>aggiornato ${fa(d.ora)}</span><button class="cr-aggiorna">Aggiorna</button><button class="cr-esci">Esci</button></header>
     <section class="cr-tiles">
@@ -104,17 +131,33 @@ function mostra(d: Dati, password: string) {
       ${tile(d.attivi_7, 'attivi in 7 giorni')}
       ${tile(d.tempi, 'tempi in classifica', 'il migliore di ognuno per gara e sfida')}
       ${tile(d.risultati, 'risultati contro i piloti', 'gare e coppe')}
+      ${tornati !== undefined ? tile(tornati, 'piloti tornati', d.piloti ? `${Math.round((tornati / d.piloti) * 100)}% ha giocato in più di un giorno` : '') : ''}
     </section>
+    <h2 class="cr-titolo">I migliori</h2>
+    <section class="cr-quattro">
+      ${primi('punti', 'Punti', 'punti')}
+      ${primi('record', 'Record di gara', 'record')}
+      <div class="cr-scheda"><h2>Podi nei tempi</h2>${!nuovo ? '<p class="cr-vuoto">Rilancia cruscotto.sql per vederli</p>' : podi.length ? `<ol class="cr-migliori">${podi.map((p, i) => `<li class="${i < 3 ? `m${i + 1}` : ''}"><i>${i + 1}</i>${voltoGiocatore(p.volto, p.nome)}<b>${esc(p.nome)}</b><span>${n(p.podi)}<small> podi, ${n(p.primi)} da primo</small></span></li>`).join('')}</ol>` : '<p class="cr-vuoto">Ancora nessuno</p>'}</div>
+      ${primi('vittorie', 'Vittorie contro i piloti', 'vinte')}
+      ${primi('gare', 'I più assidui', 'gare')}
+    </section>
+    ${nuovo ? `<section class="cr-due">
+      ${barre('A che ora si gioca', ore, '#f0a400', { nome: (g) => `ore ${g}`, quanti: 'tempi e risultati, ora di Lecco', fine: 'ore 23' })}
+      ${barre('In che giorno', sett, '#2f9e6b', { nome: (g) => g, quanti: 'tempi e risultati', fine: 'dom' })}
+    </section>` : ''}
     <section class="cr-due">
       ${barre('Piloti nuovi', d.giorni.map((x) => ({ g: x.g, v: x.nuovi })), '#e6002e')}
       ${barre('Tempi mandati', d.giorni.map((x) => ({ g: x.g, v: x.tempi + x.risultati })), '#1f9bff')}
     </section>
     <section class="cr-due">
-      <div class="cr-scheda"><h2>Gare</h2><table class="cr-tabella"><thead><tr><th>Gara</th><th class="num">Piloti</th><th class="num">Record</th><th>Di</th><th>Ultimo tempo</th></tr></thead><tbody>
+      <div class="cr-scheda"><h2>Gare</h2><div class="cr-largo"><table class="cr-tabella"><thead><tr><th>Gara</th><th class="num">Piloti</th><th class="num">Record</th><th>Di</th><th>Ultimo tempo</th></tr></thead><tbody>
         ${d.gare.map((g) => { const x = GARE.get(g.gara); return `<tr><td><i style="background:${x?.colore ?? '#555'}">${x?.numero ?? ''}</i>${esc(x?.nome ?? g.gara)}</td><td class="num">${n(g.piloti)}</td><td class="num">${tempo(Number(g.record))}</td><td>${esc(g.di)}</td><td>${fa(g.ultimo)}</td></tr>` }).join('') || '<tr><td colspan="5">Ancora nessun tempo</td></tr>'}
-      </tbody></table></div>
+      </tbody></table></div></div>
       <div class="cr-scheda"><h2>Auto più usate</h2><ol class="cr-lista">${d.auto.map((a) => `<li><span>${esc(AUTO[a.auto as Forma]?.nome ?? a.auto)}</span><i style="--k:${a.volte / autoMax}"></i><b>${n(a.volte)}</b></li>`).join('') || '<li>Ancora nessuna</li>'}</ol>
         <h2>Meteo scelto</h2><ol class="cr-lista">${meteo.map(([m, v]) => `<li><span>${esc(m)}</span><i style="--k:${v / (meteo[0]?.[1] || 1)}"></i><b>${n(v)}</b></li>`).join('') || '<li>Ancora nessuno</li>'}</ol>
+        ${livelli.length ? `<h2>Livello delle gare contro i piloti</h2>${lista(livelli, livMax, '#e6002e')}` : ''}
+        ${d.coppe?.length ? `<h2>Coppe finite <small>e vinte</small></h2><ol class="cr-lista">${d.coppe.map((c) => `<li><span>${esc(COPPE[c.coppa] ?? c.coppa)}</span><i style="--k:${c.finite / Math.max(1, ...d.coppe!.map((x) => x.finite))};--c:#d9a21b"></i><b>${n(c.finite)} · ${n(c.vinte)}</b></li>`).join('')}</ol>` : ''}
+        <h2>Gare mai corse <small>${mai.length}</small></h2>${mai.length ? `<p class="cr-mai">${mai.map((g) => `<span style="--c:${g.colore}"><i>${g.numero}</i>${esc(g.nome)}</span>`).join('')}</p>` : '<p class="cr-vuoto">Tutte hanno almeno un tempo</p>'}
         <h2>Sfide del giorno</h2><ol class="cr-lista">${d.sfide.map((s) => `<li><span>Sfida ${s.giorno}</span><i style="--k:${s.piloti / Math.max(1, ...d.sfide.map((x) => x.piloti))}"></i><b>${n(s.piloti)}</b></li>`).join('') || '<li>Ancora nessuna</li>'}</ol></div>
     </section>
     <section class="cr-scheda cr-piloti"><div class="cr-capo"><h2>Tutti i piloti <small>${n(d.elenco.length)}</small></h2><input type="search" placeholder="Cerca un nome" aria-label="Cerca un pilota"></div>
@@ -193,10 +236,22 @@ details { margin-top: 8px; color: var(--tenue); } details table { margin-top: 6p
 .cr-chi { display: flex; align-items: center; gap: 10px; } .cr-chi svg { width: 34px; height: 34px; flex: none; }
 .cr-lista { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 5px; }
 .cr-lista li { display: grid; grid-template-columns: minmax(90px, 34%) 1fr 56px; align-items: center; gap: 10px; }
-.cr-lista i { height: 10px; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, #1f9bff calc(var(--k) * 100%), #262a33 0); } .cr-lista b { text-align: right; font-variant-numeric: tabular-nums; }
+.cr-lista i { height: 10px; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, var(--c, #1f9bff) calc(var(--k) * 100%), #262a33 0); }
+.cr-largo { overflow-x: auto; }
+.cr-titolo { margin: 18px 0 8px; font-size: 26px; }
+.cr-quattro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; margin-bottom: 8px; }
+.cr-migliori { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cr-migliori li { display: grid; grid-template-columns: 22px 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 0; }
+.cr-migliori li > i { font: italic 900 18px/1 'Barlow Condensed', sans-serif; color: var(--tenue); text-align: center; }
+.cr-migliori li.m1 > i { color: #ffd23f; } .cr-migliori li.m2 > i { color: #d7dce4; } .cr-migliori li.m3 > i { color: #e39a5b; }
+.cr-migliori svg { width: 30px; height: 30px; } .cr-migliori b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-migliori span { font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; } .cr-migliori small { color: var(--tenue); font-weight: 600; }
+.cr-vuoto { margin: 0; color: var(--tenue); }
+.cr-mai { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 16px; } .cr-mai span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; background: #262a33; font-size: 14px; }
+.cr-mai i { display: inline-grid; place-items: center; min-width: 22px; height: 20px; background: var(--c); color: #fff; font: italic 900 14px/1 'Barlow Condensed', sans-serif; font-style: normal; } .cr-lista b { text-align: right; font-variant-numeric: tabular-nums; }
 .cr-capo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .cr-capo h2 { margin: 0; }
 .cr-scorre { max-height: 70vh; overflow: auto; margin-top: 10px; }
-@media (max-width: 640px) { .cr-tile strong { font-size: 36px; } .cr-tabella td, .cr-tabella th { padding: 6px; } h1 { font-size: 32px; } }
+@media (max-width: 640px) { .cr-migliori li:nth-child(n+6) { display: none; } .cr-tile strong { font-size: 36px; } .cr-tabella td, .cr-tabella th { padding: 6px; } h1 { font-size: 32px; } }
 @media (forced-colors: active) { .cr-lista i { forced-color-adjust: none; } }
 `
 }

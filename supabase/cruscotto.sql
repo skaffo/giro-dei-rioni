@@ -65,6 +65,22 @@ begin
     'meteo', (select coalesce(jsonb_object_agg(m.meteo, m.n), '{}') from (select meteo, count(*) n from public.tempi group by meteo) m),
     'sfide', (select coalesce(jsonb_agg(jsonb_build_object('giorno', s.giorno, 'piloti', s.n) order by s.giorno desc), '[]')
       from (select giorno, count(*) n from public.tempi where giorno > 0 group by giorno order by giorno desc limit 14) s),
+    -- chi torna: piloti visti almeno un giorno dopo l'iscrizione
+    'tornati', (select count(*) from public.piloti where greatest(ultimo_invio, ultimi_punti) > creato + interval '1 day'),
+    -- quando si gioca (ora di Lecco): per ora del giorno e per giorno della settimana (1 lunedì … 7 domenica), tempi e risultati insieme
+    'ore', (select coalesce(jsonb_agg(jsonb_build_object('h', h.h, 'n', h.n) order by h.h), '[]') from (
+      select extract(hour from quando at time zone 'Europe/Rome')::int as h, count(*) n from (select quando from public.tempi union all select quando from public.risultati) u group by 1) h),
+    'settimana', (select coalesce(jsonb_agg(jsonb_build_object('d', w.d, 'n', w.n) order by w.d), '[]') from (
+      select extract(isodow from quando at time zone 'Europe/Rome')::int as d, count(*) n from (select quando from public.tempi union all select quando from public.risultati) u group by 1) w),
+    'livelli', (select coalesce(jsonb_object_agg(l.livello, l.n), '{}') from (select livello, count(*) n from public.risultati group by livello) l),
+    -- le coppe: quanti le hanno finite e quanti le hanno vinte
+    'coppe', (select coalesce(jsonb_agg(jsonb_build_object('coppa', c.gara, 'finite', c.n, 'vinte', c.v) order by c.n desc), '[]') from (
+      select gara, count(*) n, count(*) filter (where posto = 1) v from public.risultati where gara like 'coppa-%' group by gara) c),
+    -- i piloti con più podi nelle classifiche dei tempi (primo, secondo o terzo in una gara)
+    'podi', (select coalesce(jsonb_agg(jsonb_build_object('nome', x.nome, 'volto', x.volto, 'podi', x.podi, 'primi', x.primi) order by x.podi desc, x.primi desc), '[]') from (
+      select p.nome, p.volto, count(*) podi, count(*) filter (where r.posto = 1) primi
+      from (select t.pilota, rank() over (partition by t.gara order by t.tempo) posto from public.tempi t where t.giorno = 0) r
+      join public.piloti p on p.id = r.pilota where r.posto <= 3 group by p.nome, p.volto order by count(*) desc, count(*) filter (where r.posto = 1) desc limit 10) x),
     -- tutti i piloti, dal più recente
     'elenco', (select coalesce(jsonb_agg(e order by e->>'visto' desc), '[]') from (
       select jsonb_build_object('nome', p.nome, 'volto', p.volto, 'creato', p.creato, 'visto', greatest(p.ultimo_invio, p.ultimi_punti),
