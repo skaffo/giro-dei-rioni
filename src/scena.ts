@@ -14,6 +14,7 @@ import { Cartelli } from './cartelli'
 import { stagione, VESTI, type Stagione, type Veste } from './stagioni'
 import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
+import { mercato } from './mercato'
 import { segnaCurve, type Curva } from './curve'
 import { siglaDi, type Pista } from './pista'
 import type { Territorio } from './territorio'
@@ -547,6 +548,8 @@ export class Scena {
     this.attivita = new Attivita3D(this.pista, pareti, this.scena, this.pieghe.u)
     if (this.attivita.gruppo.children.length) this.scena.add(this.attivita.gruppo)
     if (this.gente) {
+      // il mercato alla Piccola, nei giorni e nelle ore veri (mercato.ts): prima del resto, che gli lascia il posto
+      mercato(this.scena, this.pista, this.gente, this.festa)
       const camini = vitaDiStrada(this.scena, this.pista, this.gente, pareti, tetti, this.q.nome === 'bassa' ? 0.45 : this.q.nome === 'media' ? 0.8 : 1)
       // d'inverno i camini fumano (un disegno solo per tutti)
       const fumo = this.stagione === 'inverno' ? fumoCamini(camini, this.festa, this.q.nome === 'alta' ? 150 : this.q.nome === 'media' ? 80 : 40) : null
