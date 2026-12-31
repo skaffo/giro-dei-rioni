@@ -628,12 +628,30 @@ export class Scena {
   // ---------------------------------------------------------------- lampioni
   private lampioni(arredo: Oggetto[]) {
     const p = this.pista
-    const lampioni: THREE.Matrix4[] = []
-    // i lampioni veri, se Mapillary li conosce; altrimenti uno ogni 34 m, alternati
+    // nelle vie strette dei paesi (sotto i 6,5 m) la lanterna di ghisa su palo basso, come nei centri storici
+    // lombardi; altrove il lampione stradale a braccio
+    const lampioni: THREE.Matrix4[] = [], lanterne: THREE.Matrix4[] = []
+    // «paese»: almeno 6 case col centro entro 30 m (le strade strette di montagna restano col lampione stradale)
+    const centri = new Map<string, number[]>()
+    for (const e of p.dati.edifici) {
+      let cx = 0, cz = 0; for (const [x, z] of e.p) { cx += x; cz += z }
+      cx /= e.p.length; cz /= e.p.length
+      const k = `${Math.floor(cx / 30)},${Math.floor(cz / 30)}`; if (!centri.has(k)) centri.set(k, []); centri.get(k)!.push(cx, cz)
+    }
+    const fitto = (x: number, z: number) => {
+      let n = 0
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const c = centri.get(`${Math.floor(x / 30) + i},${Math.floor(z / 30) + j}`) ?? []
+        for (let q = 0; q < c.length; q += 2) if (Math.hypot(c[q] - x, c[q + 1] - z) < 30) n++
+      }
+      return n >= 6
+    }
+    const metti = (m: THREE.Matrix4, s: number) => { const a = p.a(s); (a.w < 6.5 && fitto(a.x, a.z) ? lanterne : lampioni).push(m) }
+    // i lampioni veri, visti da Mapillary o segnati in OpenStreetMap; altrimenti uno ogni 34 m, alternati
     const veri = lampioniVeri(p, arredo)
     for (const l of veri ?? []) {
-      lampioni.push(new THREE.Matrix4().compose(new THREE.Vector3(l.x, l.y, l.z),
-        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), l.θ), new THREE.Vector3(1, 1, 1)))
+      metti(new THREE.Matrix4().compose(new THREE.Vector3(l.x, l.y, l.z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), l.θ), new THREE.Vector3(1, 1, 1)), l.s)
     }
     // dove Mapillary non ne ha visti (strade poco fotografate) si riempie, uno ogni 34 m
     const buchi = (s: number) => !veri || !veri.some((l) => Math.abs(l.s - s) < 30)
@@ -644,24 +662,37 @@ export class Scena {
       const nx = -a.tz * lato, nz = a.tx * lato
       const x = a.x + nx * (a.w / 2 + 0.75), z = a.z + nz * (a.w / 2 + 0.75)
       if (p.sullaStrada(x, z) || this.cartelli.posti.some((c) => c.lato === lato && s > c.s - 14 && s < c.s + 2)) { lato = -lato; continue }
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, a.y + 0.16, z),
-        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-nx, -nz)), new THREE.Vector3(1, 1, 1))
-      lampioni.push(m)
+      metti(new THREE.Matrix4().compose(new THREE.Vector3(x, a.y + 0.16, z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-nx, -nz)), new THREE.Vector3(1, 1, 1)), s)
       lato = -lato
     }
-    this.piediLampioni = lampioni.map((m) => new THREE.Vector3().setFromMatrixPosition(m))
+    this.piediLampioni = [...lampioni, ...lanterne].map((m) => new THREE.Vector3().setFromMatrixPosition(m))
+    const ghisa = new THREE.MeshStandardMaterial({ color: '#2d3330', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide })
+    const luce = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 1.6 })
     const palo = mergeGeometries([
       new THREE.CylinderGeometry(0.07, 0.11, 5.2, 6).translate(0, 2.6, 0),
       new THREE.CylinderGeometry(0.04, 0.04, 1.3, 5).rotateX(Math.PI / 2).translate(0, 5.05, 0.6),
       new THREE.ConeGeometry(0.28, 0.32, 8, 1, true).translate(0, 4.85, 1.2),
     ].map((g) => g.toNonIndexed()))
-    const pali = new THREE.InstancedMesh(palo, new THREE.MeshStandardMaterial({ color: '#2d3330', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide }), lampioni.length)
-    const lampade = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 10, 6).translate(0, 4.72, 1.2),
-      new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 1.6 }), lampioni.length)
+    // la lanterna: base a zoccolo, fusto scanalato sottile, collare, gabbia a tronco di piramide e cappello a punta
+    const lanterna = mergeGeometries([
+      new THREE.CylinderGeometry(0.16, 0.2, 0.55, 8).translate(0, 0.27, 0),
+      new THREE.CylinderGeometry(0.055, 0.075, 3.2, 8).translate(0, 2.1, 0),
+      new THREE.CylinderGeometry(0.1, 0.07, 0.14, 8).translate(0, 3.72, 0),
+      ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sz]) => new THREE.CylinderGeometry(0.014, 0.014, 0.6, 4).translate(sx * 0.17, 4.1, sz * 0.17)),
+      new THREE.CylinderGeometry(0.12, 0.16, 0.06, 4, 1).rotateY(Math.PI / 4).translate(0, 3.81, 0),
+      new THREE.ConeGeometry(0.3, 0.32, 4).rotateY(Math.PI / 4).translate(0, 4.56, 0),
+      new THREE.SphereGeometry(0.045, 6, 4).translate(0, 4.76, 0),
+    ].map((g) => g.toNonIndexed()))
+    const pali = new THREE.InstancedMesh(palo, ghisa, Math.max(1, lampioni.length)); pali.count = lampioni.length
+    const lampade = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 10, 6).translate(0, 4.72, 1.2), luce, Math.max(1, lampioni.length)); lampade.count = lampioni.length
     lampioni.forEach((m, i) => { pali.setMatrixAt(i, m); lampade.setMatrixAt(i, m) })
-    pali.castShadow = true
-    lampade.name = 'lampade'
-    this.scena.add(pali, lampade)
+    const fusti = new THREE.InstancedMesh(lanterna, ghisa, Math.max(1, lanterne.length)); fusti.count = lanterne.length
+    const vetri = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.52, 0.3).translate(0, 4.1, 0), luce, Math.max(1, lanterne.length)); vetri.count = lanterne.length
+    lanterne.forEach((m, i) => { fusti.setMatrixAt(i, m); vetri.setMatrixAt(i, m) })
+    pali.castShadow = fusti.castShadow = true
+    lampade.name = 'lampade'; vetri.name = 'lampade-lanterne'
+    this.scena.add(pali, lampade, fusti, vetri)
   }
 
   // ---------------------------------------------------------------- partenza, arrivo, porte dei luoghi

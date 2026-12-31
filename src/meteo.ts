@@ -755,6 +755,9 @@ export class Meteo {
     const N = 6
     // i lampioni della città sono ambrati, le torri della gara bianche, più alte e più forti
     const fonti = Array.from({ length: im.count }, (_, k) => { im.getMatrixAt(k, m4); return { luce: new THREE.Vector3(0, 4.72, 1.2).applyMatrix4(m4), colore: new THREE.Color('#ffbf73'), forza: 1, R: 7.5 } })
+    // le lanterne dei centri storici: più basse, la luce in cima al palo, pozza più piccola
+    const ln = this.scena.scena.getObjectByName('lampade-lanterne') as THREE.InstancedMesh | undefined
+    for (let k = 0; k < (ln?.count ?? 0); k++) { ln!.getMatrixAt(k, m4); fonti.push({ luce: new THREE.Vector3(0, 4.1, 0).applyMatrix4(m4), colore: new THREE.Color('#ffc27a'), forza: 0.85, R: 6 }) }
     for (const t of this.scena.torri) fonti.push({ luce: new THREE.Vector3(t.x + t.tx * 5, t.y, t.z + t.tz * 5), colore: new THREE.Color('#e6efff'), forza: 1.7, R: 13 })
     for (const { luce, colore, forza, R } of fonti) {
       this.lampioni.push({ luce, colore, forza })
