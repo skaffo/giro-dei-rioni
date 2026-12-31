@@ -2090,23 +2090,27 @@ class Gioco {
     const box = $('.cartigli', this.ui)
     if (!box) return
     const el = document.createElement('div')
-    el.className = 'cartiglio attivita'; el.style.setProperty('--accento', colore)
-    el.innerHTML = `<small>${lato > 0 ? 'qui a destra →' : '← qui a sinistra'}</small><b>${esc(nome)}</b>${riga ? `<p>${esc(riga)}</p>` : ''}`
+    // in gara la visuale viene prima: una targhetta piccola e trasparente, senza la riga di descrizione
+    el.className = 'cartiglio attivita corto'; el.style.setProperty('--accento', colore)
+    el.innerHTML = `<small>${lato > 0 ? 'a destra →' : '← a sinistra'}</small><b>${esc(nome)}</b>`
+    box.querySelectorAll('.cartiglio.corto').forEach((x) => x.remove()) // mai due targhette una sull'altra
     box.appendChild(el)
-    setTimeout(() => el.classList.add('via'), 2600)
-    setTimeout(() => el.remove(), 3200)
+    setTimeout(() => el.classList.add('via'), 2000)
+    setTimeout(() => el.remove(), 2600)
   }
 
   private cartiglio(nome: string, riga: string, pulita: boolean) {
     const box = $('.cartigli', this.ui)
     if (!box) return
     const el = document.createElement('div')
-    el.className = 'cartiglio'
-    el.innerHTML = `<small>${esc(this.pista.dati.nome)} · luogo ${this.porteFatte.length} di ${this.pista.dati.porte.length}</small><b>${esc(nome)}</b>${riga ? `<p>${esc(riga)}</p>` : ''}
+    // il luogo passato: targhetta piccola e trasparente; la descrizione si legge nel diario e all'arrivo
+    el.className = 'cartiglio corto'
+    el.innerHTML = `<small>luogo ${this.porteFatte.length} di ${this.pista.dati.porte.length}</small><b>${esc(nome)}</b>
       ${pulita && this.gioco === 'crono' ? `<span class="bonus">porta pulita −${virgola(BONUS_PORTA)} s</span>` : ''}`
+    box.querySelectorAll('.cartiglio.corto').forEach((x) => x.remove())
     box.appendChild(el)
-    setTimeout(() => el.classList.add('via'), 3200)
-    setTimeout(() => el.remove(), 3800)
+    setTimeout(() => el.classList.add('via'), 2400)
+    setTimeout(() => el.remove(), 3000)
   }
 
   /** Fine della qualifica: si aspettano i tempi degli altri e si mostra la griglia. */
