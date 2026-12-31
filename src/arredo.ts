@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { caricaSegni, type Pista } from './pista'
-import { caricaAlberi, caricaOsm } from './recinti'
+import { caricaAlberi, caricaElettrodotti, caricaOsm } from './recinti'
 
 /** [tipo, x, z, angolo verso cui guarda (o null)] */
 export type Oggetto = [string, number, number, number | null]
@@ -19,7 +19,7 @@ export async function caricaArredo(tappa: string): Promise<Oggetto[]> {
   const tutti = [...((await arredo)[tappa] ?? []), ...((await fontane)[tappa] ?? [])]
   // idranti, panchine, cestini e fermate segnati in OpenStreetMap: restano dove sono davvero (scripts/arredo-osm.py)
   const base = (t: string) => t.replace('-pietra', '')
-  const [osm] = await Promise.all([caricaOsm(tappa), caricaAlberi()])
+  const [osm] = await Promise.all([caricaOsm(tappa), caricaAlberi(), caricaElettrodotti()])
   for (const [t, x, z] of osm.punti)
     if (!tutti.some((o) => base(o[0]) === base(t) && Math.hypot(o[1] - x, o[2] - z) < 6)) tutti.push([`osm:${t}`, x, z, null])
   // gli attraversamenti pedonali segnati in OpenStreetMap, dove le foto di Mapillary non li avevano visti
