@@ -7,6 +7,7 @@
 
 import { matitone } from './matitone'
 import { meridiane, MERIDIANE_TOGLI } from './meridiane'
+import { porticciolo } from './porticciolo'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -247,7 +248,7 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
   if (!sorgente) return () => {}
   const box = new THREE.Box3().setFromObject(sorgente), dim = box.getSize(new THREE.Vector3()), k = b.lungo / Math.max(dim.x, dim.z)
   const terra = (x: number, z: number) => p.quotaTerreno(x, z) > acqua + 0.15
-  const posti: { x: number; z: number; θ: number; f: number; gr: number }[] = []
+  const posti: { x: number; z: number; gx: number; gz: number; θ: number; f: number; gr: number }[] = []
   b.posti.forEach((q, gr) => {
     const cx = (q.lon - lon0) * kx, cz = -(q.lat - lat0) * 110574, cand: { x: number; z: number; gx: number; gz: number; d: number }[] = []
     for (let dx = -70; dx <= 70; dx += 1.5) for (let dz = -70; dz <= 70; dz += 1.5) {
@@ -269,7 +270,7 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
       if (messi >= q.n) break
       // affiancate come all'ormeggio: mai una dietro l'altra, almeno 2,6 m fra due fianchi
       if (posti.some((o) => { const rx = o.x - c.x, rz = o.z - c.z; return Math.abs(rx * c.gz - rz * c.gx) < 2.6 && Math.abs(rx * c.gx + rz * c.gz) < b.lungo + 0.5 })) continue
-      posti.push({ x: c.x, z: c.z, θ: Math.atan2(-c.gz, c.gx) + (Math.random() - 0.5) * 0.12, f: Math.random() * 6, gr }); messi++
+      posti.push({ x: c.x, z: c.z, gx: c.gx, gz: c.gz, θ: Math.atan2(-c.gz, c.gx) + (Math.random() - 0.5) * 0.12, f: Math.random() * 6, gr }); messi++
     }
   })
   if (!posti.length) return () => {}
@@ -310,7 +311,9 @@ function ormeggia(scena: Scena, b: Ormeggio, g: THREE.Group) {
     }
   }
   posa(0)
-  return leggera ? () => {} : posa
+  // pali, cime e il pontile coi barchini (porticciolo.ts)
+  const extra = b.id === 'lucie' ? porticciolo(scena, posti, b.lungo, acqua, terra) : () => {}
+  return leggera ? () => {} : (t: number) => { posa(t); extra(t) }
 }
 
 /** Una lucia che attraversa il lago a remi, avanti e indietro, davanti al posto d'ormeggio. Di notte ha la lanterna accesa. */
