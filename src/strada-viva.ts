@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { STILI, divisionePiani } from './case'
 import type { Gente } from './gente'
 import type { Pista } from './pista'
+import { localiVeri } from './recinti'
 
 /** un muro disegnato: da a verso b, una finestra ogni `larga` metri, i piani alti `piano`; stile = STILI di case.ts */
 export interface Parete { ax: number; az: number; bx: number; bz: number; l: number; larga: number; piano: number; b: number; h: number; stile: number; seme?: number }
@@ -16,7 +17,12 @@ export interface Tetto { pts: number[][]; cime: number[][]; top: number; colmo: 
 
 const TENDE = ['#a3262b', '#2c5b45', '#d8c9a4', '#2b4a78', '#c9702c']
 const VERNICI = ['#dfe1e2', '#8d949b', '#23272d', '#a8242a', '#2d4f80', '#c7cbcc', '#5b6b5e', '#d9d3c2']
-const INSEGNE = ['BAR', 'PANIFICIO', 'ALIMENTARI', 'FERRAMENTA', 'FIORI', 'TABACCHI', 'EDICOLA', 'GELATERIA']
+const INSEGNE = ['BAR', 'PANIFICIO', 'ALIMENTARI', 'FERRAMENTA', 'FIORI', 'TABACCHI', 'EDICOLA', 'GELATERIA', 'CAFFÈ', 'PIZZERIA', 'RISTORANTE', 'PUB']
+/** le insegne dei locali veri (locali-overture.py: 0 bar, 1 caffè, 2 gelateria, 3 pizzeria, 4 ristorante, 5 pub) */
+const DI_LOCALE = [0, 8, 7, 9, 10, 11]
+/** le botteghe inventate: niente bar né gelaterie, quelli si mettono solo dove ci sono davvero */
+const BOTTEGHE = [1, 2, 3, 4, 5, 6]
+const OMBRELLONI = ['#efe6d2', '#8e2a2a', '#2c5b45', '#e9e2cf', '#24406b']
 
 /** La quota di quello che si vede per terra. Le vie laterali sono strisce tese da un punto all'altro sopra il terreno:
  *  chi ci sta sopra va appoggiato a quelle, o affonda (o resta per aria dove la via fa un dosso). */
@@ -49,6 +55,9 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
   // intorno al traguardo il posto per terra serve a gazebo, mezzi e pubblico
   const arrivo = (s: number) => s > p.traguardo - 50
   const insegne: THREE.BufferGeometry[] = []
+  // i locali veri: ognuno va sulla finestra a pianterreno più vicina (entro 10 m), una volta sola
+  const locali = localiVeri(p.dati.id).map(([x, z, tipo]) => ({ x, z, tipo, preso: false }))
+  const ombrelloni: { m: THREE.Matrix4; c: THREE.Color }[] = []
   g.superficie = superficie(scena, p)
 
   // il rilievo delle facciate disegnate: davanzali di pietra, marcapiano e zoccolo veri, in fila con la trama
@@ -109,15 +118,25 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
         g.metti('portone', x - nx * 0.05, y - 0.05, z - nz * 0.05, θ, undefined, 1); g.occupa(x + nx * 0.8, z + nz * 0.8, 0.9); portone = true
         continue
       }
-      if (abitata && w.stile !== STILI.pietra && negozio < 2 && caso2 < 0.22 && q.lontano < 30 && strada(px, pz).bordo > 0.5) {
+      const locale = abitata ? locali.find((l) => !l.preso && Math.hypot(l.x - x, l.z - z) < 10 && strada(px, pz).bordo > 0.5) : undefined
+      if (locale || (abitata && w.stile !== STILI.pietra && negozio < 2 && caso2 < 0.22 && q.lontano < 30 && strada(px, pz).bordo > 0.5)) {
         negozio++
+        if (locale) locale.preso = true
         g.metti('tenda', x, y + 2.28, z, θ, uno(TENDE))
-        const i = Math.floor(r() * INSEGNE.length), s = new THREE.PlaneGeometry(2.3, 0.46), uv = s.attributes.uv
+        const i = locale ? DI_LOCALE[locale.tipo] : BOTTEGHE[Math.floor(r() * BOTTEGHE.length)], s = new THREE.PlaneGeometry(2.3, 0.46), uv = s.attributes.uv
         for (let j = 0; j < 4; j++) uv.setY(j, 1 - (i + 1 - uv.getY(j)) / INSEGNE.length)
         insegne.push(s.rotateY(θ).translate(x + nx * 0.05, y + 3.32, z + nz * 0.05))
-        if ((i === 0 || i === 7) && !arrivo(q.s)) for (const l of [-1.3, 1.3]) {
-          const ox = x + nx * 2.1 + tx * l * 1.1, oz = z + nz * 2.1 + tz * l * 1.1
-          if (g.libero(ox, oz, 1.5) && g.libero(ox + nx, oz + nz, 0.6)) { if (g.appoggia('tavolino', ox, oz, θ + r() * 0.8, undefined, 0.95)) g.occupa(ox, oz, 1.3) }
+        // il dehors: da due a quattro tavolini lungo la facciata, sul marciapiede, con l'ombrellone (non ai ristoranti
+        // e ai pub, che lo tengono più spesso dentro); solo dove c'è posto, mai sulla strada della gara
+        if (locale && !arrivo(q.s)) {
+          const quanti = 2 + Math.floor(r() * 3), c = new THREE.Color(OMBRELLONI[Math.floor(r() * OMBRELLONI.length)]), ombra = locale.tipo <= 2
+          for (let n = 0; n < quanti; n++) {
+            const l = (n - (quanti - 1) / 2) * 2.3, ox = x + nx * 2.1 + tx * l, oz = z + nz * 2.1 + tz * l
+            if (!g.libero(ox, oz, 1.5) || !g.libero(ox + nx, oz + nz, 0.6) || g.dentroCasa(ox, oz)) continue
+            if (!g.appoggia('tavolino', ox, oz, θ + r() * 0.5, undefined, 0.95)) continue
+            g.occupa(ox, oz, 1.3)
+            if (ombra) ombrelloni.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(ox, g.superficie(ox, oz), oz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), θ + Math.PI / 4), new THREE.Vector3(1, 1, 1)), c })
+          }
         }
       } else if (w.stile === STILI.pietra && caso > 0.5 && caso <= 0.8 && !arrivo(q.s)) {
         // la legna per l'inverno, in catasta contro le case di pietra
@@ -185,16 +204,32 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
   if (antenne.length) { const m = new THREE.Mesh(mergeGeometries(antenne)!, new THREE.MeshStandardMaterial({ color: '#8d9297', roughness: 0.5, metalness: 0.4 })); m.name = 'antenne'; scena.add(m) }
   if (insegne.length) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 102 * INSEGNE.length
-    const x = c.getContext('2d')!, fondi = ['#1d3a2c', '#7a2a1e', '#e9dfc6', '#22344f', '#f0e6d2', '#1a1c20', '#b8912f', '#efe8da']
+    const x = c.getContext('2d')!, fondi = ['#1d3a2c', '#7a2a1e', '#e9dfc6', '#22344f', '#f0e6d2', '#1a1c20', '#b8912f', '#efe8da', '#3b2418', '#8a1f1f', '#f2ead8', '#1f3b2a']
     INSEGNE.forEach((t, i) => {
       x.fillStyle = fondi[i]; x.fillRect(0, i * 102, 512, 102)
-      const chiaro = [2, 4, 6, 7].includes(i)
+      const chiaro = [2, 4, 6, 7, 10].includes(i)
       x.strokeStyle = x.fillStyle = chiaro ? '#2a2420' : '#f3ead6'; x.lineWidth = 3; x.strokeRect(8, i * 102 + 8, 496, 86)
       x.font = '700 58px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 256, i * 102 + 54, 460)
     })
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4
     const m = new THREE.Mesh(mergeGeometries(insegne)!, new THREE.MeshStandardMaterial({ map, roughness: 0.7, side: THREE.DoubleSide })); m.name = 'insegne-negozi'; m.receiveShadow = true
     scena.add(m)
+  }
+  // gli ombrelloni quadrati del dehors: palo, telo a quattro falde con la balza
+  if (ombrelloni.length) {
+    const g = mergeGeometries([
+      new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6).translate(0, 1.25, 0),
+      new THREE.CylinderGeometry(0.22, 0.25, 0.08, 4).rotateY(Math.PI / 4).translate(0, 0.04, 0),
+    ].map((x) => x.toNonIndexed()))!
+    const telo = mergeGeometries([
+      new THREE.ConeGeometry(1.45, 0.45, 4, 1, true).translate(0, 2.45, 0),
+      new THREE.CylinderGeometry(1.45, 1.45, 0.18, 4, 1, true).translate(0, 2.14, 0),
+    ].map((x) => x.toNonIndexed()))!
+    const pali = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#d8d6d0', roughness: 0.5, metalness: 0.3 }), ombrelloni.length)
+    const teli = new THREE.InstancedMesh(telo, new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), ombrelloni.length)
+    ombrelloni.forEach((o, i) => { pali.setMatrixAt(i, o.m); teli.setMatrixAt(i, o.m); teli.setColorAt(i, o.c) })
+    teli.castShadow = true; pali.name = 'ombrelloni-pali'; teli.name = 'ombrelloni'
+    scena.add(pali, teli)
   }
   return camini.sort((a, b) => a.lontano - b.lontano).map((c) => c.p)
 }
