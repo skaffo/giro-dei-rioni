@@ -743,7 +743,9 @@ class Gioco {
     const attesa = setTimeout(() => {
       const box = turno === this.turnoTempo && !this.landing ? $('.menu .vetrina', this.ui) : null
       if (!box) return
-      box.innerHTML = `<div class="cambio-tempo"><i></i>${esc(NOMI_METEO[this.condizione])} in arrivo</div>`
+      // si aggiunge e basta: dentro la vetrina c'è anche la scheda dell'auto (menu.ts), che deve restare
+      box.querySelector('.cambio-tempo')?.remove()
+      box.insertAdjacentHTML('beforeend', `<div class="cambio-tempo"><i></i>${esc(NOMI_METEO[this.condizione])} in arrivo</div>`)
     }, 150)
     return (this.tempoInArrivo = (async () => {
       const [c, sf, opzioni] = this.tempoDi(this.veduta3D)

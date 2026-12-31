@@ -225,6 +225,8 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     const doti = DOTI.map((k) => ({ k, n: tacche(k, forma), v: valore[k] }))
     const prima = q('.doti').children.length === doti.length
     if (!prima) q('.doti').innerHTML = doti.map(({ k }) => `<span class="dote"><small>${k}</small><i></i><em></em></span>`).join('')
+    // la scheda piccola sopra l'auto: se qualcuno l'avesse tolta dalla vetrina si rimette, così il cambio d'auto non si ferma a metà
+    if (!radice.querySelector('.vetrina-dati')) q('.vetrina').insertAdjacentHTML('afterbegin', '<div class="vetrina-dati"></div>')
     if (!q('.vetrina-dati').children.length) q('.vetrina-dati').innerHTML = doti.map(({ k }) => `<span class="vd"><small>${k === 'curve' ? 'tenuta' : k === 'spunto' ? '0–100' : k}</small><em></em><i></i></span>`).join('')
     doti.forEach(({ k, n, v }, i) => {
       for (const el of [q('.doti').children[i], q('.vetrina-dati').children[i]] as HTMLElement[]) {
