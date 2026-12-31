@@ -30,6 +30,6 @@ export interface Veste {
 export const VESTI: Record<Stagione, Veste> = {
   primavera: { prato: '#8aa056', bosco: '#5d7f47', chiome: ['#7fa841', '#6b973c', '#96b650', '#5f8c3c'], spoglie: 0, fiorite: 0.16, larici: ['#8fae4c'], erba: ['#7fa845', '#92b552', '#6d983d'], fiori: 0.3, secche: 0, neve: 1900 },
   estate: { prato: '#849858', bosco: '#526d47', chiome: ['#5f8436', '#4d7434', '#7c9440', '#567a35'], spoglie: 0, fiorite: 0, larici: ['#6f9448'], erba: ['#78964a', '#8a9f52', '#647f3e'], fiori: 0.09, secche: 0.04, neve: 9000 },
-  autunno: { prato: '#97964f', bosco: '#86703a', chiome: ['#c88f2e', '#b8692a', '#d2aa3c', '#8d8c3f', '#a2502b', '#c17d2b'], spoglie: 0.1, fiorite: 0, larici: ['#d0a03a', '#c08a30'], erba: ['#94934a', '#a39a55', '#7c8543'], fiori: 0.02, secche: 0.45, neve: 1700 },
-  inverno: { prato: '#99946a', bosco: '#746650', chiome: ['#8f6c46', '#86633f'], spoglie: 0.86, fiorite: 0, larici: ['#8c7a62'], erba: ['#a39a68', '#8f8c5c', '#b0a677'], fiori: 0, secche: 0.32, neve: 1150 },
+  autunno: { prato: '#8b9452', bosco: '#86703a', chiome: ['#c88f2e', '#b8692a', '#d2aa3c', '#8d8c3f', '#a2502b', '#c17d2b'], spoglie: 0.1, fiorite: 0, larici: ['#d0a03a', '#c08a30'], erba: ['#94934a', '#a39a55', '#7c8543'], fiori: 0.02, secche: 0.45, neve: 1700 },
+  inverno: { prato: '#7d8955', bosco: '#746650', chiome: ['#8f6c46', '#86633f'], spoglie: 0.86, fiorite: 0, larici: ['#8c7a62'], erba: ['#87915a', '#76854c', '#a09a66'], fiori: 0, secche: 0.32, neve: 1150 },
 }

@@ -355,7 +355,14 @@ export class Scena {
       float m0 = texture2D(tMacchie, vManP.zx / 173.0 + 0.37).r, m4 = texture2D(tMacchie, vManP.xz / 19.0 + 0.61).r;
       erba *= mix(vec3(1.0), vec3(0.62, 0.9, 0.5), smoothstep(0.46, 0.7, m0 * 0.6 + m4 * 0.4));
       erba *= mix(vec3(1.0), vec3(1.16, 1.06, 0.84), smoothstep(0.54, 0.34, m0 * 0.5 + m1.r * 0.5));
-      erba = mix(erba, uTerra * (0.62 + 0.3 * m3), 0.6 * smoothstep(0.62, 0.72, m4 * 0.7 + m3 * 0.3));
+      erba = mix(erba, uTerra * (0.62 + 0.3 * m3), 0.4 * smoothstep(0.66, 0.76, m4 * 0.7 + m3 * 0.3));
+      // a grandi macchie (un prato, un campo): verde fresco dove è concimato, oliva, giallino dove il gelo l'ha bruciato
+      float m5 = texture2D(tMacchie, vManP.xz / 83.0 + 0.13).g, m6 = texture2D(tMacchie, vManP.zx / 31.0 + 0.71).b;
+      erba *= mix(vec3(0.9, 1.07, 0.82), vec3(1.08, 1.03, 0.8), smoothstep(0.3, 0.7, m5));
+      // trifoglio e muschio: chiazze di qualche metro più scure e più verdi
+      erba *= mix(vec3(1.0), vec3(0.8, 0.92, 0.72), smoothstep(0.6, 0.75, m6) * 0.8);
+      // all'ombra dei muri e sui pendii a nord resta più scuro e umido
+      erba *= 0.92 + 0.08 * smoothstep(-0.3, 0.3, vManN.z);
       // fili d'erba: grana fine che da lontano sparisce da sola
       float filo = texture2D(tMacchie, vManP.xz / vec2(1.3, 1.9)).g + texture2D(tMacchie, vManP.zx / 0.83).r - 0.5;
       erba *= 1.0 + 0.32 * filo * (1.0 - smoothstep(18.0, 60.0, distance(vManP, cameraPosition)));
