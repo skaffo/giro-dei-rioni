@@ -16,6 +16,7 @@ import { apriFoto, caricaDiario, viaA, type DiarioTappa, type Foto } from './dia
 import { apriInfo } from './info'
 import { apriLanding, type Landing } from './landing'
 import { memoria } from './memoria'
+import { installabileIOS } from './pwa'
 import { apriCartolina, FOTO, momenti } from './cartolina'
 import { disegnoCoppa } from './coppe-disegni'
 import { Intro } from './intro'
@@ -2045,7 +2046,7 @@ class Gioco {
           <button data-a="vista" title="Cambia telecamera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM16 11l5-3v8l-5-3z"/></svg><span></span></button>
           <button data-a="audio" aria-label="Suoni del gioco" title="Suoni del gioco (M)">${ICONA_AUDIO[0]}</button>
           <button data-a="radio" title="Radio (N)">${ICONA_RADIO}</button>
-          ${schermoInteroPossibile() ? '<button data-s="schermo" aria-label="Schermo intero">⛶</button>' : ''}
+          ${schermoInteroPossibile() || installabileIOS() ? '<button data-s="schermo" aria-label="Schermo intero">⛶</button>' : ''}
           <button data-a="pausa" aria-label="Pausa">❚❚</button>
         </div>
         <div class="gira" aria-hidden="true">↻ Gira il telefono: si vede più strada</div>
@@ -2055,7 +2056,15 @@ class Gioco {
       </div>`
     this.ui.querySelectorAll<HTMLButtonElement>('.pulsanti button[data-a]').forEach((b) =>
       b.addEventListener('click', () => this.azione(b.dataset.a as 'vista')))
-    $('[data-s="schermo"]', this.ui)?.addEventListener('click', () => void alternaSchermoIntero())
+    $('[data-s="schermo"]', this.ui)?.addEventListener('click', () => {
+      if (schermoInteroPossibile()) { void alternaSchermoIntero(); return }
+      // iPhone: Safari non apre lo schermo intero da una pagina; ci va solo il gioco aperto dalla schermata Home
+      if (this.ui.querySelector('.ios-schermo')) return
+      const d = document.createElement('div'); d.className = 'ios-schermo'
+      d.innerHTML = '<p><b>Schermo intero su iPhone</b>Safari non lo permette alle pagine web. Tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>: aperto da lì, il gioco occupa tutto lo schermo.</p><button>Ho capito</button>'
+      d.querySelector('button')!.addEventListener('click', () => d.remove())
+      this.ui.append(d)
+    })
     // il promemoria della sfida del giorno, svanito, esce anche dalla pagina (non sposta più la targa della via)
     $('.avviso-giorno', this.ui)?.addEventListener('animationend', (e) => (e.currentTarget as HTMLElement).remove())
     $('.avviso-q button', this.ui)?.addEventListener('click', () => { this.inQualifica = false; this.griglia = null; void this.via() })
