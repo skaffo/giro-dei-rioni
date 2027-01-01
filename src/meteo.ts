@@ -10,6 +10,10 @@
 
 import * as THREE from 'three'
 import { impostaBanco, muoviBanco } from './nebbia'
+import { Arcobaleno } from './arcobaleno'
+import { lunaDi } from './luna'
+import { muoviPanni, mostraPanni } from './panni'
+import { oraDiLecco } from './giorno'
 import { minima } from './minima'
 import { BloomEffect } from 'postprocessing'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
@@ -194,6 +198,8 @@ const fra = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 /** Le luci che devono restare in scena per tutta una corsa in cui il tempo cambia. */
 const unioneDi = (da: Vivo, a?: Vivo) => ({ lampioni: !!a && Math.max(da.notte, a.notte) > 0.3, fari: !!a && Math.max(da.fari, a.fari) > 0 })
 /** 0 sotto `a`, 1 sopra `b`: per accendere piano, durante un cambio, quello che prima si accendeva di colpo a una soglia */
+/** il velo del mattino è più bianco della foschia */
+const BIANCA_MATTINO = new THREE.Color('#dfe3e6')
 const rampa = (x: number, a: number, b: number) => fra((x - a) / (b - a), 0, 1)
 const NEBBIA_NOTTE = new THREE.Color('#3b434f')
 const GOCCE_C = new THREE.Color('#c4ccd6'), FIOCCHI_C = new THREE.Color('#f4f7fb')
@@ -412,13 +418,13 @@ function materialeCielo() {
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
       uAlto: { value: new THREE.Color() }, uOrizzonte: { value: new THREE.Color() }, uSotto: { value: new THREE.Color() },
-      uNuvole: { value: 0 }, uStelle: { value: 0 }, uLuna: { value: 0 }, uDirLuna: { value: new THREE.Vector3(0, 1, 0) },
+      uNuvole: { value: 0 }, uStelle: { value: 0 }, uLuna: { value: 0 }, uDirLuna: { value: new THREE.Vector3(0, 1, 0) }, uSoleLuna: { value: new THREE.Vector3(0, -1, 0) }, uPiena: { value: 1 },
       uSole: { value: 0 }, uDirSole: { value: new THREE.Vector3(0, 1, 0) }, uTintaSole: { value: new THREE.Color() },
       uTempo: { value: 0 }, uLampo: { value: 0 },
     },
     vertexShader: /* glsl */`varying vec3 vDir;
       void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna, uDirSole, uTintaSole; uniform float uSole, uNuvole, uStelle, uLuna, uTempo, uLampo;
+    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna, uDirSole, uTintaSole, uSoleLuna; uniform float uSole, uNuvole, uStelle, uLuna, uTempo, uLampo, uPiena;
       varying vec3 vDir;
       float h1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -462,8 +468,14 @@ function materialeCielo() {
           vec3 t = normalize(cross(uDirLuna, vec3(0.0, 1.0, 0.0))), b = cross(t, uDirLuna);
           vec2 lp = vec2(dot(d, t), dot(d, b)) * 90.0;
           float disco = smoothstep(0.99955, 0.99965, m);
-          c += vec3(1.0, 0.96, 0.86) * disco * (2.2 - 0.9 * rum(lp * 2.0 + 3.0)) * uLuna;
-          c += vec3(0.45, 0.55, 0.8) * pow(max(m, 0.0), 300.0) * 0.25 * uLuna;
+          // la fase vera: il punto della sfera che guardiamo è illuminato se è girato verso il sole (il resto, appena
+          // visibile, è la luce cinerea riflessa dalla Terra)
+          vec2 q = vec2(dot(d, t), dot(d, b)) / 0.0283;
+          vec3 nL = t * q.x + b * q.y - uDirLuna * sqrt(max(0.0, 1.0 - dot(q, q)));
+          float luce = mix(0.025, 1.0, smoothstep(-0.06, 0.06, dot(nL, uSoleLuna)));
+          float suOriz = smoothstep(-0.01, 0.02, uDirLuna.y);
+          c += vec3(1.0, 0.96, 0.86) * disco * luce * (2.2 - 0.9 * rum(lp * 2.0 + 3.0)) * uLuna * suOriz;
+          c += vec3(0.45, 0.55, 0.8) * pow(max(m, 0.0), 300.0) * 0.25 * uLuna * suOriz * (0.15 + 0.85 * uPiena);
         }
         c *= 1.0 + uLampo * 5.0 * (0.6 + 0.4 * n);
         gl_FragColor = vec4(c, 1.0);
@@ -679,6 +691,8 @@ export class Meteo {
 
   constructor(private scena: Scena, renderer: THREE.WebGLRenderer, q: Qualità, effetti: ConComposer | null = null) {
     this.sc = scena.scena
+    // l'arcobaleno pronto da subito e già compilato: accenderlo in corsa non deve costare uno scatto
+    if (!q.minima) { this.arco = new Arcobaleno(this.sc); this.arco.prepara(renderer, this.sc) }
     this.bassa_ = Math.min(...scena.pista.Y); this.alta = Math.max(...scena.pista.Y)
     this.leggero = q.nome === 'bassa' || matchMedia('(pointer: coarse)').matches
     this.pmrem = new THREE.PMREMGenerator(renderer)
@@ -910,11 +924,23 @@ export class Meteo {
     // la nebbia di valle (nebbia.ts): col tempo da nebbia un mare basso sotto il quale si sta dentro e sopra il quale si
     // esce al sole, se la tappa sale; col sereno l'aria è limpida, solo nei mesi freddi un filo di velo sull'acqua (su chilometri di lago si somma)
     const nebbiosa = rampa(v.nebbiaD, 0.0016, 0.006), sereno = (1 - nebbiosa) * (1 - Math.min(1, v.pioggia * 1.5)) * (1 - 0.7 * v.manto) * (1 - 0.6 * rampa(v.vento, 0.4, 1))
-    const velo = { primavera: 0, estate: 0, autunno: 0.00014, inverno: 0.0001 }[s.stagione] * sereno * (s.q.nome === 'bassa' ? 0 : 1), sale = this.alta - this.bassa_ > 150
+    // la nebbiolina del mattino sul lago: col fresco e l'aria ferma, dall'alba verso le nove e mezza, poi si dirada
+    // col sole che scalda (alle undici non c'è più); più d'autunno e d'inverno, poca in primavera, quasi niente d'estate
+    const [hh, mm] = oraDiLecco(), ore = hh + mm / 60, mattino = rampa(ore, 5.5, 6.5) * (1 - rampa(ore, 9.5, 11)) * (1 - v.notte)
+    const stagioneVelo = { primavera: 0.4, estate: 0.12, autunno: 1, inverno: 0.85 }[s.stagione]
+    const velo = (0.0022 * mattino * stagioneVelo + { primavera: 0, estate: 0, autunno: 0.00014, inverno: 0.0001 }[s.stagione]) * sereno * (minima ? 0 : 1), sale = this.alta - this.bassa_ > 150
+    this.mattino = mattino * stagioneVelo
+    // i panni stesi: con la pioggia, la neve o la nebbia fitta e di notte sono in casa
+    mostraPanni(v.pioggia < 0.05 && v.neve < 0.05 && nebbiosa < 0.5 && v.notte < 0.5)
+    // l'arcobaleno: ha appena piovuto (o pioviggina ancora, lontano), il sole c'è ed è basso (sotto i 42° sull'orizzonte
+    // l'arco sta sopra l'orizzonte), il cielo non è tutto coperto
+    const bagnato = Math.max(rampa(v.bagnato, 0.2, 0.6), rampa(v.pioggia, 0.01, 0.08)) * (1 - rampa(v.pioggia, 0.3, 0.6))
+    const soleVisto = rampa(v.soleI, o.soleI * 0.35, o.soleI * 0.7) * rampa(v.dir.y, 0.02, 0.1) * (1 - rampa(v.dir.y, 0.55, 0.68))
+    this.arcoQuanto = bagnato * soleVisto * (1 - nebbiosa) * (1 - v.notte) * (1 - v.neve) * (1 - rampa(v.nuvole, 0.75, 0.98))
     this.esce = sale ? nebbiosa : 0
     this.cimaBanco = THREE.MathUtils.lerp(this.bassa_ + 16, this.bassa_ + (this.alta - this.bassa_) * 0.42, nebbiosa)
     if (sale && nebbiosa > 0.02) impostaBanco(this.cimaBanco, 16, 0.011 * nebbiosa, v.nebbiaC, 14)
-    else impostaBanco((s.pista.dati.acqua ?? this.bassa_) + 13, 7, velo, v.nebbiaC, 5)
+    else impostaBanco((s.pista.dati.acqua ?? this.bassa_) + 13 + 3 * this.mattino, 7 + 5 * this.mattino, velo, this.mattino > 0.05 ? this.bianca.copy(v.nebbiaC).lerp(BIANCA_MATTINO, 0.5 * this.mattino) : v.nebbiaC, 5)
     // i raggi fra gli alberi: col sole basso si vedono di più, con la foschia ancora di più, col coperto niente
     const basso = 1 - rampa(v.dir.y, 0.2, 0.75)
     s.bordo?.luce(v.soleI * (1 - v.notte * 0.45) * (0.022 + 0.05 * basso + 0.05 * rampa(v.nebbiaD, 0.0003, 0.004)) * (1 - Math.min(1, v.pioggia)) * (v.notte > 0.9 ? 0 : 1), v.dir, v.soleC)
@@ -930,7 +956,7 @@ export class Meteo {
     cm.uSole.value = v.disco; cm.uTintaSole.value.copy(v.tinta); cm.uDirSole.value.copy(s.dirSole)
     cm.uAlto.value.copy(v.alto); cm.uOrizzonte.value.copy(v.orizzonte); cm.uSotto.value.copy(v.sotto)
     cm.uNuvole.value = v.nuvole; cm.uStelle.value = v.stelle; cm.uLuna.value = v.luna
-    cm.uDirLuna.value.setFromSphericalCoords(1, Math.PI / 2 - THREE.MathUtils.degToRad(26), THREE.MathUtils.degToRad(150))
+    this.mettiLuna()
 
     // riflessi: di giorno la foto vera (attenuata al tramonto); altrimenti un ambiente generato dal cielo di qui
     // in grafica minima niente riflessi del cielo (sono letture in più su ogni pixel): la luce del cielo la dà l'emisfero, più forte
@@ -1018,6 +1044,10 @@ export class Meteo {
   private muto = false
   /** quote della tappa e nebbia di valle */
   private bassa_ = 0; private alta = 0; private foschia = 0; private esce = 0; private cimaBanco = 0
+  /** la luna vera di adesso (luna.ts): dove sta e che fase ha; si ricontrolla ogni mezzo minuto */
+  private mettiLuna() { const l = lunaDi(), cm = this.matCielo.uniforms; cm.uDirLuna.value.copy(l.dir); cm.uSoleLuna.value.copy(l.sole); cm.uPiena.value = l.piena; this.tLuna = 0 }
+  private tLuna = 0
+  private mattino = 0; private arcoQuanto = 0; private bianca = new THREE.Color(); private arco: Arcobaleno | null = null
 
   /** Il tempo che cambia un po' anche senza un cambio previsto: le nuvole si aprono e si chiudono, il vento va a
    *  raffiche, la pioggia o la neve crescono e calano, la nebbia fa banchi. Periodi di 20–60 s. */
@@ -1081,6 +1111,9 @@ export class Meteo {
     }
     const a = this.v
     this.U.uTempo.value += dt; this.U.uSbatte.value += dt * (3 + a.vento * 4); muoviBanco(dt)
+    muoviPanni(dt, a.vento)
+    if ((this.tLuna += dt) > 30) this.mettiLuna()
+    this.arco?.aggiorna(dt, camera, this.scena.dirSole, this.arcoQuanto)
     // sopra il mare di nebbia l'aria è limpida
     if (this.esce > 0) {
       const k = this.esce * THREE.MathUtils.smoothstep(camera.position.y, this.cimaBanco - 4, this.cimaBanco + 46) * (1 - a.notte), cm = this.matCielo.uniforms

@@ -9,6 +9,7 @@
 // apre l'ombrello, con la neve mette il giaccone: si cambia la forma dell'istanza, non si aggiunge niente.
 
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { distesa } from './auto'
@@ -450,6 +451,53 @@ export class Gente {
     }
   }
 
+  /** I pescatori sulla riva del lago, dove la strada ci passa vicino: in piedi sul bordo, la canna appoggiata sul suo
+   *  picchetto che sporge sull'acqua, il filo che scende, il secchio accanto. Si pesca dalla riva tutto l'anno. */
+  private pescatori(quanti: number, scena: THREE.Scene) {
+    const p = this.pista, acqua = p.dati.acqua
+    if (acqua == null || quanti <= 0) return
+    const pezzi: THREE.BufferGeometry[] = [], SU_ = new THREE.Vector3(0, 1, 0), col = new THREE.Color()
+    const asta = (a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, colore: string) => {
+      const d = b.clone().sub(a), l = d.length(), g = new THREE.CylinderGeometry(r1, r0, l, 5, 1)
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(SU_, d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+      return tinta(g, colore)
+    }
+    let n = 0
+    for (let s = 40 + this.caso() * 60; s < p.traguardo - 40 && n < quanti; s += 9) for (const l of [-1, 1]) {
+      const a = p.a(s), nx = -a.tz * l, nz = a.tx * l
+      const punto = (o: number) => { const d = a.w / 2 + o; return [a.x + nx * d, a.z + nz * d] as const }
+      // dov'è la riva: il primo punto verso fuori che è già acqua, e l'acqua che continua (il lago, non un canale)
+      let riva = -1
+      for (let o = 1.5; o < 26; o += 0.5) { const [x, z] = punto(o); if (p.quotaTerreno(x, z) < acqua + 0.05) { riva = o; break } }
+      if (riva < 3) continue
+      const [fx, fz] = punto(riva + 6); if (p.quotaTerreno(fx, fz) > acqua - 0.3) continue
+      const [x, z] = punto(riva - 0.8), y = p.quotaTerreno(x, z)
+      if (y - acqua > 3.5 || y - acqua < 0.25 || !this.libero(x, z, 1.4) || this.dentroCasa(x, z) || this.dentroCasa(x + a.tx * 1.2, z + a.tz * 1.2)) continue
+      const chi = this.caso(), cosa: Cosa = chi < 0.5 ? 'signore' : chi < 0.8 ? 'giaccone' : 'uomo'
+      const uno = this.metti(cosa, x, y, z, Math.atan2(nx, nz) + (this.caso() - 0.5) * 0.5, undefined, 0.95 + this.caso() * 0.08)
+      if (uno.vita) uno.vita[0] = 0 // guarda il galleggiante, non l'auto
+      this.occupa(x, z, 1.4)
+      // la canna: dal calcio per terra, accanto a lui, sale di 30-40° verso il lago; a mezzo metro d'altezza il picchetto
+      const lato = this.caso() < 0.5 ? 1 : -1, B = new THREE.Vector3(x + a.tx * 0.8 * lato + nx * 0.2, y + 0.02, z + a.tz * 0.8 * lato + nz * 0.2)
+      const e = THREE.MathUtils.degToRad(30 + this.caso() * 10), gira = (this.caso() - 0.5) * 0.5, cx = Math.cos(gira), sx = Math.sin(gira)
+      const dir = new THREE.Vector3((nx * cx - nz * sx) * Math.cos(e), Math.sin(e), (nz * cx + nx * sx) * Math.cos(e)), L = 3.8 + this.caso() * 0.8
+      const T = B.clone().addScaledVector(dir, L), H = B.clone().addScaledVector(dir, 0.55 / Math.sin(e))
+      pezzi.push(asta(B, T, 0.022, 0.006, '#1e2226'), asta(new THREE.Vector3(H.x, y, H.z), H, 0.012, 0.012, '#6b6f72'))
+      // il mulinello, il filo fino all'acqua (un po' più in là della punta, tirato dalla corrente)
+      pezzi.push(tinta(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8).rotateX(Math.PI / 2).translate(0, 0, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(SU_, dir)).translate(B.x + dir.x * 0.45, B.y + dir.y * 0.45 - 0.05, B.z + dir.z * 0.45), '#2b2f33'))
+      pezzi.push(asta(T, new THREE.Vector3(T.x + nx * 0.8, acqua, T.z + nz * 0.8), 0.004, 0.004, '#d9dcdc'))
+      // il secchio, dall'altra parte
+      col.set(['#e8e8e4', '#3d6f9e', '#c8442f', '#5b6b5e'][Math.floor(this.caso() * 4)])
+      pezzi.push(tinta(new THREE.CylinderGeometry(0.14, 0.11, 0.28, 10).translate(x - a.tx * 0.6 * lato + nx * 0.15, y + 0.14, z - a.tz * 0.6 * lato + nz * 0.15), '#' + col.getHexString()))
+      n++; s += 60 + this.caso() * 160
+      break
+    }
+    if (!pezzi.length) return
+    const m = new THREE.Mesh(mergeGeometries(pezzi.map((g) => g.toNonIndexed()))!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }))
+    m.name = 'pescatori'
+    scena.add(m)
+  }
+
   /** Si passa a piedi in quel punto: terreno in piano con la strada, niente muri, oggetti o gente ferma. */
   private passaggio(s: number, lato: number, oltre: number) {
     const a = this.pista.a(s), d = (a.w / 2 + oltre) * lato, x = a.x - a.tz * d, z = a.z + a.tx * d
@@ -509,6 +557,7 @@ export class Gente {
     if (montagna) this.pascoli(suolo, quanti)
     this.passeggiate(Math.round(8 * quanti))
     this.corse(Math.round(5 * quanti))
+    this.pescatori(Math.round(4 * quanti), scena)
     if (!this.pezzi.length) return
     this.u = u
     const usate = [...new Set(this.pezzi.flatMap((p) => [p.cosa, ...(p.pioggia ? [p.pioggia] : []), ...(p.neve ? [p.neve] : [])]))], F = this.ambiente.forme
@@ -563,4 +612,12 @@ export class Gente {
     const a = this.pista.a(this.pista.traguardo)
     suonoFolla.aggiorna(1 - Math.exp(-vicini / 14), this.festa * Math.exp(-Math.hypot(a.x - x, a.z - z) / 90))
   }
+}
+
+/** tutta la forma di un colore, senza coordinate della trama (per unirla alle altre) */
+function tinta(g: THREE.BufferGeometry, colore: string) {
+  const c = new THREE.Color(colore), n = g.attributes.position.count, C = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) C.set([c.r, c.g, c.b], i * 3)
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('uv')
+  return g
 }
