@@ -10,6 +10,7 @@
 
 import * as THREE from 'three'
 import { impostaBanco, muoviBanco } from './nebbia'
+import { minima } from './minima'
 import { BloomEffect } from 'postprocessing'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import type { ModelloAuto } from './auto'
@@ -932,8 +933,10 @@ export class Meteo {
     cm.uDirLuna.value.setFromSphericalCoords(1, Math.PI / 2 - THREE.MathUtils.degToRad(26), THREE.MathUtils.degToRad(150))
 
     // riflessi: di giorno la foto vera (attenuata al tramonto); altrimenti un ambiente generato dal cielo di qui
-    this.sc.environment = v.foto >= 0.5 ? o.env : this.ambiente(c)
+    // in grafica minima niente riflessi del cielo (sono letture in più su ogni pixel): la luce del cielo la dà l'emisfero, più forte
+    this.sc.environment = minima ? null : v.foto >= 0.5 ? o.env : this.ambiente(c)
     this.sc.environmentIntensity = v.env
+    if (minima && this.emi) this.emi.intensity = v.emiI + 0.9 * v.env * (1 - 0.7 * v.notte)
     this.sc.backgroundIntensity = v.sfondo
 
     // lago: più scuro e increspato con la pioggia, quasi nero di notte

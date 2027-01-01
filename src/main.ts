@@ -274,7 +274,7 @@ class Gioco {
     ambienteLeggero(this.q.nome === 'bassa' || èTelefono())
     const canvas = $<HTMLCanvasElement>('#scena')
     // sui telefoni si disegna senza composer: l'MSAA del framebuffer costa poco e toglie i bordi che strisciano
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: èTelefono(), powerPreference: 'high-performance', stencil: false, depth: true })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: èTelefono() && !this.q.minima, powerPreference: 'high-performance', stencil: false, depth: true })
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV // chiedere gli errori di ogni shader ferma la scheda grafica
     this.renderer.setPixelRatio(this.q.pixel)
     this.renderer.shadowMap.enabled = this.q.ombre > 0
