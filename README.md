@@ -144,7 +144,7 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
   dall'una all'altra dal parco chiuso e le vittorie valgono in tutte e due. Chi arriva per la prima volta comincia in carriera, chi giocava già
   resta in libera (`giro.carriera`). Non c'è un salvataggio a parte: contano `giro.vittorie.*` e `giro.duelli`.
 - **Cambio di tempo nel menu**: se gli shader del tempo nuovo non sono pronti compare una rotella col nome del tempo che arriva (`cambiaTempo` in `src/main.ts`).
-- **I piloti e il rivale** (`src/rivali.ts`): i quindici piloti del computer hanno un volto disegnato (SVG a facce piatte), un mestiere e le loro battute;
+- **I piloti e il rivale** (`src/rivali.ts`): i venti piloti del computer hanno un volto disegnato (SVG a facce piatte), un mestiere e le loro battute;
   a ogni gara ne vengono estratti sette (`estraiPiloti` in `src/pilota.ts`), in una coppa e in una gara lunga a cronometro restano quelli della partenza;
   sono personaggi inventati. In ogni gara uno «ce l'ha con te»: in coppa è chi ti sta appena davanti in classifica (il secondo, se sei in testa;
   alla prima gara il più veloce), in una gara sola resta lo stesso finché non lo batti. Senza qualifica parte subito davanti, non si fa staccare, si
@@ -642,7 +642,7 @@ src/carriera.ts            le auto da vincere: quali, dove e quante mancano
 src/giocatore.ts           il pilota di chi gioca: volto, nome, classifica automatica
 src/trasferisci.ts         il link che porta il profilo su un altro apparecchio
 src/contatti.ts            a chi scrive chi vuole comparire nel gioco
-src/rivali.ts              i quindici piloti: volti, battute e il conto con chi ce l'ha con te
+src/rivali.ts              i venti piloti: volti, battute e il conto con chi ce l'ha con te
 src/fuochi.ts              i fuochi d'artificio di chi vince una coppa, tutti nello shader
 src/strada-viva.ts         balconi, portoni, fioriere, tende dei negozi, tavolini, scooter, comignoli, antenne, auto in sosta
 src/case.ts                le case: tipo scelto da uso vero, area e altezza (persiane, tapparelle, condominio, capannone, pietra,

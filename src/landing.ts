@@ -122,7 +122,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     ${fasciaLanding(suColore)}
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Sei coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
-    <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono quindici e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo.</p>
+    <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo.</p>
       ${bottoneMio('l-mio')}
       <ul>${NOMI.map((n) => `<li>${voltoDi(n)}<b>${n.charAt(0).toUpperCase() + n.slice(1)}</b><span>${esc(PERSONE[n].mestiere)}</span><q>${esc(PERSONE[n].motto)}</q></li>`).join('')}</ul></section>
     <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
