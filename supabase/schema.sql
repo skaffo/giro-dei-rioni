@@ -140,7 +140,12 @@ insert into public.gare (id, metri) values
   ('calolzio-erve', 6200),
   ('mandello-varenna', 11900),
   ('torre-valcava', 9900),
-  ('cernusco-montevecchia', 5300)
+  ('cernusco-montevecchia', 5300),
+  ('dervio-colico', 10200),
+  ('dervio-valvarrone', 9900),
+  ('bellano-vendrogno', 15400),
+  ('brivio-paderno', 7600),
+  ('galbiate-campsirago', 11000)
 on conflict (id) do update set metri = excluded.metri;
 
 -- Iscrive un pilota o ne aggiorna nome e volto. La usano le due funzioni qui sotto, dal gioco non si può chiamare.
@@ -251,7 +256,7 @@ begin
   update public.piloti p set ultimi_punti = now() where p.id = v_pilota;
   for r in select x from jsonb_array_elements(p_risultati) x loop
     v_gara := r->>'gara';
-    if v_gara is null or not (v_gara = any (array['coppa-lago', 'coppa-ferro', 'coppa-monti', 'coppa-resegone', 'coppa-territorio', 'coppa-rioni']) or exists (select 1 from public.gare g where g.id = v_gara)) then raise exception 'gara sconosciuta'; end if;
+    if v_gara is null or not (v_gara = any (array['coppa-lago', 'coppa-ferro', 'coppa-monti', 'coppa-resegone', 'coppa-territorio', 'coppa-rioni', 'coppa-lario', 'coppa-valsassina', 'coppa-brianza', 'coppa-adda']) or exists (select 1 from public.gare g where g.id = v_gara)) then raise exception 'gara sconosciuta'; end if;
     if coalesce(r->>'posto', '') !~ '^[1-8]$' or coalesce(r->>'livello', '') !~ '^[1-3]$' then raise exception 'risultati non validi'; end if;
     insert into public.risultati as t (pilota, gara, posto, livello, auto) values (v_pilota, v_gara, (r->>'posto')::smallint, (r->>'livello')::smallint, r->>'auto')
       on conflict (pilota, gara) do update set posto = excluded.posto, livello = excluded.livello, auto = excluded.auto, quando = now()

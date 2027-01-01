@@ -25,7 +25,7 @@ import { apriAccetta, apriAttesa, apriInvito, apriNotizia, Diretta, frammentoDue
 import { apriRadio, ICONA_RADIO, radio, strisciaRadio } from './radio'
 import programma from './tracciati.json'
 import { chiudiCoppa, classificaCoppa, coppaDi, COPPE, grigliaCoppa, leggiCoppa, ORO, puntiDi, aChePunto, salvaCoppa, schedaCoppa, SCELTA_COPPA, situazione, tabellaCoppa, titoloCoppa, TROFEO, ultimaCoppa, type CoppaInCorso, rivaleCoppa } from './coppa'
-import { livreaDi, livreaScelta, scegliLivrea } from './livree'
+import { BLUCELESTE, livreaDi, livreaScelta, scegliLivrea } from './livree'
 import { RIONI, storiaDi } from './rioni'
 import { aggiornaPodio, type SulPodio } from './podio'
 import { invitoClassifica, mostraPunti, segnaPunti } from './punti'
@@ -423,6 +423,7 @@ class Gioco {
     }
     this.applicaMeteo()
     this.io = this.nuovoConcorrente('Tu', COLORI_AUTO[this.colore] ?? COLORI_AUTO.rosso, null, 7, this.forma)
+    this.vestiIo() // la livrea e i pezzi scelti si vedono già sull'auto del menu, non solo dal via
     this.rivali = []
     this.dimensioni()
   }
@@ -970,7 +971,7 @@ class Gioco {
     const a = this.io.modello.gruppo, m = this.io.modello, s = Math.sin(a.rotation.y), c = Math.cos(a.rotation.y)
     for (let i = 0; i < 36; i++) { const l = i % 2 ? 1 : -1; this.scena.particelle.fumo(a.position.x + s * m.dietro.z + c * m.dietro.x * l, a.position.y, a.position.z + c * m.dietro.z - s * m.dietro.x * l, 0.5 + Math.random() * 0.5, this.fumoMio && coloreOra(this.fumoMio)) }
   }
-  private vociLivree(): VoceIndice[] { return [...this.indice, ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore })), ...COPPE.map((c) => ({ id: c.id, nome: c.nome, numero: 100 + c.numero, colore: ORO }))].sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99)) }
+  private vociLivree(): VoceIndice[] { return [...this.indice, ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore })), ...COPPE.map((c) => ({ id: c.id, nome: c.nome, numero: 100 + c.numero, colore: ORO })), BLUCELESTE].sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99)) }
 
   private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada' | 'radio') {
     // in diretta la corsa non si ferma e non si rifà da soli

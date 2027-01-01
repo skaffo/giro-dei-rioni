@@ -22,6 +22,11 @@ const SUL_TETTO: Record<string, string> = {
   canoa: '<path d="M6 32q54-16 108 0-54 18-108 0z" fill="#ffc21a"/><ellipse cx="58" cy="30" rx="14" ry="4" fill="#17191d"/><path d="M20 46 100 14" stroke="#c3c8ce" stroke-width="3"/><path d="M16 44l6-6 4 4zM98 12l6 2-4 6z" fill="#00a8e8"/>',
   campanaccio: '<path d="M44 14h32l6 26h10v8H28v-8h10z" fill="#b9873a"/><path d="M40 16q20-16 40 0" fill="none" stroke="#7a3b12" stroke-width="5"/><circle cx="60" cy="47" r="5" fill="#4a3a28"/>',
   resegone: '<path d="M4 54 16 44 22 36l6 4 6-12 6 6 6-14 6 8 6-16 6 10 6-6 6 12 6-6 6 10 8 6 12 12z" fill="#8a8d8c"/><path d="m46 22 6-14 6 10 6-6 4 8-6 2-4-4-6 6-4-6z" fill="#f4f6f8"/>',
+  ponte: '<path d="M8 20h104v5H8z" fill="#5a3a32"/><path d="M22 54Q60 4 98 54" fill="none" stroke="#4a4f5a" stroke-width="5"/><path d="M34 25v16M46 25v-1M60 25V20M74 25v-1M86 25v16M40 25v8M80 25v8" stroke="#4a4f5a" stroke-width="3"/>',
+  torre: '<path d="M44 56V16h32v40z" fill="#b9ad96"/><path d="M42 12h8v6h-8zM56 12h8v6h-8zM70 12h8v6h-8z" fill="#b9ad96"/><path d="M42 16h36v4H42z" fill="#a39780"/><path d="M55 56V44q5-6 10 0v12z" fill="#3a2e22"/>',
+  gerla: '<path d="M36 12h48L70 54H50z" fill="#9a6a35"/><path d="M40 24h40M44 36h32M48 46h24" stroke="#6b4420" stroke-width="3"/><circle cx="46" cy="11" r="6" fill="#6e3a17"/><circle cx="60" cy="9" r="6" fill="#5a2e12"/><circle cx="74" cy="11" r="6" fill="#6e3a17"/>',
+  bidone: '<path d="M42 56V26l8-10v-6h20v6l8 10v30z" fill="#c9ced4"/><path d="M42 36h36" stroke="#9aa2ab" stroke-width="3"/><path d="M40 24q-8 4 0 10M80 24q8 4 0 10" fill="none" stroke="#9aa2ab" stroke-width="3"/>',
+  uva: '<path d="M26 38h68v16H26z" fill="#b07a3c"/><path d="M26 44h68" stroke="#8a5d2c" stroke-width="2"/>' + [[40, 32], [48, 30], [44, 24], [62, 32], [70, 30], [66, 24], [80, 32], [56, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#4b1f4f"/>`).join('') + '<path d="M54 18q8-8 14 0-7 4-14 0z" fill="#4d8a2e"/>',
   agone: '<path d="M26 30q30-24 60 0l14-12-4 12 4 12-14-12q-30 24-60 0z" fill="#9db4c0"/><path d="M26 30q30-24 60 0-30-8-60 0z" fill="#2f6f8c"/><circle cx="37" cy="29" r="2.500" fill="#111318"/>',
 }
 /** il colore del pezzo nei disegnini; l'arcobaleno è una sfumatura sola per tutto il pannello */
@@ -85,7 +90,7 @@ export function apriOfficina(ui: HTMLElement, voci: VoceIndice[], vernice: strin
     if (f === 'colore') { disegnaColori(fuoco); return }
     const m = montati()
     const righe = f === 'disegni'
-      ? tutte.map((l) => ({ id: l.id, nome: l.nome, vinto: l.vinta, su: l.vinta && l.id === livreaScelta(), dice: l.vinta ? l.idea : `Vinci la ${l.id.startsWith('coppa-') ? 'coppa' : 'gara'}`, ico: `<i class="campione" style="background:${vernice};color:${colorDisegno(l.colore, vernice)}">${campione(l.disegno)}</i>` }))
+      ? tutte.map((l) => ({ id: l.id, nome: l.nome, vinto: l.vinta, su: l.vinta && l.id === livreaScelta(), dice: l.vinta ? l.idea : l.id === 'bluceleste' ? 'Vinci la gara in centro a Lecco' : `Vinci la ${l.id.startsWith('coppa-') ? 'coppa' : 'gara'}`, ico: `<i class="campione" style="background:${vernice};color:${colorDisegno(l.colore, vernice)}">${campione(l.disegno)}</i>` }))
       : pezziDi(f).map((p) => ({ id: p.id, nome: p.nome, vinto: p.vinto, su: m[f]?.id === p.id, dice: p.vinto ? p.idea : p.come, ico: `<i class="campione">${DISEGNO[f](p)}</i>` })).sort((a, b) => Number(b.vinto) - Number(a.vinto))
     const su = righe.some((r) => r.su), vinti = righe.filter((r) => r.vinto).length, titolo = f === 'disegni' ? 'Disegni' : FAMIGLIE.find((x) => x[0] === f)![2]
     const nudo = f === 'disegni' ? `<i class="campione" style="background:${vernice}"></i>` : `<i class="campione">${DISEGNO[f](null)}</i>`

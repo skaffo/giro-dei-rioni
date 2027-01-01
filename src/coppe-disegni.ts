@@ -1,4 +1,4 @@
-// Le sei coppe disegnate, a facce piatte come le auto e il logo: oro in quattro toni, uno smalto e la base scura.
+// Le dieci coppe disegnate, a facce piatte come le auto e il logo: oro in quattro toni, uno smalto e la base scura.
 // Niente gradienti né ritagli con id: lo stesso disegno sta più volte nella pagina (presentazione, menu, arrivo).
 
 import programma from './tracciati.json'
@@ -67,5 +67,39 @@ const territorio = manici('M40 58C-6 50 6 118 50 112', 11) + gambo(130, 12)
   + tratto('M56 98Q100 84 144 98Q124 114 100 118Q76 114 56 98', '#f6ecd0', 4)
   + p('M22 38H178V50H22Z', L) + p('M100 38H178V50H100Z', M) + base
 
-const DISEGNI: Record<string, string> = { 'coppa-resegone': resegone, 'coppa-territorio': territorio, 'coppa-lago': lago, 'coppa-ferro': ferro, 'coppa-monti': monti, 'coppa-rioni': rioni }
+// il Lario: una vela bianca sull'acqua, fra due monti
+const lario = manici('M44 56C4 44 0 104 34 108C50 110 56 96 44 90', 10) + gambo(132)
+  + p('M32 40H168C168 92 140 130 100 138C60 130 32 92 32 40Z', M) + p('M100 40H168C168 92 140 130 100 138Z', D) + p('M44 40H62C62 84 72 112 88 134C60 122 44 86 44 40Z', L)
+  + p('M40 64L66 48L86 70L108 52L134 74L160 58C156 96 136 124 100 132C64 124 44 96 40 64Z', '#3f7d4f') + p('M108 52L134 74L160 58C156 96 136 124 100 132L102 60Z', '#2b5a39')
+  + p('M46 92H154C146 112 128 126 100 132C72 126 54 112 46 92Z', '#1c7494') + p('M100 92H154C146 112 128 126 100 132Z', '#125570')
+  + p('M98 60L98 100L74 100Z', '#f4f6f8') + p('M102 66L102 100L118 100Z', '#d3d8df') + p('M82 103H120L114 110H88Z', '#7a520c')
+  + tratto(onda(118, 62, 138, 4), '#cfeaf2', 2.8)
+  + p('M26 30H174V44H26Z', L) + p('M100 30H174V44H100Z', M) + base
+
+// la Valsassina: le Grigne sopra, un abete e i prati dell'alpeggio
+const valsassina = manici('M46 66C8 56 10 118 56 118', 10) + gambo(136)
+  + p('M36 56H164C162 100 140 130 100 140C60 130 38 100 36 56Z', M) + p('M100 56H164C162 100 140 130 100 140Z', D) + p('M46 56H64C66 96 76 120 90 138C62 126 46 98 46 56Z', L)
+  + p('M44 92L70 44L84 66L104 30L124 62L136 50L158 88C152 112 132 130 100 136C68 130 50 112 44 92Z', '#8d96a3') + p('M104 30L124 62L136 50L158 88C152 112 132 130 100 136L106 74Z', '#6b7380')
+  + p('M104 30L112 46L106 44L100 52L96 44Z', '#f4f6f8') + p('M70 44L77 57L72 55L67 62L64 55Z', '#f4f6f8')
+  + p('M48 100Q74 86 100 96Q126 88 154 98C146 118 128 130 100 136C72 130 56 118 48 100Z', '#4d8a3c') + p('M100 96Q126 88 154 98C146 118 128 130 100 136Z', '#356b2a')
+  + p('M76 118L86 92L96 118Z', '#1f4c31') + p('M79 106L86 84L93 106Z', '#2b5a39') + p('M84 118H88V126H84Z', '#5a3a1e')
+  + p('M30 48H170V60H30Z', L) + p('M100 48H170V60H100Z', M) + base
+
+// la Brianza: le colline a file di vigne, come a Montevecchia
+const brianza = manici('M42 60C2 52 6 116 48 112', 10) + gambo(132, 12)
+  + p('M30 44H170C168 92 142 128 100 138C58 128 32 92 30 44Z', M) + p('M100 44H170C168 92 142 128 100 138Z', D) + p('M40 44H58C62 84 72 110 88 134C60 122 42 90 40 44Z', L)
+  + p('M38 80Q70 56 102 72Q132 58 162 76C156 104 134 126 100 132C66 126 44 104 38 80Z', '#6fa640') + p('M102 72Q132 58 162 76C156 104 134 126 100 132Z', '#4f8a2e')
+  + [0, 1, 2, 3].map((i) => tratto(`M${50 + i * 4} ${90 + i * 10}Q100 ${74 + i * 10} ${150 - i * 4} ${88 + i * 10}`, '#2f5f22', 2.6)).join('')
+  + p('M92 66L100 58L108 66V76H92Z', '#f0e6cf') + p('M100 58L108 66V76H100Z', '#d6c9ab') + p('M90 66L100 56L110 66Z', '#b5462d')
+  + p('M24 36H176V48H24Z', L) + p('M100 36H176V48H100Z', M) + base
+
+// l'Adda: il ponte di ferro ad arco sopra il fiume
+const adda = manici('M44 56C2 46 4 110 46 110', 10) + gambo(134, 12)
+  + p('M32 40H168C168 92 140 130 100 138C60 130 32 92 32 40Z', M) + p('M100 40H168C168 92 140 130 100 138Z', D) + p('M44 40H62C62 84 72 112 88 134C60 122 44 86 44 40Z', L)
+  + p('M40 62H160C158 96 138 124 100 132C62 124 42 96 40 62Z', '#8fc7e0') + p('M44 100H156C146 116 128 128 100 132C72 128 54 116 44 100Z', '#1c7494') + p('M100 100H156C146 116 128 128 100 132Z', '#125570')
+  + tratto('M48 72H152', '#4a4f5a', 6) + tratto('M58 100Q100 56 142 100', '#4a4f5a', 5) + tratto('M62 86Q100 52 138 86', '#4a4f5a', 3)
+  + tratto('M70 72L74 92M86 72L88 78M100 72V70M114 72L112 78M130 72L126 92', '#4a4f5a', 2.4)
+  + p('M26 30H174V44H26Z', L) + p('M100 30H174V44H100Z', M) + base
+
+const DISEGNI: Record<string, string> = { 'coppa-lario': lario, 'coppa-valsassina': valsassina, 'coppa-brianza': brianza, 'coppa-adda': adda, 'coppa-resegone': resegone, 'coppa-territorio': territorio, 'coppa-lago': lago, 'coppa-ferro': ferro, 'coppa-monti': monti, 'coppa-rioni': rioni }
 export const disegnoCoppa = (id: string) => `<svg class="coppa-disegno" viewBox="0 -2 200 248" aria-hidden="true">${DISEGNI[id] ?? ''}</svg>`

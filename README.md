@@ -36,7 +36,8 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **Nebbia di valle** (`src/nebbia.ts`): è uno strato con una cima. Salendo ai Resinelli se ne esce, e sopra c'è il sole.
 - **Presentazione della gara** (`src/intro.ts`): tre riprese prima del semaforo, circa 5,5 secondi, si salta con un tocco e si spegne dalle impostazioni (`?intro=no`).
 - **Disegni da vincere** (`src/livree.ts`; nei testi del gioco si dice «disegno», non «livrea»): ogni gara vinta regala il disegno di quel posto, da mettere su qualunque auto. Non cambia come va.
-- **Officina** (`src/officina.ts`, `src/premi.ts`, `src/pezzi.ts`): vernici, cerchi, fumo colorato, fiamme, luci, neon sulla carrozzeria, oggetti sul tetto e numero di gara. Ogni premio dice come si vince (punti, gare, coppe, cartoline, piloti battuti); un tocco monta, un altro toglie. Solo estetica.
+  Il **Bluceleste** non è di una gara: strisce celesti larghe come una maglia (disegno 14), che sull'auto blu fanno i colori della squadra della città; si apre vincendo in centro. Solo i colori: niente nome, stemma o scritte della società, che sono marchi suoi. Disegno e pezzi scelti si vedono già sull'auto del menu.
+- **Officina** (`src/officina.ts`, `src/premi.ts`, `src/pezzi.ts`): vernici, cerchi, fumo colorato, fiamme, luci, neon sulla carrozzeria, oggetti sul tetto (fra gli ultimi il ponte San Michele, la torre di Corenno, la gerla, il bidone del latte e la cassetta d'uva, uno per gara extra) e numero di gara. Ogni premio dice come si vince (punti, gare, coppe, cartoline, piloti battuti); un tocco monta, un altro toglie. Solo estetica.
 - **In diretta contro un amico** (`src/duello.ts`): dal menu si crea la corsa e si manda il link; si parte affiancati, ognuno dal suo schermo, sui sedici rioni. Passa da Supabase Realtime con la sola chiave pubblica, senza salvare niente. Non dà punti.
 - **Radio** (`src/radio.ts`): stazioni italiane in diretta dai flussi pubblici delle emittenti, dal menu, in gara (tasto N) e in pausa. Volume suo, staccato da quello del gioco; ricorda la stazione e se era accesa. Si sente in gara e, nel menu, solo col suo pannello aperto. Dove l'emittente lo trasmette (RTL 102.5, Radio Freccia) si legge il brano in onda: solo artista e titolo. «La tua musica» lascia suonare un'altra app: Spotify non si può integrare perché le sue regole vietano i giochi.
 - **Classifica a punti** (`src/punti.ts`): gare e coppe danno 10-8-6-5-4-3-2-1 punti, per il livello (1, 2 o 3) e per tre nelle coppe; di ognuna resta il risultato migliore.
@@ -136,8 +137,8 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
   tempo; dalla seconda si parte in ordine rovesciato di classifica, quindi chi è in testa parte in fondo. Niente qualifica. A pari
   punti conta chi ha vinto di più, poi l'ultima gara. I risultati si salvano a ogni arrivo (`giro.coppa.<id>`): si può smettere e
   riprendere. Chi vince ha un disegno d'oro. In una coppa il titolo del menu è la coppa, si vedono
-  solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le sei coppe
-  sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
+  solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le dieci coppe
+  (le quattro delle gare extra: Lario, Valsassina, Brianza, Adda) sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
 - **Carriera e libera** (`src/carriera.ts`): in carriera si parte con quattro auto (Gerenzone, Varrone, Menico, Caldone) e le altre 44 si vincono: una
   per ognuna delle prime 21 gare e delle prime 4 coppe (le gare 22–26 e le coppe del Resegone e del Territorio danno solo il disegno: le 48 auto sono già tutte assegnate), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 20.
   Il menu dice che cosa c'è in palio, il parco chiuso mostra le auto da vincere in sagoma e come si aprono. In libera sono tutte aperte; si passa
@@ -364,6 +365,20 @@ python3 scripts/piste-rioni.py --scarica --riquadro 9.44,45.75,9.56,45.815 --cac
 python3 scripts/piste-rioni.py --scarica --riquadro 9.33,45.68,9.42,45.735 --cache ~/.cache/giro-brianza __nessuna__    # montevecchia-1, montevecchia-2
 ```
 poi `piste-rioni.py --cache …` con i settori, diario, facciate, territorio, fondo e tracciati. Le porte sono luoghi veri di Overture Maps a pochi metri dalla strada.
+
+**Dervio – Colico** (gara 34) continua la sponda est in cima al lago sulla provinciale vecchia: Dervio, il castello di Corenno Plinio, Dorio, Piona
+e Colico (10,2 km). **Dervio – Valvarrone** (gara 35) sale da Dervio per i tornanti della provinciale 67 a Vestreno e Sueglio, e dopo la galleria
+corre a mezza costa fino a Tremenico (9,9 km, da 268 a 845 m; la galleria resta fra il secondo e il terzo settore). **Bellano – Vendrogno**
+(gara 36) sale da Bellano per la provinciale 66 a Vendrogno e attraversa la Muggiasca fino a San Martino, sopra la Valsassina (15,4 km, da 290 a 999 m).
+**Brivio – Paderno** (gara 37) scende lungo l'Adda per Arlate, Imbersago e Robbiate fino alla testa del ponte San Michele (7,6 km).
+**Galbiate – Campsirago** (gara 38) va da Galbiate per Villa Vergano ed Ello a Colle Brianza e sulla strada del colle fino a Campsirago (11 km).
+Per trovare le gallerie e dove cade ogni luogo lungo il percorso serve la geometria vera dei tratti coperti (`road_flags` di Overture, con `between`).
+```
+python3 scripts/piste-rioni.py --scarica --riquadro 9.27,46.0,9.42,46.145 --cache ~/.cache/giro-alto __nessuna__      # colico-*, valvarrone-*, vendrogno-*
+python3 scripts/piste-rioni.py --scarica --riquadro 9.40,45.67,9.48,45.755 --cache ~/.cache/giro-adda __nessuna__     # adda-1 … adda-3
+python3 scripts/piste-rioni.py --scarica --riquadro 9.33,45.745,9.42,45.82 --cache ~/.cache/giro-colle __nessuna__    # campsirago-1 … campsirago-3
+```
+La carta del territorio (`scripts/mappe.json`) arriva ora da Paderno a Colico: l'acqua è quella di Overture per tutto il riquadro.
 
 I percorsi più mossi dei rioni si cercano con `python3 scripts/cerca-giri.py --cache CARTELLA <tappa>`: cammina a caso sulle vie con un nome,
 scarta i rettilinei lunghi e i ritorni sulla stessa via, e disegna le proposte accanto al percorso di adesso (`--uscita CARTELLA`).
@@ -1159,5 +1174,5 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 - `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
   `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
   continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
-- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 33 gare;
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 38 gare;
   la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.

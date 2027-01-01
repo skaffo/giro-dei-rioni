@@ -40,7 +40,7 @@ const TUTTI: Record<Famiglia, [string, string, string, string, Regola][]> = {
   ],
   fiamme: [
     ['rosse', 'Rosse', '#ff5a10', 'Dallo scarico, a ogni cambiata', lunghe(1)], ['blu', 'Blu', '#2f8cff', 'Dallo scarico, a ogni cambiata', lunghe(2)], ['verdi', 'Verdi', '#3cff6a', 'Dallo scarico, a ogni cambiata', lunghe(4)], ['viola', 'Viola', '#b04cff', 'Dallo scarico, a ogni cambiata', lunghe(6)],
-    ['rosa', 'Rosa', '#ff5ab8', 'Dallo scarico, a ogni cambiata', lunghe(3)], ['arcobaleno', 'Arcobaleno', ARCOBALENO, 'Ogni cambiata un colore', lunghe(8)],
+    ['rosa', 'Rosa', '#ff5ab8', 'Dallo scarico, a ogni cambiata', lunghe(3)], ['arcobaleno', 'Arcobaleno', ARCOBALENO, 'Ogni cambiata un colore', lunghe(8)], ['oro', 'Oro', '#ffc21a', 'Per chi ha corso tutto il territorio', lunghe(14)],
   ],
   neon: [
     ['azzurro', 'Azzurro', '#19c8ff', 'Linee accese sulla carrozzeria', gare(1)], ['verde', 'Verde', '#3dff2e', 'Linee accese sulla carrozzeria', gare(2)], ['fucsia', 'Fucsia', '#ff1fb4', 'Linee accese sulla carrozzeria', gare(4)],
@@ -52,12 +52,13 @@ const TUTTI: Record<Famiglia, [string, string, string, string, Regola][]> = {
     ['azzurri', 'Azzurri', '#00a8e8', 'Il lago quando tira la breva', gare(8)], ['verdi', 'Verdi', '#00a850', 'I prati di Morterone', gare(12)], ['arancio', 'Arancio', '#ff5a00', 'Il colore delle transenne', gare(16)],
     ['viola', 'Viola', '#7a22d8', 'Non passano inosservati', gare(20)], ['oro', 'Oro', '#d9a21b', 'Per chi vince le coppe', conCoppe(2)],
     ['neri', 'Neri', '#15171b', 'Eleganti e cattivi', gare(2)], ['rosa', 'Rosa', '#ff4f9a', 'Il tramonto sul Resegone', gare(4)], ['turchesi', 'Turchesi', '#00c8b4', 'L’acqua del Meria', gare(7)], ['lime', 'Lime', '#b4f000', 'Più fluo di così no', gare(10)],
+    ['bronzo', 'Bronzo', '#a6682a', 'Come le campane di San Nicolò', gare(25)], ['argento', 'Argento', '#c9ced4', 'Il bidone del latte', conCoppe(5)],
     ['arcobaleno', 'Arcobaleno', ARCOBALENO, 'Cambiano colore da soli', conCoppe(3)],
   ],
   fumo: [
     ['azzurro', 'Azzurro', '#3fb4f0', 'Aria di lago', carte(5)], ['arancio', 'Arancio', '#ff7a1c', 'Il ferro nella fucina', carte(12)], ['verde', 'Verde', '#3ccf5a', 'Bosco in curva', carte(20)],
     ['rosa', 'Rosa', '#ff6fb0', 'Il Resegone al tramonto', carte(30)], ['rosso', 'Rosso', '#f0282d', 'Brace viva', carte(40)],
-    ['giallo', 'Giallo', '#ffd21c', 'Polenta in curva', carte(16)], ['viola', 'Viola', '#9b5cff', 'Una magia', carte(25)], ['turchese', 'Turchese', '#1fd6c4', 'Acqua di torrente', carte(35)], ['arcobaleno', 'Arcobaleno', ARCOBALENO, 'Tutti i colori in una sbandata', carte(48)],
+    ['giallo', 'Giallo', '#ffd21c', 'Polenta in curva', carte(16)], ['viola', 'Viola', '#9b5cff', 'Una magia', carte(25)], ['turchese', 'Turchese', '#1fd6c4', 'Acqua di torrente', carte(35)], ['bianco', 'Bianco', '#eef2f6', 'La nebbia sul lago', carte(60)], ['arcobaleno', 'Arcobaleno', ARCOBALENO, 'Tutti i colori in una sbandata', carte(48)],
   ],
   luci: [
     ['azzurra', 'Azzurra', '#18b4ff', 'Di notte colora la strada', rivali(1)], ['verde', 'Verde', '#25ff6a', 'Di notte colora la strada', rivali(3)], ['rossa', 'Rossa', '#ff2020', 'Di notte colora la strada', rivali(6)],
@@ -72,6 +73,9 @@ const TUTTI: Record<Famiglia, [string, string, string, string, Regola][]> = {
     ['salvagente', 'Il salvagente', 'salvagente', 'Per il lago di Annone', in_('lago-annone', 'il Giro del lago di Annone')], ['coppa', 'La coppa', 'coppa', 'Quella grande, dei Rioni', in_('coppa-rioni', 'il Gran Giro dei Rioni')],
     ['bici', 'La bici da corsa', 'bici', 'Sul portabici, verso il Ghisallo', sfide(5)], ['canoa', 'La canoa', 'canoa', 'Per un giro sul lago all’alba', crono(6)],
     ['campanaccio', 'Il campanaccio', 'campanaccio', 'Quello delle mucche negli alpeggi', in_('val-san-martino', 'la Val San Martino')], ['resegone', 'Il Resegone', 'resegone', 'Le sue punte in miniatura', punti(500)],
+    ['ponte', 'Il ponte di ferro', 'ponte', 'Il San Michele, sopra l’Adda', in_('brivio-paderno', 'la Brivio – Paderno')], ['torre', 'La torre', 'torre', 'Il castello di Corenno Plinio', in_('dervio-colico', 'la Dervio – Colico')],
+    ['gerla', 'La gerla', 'gerla', 'Le castagne della Valvarrone', in_('dervio-valvarrone', 'la Dervio – Valvarrone')], ['bidone', 'Il bidone del latte', 'bidone', 'Dagli alpeggi della Muggiasca', in_('bellano-vendrogno', 'la Bellano – Vendrogno')],
+    ['uva', 'La cassetta d’uva', 'uva', 'Dalle vigne di Montevecchia', in_('cernusco-montevecchia', 'la Cernusco – Montevecchia')],
   ],
 }
 export const FAMIGLIE: [Famiglia, string, string][] = [['vernice', 'Vernice', 'Vernice'], ['cerchi', 'Cerchi', 'Cerchi'], ['fumo', 'Fumo', 'Fumo delle gomme'], ['fiamme', 'Fiamme', 'Fiamme dallo scarico'], ['luci', 'Luci', 'Luce sotto l’auto'], ['neon', 'Neon', 'Neon sulla carrozzeria'], ['tetto', 'Tetto', 'Sul tetto']]

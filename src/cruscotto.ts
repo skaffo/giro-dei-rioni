@@ -32,7 +32,7 @@ interface Dati {
   coppe?: { coppa: string; finite: number; vinte: number }[]
   podi?: { nome: string; volto: string; podi: number; primi: number }[]
 }
-const COPPE: Record<string, string> = { 'coppa-lago': 'Coppa del Lago', 'coppa-ferro': 'Coppa del Ferro', 'coppa-monti': 'Coppa dei Monti', 'coppa-resegone': 'Coppa del Resegone', 'coppa-territorio': 'Coppa del Territorio', 'coppa-rioni': 'Gran Giro dei Rioni' }
+const COPPE: Record<string, string> = { 'coppa-lago': 'Coppa del Lago', 'coppa-ferro': 'Coppa del Ferro', 'coppa-monti': 'Coppa dei Monti', 'coppa-resegone': 'Coppa del Resegone', 'coppa-territorio': 'Coppa del Territorio', 'coppa-rioni': 'Gran Giro dei Rioni', 'coppa-lario': 'Coppa del Lario', 'coppa-valsassina': 'Coppa della Valsassina', 'coppa-brianza': 'Coppa della Brianza', 'coppa-adda': 'Coppa dell’Adda' }
 const GIORNI = ['', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
 
 const radice = document.getElementById('cruscotto')!

@@ -30,7 +30,7 @@ const LUNGHE = RALLY.map((r) => ({ ...r.prove[0], numero: r.numero, lunga: true,
 const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE].sort((a, b) => a.numero - b.numero)
 const posto = (t: { id: string }) => GARE.findIndex((g) => g.id === t.id)
 /** I paesi scritti sulla carta grande: nome, dove, e se la scritta finisce lì invece di cominciare. */
-const PAESI: [string, number, number, boolean?][] = [['Lecco', 457, 716, true], ['Olginate', 506, 941, true], ['Mandello', 318, 513], ['Ballabio', 515, 600, true], ['Introbio', 612, 345], ['Premana', 540, 85], ['Resinelli', 465, 539], ['Morterone', 671, 661], ['Carenno', 647, 912], ['Oggiono', 343, 941, true], ['Onno', 213, 535, true], ['Valmadrera', 370, 746, true], ['Barzio', 636, 422], ['Montevecchia', 375, 1178, true]]
+const PAESI: [string, number, number, boolean?][] = [['Lecco', 466, 839, true], ['Olginate', 505, 1016, true], ['Mandello', 357, 679], ['Ballabio', 512, 748, true], ['Introbio', 589, 547], ['Premana', 531, 343], ['Resinelli', 473, 700], ['Morterone', 635, 796], ['Carenno', 616, 992], ['Oggiono', 377, 1016, true], ['Onno', 274, 697, true], ['Valmadrera', 397, 862, true], ['Barzio', 607, 607], ['Montevecchia', 402, 1201, true], ['Colico', 443, 138], ['Dervio', 302, 290, true], ['Bellano', 300, 376, true], ['Brivio', 576, 1129], ['Paderno', 572, 1275]]
 /** Il profilo in fondo alla pagina è una salita vera: Ballabio – Piani Resinelli. */
 const SALITA = GARE.find((g) => g.id === 'ballabio-resinelli')!
 /** Quanto è alta l'altimetria nel suo disegno (un'unità ogni due metri, sette nelle gare lunghe): si mostra solo quella, senza vuoto sopra. */
@@ -107,11 +107,11 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${programma.map((t) => numero(posto(t), t.n)).join('')}</svg>
       </div><div class="territorio">
-        <img src="./landing/mappa-territorio.webp" alt="Carta in rilievo del ramo lecchese del lago, della Valsassina e della Brianza, con i percorsi delle gare lunghe" width="1200" height="1550" loading="lazy" decoding="async">
+        <img src="./landing/mappa-territorio.webp" alt="Carta in rilievo del lago da Colico a Lecco, della Valsassina, della Brianza e dell’Adda, con i percorsi delle gare lunghe" width="1200" height="1552" loading="lazy" decoding="async">
         <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
-          ${LUNGHE.map((t, i) => numero(posto(t), [[570, 845], [565, 573], [434, 539], [547, 757], [437, 795], [392, 831], [630, 599], [266, 593], [620, 878], [273, 861], [417, 778], [340, 271], [708, 559], [614, 794], [293, 401], [720, 972], [525, 1222]][i] ?? null)).join('')}</svg>
+          ${LUNGHE.map((t, i) => numero(posto(t), [[555, 940], [551, 726], [448, 700], [537, 871], [450, 901], [415, 929], [603, 747], [316, 742], [594, 966], [321, 953], [435, 887], [374, 489], [664, 716], [589, 900], [337, 591], [673, 1039], [450, 1214], [401, 207], [406, 260], [398, 405], [598, 1205], [460, 1039]][i] ?? null)).join('')}</svg>
       </div></div>
       <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
         ${[false, true].map((extra) => `${extra ? '<h3>Extra, le più lunghe</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>
@@ -120,7 +120,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
             <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : aDove(esc(t.nome))}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
     ${fasciaLanding(suColore)}
-    <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Sei coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
+    <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Dieci coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
     <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo.</p>
       ${bottoneMio('l-mio')}

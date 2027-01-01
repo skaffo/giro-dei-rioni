@@ -95,6 +95,34 @@ const OGGETTI: Record<string, () => THREE.BufferGeometry[]> = {
     for (let i = 0; i < q.count; i++) if (q.getY(i) > 0.4) c.setXYZ(i, neve.r, neve.g, neve.b)
     return [sasso, cassa(0, 0.035, 0, 0.26, 0.07, 1.3, '#5b4a3a'), cassa(0, 0.073, 0, 0.27, 0.01, 1.31, '#2f6f2f')]
   },
+  ponte: () => {
+    // il ponte San Michele di Paderno: l'arco di ferro sotto l'impalcato dritto, coi montanti che li legano
+    const ferro = '#4a4f5a', R = 0.42, arco = (z: number) => 0.06 + Math.sqrt(Math.max(0, R * R - z * z))
+    return [cassa(0, 0.03, 0, 0.26, 0.06, 1.3, '#17191d'), ...[-0.08, 0.08].map((x) => tinto(new THREE.TorusGeometry(R, 0.02, 6, 28, Math.PI).rotateY(Math.PI / 2).translate(x, 0.06, 0), ferro)),
+      cassa(0, R + 0.1, 0, 0.26, 0.035, 1.24, '#5a3a32'), ...[-0.13, 0.13].map((x) => cassa(x, R + 0.15, 0, 0.012, 0.07, 1.24, ferro)),
+      ...[-0.56, -0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36, 0.56].flatMap((z) => [-0.08, 0.08].map((x) => tubo([x, Math.abs(z) > R ? 0.06 : arco(z), z], [x, R + 0.09, z], 0.009, ferro)))]
+  },
+  torre: () => {
+    // la torre merlata del castello di Corenno Plinio, in sasso
+    const sasso = '#b9ad96', lato = 0.3
+    return [cassa(0, 0.03, 0, 0.42, 0.06, 0.42, '#2f6f2f'), cassa(0, 0.34, 0, lato, 0.56, lato, sasso), cassa(0, 0.64, 0, lato + 0.04, 0.04, lato + 0.04, '#a39780'),
+      ...[-0.12, 0, 0.12].flatMap((k) => [cassa(k, 0.71, 0.15, 0.06, 0.1, 0.04, sasso), cassa(k, 0.71, -0.15, 0.06, 0.1, 0.04, sasso), cassa(0.15, 0.71, k, 0.04, 0.1, 0.06, sasso), cassa(-0.15, 0.71, k, 0.04, 0.1, 0.06, sasso)]),
+      cassa(0, 0.24, lato / 2 + 0.002, 0.08, 0.14, 0.01, '#3a2e22'), cassa(0, 0.48, lato / 2 + 0.002, 0.04, 0.08, 0.01, '#2a2520')]
+  },
+  gerla: () => [cassa(0, 0.03, 0, 0.36, 0.06, 0.36, '#17191d'), tornito([[0.06, 0.06], [0.1, 0.07], [0.15, 0.25], [0.2, 0.5], [0.205, 0.53], [0.19, 0.52], [0.05, 0.07]], '#9a6a35', 18),
+    ...[0.2, 0.32, 0.44].map((y) => tinto(new THREE.TorusGeometry(0.07 + y * 0.27, 0.008, 4, 18).rotateX(Math.PI / 2).translate(0, y, 0), '#6b4420')),
+    ...[[0, 0], [0.08, 0.03], [-0.07, 0.05], [0.03, -0.08], [-0.05, -0.06], [0.1, -0.05], [-0.11, -0.01], [0.04, 0.1]].map(([x, z], i) => tinto(new THREE.SphereGeometry(0.045, 8, 6).scale(1, 0.8, 1).translate(x, 0.52 + (i % 3) * 0.015, z), i % 2 ? '#5a2e12' : '#6e3a17'))],
+  bidone: () => [cassa(0, 0.03, 0, 0.36, 0.06, 0.36, '#17191d'), tornito([[0, 0.06], [0.14, 0.06], [0.15, 0.08], [0.15, 0.36], [0.1, 0.44], [0.075, 0.5], [0.075, 0.53], [0.095, 0.535], [0.095, 0.56], [0, 0.57]], '#c9ced4', 22),
+    tinto(new THREE.TorusGeometry(0.152, 0.008, 4, 24).rotateX(Math.PI / 2).translate(0, 0.2, 0), '#9aa2ab'), ...[-1, 1].map((s) => tinto(new THREE.TorusGeometry(0.045, 0.01, 6, 12, Math.PI).rotateY(Math.PI / 2).translate(s * 0.13, 0.4, 0), '#9aa2ab'))],
+  uva: () => {
+    // la cassetta di legno della vendemmia, piena di grappoli, con qualche foglia
+    const acini: THREE.BufferGeometry[] = []
+    for (const [cx, cz] of [[-0.1, -0.08], [0.1, -0.07], [-0.08, 0.09], [0.09, 0.08], [0, 0]]) {
+      for (let k = 0; k < 14; k++) { const a = k * 2.4, r = 0.02 + (k % 5) * 0.012; acini.push(tinto(new THREE.SphereGeometry(0.03, 7, 5).translate(cx + Math.cos(a) * r, 0.2 + (k % 4) * 0.02, cz + Math.sin(a) * r * 1.3), k % 3 ? '#4b1f4f' : '#5d2a62')) }
+    }
+    return [cassa(0, 0.03, 0, 0.36, 0.06, 0.36, '#17191d'), cassa(0, 0.065, 0, 0.44, 0.01, 0.34, '#b07a3c'), ...[-1, 1].flatMap((s) => [cassa(s * 0.215, 0.13, 0, 0.012, 0.12, 0.34, '#b07a3c'), cassa(0, 0.13, s * 0.165, 0.44, 0.12, 0.012, '#c48c48')]),
+      ...acini, ...[[-0.15, 0.1, 0.6], [0.14, -0.12, -0.5], [0.02, 0.13, 0.2]].map(([x, z, r]) => tinto(new THREE.CircleGeometry(0.06, 6).rotateX(-Math.PI / 2 + 0.3).rotateY(r).translate(x, 0.27, z), '#4d8a2e'))]
+  },
   coppa: () => [cassa(0, 0.06, 0, 0.3, 0.12, 0.3, '#17191d'), tornito([[0, 0.12], [0.12, 0.12], [0.11, 0.16], [0.035, 0.2], [0.03, 0.3], [0.09, 0.35], [0.19, 0.46], [0.22, 0.64], [0.235, 0.66], [0.21, 0.66], [0.17, 0.48], [0, 0.42]], '#e0a91e', 26),
     ...[-1, 1].map((s) => tinto(new THREE.TorusGeometry(0.1, 0.02, 8, 18, Math.PI * 1.15).rotateZ(-Math.PI / 2 - 0.2).scale(s, 1, 1).translate(s * 0.2, 0.54, 0), '#e0a91e'))],
 }

@@ -911,11 +911,11 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .l-coppe-testa { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0 48px; padding: 0 var(--lato) 20px; }
 #landing .l-coppe h2 { padding: clamp(28px, 5vh, 52px) 0 8px; } .l-coppe p { margin: 0 0 8px; max-width: 31em; font: 500 clamp(18px, 1.5vw, 21px)/1.3 var(--testo); }
 /* le coppe in piedi su un podio: la più lunga sul gradino più alto */
-.l-coppe > div:last-child { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 12px var(--lato) 0; }
+.l-coppe > div:last-child { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: 34px 6px; padding: 12px var(--lato) 0; }
 #landing .l-coppe button { display: grid; justify-items: center; padding: 0; border: 0; background: none; color: #fff; text-align: left; }
 .l-coppe .coppa-disegno { width: min(74%, 250px); margin-bottom: -1px; transition: transform 0.3s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 100%; }
 .l-coppe .gradino { display: grid; grid-template-rows: auto 1fr auto auto; gap: 12px; width: 100%; min-height: 250px; box-sizing: border-box; padding: 18px 22px 22px; background: var(--nero); --taglio: 20px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--taglio)), calc(100% - var(--taglio)) 100%, 0 100%); transition: background 0.2s; }
-.l-coppe button:nth-child(2) .gradino { min-height: 270px; } .l-coppe button:nth-child(3) .gradino { min-height: 290px; } .l-coppe button:nth-child(4) .gradino { min-height: 310px; } .l-coppe button:nth-child(5) .gradino { min-height: 330px; } .l-coppe button:nth-child(6) .gradino { min-height: 350px; }
+.l-coppe button:nth-child(5n+2) .gradino { min-height: 270px; } .l-coppe button:nth-child(5n+3) .gradino { min-height: 290px; } .l-coppe button:nth-child(5n+4) .gradino { min-height: 310px; } .l-coppe button:nth-child(5n) .gradino { min-height: 330px; }
 #landing .l-coppe button:is(:hover, :focus-visible) .coppa-disegno { transform: scale(1.06) rotate(-2deg); } #landing .l-coppe button:is(:hover, :focus-visible) .si-corre { background: #fff; color: var(--nero); }
 .l-coppe b { font: italic 900 clamp(28px, 2.5vw, 38px)/1 var(--titoli); } .l-coppe ol { margin: 0; padding: 0; list-style: none; counter-reset: g; font: 600 20px/1.35 var(--testo); }
 .l-coppe li:not(.ancora)::before { counter-increment: g; content: counter(g); display: inline-block; width: 1.1em; font: italic 900 20px/1 var(--titoli); } .l-coppe .ancora { font-weight: 500; }
@@ -1371,8 +1371,8 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 @media (max-height: 640px) and (orientation: landscape) { .pausa-gioco { grid-template-columns: minmax(300px, 1.1fr) minmax(220px, 1fr); gap: 24px; padding-block: 10px; } .pausa-gioco h2 { font-size: 40px; margin-bottom: 6px; } .pausa-gioco nav { gap: 2px; } #interfaccia .pausa-gioco .pg-voce { min-height: 46px; padding: 0 12px 2px; } .pg-voce b { font-size: 23px; } .pg-voce small { font-size: 15px; } .pg-scelta em { font-size: 19px; min-width: 86px; } #interfaccia .pausa-gioco .pg-scelta button { height: 44px; width: 44px; } .pausa-gioco aside { gap: 8px; } .pg-mappa { height: 34vh; } .pausa-gioco h3 { font-size: 28px; } .pausa-gioco dl { gap: 4px 20px; } .pausa-gioco dt { font-size: 15px; } .pausa-gioco dd { font-size: 23px; } .pg-sopra { font-size: 17px; } }
 @media (max-width: 380px) { .pg-scelta em { min-width: 88px; font-size: 20px; } #interfaccia .pausa-gioco .pg-scelta { gap: 6px; } #interfaccia .pausa-gioco .pg-scelta button { width: 44px; } }
 
-/* sei coppe: in fila sugli schermi larghi, tre per riga su quelli medi, due sui telefoni */
-@media (max-width: 1500px) and (min-width: 1001px) { .l-coppe > div:last-child { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 6px; } .l-coppe .coppa-disegno { width: min(52%, 210px); } .l-coppe button:nth-child(n) .gradino { min-height: 262px; } }
+/* dieci coppe: cinque per riga sugli schermi larghi e medi, due sui telefoni */
+@media (max-width: 1500px) and (min-width: 1001px) { .l-coppe > div:last-child { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 34px 6px; } .l-coppe .coppa-disegno { width: min(52%, 210px); } .l-coppe button:nth-child(n) .gradino { min-height: 262px; } }
 
 /* ======================================================================= la guida «Come si gioca» (info.ts) */
 .impostazioni.info .foglio:has(.g-indice) { width: min(860px, 100%); }
