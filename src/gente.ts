@@ -20,7 +20,7 @@ import { suonoFolla } from './folla-audio'
 export const COSE = ['ambulanza', 'carroattrezzi', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'cipresso',
   'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo',
   'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio', 'cappelletta', 'legna',
-  'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore'] as const
+  'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore', 'pecora', 'capra', 'gatto'] as const
 const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore'])
 /** da vestire o verniciare: la parte magenta prende il colore del pezzo */
 const DIPINTI = new Set<string>(['utilitaria', 'scooter', 'tenda'])
@@ -223,7 +223,7 @@ interface Pezzo {
   pioggia?: Cosa; neve?: Cosa
 }
 /** fin dove si disegna (m): i pezzi piccoli spariscono prima */
-const VISTA: Partial<Record<Cosa, number>> = { cipresso: 1e9, comignolo: 240, balcone: 150, portone: 170, tenda: 190, fioriera: 90, scooter: 110, tavolino: 120, legna: 110, cappelletta: 210, utilitaria: 200, furgone: 200, ambulanza: 250, carroattrezzi: 250, tribuna: 260, podio: 220 }
+const VISTA: Partial<Record<Cosa, number>> = { gatto: 70, cipresso: 1e9, comignolo: 240, balcone: 150, portone: 170, tenda: 190, fioriera: 90, scooter: 110, tavolino: 120, legna: 110, cappelletta: 210, utilitaria: 200, furgone: 200, ambulanza: 250, carroattrezzi: 250, tribuna: 260, podio: 220 }
 
 export class Gente {
   private pezzi: Pezzo[] = []
@@ -445,25 +445,37 @@ export class Gente {
     }
   }
 
-  /** In montagna: mucche in gruppo sui prati aperti, qualche capriolo più in là, vicino al bosco. */
+  /** In montagna: mucche in gruppo sui prati aperti, greggi di pecore, capre camosciate a gruppetti dove il prato è
+   *  più ripido (loro ci vanno), qualche capriolo più in là, vicino al bosco. */
   private pascoli(suolo: Suolo, quanti: number) {
     const p = this.pista
-    const metti = (cosa: 'mucca' | 'capriolo', x: number, z: number, spazio: number) => {
+    const ALTA: Record<string, number> = { mucca: 1.45, capriolo: 1.3, pecora: 0.95, capra: 1.05 }, RIPIDO: Record<string, number> = { mucca: 0.3, capriolo: 0.5, pecora: 0.4, capra: 0.75 }
+    const metti = (cosa: 'mucca' | 'capriolo' | 'pecora' | 'capra', x: number, z: number, spazio: number) => {
       const y = p.quotaTerreno(x, z), pende = Math.hypot(p.quotaTerreno(x + 1.5, z) - p.quotaTerreno(x - 1.5, z), p.quotaTerreno(x, z + 1.5) - p.quotaTerreno(x, z - 1.5)) / 3
-      if (pende > (cosa === 'mucca' ? 0.3 : 0.5) || suolo.uso(x, z) || !suolo.verde(x, z) || !this.libero(x, z, 3) || p.sullaStrada(x, z, 3) || y < (p.dati.acqua ?? -1e9) + 1) return false
+      if (pende > RIPIDO[cosa] || suolo.uso(x, z) || (cosa !== 'capra' && !suolo.verde(x, z)) || !this.libero(x, z, 3) || p.sullaStrada(x, z, 3) || y < (p.dati.acqua ?? -1e9) + 1) return false
       if (this.pezzi.some((q) => Math.hypot(q.x - x, q.z - z) < spazio)) return false
       const k = 0.9 + this.caso() * 0.18
-      this.metti(cosa, x, y - 0.03, z, this.caso() * 6.28, undefined, k).vita = [7, this.caso(), 1, cosa === 'mucca' ? 1.45 : 1.3]
+      this.metti(cosa, x, y - 0.03, z, this.caso() * 6.28, undefined, k).vita = [7, this.caso(), 1, ALTA[cosa]]
       return true
     }
-    let mandrie = 0, soli = 0
+    let mandrie = 0, greggi = 0, capre = 0, soli = 0
     for (let s = 50; s < p.traguardo - 40; s += 30) for (const lato of [-1, 1]) {
       const a = p.a(s), punto = (o: number, avanti = 0) => [a.x - a.tz * (a.w / 2 + o) * lato + a.tx * avanti, a.z + a.tx * (a.w / 2 + o) * lato + a.tz * avanti] as const
-      if (mandrie < 5 * quanti && this.caso() < 0.5) {
+      const c = this.caso()
+      if (mandrie < 5 * quanti && c < 0.4) {
         let n = 0
         for (let k = 0; k < 9 && n < 6; k++) if (metti('mucca', ...punto(9 + this.caso() * 20, (this.caso() - 0.5) * 26), 3.4)) n++
         if (n) mandrie++
-      } else if (soli < 7 * quanti && this.caso() < 0.35) for (let k = 0; k < 2; k++) if (metti('capriolo', ...punto(14 + this.caso() * 24, (this.caso() - 0.5) * 8), 2.5)) soli++
+      } else if (greggi < 2 * quanti && c < 0.52) {
+        // il gregge sta stretto: da 8 a 18 pecore in una ventina di metri
+        let n = 0
+        for (let k = 0; k < 40 && n < 8 + 10 * this.caso(); k++) if (metti('pecora', ...punto(8 + this.caso() * 18, (this.caso() - 0.5) * 22), 1.5)) n++
+        if (n) greggi++
+      } else if (capre < 3 * quanti && c < 0.62) {
+        let n = 0
+        for (let k = 0; k < 16 && n < 3 + 3 * this.caso(); k++) if (metti('capra', ...punto(10 + this.caso() * 22, (this.caso() - 0.5) * 16), 1.8)) n++
+        if (n) capre++
+      } else if (soli < 7 * quanti && c < 0.8) for (let k = 0; k < 2; k++) if (metti('capriolo', ...punto(14 + this.caso() * 24, (this.caso() - 0.5) * 8), 2.5)) soli++
     }
   }
 

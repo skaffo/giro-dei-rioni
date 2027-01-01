@@ -47,6 +47,9 @@ const COSE = {
   // animali: `lungo` li gira lungo z, `bestia` = forma morbida come le persone
   passeggio: { lungo: 0.95, dove: [1536, 4608, 256], bestia: true, triangoli: 1400 }, mucca: { lungo: 2.35, dove: [1536, 4864, 256], bestia: true, triangoli: 2200 },
   capriolo: { lungo: 1.2, dove: [1792, 4608, 256], bestia: true, triangoli: 1800 },
+  // in montagna le pecore e le capre camosciate delle Alpi; in paese il gatto tigrato seduto sui muretti
+  pecora: { lungo: 1.2, dove: [1024, 5120, 256], bestia: true, triangoli: 1800 }, capra: { lungo: 1.15, dove: [1280, 5120, 256], bestia: true, triangoli: 1800 },
+  gatto: { alto: 0.34, dove: [1536, 5120, 256], bestia: true, triangoli: 1200 },
   // il cane di casa: un pastore tricolore vero, con la bandana dei fenicotteri (due viste da foto, poi il modello)
   pastore: { lungo: 1.12, dove: [0, 5120, 1024], bestia: true, triangoli: 7000, bordi: true },
   // l'organizzazione e la premiazione
