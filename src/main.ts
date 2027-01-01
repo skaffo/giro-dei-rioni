@@ -17,6 +17,7 @@ import { apriInfo } from './info'
 import { apriLanding, type Landing } from './landing'
 import { memoria } from './memoria'
 import { installabileIOS } from './pwa'
+import { invitaSchermoIntero } from './invito-schermo'
 import { apriCartolina, FOTO, momenti } from './cartolina'
 import { disegnoCoppa } from './coppe-disegni'
 import { Intro } from './intro'
@@ -2142,6 +2143,7 @@ class Gioco {
       presentazione: () => this.presenta(),
       gira: (dθ) => { this.orbita -= dθ; this.giratoA = performance.now() },
     })
+    invitaSchermoIntero(this.ui)
   }
 
   private hud() {
