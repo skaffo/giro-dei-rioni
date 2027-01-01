@@ -40,6 +40,8 @@ import { vitaDiStrada } from './strada-viva'
 import { Attivita3D } from './attivita'
 import type { Parete } from './strada-viva'
 import { Uccelli } from './uccelli'
+import { Pipistrelli, pipistrelliFuori } from './pipistrelli'
+import { appendiLuminarie, tempoDiLuminarie } from './luminarie'
 import { Elicotteri } from './elicotteri'
 
 /** Facciate vere ritagliate dalle foto di Mapillary (scripts/facciate-mapillary.py). */
@@ -139,6 +141,8 @@ export class Scena {
   /** la stagione: colori dei prati e dei boschi, chiome, fiori e foglie cadute (stagioni.ts) */
   readonly stagione: Stagione = stagione()
   uccelli: Uccelli | null = null
+  pipistrelli: Pipistrelli | null = null
+  luminarie: { vie: number; lampadine: number } | null = null
   elicotteri: Elicotteri | null = null
   readonly veste: Veste = VESTI[this.stagione]
   /** i detti a bordo strada (cartelli.ts), l'erba e il bosco da vicino (bosco.ts) */
@@ -253,6 +257,8 @@ export class Scena {
           this.gente.monta(sc, this.festa, q.ombre > 0, this.suolo, /valsassina|resinelli|morterone/.test(pista.dati.id), q.minima ? 0.25 : q.nome === 'bassa' ? 0.5 : 1)
         }
         this.uccelli = new Uccelli(sc, pista, this.festa, this.stagione, q.nome === 'bassa')
+        // i pipistrelli attorno ai lampioni, nei mesi in cui non dormono (pipistrelli.ts)
+        if (!q.minima && pipistrelliFuori(this.stagione)) this.pipistrelli = new Pipistrelli(sc, this.piediLampioni, this.festa, q.nome === 'bassa' ? 4 : 9)
         this.segni = new Segni(sc, this.q.nome === 'bassa' ? 2400 : 6000)
         this.particelle = new Particelle(sc)
       }],
@@ -572,6 +578,8 @@ export class Scena {
     if (mesh.length) this.scena.add(...mesh)
     // le attività vere (src/attivita.json): insegne, cartellone e cartiglio al passaggio
     this.pareti = pareti
+    // a Natale, le luminarie fra le case (luminarie.ts)
+    if (tempoDiLuminarie(this.stagione)) this.luminarie = appendiLuminarie(this.scena, this.pista, pareti, this.festa, !!this.q.minima)
     this.attivita = new Attivita3D(this.pista, pareti, this.scena, this.pieghe.u)
     if (this.attivita.gruppo.children.length) this.scena.add(this.attivita.gruppo)
     if (this.gente) {
