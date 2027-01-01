@@ -12,7 +12,7 @@ const DISEGNI: Record<string, [number, string]> = {
   santostefano: [11, 'Le righe sottili'], olate: [6, 'Le strisce di sbieco'], malavedo: [12, 'Il traliccio delle ferriere'], caleotto: [12, 'Il traliccio dell’acciaieria'],
   'coppa-lago': [5, 'Le onde, in oro'], 'coppa-ferro': [12, 'Il traliccio, in oro'], 'coppa-monti': [13, 'Le curve di livello, in oro'], 'coppa-resegone': [3, 'I denti del Resegone, in oro'], 'coppa-territorio': [2, 'La doppia striscia, in oro'], 'coppa-rioni': [9, 'Metà auto in oro'], 'coppa-lario': [5, 'Le onde del Lario, in oro'], 'coppa-valsassina': [13, 'Le curve di livello, in oro'], 'coppa-brianza': [8, 'I rombi, in oro'], 'coppa-adda': [12, 'Il traliccio del ponte, in oro'],
   'somasca-maggiana': [2, 'La doppia striscia'], 'ballabio-premana': [10, 'Le punte di freccia'], 'ballabio-resinelli': [13, 'Le curve di livello'], manzoniana: [11, 'Le righe del romanzo'], 'lago-garlate': [5, 'Le onde del lago'],
-  bluceleste: [14, 'Strisce celesti: sull’auto blu è il bluceleste'], 'lecco-valmadrera': [8, 'I rombi'], 'ballabio-morterone': [13, 'Le curve di livello'], 'malgrate-oliveto': [11, 'Le righe sottili'], 'val-san-martino': [6, 'Le strisce di sbieco'], 'lago-annone': [5, 'Le onde del lago'],
+  bluceleste: [14, 'Strisce celesti e, sul cofano, lo scudo col Resegone sopra il lago'], 'lecco-valmadrera': [8, 'I rombi'], 'ballabio-morterone': [13, 'Le curve di livello'], 'malgrate-oliveto': [11, 'Le righe sottili'], 'val-san-martino': [6, 'Le strisce di sbieco'], 'lago-annone': [5, 'Le onde del lago'],
 }
 /** Le strisce celesti: sull'auto blu fanno i colori della squadra della città. Solo i colori, niente nomi né stemmi. */
 export const BLUCELESTE = { id: 'bluceleste', nome: 'Bluceleste', numero: 200, colore: '#8fd3f4' }

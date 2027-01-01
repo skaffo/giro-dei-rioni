@@ -9,6 +9,7 @@
 
 import { colorDisegno, GLSL_LIVREA } from './livree'
 import * as THREE from 'three'
+import { resegone } from './cartelloni'
 import { leggera } from './minima'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
@@ -79,6 +80,8 @@ export interface Aspetto {
   /** la vernice speciale: 0 di serie, 1 opaca, 2 metallizzata, 3 cangiante, 4 cromata, 5 sfumata, e il suo secondo colore */
   finitura: { value: THREE.Vector4 }
   numero: { value: THREE.Texture | null }
+  /** lo stemma bluceleste sul cofano: 1 se c'è */
+  stemma: { value: number }
   /** le linee accese sulla carrozzeria: colore, e 1 se ci sono (2 = arcobaleno, che scorre) */
   neon: { value: THREE.Vector4 }
   ora: { value: number }
@@ -232,6 +235,29 @@ function sciogli(forma: Forma) {
 
 // ---------------------------------------------------------------- trame comuni
 const numeri = new Map<number, THREE.Texture>()
+let stemmaTrama: THREE.Texture | null = null
+/** Lo stemma del bluceleste, nostro: uno scudo blu col Resegone celeste (la stessa sagoma dei manifesti) sopra il lago.
+ *  Niente nomi, date o stemmi veri: sono marchi di chi li ha. */
+export function disegnaStemma(g: CanvasRenderingContext2D, s: number) {
+  const scudo = (k: number) => { g.beginPath(); g.moveTo(s * k, s * k); g.lineTo(s * (1 - k), s * k); g.lineTo(s * (1 - k), s * 0.55); g.quadraticCurveTo(s * (1 - k), s * (0.86 - k * 0.3), s / 2, s * (1 - k * 0.6)); g.quadraticCurveTo(s * k, s * (0.86 - k * 0.3), s * k, s * 0.55); g.closePath() }
+  g.clearRect(0, 0, s, s)
+  g.fillStyle = '#ffffff'; scudo(0.04); g.fill()
+  g.fillStyle = '#123a9c'; scudo(0.09); g.fill()
+  g.save(); scudo(0.09); g.clip()
+  g.fillStyle = '#8fd3f4'; resegone(g, s * 0.09, s * 0.2, s * 0.82, s * 0.36)
+  g.fillRect(0, s * 0.62, s, s * 0.06) // la riva
+  g.strokeStyle = '#8fd3f4'; g.lineWidth = s * 0.035; g.lineCap = 'round'
+  for (const y of [0.75, 0.84]) { g.beginPath(); for (let i = 0; i <= 8; i++) { const x = s * (0.12 + i * 0.095); i ? g.quadraticCurveTo(x - s * 0.047, s * (y - (i % 2 ? 0.03 : -0.03)), x, s * y) : g.moveTo(x, s * y) } g.stroke() }
+  g.restore()
+}
+function tramaStemma() {
+  if (stemmaTrama) return stemmaTrama
+  const c = document.createElement('canvas'); c.width = c.height = 256
+  disegnaStemma(c.getContext('2d')!, 256)
+  stemmaTrama = new THREE.CanvasTexture(c); stemmaTrama.colorSpace = THREE.SRGBColorSpace; stemmaTrama.anisotropy = 8
+  return stemmaTrama
+}
+
 /** Il numero di gara: tabella bianca con gli angoli tagliati, come nelle prove speciali. */
 function tramaNumero(n: number) {
   let t = numeri.get(n)
@@ -291,7 +317,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   })
 
   const aspetto: Aspetto = {
-    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, cerchi: { value: new THREE.Vector4() }, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
+    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, stemma: { value: 0 }, cerchi: { value: new THREE.Vector4() }, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
     molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true },
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },
@@ -395,6 +421,8 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
     lunga: { value: M.L }, zLuce: { value: D.luci.fino ?? 99 }, alta: { value: M.H },
     numero: a.aspetto.numero, finitura: a.aspetto.finitura, neon: a.aspetto.neon, oraNeon: a.aspetto.ora,
     numTetto: { value: new THREE.Vector4(D.tetto[0], D.tetto[1], 0, a.numero > 0 ? 1 : 0) },
+    // lo stemma sul cofano: dove sta, a un terzo dell'auto verso il muso, e quanto è grande (mezza larghezza, in metri)
+    stemma: a.aspetto.stemma, stemmaT: { value: tramaStemma() }, stemmaDove: { value: new THREE.Vector2(M.L * 0.31, 0.24) },
     numPorta: { value: new THREE.Vector4(...(D.porta ?? [0, 0, 1]), D.porta && a.numero > 0 ? 1 : 0) },
     lampeggio: vivo(() => !D.lampeggia ? 0 : document.documentElement.classList.contains('meno-movimento') ? 1.2 : Math.floor(performance.now() / 190) % 4 < 2 ? 1 : -1),
     lampY: { value: D.lampeggia ?? 99 },
@@ -424,7 +452,9 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         float spR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(spH(i), spH(i + vec2(1.0, 0.0)), f.x), mix(spH(i + vec2(0.0, 1.0)), spH(i + 1.0), f.x), f.y); }
         uniform vec4 luceA, luceB, luceD, accese, numTetto, numPorta;
         uniform vec2 disegna, frecciaSD;
-        uniform sampler2D numero;
+        uniform sampler2D numero, stemmaT;
+        uniform float stemma;
+        uniform vec2 stemmaDove;
         varying float vBozzo;
         varying vec3 vPos;
         varying vec3 vNor;
@@ -462,6 +492,13 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
           if (vNor.y > 0.55 && max(abs(u.x), abs(u.y)) < 1.0 && vPos.y > alta * 0.3) {
             vec4 n = texture2D(numero, u * 0.5 + 0.5);
             diffuseColor.rgb = mix(diffuseColor.rgb, n.rgb, n.a); tinta = 1.0 - n.a;
+          }
+        }
+        if (stemma > 0.5) {
+          vec2 u = vec2(vPos.x, stemmaDove.x - vPos.z) / stemmaDove.y; // girato: si legge guardando l'auto dal muso
+          if (vNor.y > 0.6 && vernice > 0.5 && max(abs(u.x), abs(u.y)) < 1.0) {
+            vec4 n = texture2D(stemmaT, u * 0.5 + 0.5);
+            diffuseColor.rgb = mix(diffuseColor.rgb, n.rgb, n.a); tinta = min(tinta, 1.0 - n.a);
           }
         }
         if (numPorta.w > 0.5) {
@@ -549,8 +586,9 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
   m.customProgramCacheKey = () => 'auto-giro'
 }
 
-/** Mette (o toglie, con null) la livrea di un rione sulla vernice dell'auto. */
-export function vesti(m: ModelloAuto, l: { disegno: number; colore: string } | null, vernice: string) {
+/** Mette (o toglie, con null) la livrea di un rione sulla vernice dell'auto. Il bluceleste porta anche lo stemma sul cofano. */
+export function vesti(m: ModelloAuto, l: { id?: string; disegno: number; colore: string } | null, vernice: string) {
+  m.aspetto.stemma.value = l?.id === 'bluceleste' ? 1 : 0
   if (!l) { m.aspetto.livrea.value.set(0, 0, 0, 0); return }
   const c = new THREE.Color(colorDisegno(l.colore, vernice)); m.aspetto.livrea.value.set(l.disegno, c.r, c.g, c.b)
 }
