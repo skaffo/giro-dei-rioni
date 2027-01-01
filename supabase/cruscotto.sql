@@ -28,7 +28,8 @@ end $$;
 -- solo dall'SQL Editor (che entra come proprietario del database), mai dal sito
 revoke all on function public.imposta_password_cruscotto(text) from public, anon, authenticated;
 
-create or replace function public.cruscotto(p_password text) returns jsonb
+-- La password giusta, o fuori: la usano tutte le funzioni del cruscotto. Dal sito non si chiama da sola.
+create or replace function public.cruscotto_controlla(p_password text) returns void
 language plpgsql stable security definer set search_path = '' as $$
 declare
   k text;
@@ -38,6 +39,69 @@ begin
     perform pg_sleep(1);
     raise exception 'password' using errcode = '28P01';
   end if;
+end $$;
+revoke all on function public.cruscotto_controlla(text) from public, anon, authenticated;
+
+-- Su che cosa si gioca. Niente di chi gioca: nessun pilota, nessun indirizzo, nessun codice. A fine corsa, una volta per
+-- visita, il gioco manda solo tipo (telefono, tablet, computer), sistema, modello (su Android, come lo dice il telefono;
+-- su iPhone Apple non lo dice), la qualità grafica e i fotogrammi al secondo medi. Qui diventano conteggi giorno per giorno.
+create table if not exists public.dispositivi (
+  giorno date not null default (now() at time zone 'Europe/Rome')::date,
+  tipo text not null check (tipo in ('telefono', 'tablet', 'computer')),
+  sistema text not null check (sistema in ('Android', 'iOS', 'Windows', 'macOS', 'Linux', 'ChromeOS', 'altro')),
+  modello text not null default '' check (modello ~ '^[A-Za-z0-9 ._+-]{0,32}$'),
+  qualita text not null check (qualita in ('minima', 'bassa', 'media', 'alta')),
+  corse integer not null default 0,
+  fps_somma integer not null default 0,
+  primary key (giorno, tipo, sistema, modello, qualita)
+);
+alter table public.dispositivi enable row level security;
+revoke all on public.dispositivi from anon, authenticated;
+
+create or replace function public.conta_dispositivo(p_tipo text, p_sistema text, p_modello text, p_qualita text, p_fps integer) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.dispositivi as d (tipo, sistema, modello, qualita, corse, fps_somma)
+    values (p_tipo, p_sistema, coalesce(p_modello, ''), p_qualita, 1, least(greatest(coalesce(p_fps, 0), 0), 240))
+  on conflict (giorno, tipo, sistema, modello, qualita) do update set corse = d.corse + 1, fps_somma = d.fps_somma + excluded.fps_somma;
+end $$;
+revoke all on function public.conta_dispositivo(text, text, text, text, integer) from public;
+grant execute on function public.conta_dispositivo(text, text, text, text, integer) to anon, authenticated;
+
+-- I tempi che il cruscotto ha già guardato e tenuto: non tornano fra i sospetti (se il pilota migliora ancora, sì).
+create table if not exists public.tempi_buoni (
+  pilota bigint not null references public.piloti on delete cascade,
+  gara text not null,
+  tempo numeric(8, 2) not null,
+  primary key (pilota, gara)
+);
+alter table public.tempi_buoni enable row level security;
+revoke all on public.tempi_buoni from anon, authenticated;
+
+-- Un tempo sospetto: 'cancella' lo toglie dalla classifica (il pilota resta), 'buono' lo tiene e non lo segnala più.
+create or replace function public.cruscotto_tempo(p_password text, p_pilota bigint, p_gara text, p_azione text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.cruscotto_controlla(p_password);
+  if p_azione = 'cancella' then
+    delete from public.tempi t where t.pilota = p_pilota and t.gara = p_gara and t.giorno = 0;
+    delete from public.tempi_buoni b where b.pilota = p_pilota and b.gara = p_gara;
+  elsif p_azione = 'buono' then
+    insert into public.tempi_buoni (pilota, gara, tempo)
+      select t.pilota, t.gara, t.tempo from public.tempi t where t.pilota = p_pilota and t.gara = p_gara and t.giorno = 0
+    on conflict (pilota, gara) do update set tempo = excluded.tempo;
+  else
+    raise exception 'azione sconosciuta';
+  end if;
+  return found;
+end $$;
+revoke all on function public.cruscotto_tempo(text, bigint, text, text) from public;
+grant execute on function public.cruscotto_tempo(text, bigint, text, text) to anon, authenticated;
+
+create or replace function public.cruscotto(p_password text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.cruscotto_controlla(p_password);
   return jsonb_build_object(
     'ora', now(),
     'piloti', (select count(*) from public.piloti),
@@ -93,6 +157,33 @@ begin
       select p.nome, p.volto, count(*) podi, count(*) filter (where r.posto = 1) primi
       from (select t.pilota, rank() over (partition by t.gara order by t.tempo) posto from public.tempi t where t.giorno = 0) r
       join public.piloti p on p.id = r.pilota where r.posto <= 3 group by p.nome, p.volto order by count(*) desc, count(*) filter (where r.posto = 1) desc limit 10) x),
+    -- su che cosa si gioca, negli ultimi 30 giorni (conta_dispositivo)
+    'dispositivi', jsonb_build_object(
+      'sistemi', (select coalesce(jsonb_agg(jsonb_build_object('tipo', x.tipo, 'sistema', x.sistema, 'corse', x.c, 'fps', x.f) order by x.c desc), '[]') from (
+        select tipo, sistema, sum(corse) c, round(sum(fps_somma)::numeric / nullif(sum(corse), 0)) f from public.dispositivi
+        where giorno > current_date - 30 group by tipo, sistema) x),
+      'modelli', (select coalesce(jsonb_agg(jsonb_build_object('sistema', x.sistema, 'modello', x.modello, 'tipo', x.tipo, 'corse', x.c, 'fps', x.f, 'qualita', x.q) order by x.c desc), '[]') from (
+        select sistema, modello, min(tipo) tipo, sum(corse) c, round(sum(fps_somma)::numeric / nullif(sum(corse), 0)) f,
+          (select d2.qualita from public.dispositivi d2 where d2.sistema = d.sistema and d2.modello = d.modello and d2.giorno > current_date - 30
+           group by d2.qualita order by sum(d2.corse) desc limit 1) q
+        from public.dispositivi d where giorno > current_date - 30 and modello <> '' group by sistema, modello order by sum(corse) desc limit 40) x),
+      'qualita', (select coalesce(jsonb_agg(jsonb_build_object('tipo', x.tipo, 'qualita', x.qualita, 'corse', x.c, 'fps', x.f)), '[]') from (
+        select tipo, qualita, sum(corse) c, round(sum(fps_somma)::numeric / nullif(sum(corse), 0)) f from public.dispositivi
+        where giorno > current_date - 30 group by tipo, qualita) x),
+      'giorni', (select coalesce(jsonb_agg(jsonb_build_object('g', x.giorno, 'telefono', x.t, 'tablet', x.b, 'computer', x.c) order by x.giorno), '[]') from (
+        select giorno, sum(corse) filter (where tipo = 'telefono') t, sum(corse) filter (where tipo = 'tablet') b, sum(corse) filter (where tipo = 'computer') c
+        from public.dispositivi where giorno > current_date - 30 group by giorno) x)),
+    -- i tempi da guardare: più di 140 km/h di media (con le curve di Lecco non si fanno), o più veloci del 15% di tutti
+    -- gli altri quando almeno tre altri piloti hanno corso quella gara. Quelli già tenuti dal cruscotto non tornano.
+    'sospetti', (select coalesce(jsonb_agg(jsonb_build_object('pilota', s.pilota, 'nome', s.nome, 'volto', s.volto, 'gara', s.gara, 'tempo', s.tempo,
+        'auto', s.auto, 'meteo', s.meteo, 'quando', s.quando, 'kmh', s.kmh, 'altri', s.altri, 'secondo', s.secondo, 'gare', s.gare, 'creato', s.creato) order by s.quando desc), '[]') from (
+      select t.pilota, p.nome, p.volto, p.creato, t.gara, t.tempo, t.auto, t.meteo, t.quando, round(g.metri / t.tempo * 3.6, 1) kmh,
+        (select count(*) from public.tempi t2 where t2.gara = t.gara and t2.giorno = 0 and t2.pilota <> t.pilota) altri,
+        (select min(t2.tempo) from public.tempi t2 where t2.gara = t.gara and t2.giorno = 0 and t2.pilota <> t.pilota) secondo,
+        (select count(*) from public.tempi t3 where t3.pilota = t.pilota and t3.giorno = 0) gare
+      from public.tempi t join public.piloti p on p.id = t.pilota join public.gare g on g.id = t.gara
+      where t.giorno = 0 and not exists (select 1 from public.tempi_buoni b where b.pilota = t.pilota and b.gara = t.gara and b.tempo = t.tempo)) s
+      where s.kmh > 140 or (s.altri >= 3 and s.tempo < 0.85 * s.secondo)),
     -- tutti i piloti, dal più recente
     'elenco', (select coalesce(jsonb_agg(e order by e->>'visto' desc), '[]') from (
       select jsonb_build_object('nome', p.nome, 'volto', p.volto, 'creato', p.creato, 'visto', greatest(p.ultimo_invio, p.ultimi_punti),
