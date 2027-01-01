@@ -63,3 +63,22 @@ export function lunaDi(t = istanteCielo()): Luna {
   const piena = (1 - dir.dot(sole)) / 2
   return { dir, sole, piena }
 }
+
+/** Dove sta il sole sopra Lecco in quell'istante (direzione nel gioco). */
+export const soleDi = (t = istanteCielo()) => lunaDi(t).sole
+
+/** Il sole di una condizione, vero: «giorno» = adesso, se è alto almeno 12°; se no il mezzogiorno di oggi (il più alto
+ *  che arriva oggi). «tramonto» = adesso, se sta scendendo fra 0,5° e 12°; se no stasera, quando è a 7° sull'orizzonte. */
+export function soleDelGiorno(quando: 'giorno' | 'tramonto', t = istanteCielo()): THREE.Vector3 {
+  const s = soleDi(t), sin = (g: number) => Math.sin(rad(g))
+  if (quando === 'giorno' && s.y >= sin(12)) return s
+  if (quando === 'tramonto' && s.y >= sin(0.5) && s.y <= sin(12) && soleDi(t + 600000).y < s.y) return s
+  // il giorno di Lecco (ora solare: UTC + 1) a passi di 5 minuti
+  const mezzanotte = Math.floor((t + 3600000) / 86400000) * 86400000 - 3600000
+  let alto = mezzanotte, yMax = -2
+  for (let k = 0; k < 288; k++) { const y = soleDi(mezzanotte + k * 300000).y; if (y > yMax) { yMax = y; alto = mezzanotte + k * 300000 } }
+  if (quando === 'giorno') return soleDi(alto)
+  let prima = alto
+  for (let k = 1; k < 180; k++) { const q = alto + k * 300000; if (soleDi(q).y < sin(7)) return soleDi(prima); prima = q }
+  return soleDi(alto)
+}

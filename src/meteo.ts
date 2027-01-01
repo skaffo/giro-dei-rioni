@@ -11,7 +11,7 @@
 import * as THREE from 'three'
 import { impostaBanco, muoviBanco } from './nebbia'
 import { Arcobaleno } from './arcobaleno'
-import { lunaDi, uLunaLago } from './luna'
+import { lunaDi, soleDelGiorno, uLunaLago } from './luna'
 import { Stelle } from './stelle'
 import { muoviPanni, mostraPanni } from './panni'
 import { oraDiLecco } from './giorno'
@@ -443,7 +443,13 @@ function materialeCielo() {
         // il sole: alone largo che scalda l'orizzonte, alone stretto e disco
         float ms = max(dot(d, uDirSole), 0.0) * uSole;
         c = mix(c, uTintaSole, 0.55 * pow(ms, 10.0) * uSole);
-        c += uTintaSole * (0.35 * pow(ms, 180.0) + 2.5 * smoothstep(0.9993, 0.9996, ms));
+        c += uTintaSole * (0.25 * pow(ms, 180.0) + 0.5 * pow(ms, 3000.0));
+        // il disco vero: mezzo grado, il bordo più scuro del centro, e più aria attraversa (basso sull'orizzonte) più
+        // perde il blu e il verde: bianco alto nel cielo, giallo, arancio al tramonto
+        float angS = length(d - uDirSole), RS = 0.00465, aaS = max(fwidth(angS), 1e-5);
+        float discoS = 1.0 - smoothstep(RS - aaS, RS + aaS, angS), muS = sqrt(max(0.0, 1.0 - angS * angS / (RS * RS)));
+        float hS = max(degrees(asin(clamp(uDirSole.y, -1.0, 1.0))), 0.0), ariaS = 1.0 / (sin(radians(hS)) + 0.15 * pow(hS + 3.885, -1.253));
+        c += discoS * (0.45 + 0.55 * muS) * vec3(1.0, 0.97, 0.92) * exp(-vec3(0.09, 0.16, 0.3) * ariaS) * 30.0 * uSole;
         // nuvole: uno strato piatto visto in prospettiva, che scorre piano
         vec2 q = d.xz / (max(h, 0.02) + 0.12) * 1.3 + vec2(uTempo * 0.006, uTempo * 0.002);
         float n = fbm(q);
@@ -826,6 +832,16 @@ export class Meteo {
       lampade: a.notte > 0 ? a.lampade : o.lampade,
       soglia: a.bloom[1] > 0 ? a.bloom[0] : 1, bloomI: a.bloom[1] > 0 ? a.bloom[1] * (bassa ? 0.8 : 1) : bassa ? 0.5 : 0.65,
       lampi: a.lampi, vento: a.vento, deriva: new THREE.Vector2(a.neve ? 0.4 : (a.pioggia ? 2.8 : 1.4) * a.vento, a.neve ? 0.2 : (a.pioggia ? 1.4 : 0.7) * a.vento), fari: a.fari,
+    }
+    // il sole dov'è davvero sopra Lecco oggi (luna.ts): di giorno adesso o a mezzogiorno, al tramonto stasera a 7°;
+    // di notte resta la luce della notte
+    if (c === 'sole' || c === 'tramonto' || c === 'nebbia' || c === 'pioggia' || c === 'neve') {
+      v.dir.copy(soleDelGiorno(c === 'tramonto' ? 'tramonto' : 'giorno'))
+      // la luce del sole basso attraversa più aria: un po' più calda (la tinta del tramonto è già scelta a mano)
+      if (c !== 'tramonto') {
+        const h = Math.max(1, THREE.MathUtils.radToDeg(Math.asin(v.dir.y))), aria = 1 / (Math.sin(THREE.MathUtils.degToRad(h)) + 0.15 * (h + 3.885) ** -1.253)
+        v.soleC.multiply(new THREE.Color(Math.exp(-0.03 * (aria - 1)), Math.exp(-0.06 * (aria - 1)), Math.exp(-0.12 * (aria - 1))))
+      }
     }
     if (sf) this.sfumatura(v, c, sf)
     return v
