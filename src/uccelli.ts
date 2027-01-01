@@ -104,8 +104,14 @@ export class Uccelli {
         for (let n = 0, quanti = leggera ? 3 : 3 + Math.floor(caso() * 3); n < quanti; n++) posa({ specie: 'gabbiano', modo: 'gira', x: k.x + tra(-9, 9), y: acqua + tra(7, 17), z: k.z + tra(-9, 9), r: tra(9, 24), v: tra(6.5, 9) * (caso() < 0.5 ? -1 : 1), fase: tra(0, 6.28) })
         if (caso() < 0.6) for (let n = 0; n < 3; n++) this.nuota(posa, 'gabbianoFermo', k, inAcqua, acqua, caso)
       }
-      const c = prendi(); if (c) { this.nuota(posa, 'cigno', c, inAcqua, acqua, caso); if (caso() < 0.7) this.nuota(posa, 'cigno', c, inAcqua, acqua, caso) }
-      const a = prendi(); if (a) for (const k of ['germano', 'germana', 'germana', 'germano', 'germana'].slice(0, 2 + Math.floor(caso() * 4))) this.nuota(posa, k, a, inAcqua, acqua, caso)
+      // i cigni reali a gruppetti (sul lungolago di Lecco sono tanti), i germani in due branchi
+      for (let g = 0, gruppi = leggera ? 1 : Math.min(3, 1 + Math.floor(specchi.length / 20)); g < gruppi; g++) {
+        const c = prendi(); if (!c) break
+        for (let n = 0, quanti = 2 + Math.floor(caso() * 3); n < quanti; n++) this.nuota(posa, 'cigno', c, inAcqua, acqua, caso)
+      }
+      for (let g = 0; g < (leggera ? 1 : 2); g++) {
+        const a = prendi(); if (a) for (const k of ['germano', 'germana', 'germana', 'germano', 'germana', 'germano'].slice(0, 2 + Math.floor(caso() * 5))) this.nuota(posa, k, a, inAcqua, acqua, caso)
+      }
       // l'airone sta fermo dove l'acqua è bassa
       if (caso() < 0.6) riva: for (let n = 0; n < 60; n++) {
         const k = specchi[Math.floor(caso() * specchi.length)], b = tra(0, 6.28)
@@ -115,12 +121,16 @@ export class Uccelli {
     const freddo = stagione === 'inverno', quota = pista.a(L / 2).y
     if (!freddo && caso() < 0.75) { const a = lato(tra(0.25, 0.75) * L, tra(-70, 70)); for (let n = 0; n < (caso() < 0.4 ? 2 : 1); n++) posa({ specie: 'nibbio', modo: 'gira', x: a.x + n * 14, y: Math.max(a.y, pista.quotaTerreno(a.x, a.z)) + tra(34, 52), z: a.z, r: tra(20, 34), v: 8.5, fase: n * 2.6 }) }
     if ((stagione === 'primavera' || stagione === 'estate') && quota < 900 && caso() < 0.7) { const a = lato(tra(0.2, 0.8) * L, tra(-14, 14)); for (let n = 0; n < (leggera ? 5 : 9); n++) posa({ specie: 'rondine', modo: 'gira', x: a.x + tra(-12, 12), y: a.y + tra(13, 22), z: a.z + tra(-12, 12), r: tra(10, 26), v: tra(10, 14) * (caso() < 0.5 ? -1 : 1), fase: tra(0, 6.28) }) }
-    // sulla strada: piccioni fra le case, cornacchie dove le case sono rade
-    for (let g = 0, volte = L > 2500 ? 3 : 2; g < volte; g++) {
-      const s = L * (0.18 + (0.7 * (g + tra(0.15, 0.85))) / volte); if (Math.abs(pista.curvatura(s)) > 0.02) continue
-      const c0 = lato(s, 0), case_ = pista.dati.edifici.filter((o) => Math.hypot(o.p[0][0] - c0.x, o.p[0][1] - c0.z) < 70).length, specie = case_ > 9 ? 'piccione' : 'cornacchia', w = pista.a(s).w / 2 - 0.9
-      for (let n = 0, quanti = specie === 'piccione' ? 4 + Math.floor(caso() * 5) : 1 + Math.floor(caso() * 2); n < quanti; n++) {
-        const f = lato(s + tra(-2.5, 2.5), tra(-1, 1) * w), v = this.quanti.get(`${specie}Volo`) ?? 0
+    // sulla strada: piccioni fra le case, cornacchie dove le case sono rade; e uno stormo di piccioni in ogni piazza vera
+    // del percorso (le vie di OpenStreetMap che si chiamano «Piazza…»), fino a tre
+    const vie = (pista.dati as { vie?: [string, number, string][] }).vie ?? [], tot = vie.reduce((a, v) => a + v[1], 0) || 1, inPiazza: number[] = []
+    for (let i = 0, s0 = 0; i < vie.length; i++) { const l = (vie[i][1] / tot) * L; if (/^piazz/i.test(vie[i][0]) && l > 12 && s0 + l / 2 > 40) inPiazza.push(s0 + l / 2); s0 += l }
+    const punti = [...inPiazza.slice(0, 3).map((s) => ({ s, piazza: true })), ...Array.from({ length: L > 2500 ? 3 : 2 }, (_, g, n = L > 2500 ? 3 : 2) => ({ s: L * (0.18 + (0.7 * (g + tra(0.15, 0.85))) / n), piazza: false }))]
+    for (const { s, piazza } of punti) {
+      if (!piazza && (Math.abs(pista.curvatura(s)) > 0.02 || inPiazza.some((q) => Math.abs(q - s) < 60))) continue
+      const c0 = lato(s, 0), case_ = pista.dati.edifici.filter((o) => Math.hypot(o.p[0][0] - c0.x, o.p[0][1] - c0.z) < 70).length, specie = piazza || case_ > 9 ? 'piccione' : 'cornacchia', w = pista.a(s).w / 2 - 0.9
+      for (let n = 0, quanti = piazza ? (leggera ? 6 : 9 + Math.floor(caso() * 8)) : specie === 'piccione' ? 4 + Math.floor(caso() * 5) : 1 + Math.floor(caso() * 2); n < quanti; n++) {
+        const f = lato(s + tra(piazza ? -8 : -2.5, piazza ? 8 : 2.5), tra(-1, 1) * w), v = this.quanti.get(`${specie}Volo`) ?? 0
         this.quanti.set(`${specie}Volo`, v + 1)
         posa({ specie, modo: 'strada', x: f.x, y: f.y + 0.01, z: f.z, r: 0, v: 0, fase: tra(0, 6.28), scappa: { t: -1, dx: 0, dz: 0, specie: `${specie}Volo`, i: v } })
       }
