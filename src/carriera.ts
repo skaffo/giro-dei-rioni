@@ -15,9 +15,10 @@ const PER_GARA: Record<string, Forma> = {
   maggianico: 'attilio', sangiovanni: 'prassede', chiuso: 'ferrante', bonacina: 'azzecca', santostefano: 'coltignone', olate: 'abbondio', malavedo: 'pizzetti', caleotto: 'barro',
   'somasca-maggiana': 'lariana', 'ballabio-premana': 'bortolo', 'ballabio-resinelli': 'menaggino', manzoniana: 'bettina', 'lago-garlate': 'fiumelatte',
   'coppa-lago': 'tivano', 'coppa-ferro': 'ferrer', 'coppa-monti': 'erna', 'coppa-rioni': 'breva',
+  'coppa-lario': 'duemani', 'coppa-valsassina': 'cornizzolo', 'coppa-brianza': 'gervaso', 'coppa-adda': 'azzone',
 }
 const PER_PILOTA: Record<string, Forma> = { Tino: 'adda', 'la Pina': 'cinquina', Bepi: 'magnodeno', 'il Gianni': 'medale', 'la Rosi': 'innominato', 'il Carletto': 'griso', Nando: 'rodrigo', 'la Marisa': 'egidio', Peppo: 'grigna', 'il Dino': 'tassi' }
-const PER_QUANTE: [number, Forma][] = [[3, 'perpetua'], [5, 'orsa'], [7, 'troggia'], [10, 'nibbio'], [12, 'esino'], [15, 'sanmartino'], [16, 'pioverna'], [17, 'legnone'], [20, 'pattuglia']]
+const PER_QUANTE: [number, Forma][] = [[3, 'perpetua'], [5, 'orsa'], [7, 'troggia'], [10, 'nibbio'], [12, 'esino'], [15, 'sanmartino'], [16, 'pioverna'], [17, 'legnone'], [20, 'pattuglia'], [25, 'federigo']]
 /** Quante volte va battuto un pilota perché lasci la sua auto. */
 export const SFIDE = 3
 

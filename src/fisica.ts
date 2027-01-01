@@ -109,6 +109,12 @@ export const CARATTERISTICHE: Record<string, Caratteristiche> = {
   pioverna: auto(   600, 56.5, 6.5,   1.38,  0.35,  0.64,  1.03, 0.9),
   legnone: auto(    860, 59.5, 6.0,   1.35,  0.36,  0.59,  1,    0.92),
   esino: auto(     1020, 58,   6.1,   1.33,  0.4,   0.6,   1.02, 0.9),
+  // le ammiraglie: pesanti e spinte, tengono bene ma in curva si sente tutta la massa
+  federigo: auto(  1150, 58,   5.6,   1.26,  0.46,  0.57,  0.98, 0.86),
+  cornizzolo: auto(1160, 50,   6.0,   1.23,  0.66,  0.58,  0.97, 0.85),
+  gervaso: auto(   1100, 53.5, 5.8,   1.24,  0.6,   0.59,  0.98, 0.84),
+  duemani: auto(   1040, 59,   6.0,   1.29,  0.42,  0.59,  1.04, 0.86),
+  azzone: auto(    1180, 51,   5.5,   1.21,  0.68,  0.58,  0.97, 0.88),
 }
 
 /** Le caratteristiche di una forma; se la forma non c'è, l'utilitaria di sempre. */

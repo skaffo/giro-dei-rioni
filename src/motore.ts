@@ -157,6 +157,11 @@ export const PROFILI: Record<string, Profilo> = {
   pioverna: monta(CORSA, 'pioverna', 9600, { inerzia: 17, scoppi: 1.2 }),
   legnone: monta(OTTO, 'legnone', 8200, { inerzia: 20, corpo: 0.5, marmitta: 1500 }),
   esino: monta(OTTO, 'esino', 7800, { scoppi: 2, corpo: 0.7, marmitta: 1900 }),
+  federigo: monta(OTTO, 'federigo', 6200, { livello: 0.36, scoppi: 0.4 }),
+  cornizzolo: monta(OTTO, 'cornizzolo', 6000, { scoppi: 1.4, corpo: 0.9 }),
+  gervaso: monta(MONTANARA, 'gervaso'),
+  duemani: monta(OTTO, 'duemani', 7000, { scoppi: 1.2, marmitta: 1700 }),
+  azzone: monta(FURGONCINO, 'azzone', 5600, { scoppi: 0.5 }),
 }
 
 /** Il motore di una forma d'auto; se la forma non c'è, quello della berlinetta. */

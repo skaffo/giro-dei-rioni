@@ -9,6 +9,7 @@ export const FORME = [
   'grigna', 'moregallo', 'sanmartino', 'magnodeno', 'orsa', 'pizzetti', 'lariana', 'pattuglia', 'tassi', 'cinquina', 'centina', 'innominato', 'rodrigo', 'cristoforo', 'prassede', 'abbondio', 'menico',
   'nibbio', 'attilio', 'ferrante', 'bettina', 'azzecca', 'ambrogio', 'egidio', 'bortolo', 'ferrer',
   'perpetua', 'fiumelatte', 'troggia', 'pioverna', 'legnone', 'esino',
+  'federigo', 'cornizzolo', 'gervaso', 'duemani', 'azzone',
 ] as const
 export type Forma = (typeof FORME)[number]
 
@@ -130,15 +131,26 @@ export const AUTO: Record<Forma, DatiAuto> = {
     luci: { davanti: [[0.84, 0.62, 0.1, 0.16]], dietro: [0.9, 0.6, 0.1, 0.03], disegna: 'dietro' }, tetto: [0.2, 0.2] },
   esino: { nome: 'Esino', tipo: 'Turismo da pista', tinta: '#f2c200', descrizione: 'larga come i suoi tornanti: scarichi di lato, alettone a collo di cigno e modi poco gentili',
     luci: { davanti: [[0.72, 0.68, 0.17, 0.07]], dietro: [0.66, 0.8, 0.22, 0.05] }, tetto: [-0.3, 0.28], porta: [0, 0.62, 0.19] },
+  // le cinque ammiraglie, nello spirito delle grandi tedesche ma disegnate da noi: niente marchi, niente calandre vere
+  federigo: { nome: 'Cardinal Federigo', tipo: 'Ammiraglia', tinta: '#5d636b', descrizione: 'lunga, silenziosa e piena di autorità: dove passa, tutti si fanno da parte',
+    luci: { davanti: [[0.62, 0.74, 0.16, 0.06]], dietro: [0.66, 0.92, 0.17, 0.07] }, tetto: [-0.55, 0.3], porta: [0, 0.68, 0.2] },
+  cornizzolo: { nome: 'Cornizzolo', tipo: 'Fuoristrada di lusso', tinta: '#4b5a3c', descrizione: 'un armadio di lusso con quattro ruote motrici: sale in cima come chi ci va a piedi la domenica',
+    luci: { davanti: [[0.66, 1.0, 0.13, 0.08]], dietro: [0.8, 1.05, 0.06, 0.2] }, tetto: [-0.3, 0.45], porta: [0.1, 1.12, 0.22] },
+  gervaso: { nome: 'Gervaso', tipo: 'Suv familiare', tinta: '#8a8f98', descrizione: 'porta tutta la famiglia e il cane, e alla curva dopo nessuno ci crede',
+    luci: { davanti: [[0.66, 0.98, 0.12, 0.08]], dietro: [0.74, 1.08, 0.07, 0.16] }, tetto: [-0.3, 0.42], porta: [0.1, 1.02, 0.21] },
+  duemani: { nome: 'Due Mani', tipo: 'Coupé di lusso', tinta: '#e8e4da', descrizione: 'cofano lungo e due posti comodi: si guida con due mani, e servono tutte e due',
+    luci: { davanti: [[0.66, 0.62, 0.16, 0.07]], dietro: [0.68, 0.8, 0.17, 0.05], disegna: 'entrambe' }, tetto: [-0.55, 0.28], porta: [-0.1, 0.62, 0.19] },
+  azzone: { nome: 'Azzone', tipo: 'Navetta di lusso', tinta: '#2e3d55', descrizione: 'il ponte tra un rione e l’altro: otto poltrone, vetri scuri e una spinta che non ti aspetti',
+    luci: { davanti: [[0.45, 0.89, 0.55, 0.035]], dietro: [0.86, 1.05, 0.06, 0.24], disegna: 'entrambe' }, tetto: [-0.4, 0.45], porta: [0.9, 1.05, 0.22] },
 }
 
 /** Chi corre con chi: in griglia si mettono auto della stessa razza di quella scelta (`schiera` in pilota.ts). Un'auto può stare in due classi. */
 export const CLASSI: Record<string, Forma[]> = {
   corsa: ['fiumelatte', 'troggia', 'pioverna', 'legnone', 'esino', 'erna', 'breva', 'menaggino', 'egidio'],
   rally: ['gerenzone', 'bione', 'griso', 'adda', 'nibbio', 'ferrer', 'innominato', 'bortolo', 'varrone', 'grigna', 'azzecca'],
-  granturismo: ['tivano', 'medale', 'egidio', 'ferrante', 'coltignone', 'barro', 'attilio', 'cristoforo', 'rodrigo', 'adda', 'breva'],
+  granturismo: ['duemani', 'federigo', 'tivano', 'medale', 'egidio', 'ferrante', 'coltignone', 'barro', 'attilio', 'cristoforo', 'rodrigo', 'adda', 'breva'],
   città: ['caldone', 'gertrude', 'tonio', 'menico', 'cinquina', 'centina', 'tassi', 'bettina', 'pizzetti', 'azzecca', 'prassede', 'lariana'],
-  lavoro: ['perpetua', 'abbondio', 'ambrogio', 'orsa', 'magnodeno', 'sanmartino', 'resegone', 'prassede', 'pizzetti', 'pattuglia', 'moregallo', 'grigna', 'lariana'],
+  lavoro: ['azzone', 'cornizzolo', 'gervaso', 'perpetua', 'abbondio', 'ambrogio', 'orsa', 'magnodeno', 'sanmartino', 'resegone', 'prassede', 'pizzetti', 'pattuglia', 'moregallo', 'grigna', 'lariana'],
 }
 /** Le auto della stessa razza, prima quelle della sua classe principale. */
 export const compagne = (f: Forma): Forma[] => [...new Set(Object.values(CLASSI).filter((c) => c.includes(f)).slice(0, 1).flat())].filter((x) => x !== f)
