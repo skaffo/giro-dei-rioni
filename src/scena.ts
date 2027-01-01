@@ -41,6 +41,7 @@ import { Attivita3D } from './attivita'
 import type { Parete } from './strada-viva'
 import { Uccelli } from './uccelli'
 import { Pipistrelli, pipistrelliFuori } from './pipistrelli'
+import { soleDelGiorno } from './luna'
 import { appendiLuminarie, tempoDiLuminarie } from './luminarie'
 import { Elicotteri } from './elicotteri'
 
@@ -156,10 +157,9 @@ export class Scena {
     const sc = this.scena
     this.tavolozza = tavolozza(pista.dati.colore, this.veste)
 
-    // ---- cielo e luce: giorno pieno, il sole da ovest sopra il lago, abbastanza alto da non
-    // coprire la strada d'ombra (il cielo che si vede lo disegna meteo.ts; questo serve ai riflessi)
-    const elev = THREE.MathUtils.degToRad(40), azim = THREE.MathUtils.degToRad(245)
-    this.dirSole.setFromSphericalCoords(1, Math.PI / 2 - elev, azim)
+    // ---- cielo e luce: il sole dov'è davvero sopra Lecco (luna.ts: adesso, o il mezzogiorno di oggi se è basso); il
+    // cielo che si vede lo disegna meteo.ts, questo serve ai riflessi
+    this.dirSole.copy(soleDelGiorno('giorno'))
     const cielo = new Sky()
     this.cielo = cielo
     cielo.scale.setScalar(60000)
