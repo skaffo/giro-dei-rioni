@@ -26,6 +26,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const aDove = (nome: string) => nome === 'Centro' ? 'in centro' : `${/^A/.test(nome) ? 'ad' : 'a'} ${nome}`
 const elenco = (v: string[]) => v.map(esc).join(', ')
 /** Tutte le gare in un elenco solo, per numero: quelle in città e quelle lunghe (rally.ts). */
+/** le coppe che si corrono nei rioni; le altre sono fuori città */
+const IN_CITTÀ = new Set(['coppa-lago', 'coppa-ferro', 'coppa-monti', 'coppa-resegone', 'coppa-rioni'])
 const LUNGHE = RALLY.map((r) => ({ ...r.prove[0], numero: r.numero, lunga: true, luoghi: r.prove[0].luoghi.filter((l) => l !== 'Metà salita') }))
 const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE].sort((a, b) => a.numero - b.numero)
 const posto = (t: { id: string }) => GARE.findIndex((g) => g.id === t.id)
@@ -121,7 +123,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : aDove(esc(t.nome))}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
     ${fasciaLanding(suColore)}
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Undici coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
-      <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
+      ${[['In città', 'I rioni di Lecco e i monti sopra', COPPE.filter((c) => IN_CITTÀ.has(c.id))], ['Fuori città', 'Il lago, le valli, la Brianza e l’Adda', COPPE.filter((c) => !IN_CITTÀ.has(c.id))]].map(([t, sotto, cc]) => `<div class="l-coppe-gruppo"><h3>${t}<small>${sotto}</small></h3><div class="gruppo" style="--n:${(cc as typeof COPPE).length}">${(cc as typeof COPPE).map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></div>`).join('')}</div></section>
     <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo. Tocca un pilota per la sua scheda: come guida, cosa dice e il suo garage.</p>
       ${bottoneMio('l-mio')}
       <ul>${NOMI.map((n) => `<li><button data-rivale="${esc(n)}" aria-label="La scheda di ${esc(n)}">${voltoDi(n)}<b>${n.charAt(0).toUpperCase() + n.slice(1)}</b><span>${esc(PERSONE[n].mestiere)}</span><q>${esc(PERSONE[n].motto)}</q></button></li>`).join('')}</ul></section>
