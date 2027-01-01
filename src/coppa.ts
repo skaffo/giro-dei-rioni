@@ -29,6 +29,7 @@ export const COPPE: Coppa[] = [
   fai('coppa-valsassina', 8, 'Coppa della Valsassina', [['barzio-culmine', 'sole'], ['bellano-vendrogno', 'pioggia'], ['ballabio-premana', 'tramonto']]),
   fai('coppa-brianza', 9, 'Coppa della Brianza', [['lago-annone', 'sole'], ['monte-barro', 'nebbia'], ['galbiate-campsirago', 'tramonto'], ['cernusco-montevecchia', 'pioggia']]),
   fai('coppa-adda', 10, 'Coppa dell’Adda', [['lago-garlate', 'sole'], ['somasca-maggiana', 'pioggia'], ['calolzio-erve', 'nebbia'], ['torre-valcava', 'tramonto'], ['brivio-paderno', 'notte']]),
+  fai('coppa-ramo', 11, 'Coppa del Ramo', [['malgrate-oliveto', 'nebbia'], ['mandello-varenna', 'sole'], ['dervio-colico', 'pioggia'], ['ramo-lago', 'tramonto']]),
   fai('coppa-rioni', 6, 'Gran Giro dei Rioni', [...programma].sort((a, b) => a.numero - b.numero).map((t, i) => [t.id, CIELI[i % CIELI.length]] as [string, Condizione])),
 ]
 /** L'oro delle livree che si vincono con le coppe. */

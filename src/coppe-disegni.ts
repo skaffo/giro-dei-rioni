@@ -1,4 +1,4 @@
-// Le dieci coppe disegnate, a facce piatte come le auto e il logo: oro in quattro toni, uno smalto e la base scura.
+// Le undici coppe disegnate, a facce piatte come le auto e il logo: oro in quattro toni, uno smalto e la base scura.
 // Niente gradienti né ritagli con id: lo stesso disegno sta più volte nella pagina (presentazione, menu, arrivo).
 
 import programma from './tracciati.json'
@@ -101,5 +101,16 @@ const adda = manici('M44 56C2 46 4 110 46 110', 10) + gambo(134, 12)
   + tratto('M70 72L74 92M86 72L88 78M100 72V70M114 72L112 78M130 72L126 92', '#4a4f5a', 2.4)
   + p('M26 30H174V44H26Z', L) + p('M100 30H174V44H100Z', M) + base
 
-const DISEGNI: Record<string, string> = { 'coppa-lario': lario, 'coppa-valsassina': valsassina, 'coppa-brianza': brianza, 'coppa-adda': adda, 'coppa-resegone': resegone, 'coppa-territorio': territorio, 'coppa-lago': lago, 'coppa-ferro': ferro, 'coppa-monti': monti, 'coppa-rioni': rioni }
+// il Ramo: il ramo di Lecco fra i monti, e d'oro la strada che lo segue sulla sponda est
+const ramo = manici('M42 58C0 50 4 114 46 112', 10) + gambo(134, 12)
+  + p('M30 40H170C170 92 142 130 100 138C58 130 30 92 30 40Z', M) + p('M100 40H170C170 92 142 130 100 138Z', D) + p('M42 40H60C62 84 72 112 88 134C60 122 42 88 42 40Z', L)
+  + p('M38 60H162C160 98 138 126 100 132C62 126 40 98 38 60Z', '#8fc7e0')
+  + p('M38 66L56 72L70 66L98 84L52 106C44 94 39 82 38 66Z', '#5d8c4a') + p('M56 72L70 66L98 84L80 90Z', '#4a7a3a')
+  + p('M100 84L126 62L140 72L162 66C161 84 156 98 148 108Z', '#4f7a3c') + p('M126 62L140 72L162 66C161 84 156 98 148 108L120 92Z', '#3e6a2f') + p('M126 62L133 68L126 71L120 67Z', '#eef3f6')
+  + p('M96 84H104L148 108C134 124 118 130 100 132C80 130 64 122 52 106Z', '#1c7494') + p('M100 84H104L148 108C134 124 118 130 100 132Z', '#125570')
+  + tratto('M60 116Q72 112 84 116M98 122Q110 118 122 122', '#cfeaf2', 2.4)
+  + tratto('M104 85L147 108', L, 3.4)
+  + p('M24 30H176V44H24Z', L) + p('M100 30H176V44H100Z', M) + base
+
+const DISEGNI: Record<string, string> = { 'coppa-ramo': ramo, 'coppa-lario': lario, 'coppa-valsassina': valsassina, 'coppa-brianza': brianza, 'coppa-adda': adda, 'coppa-resegone': resegone, 'coppa-territorio': territorio, 'coppa-lago': lago, 'coppa-ferro': ferro, 'coppa-monti': monti, 'coppa-rioni': rioni }
 export const disegnoCoppa = (id: string) => `<svg class="coppa-disegno" viewBox="0 -2 200 248" aria-hidden="true">${DISEGNI[id] ?? ''}</svg>`

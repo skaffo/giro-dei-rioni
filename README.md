@@ -138,10 +138,11 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
   tempo; dalla seconda si parte in ordine rovesciato di classifica, quindi chi è in testa parte in fondo. Niente qualifica. A pari
   punti conta chi ha vinto di più, poi l'ultima gara. I risultati si salvano a ogni arrivo (`giro.coppa.<id>`): si può smettere e
   riprendere. Chi vince ha un disegno d'oro. In una coppa il titolo del menu è la coppa, si vedono
-  solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le dieci coppe
-  (le quattro delle gare extra: Lario, Valsassina, Brianza, Adda) sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
+  solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le undici coppe
+  (le quattro delle gare extra: Lario, Valsassina, Brianza, Adda, più la Coppa del Ramo: Malgrate – Oliveto sulla sponda ovest, Mandello – Varenna,
+  Dervio – Colico e in finale il Ramo del lago, quasi 63 km in tutto) sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
 - **Carriera e libera** (`src/carriera.ts`): in carriera si parte con quattro auto (Gerenzone, Varrone, Menico, Caldone) e le altre 44 si vincono: una
-  per ognuna delle prime 21 gare e delle coppe del Lago, del Ferro, dei Monti, dei Rioni, del Lario, della Valsassina, della Brianza e dell’Adda (le altre gare e le coppe del Resegone e del Territorio danno solo il disegno), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 25 (il Cardinal Federigo).
+  per ognuna delle prime 21 gare e delle coppe del Lago, del Ferro, dei Monti, dei Rioni, del Lario, della Valsassina, della Brianza e dell’Adda (le altre gare e le coppe del Resegone, del Territorio e del Ramo danno solo il disegno e la livrea), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 25 (il Cardinal Federigo).
   Il menu dice che cosa c'è in palio, il parco chiuso mostra le auto da vincere in sagoma e come si aprono. In libera sono tutte aperte; si passa
   dall'una all'altra dal parco chiuso e le vittorie valgono in tutte e due. Chi arriva per la prima volta comincia in carriera, chi giocava già
   resta in libera (`giro.carriera`). Non c'è un salvataggio a parte: contano `giro.vittorie.*` e `giro.duelli`.
