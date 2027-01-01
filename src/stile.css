@@ -1848,3 +1848,8 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
   background: rgba(16, 20, 28, 0.94); color: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.45); pointer-events: auto; font-size: 14px; line-height: 1.45; text-align: center }
 .ios-schermo b:first-child { display: block; font-size: 16px; margin-bottom: 6px }
 .ios-schermo button { margin-top: 12px; border: 0; border-radius: 999px; padding: 8px 22px; background: #1f9bff; color: #fff; font: inherit; font-weight: 700 }
+
+/* il recupero del pilota (recupero.ts), dentro «Giochi anche su un altro apparecchio?» */
+.crea .porta-recupero { margin-top: 18px; padding-top: 14px; border-top: 1px solid #dfe2e7; }
+.crea .recupero-proteggi b { font: 800 21px/1.15 var(--testo); } .crea .recupero-proteggi .porta-link { margin-top: 10px; }
+.crea .recupero-form[hidden], .crea .recupero-apri[hidden] { display: none; } .crea .recupero-esito { min-height: 22px; margin: 8px 0 0; font-weight: 700; }

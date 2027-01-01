@@ -11,7 +11,8 @@
 import * as THREE from 'three'
 import { impostaBanco, muoviBanco } from './nebbia'
 import { Arcobaleno } from './arcobaleno'
-import { lunaDi } from './luna'
+import { lunaDi, uLunaLago } from './luna'
+import { Stelle } from './stelle'
 import { muoviPanni, mostraPanni } from './panni'
 import { oraDiLecco } from './giorno'
 import { minima } from './minima'
@@ -413,18 +414,22 @@ ${neve}
 }
 
 // ---------------------------------------------------------------- cielo disegnato (coperto, nebbia, notte)
+/** la faccia della luna: foto di Gregory H. Revera, CC BY-SA 3.0 (Wikimedia Commons, FullMoon2010.jpg), ritagliata sul disco */
+let facciaLuna: THREE.Texture | null = null
+const FACCIA_LUNA = () => facciaLuna ??= new THREE.TextureLoader().load('./cielo/luna.webp', (t) => { t.needsUpdate = true })
 function materialeCielo() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
       uAlto: { value: new THREE.Color() }, uOrizzonte: { value: new THREE.Color() }, uSotto: { value: new THREE.Color() },
       uNuvole: { value: 0 }, uStelle: { value: 0 }, uLuna: { value: 0 }, uDirLuna: { value: new THREE.Vector3(0, 1, 0) }, uSoleLuna: { value: new THREE.Vector3(0, -1, 0) }, uPiena: { value: 1 },
+      uPolo: { value: new THREE.Vector3(0, Math.sin(THREE.MathUtils.degToRad(45.853)), -Math.cos(THREE.MathUtils.degToRad(45.853))) }, tLuna: { value: FACCIA_LUNA() },
       uSole: { value: 0 }, uDirSole: { value: new THREE.Vector3(0, 1, 0) }, uTintaSole: { value: new THREE.Color() },
       uTempo: { value: 0 }, uLampo: { value: 0 },
     },
     vertexShader: /* glsl */`varying vec3 vDir;
       void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna, uDirSole, uTintaSole, uSoleLuna; uniform float uSole, uNuvole, uStelle, uLuna, uTempo, uLampo, uPiena;
+    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna, uDirSole, uTintaSole, uSoleLuna, uPolo; uniform sampler2D tLuna; uniform float uSole, uNuvole, uStelle, uLuna, uTempo, uLampo, uPiena;
       varying vec3 vDir;
       float h1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -452,30 +457,21 @@ function materialeCielo() {
           c = mix(coperto, mix(c, nuvola, copreS), min(uSole, 1.0));
           copre = mix(copre, copreS, min(uSole, 1.0));
         } else c = coperto;
-        // stelle che tremolano, sopra l'orizzonte e dove non ci sono nuvole
-        if (uStelle > 0.0) {
-          // ogni stella è larga un pixel e mezzo, qualunque sia lo schermo: più piccola, a ogni minimo movimento della
-          // camera cadrebbe tra un pixel e l'altro e sfarfallerebbe (sui telefoni non c'è antialiasing)
-          vec3 g = d * 130.0; vec3 id = floor(g); float r = h1(id);
-          float raggio = clamp(length(fwidth(g)), 0.05, 0.45);
-          float s = step(0.952, r) * smoothstep(raggio, 0.0, length(d - normalize((id + 0.5) / 130.0)) * 130.0);
-          s *= 0.55 + 0.45 * sin(uTempo * (1.5 + r * 3.0) + r * 60.0);
-          c += vec3(0.9, 0.95, 1.0) * s * uStelle * smoothstep(0.03, 0.3, h) * (1.0 - copre * smoothstep(0.35, 0.6, n)) * 1.8;
-        }
-        // la luna, con un alone e qualche macchia
+        // le stelle sono quelle vere (stelle.ts), disegnate a parte
+        // la luna: grande quanto è davvero (mezzo grado), con la sua faccia (la foto di luna.webp, il nord del disco verso
+        // il polo nord celeste), la fase vera (illuminato il lato girato verso il sole; il resto appena visibile per la luce
+        // cinerea) e l'alone dell'aria attorno, che con la luna piena è largo e con la falce quasi non c'è
         if (uLuna > 0.0) {
           float m = dot(d, uDirLuna);
-          vec3 t = normalize(cross(uDirLuna, vec3(0.0, 1.0, 0.0))), b = cross(t, uDirLuna);
-          vec2 lp = vec2(dot(d, t), dot(d, b)) * 90.0;
-          float disco = smoothstep(0.99955, 0.99965, m);
-          // la fase vera: il punto della sfera che guardiamo è illuminato se è girato verso il sole (il resto, appena
-          // visibile, è la luce cinerea riflessa dalla Terra)
-          vec2 q = vec2(dot(d, t), dot(d, b)) / 0.0283;
-          vec3 nL = t * q.x + b * q.y - uDirLuna * sqrt(max(0.0, 1.0 - dot(q, q)));
-          float luce = mix(0.025, 1.0, smoothstep(-0.06, 0.06, dot(nL, uSoleLuna)));
+          vec3 su = normalize(uPolo - uDirLuna * dot(uPolo, uDirLuna)), dx = cross(uDirLuna, su);
+          vec2 q = vec2(dot(d, dx), dot(d, su)) / 0.00455;
+          float rq = length(q), bordo = max(fwidth(rq), 0.02), disco = (1.0 - smoothstep(1.0 - bordo, 1.0 + bordo, rq)) * step(0.0, m);
+          vec3 nL = dx * q.x + su * q.y - uDirLuna * sqrt(max(0.0, 1.0 - min(dot(q, q), 1.0)));
+          float luce = mix(0.02, 1.0, smoothstep(-0.03, 0.03, dot(nL, uSoleLuna)));
+          float albedo = texture2D(tLuna, clamp(q * 0.5 + 0.5, 0.0, 1.0)).r;
           float suOriz = smoothstep(-0.01, 0.02, uDirLuna.y);
-          c += vec3(1.0, 0.96, 0.86) * disco * luce * (2.2 - 0.9 * rum(lp * 2.0 + 3.0)) * uLuna * suOriz;
-          c += vec3(0.45, 0.55, 0.8) * pow(max(m, 0.0), 300.0) * 0.25 * uLuna * suOriz * (0.15 + 0.85 * uPiena);
+          c += vec3(1.0, 0.97, 0.9) * disco * luce * (0.4 + 2.6 * albedo) * uLuna * suOriz;
+          c += vec3(0.45, 0.55, 0.8) * (pow(max(m, 0.0), 2500.0) * 0.35 + pow(max(m, 0.0), 250.0) * 0.12) * uLuna * suOriz * uPiena * uPiena;
         }
         c *= 1.0 + uLampo * 5.0 * (0.6 + 0.4 * n);
         gl_FragColor = vec4(c, 1.0);
@@ -742,6 +738,10 @@ export class Meteo {
     this.cielo = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), this.matCielo)
     this.cielo.frustumCulled = false; this.cielo.renderOrder = -1000; this.cielo.visible = false
     this.sc.add(this.cielo)
+    this.stelle = new Stelle(this.sc, q.pixel)
+    // quante stelle lascia vedere il cielo di qui: in città poche (le luci), in montagna molte
+    const quota = scena.pista.Y.reduce((a, b) => a + b, 0) / scena.pista.Y.length
+    this.limiteStelle = 4.3 + 1.4 * THREE.MathUtils.clamp((quota - 250) / 900, 0, 1)
 
     this.nGocce = q.nome === 'alta' && !this.leggero ? 7600 : q.nome === 'media' && !this.leggero ? 5200 : 3400
     this.pioggia = new Precipitazione(this.nGocce)
@@ -956,7 +956,7 @@ export class Meteo {
     cm.uSole.value = v.disco; cm.uTintaSole.value.copy(v.tinta); cm.uDirSole.value.copy(s.dirSole)
     cm.uAlto.value.copy(v.alto); cm.uOrizzonte.value.copy(v.orizzonte); cm.uSotto.value.copy(v.sotto)
     cm.uNuvole.value = v.nuvole; cm.uStelle.value = v.stelle; cm.uLuna.value = v.luna
-    this.mettiLuna()
+    if (!this.lunaPronta) { this.lunaPronta = true; this.mettiLuna() } else this.forzaLuna()
 
     // riflessi: di giorno la foto vera (attenuata al tramonto); altrimenti un ambiente generato dal cielo di qui
     // in grafica minima niente riflessi del cielo (sono letture in più su ogni pixel): la luce del cielo la dà l'emisfero, più forte
@@ -1045,8 +1045,35 @@ export class Meteo {
   /** quote della tappa e nebbia di valle */
   private bassa_ = 0; private alta = 0; private foschia = 0; private esce = 0; private cimaBanco = 0
   /** la luna vera di adesso (luna.ts): dove sta e che fase ha; si ricontrolla ogni mezzo minuto */
-  private mettiLuna() { const l = lunaDi(), cm = this.matCielo.uniforms; cm.uDirLuna.value.copy(l.dir); cm.uSoleLuna.value.copy(l.sole); cm.uPiena.value = l.piena; this.tLuna = 0 }
+  private mettiLuna() {
+    const l = lunaDi(), cm = this.matCielo.uniforms; cm.uDirLuna.value.copy(l.dir); cm.uSoleLuna.value.copy(l.sole); cm.uPiena.value = l.piena; this.tLuna = 0
+    // sul lago: notte serena (uLuna), quanta luna è illuminata, sopra l'orizzonte
+    uLunaLago.uDirL.value.copy(l.dir)
+    this.forzaLuna()
+  }
+  private forzaLuna() {
+    const cm = this.matCielo.uniforms, d = cm.uDirLuna.value as THREE.Vector3
+    uLunaLago.uForzaL.value = cm.uLuna.value * (1 - cm.uNuvole.value * 0.8) * Math.pow(cm.uPiena.value, 1.3) * THREE.MathUtils.smoothstep(d.y, 0.0, 0.06) * this.lunaVista
+  }
   private tLuna = 0
+  private stelle!: Stelle
+  private limiteStelle = 4.5
+  private lunaPronta = false
+  /** 0 … 1: quanto la luna è fuori dai monti, visto da dove sta la telecamera (per la scia sul lago) */
+  private lunaVista = 1
+  private tMonti = 0
+  /** La luna è dietro un monte? Si guarda il rilievo vero nella sua direzione, fino a 18 km. */
+  private dietroMonti(cam: THREE.Vector3) {
+    const d = this.matCielo.uniforms.uDirLuna.value as THREE.Vector3, h = Math.hypot(d.x, d.z)
+    if (d.y <= 0 || h < 1e-3) return d.y <= 0
+    const alt = (this.sc.getObjectByName('montagne')?.userData.altezza as ((x: number, z: number) => number) | undefined), p = this.scena.pista
+    const tan = d.y / h, ux = d.x / h, uz = d.z / h
+    for (let r = 40; r < 18000; r *= 1.12) {
+      const x = cam.x + ux * r, z = cam.z + uz * r, y = Math.max(alt ? alt(x, z) : -1e9, r < 3000 ? p.quotaTerreno(x, z) : -1e9)
+      if ((y - cam.y) / r > tan) return true
+    }
+    return false
+  }
   private mattino = 0; private arcoQuanto = 0; private bianca = new THREE.Color(); private arco: Arcobaleno | null = null
 
   /** Il tempo che cambia un po' anche senza un cambio previsto: le nuvole si aprono e si chiudono, il vento va a
@@ -1113,6 +1140,14 @@ export class Meteo {
     this.U.uTempo.value += dt; this.U.uSbatte.value += dt * (3 + a.vento * 4); muoviBanco(dt)
     muoviPanni(dt, a.vento)
     if ((this.tLuna += dt) > 30) this.mettiLuna()
+    if ((this.tMonti -= dt) <= 0) { this.tMonti = 0.5; const prima = this.lunaVista; this.lunaVista = this.dietroMonti(camera.position) ? 0 : 1; if (prima !== this.lunaVista) this.forzaLuna() }
+    {
+      const cm = this.matCielo.uniforms, dl = cm.uDirLuna.value as THREE.Vector3
+      // la luna alta e piena schiarisce il cielo e spegne le stelle più deboli; la foschia anche
+      const luna = cm.uLuna.value * cm.uPiena.value * THREE.MathUtils.smoothstep(dl.y, -0.02, 0.2)
+      const limite = this.limiteStelle - 1.6 * luna - Math.min(2, this.v.nebbiaD * 4000)
+      this.stelle.aggiorna(dt, camera, cm.uStelle.value * (1 - 0.92 * cm.uNuvole.value) * (this.cielo.visible ? 1 : 0), limite)
+    }
     this.arco?.aggiorna(dt, camera, this.scena.dirSole, this.arcoQuanto)
     // sopra il mare di nebbia l'aria è limpida
     if (this.esce > 0) {

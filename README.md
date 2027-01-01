@@ -56,8 +56,19 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
   alle undici non c'è più; piena d'autunno, un po' meno d'inverno, poca in primavera, quasi niente d'estate. Velo bianco
   basso sull'acqua che nasconde il piede della riva di fronte; i monti restano nitidi. Non nella minima.
 - **Luna vera** (`src/luna.ts`): posizione e fase della luna di adesso sopra Lecco (formule semplici, errore sotto il
-  grado): di notte si vede dov'è davvero, con la parte illuminata girata verso il sole e il resto appena visibile (luce
-  cinerea); sotto l'orizzonte non c'è, con la luna nuova l'alone quasi sparisce. In sviluppo `?luna=2027-01-22T22:00Z`.
+  grado). Grande quanto è davvero (mezzo grado), con la sua faccia (`public/cielo/luna.webp`: foto di Gregory H. Revera,
+  CC BY-SA 3.0, Wikimedia Commons «FullMoon2010.jpg», il nord del disco verso il polo nord celeste), la parte illuminata
+  girata verso il sole e il resto appena visibile (luce cinerea), l'alone largo solo con la luna piena; sotto
+  l'orizzonte non c'è. In sviluppo `?luna=2027-01-22T22:00Z` (vale anche per le stelle).
+- **La luna sul lago** (`lago.ts`, `scia-luna`): la scia dove le onde (inclinate in media di 9°, di più col vento e la
+  pioggia) rimandano la luna verso chi guarda: con la luna bassa arriva all'orizzonte, con la luna alta è una macchia di
+  riflessi più vicina. Forte con la luna piena, niente con la luna nuova, le nuvole o la luna dietro i monti (si guarda il
+  rilievo vero nella sua direzione fino a 18 km, ogni mezzo secondo).
+- **Le stelle vere** (`src/stelle.ts`, `public/cielo/stelle.bin` da `scripts/stelle.mjs`): le 5080 stelle fino alla
+  magnitudine 6 dello Yale Bright Star Catalogue (dominio pubblico), dove stanno davvero in quel momento (ora siderale e
+  latitudine di Lecco), luminose quanto sono e del loro colore (dalla temperatura). Quante se ne vedono: fino alla
+  magnitudine 4,3 in città, 5,7 in montagna (dalla quota della tappa), meno con la luna alta e piena o con la foschia;
+  vicino all'orizzonte l'aria le attenua e le fa tremolare di più. Le coprono i monti e le nuvole.
 - **Pecore, capre e gatti** (`src/gente.ts`, modelli Meshy in `public/ambiente/scena.glb`): in montagna, oltre alle mucche e ai caprioli, greggi stretti di 8–18 pecore sui prati e gruppetti di capre camosciate delle Alpi anche dove il pendio è ripido o il prato è magro; in paese, ogni tanto, il gatto tigrato di casa seduto sulla soglia accanto al portone. Pecore e capre brucano e alzano la testa quando passano le auto.
 - **Uccelli** (`src/uccelli.ts`): gabbiani, cigni a gruppetti (fino a tre gruppi da 2–4), due branchi di germani e un airone sul lago, uno stormo di piccioni in ogni piazza vera del percorso (le vie «Piazza…» di OpenStreetMap), il nibbio sui versanti (d'estate) e la poiana che gira larga sopra i prati tutto l'anno, rondini in primavera e d'estate, piccioni e cornacchie sulla strada che scappano quando arrivano le auto. Cambiano a ogni caricamento; di notte e col brutto tempo non ci sono.
 - **L'Isola Viscontea** (`src/isola.ts`): mura, casa rossa, torretta a fasce e giardino, con piante, misure e alberi del rilievo della Regione; si vede da tutte le gare lì attorno.
@@ -978,6 +989,18 @@ select public.imposta_password_cruscotto('una password lunga, solo tua');   -- a
 ```
 Nel database resta solo l'impronta bcrypt; la password non va mai nel codice del sito, che è pubblico. `schema.sql` si può rilanciare quando
 si vuole: le tabelle si creano solo se mancano e i dati restano.
+
+**Recuperare un pilota** (`src/recupero.ts`, `supabase/recupero.sql`, da lanciare dopo gli altri due; si può rilanciare).
+Il database tiene solo l'impronta del codice segreto, quindi non lo può ridare: chi recupera ne crea uno nuovo e il
+database lo mette al posto del vecchio, che smette di valere. Per dimostrare che il pilota è suo serve una di queste due cose:
+- **la parola di recupero**, che si sceglie in «Il tuo pilota» → «Non perdere il pilota» (da 6 a 64 caratteri, ne resta
+  l'impronta bcrypt). Con la parola il gioco lascia anche una copia del profilo (auto, coppe, carriera: quello che sta nel
+  browser, compresso, senza il codice segreto), rinnovata dopo le gare al più ogni 10 minuti: col recupero torna tutto;
+- **un codice usa e getta dal cruscotto** («Recupera un pilota»: si scrive il nome, esce un codice di 12 lettere e numeri
+  valido 7 giorni, da mandare solo a lui). Senza copia del profilo tornano nome, volto, punti, tempi e posto in classifica.
+Nel gioco: «Il tuo pilota» → «Hai perso il pilota? Recuperalo», nome e parola (o codice). Dopo 5 tentativi sbagliati
+su un nome si aspetta un'ora. Provato su Postgres (PGlite con pgcrypto): codice giusto e sbagliato, codice usato due volte,
+codice vecchio che non vale più, blocco, permessi.
 
 ## 7. Diritti, licenze e attenzione
 

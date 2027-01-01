@@ -11,6 +11,8 @@ import { prenotaNome } from './classifica'
 import { nomePulito, SCONVENIENTE } from './nomi'
 import { leggiNome, NOME_MAX, pulisciNome, scriviNome } from './sfida'
 import { applicaProfilo, leggiProfilo, linkProfilo } from './trasferisci'
+import { controllaProtetto, protetto, proteggi, recupera, recuperoPossibile } from './recupero'
+import { iscritto } from './classifica'
 
 type Tinta = [string, string, string]
 const PELLE: Tinta[] = [['#fbdcc6', '#e8b99b', 'Molto chiara'], ['#f6cdb4', '#e2a78a', 'Rosata'], ['#f3c7a2', '#dba47c', 'Chiara'], ['#dca177', '#bd7f55', 'Ambrata'], ['#c68c5c', '#a56f42', 'Olivastra'], ['#a56a42', '#84502d', 'Bruna'], ['#7d4a2d', '#5f351d', 'Scura'], ['#573321', '#3f2214', 'Molto scura']]
@@ -349,7 +351,16 @@ export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classific
         ${haGiocatore() && o.classifica ? '<button type="button" class="crea-record"><span>Le tue gare<small>In quante sei in testa, i tuoi record e chi hai davanti.</small></span></button>' : ''}
         ${o.classifica ? `<button type="button" class="crea-online" role="switch" aria-checked="${o.online || !!inClassificaDaSolo()}"><span>Entra in classifica da solo<small>A ogni arrivo si vedranno online nome, volto, tempo, auto e meteo.</small></span><i></i></button>` : ''}
         <div class="crea-porta"><b>Giochi anche su un altro apparecchio?</b>${haGiocatore() ? '<p>Crea il link e aprilo di là: ritrovi il pilota, le vittorie, i record e il posto in classifica. È una copia di adesso. Tienilo per te: chi lo apre corre al posto tuo.</p><button type="button" class="porta-crea">Crea il link</button><div class="porta-link" hidden><input readonly aria-label="Il link del tuo profilo"><button type="button" class="porta-copia">Copia</button></div>' : ''}
-          <label class="porta-qui"><span>Hai già un link? Incollalo qui</span><input type="text" autocomplete="off" spellcheck="false" placeholder="https://…"></label><p class="porta-esito" role="status"></p></div>
+          <label class="porta-qui"><span>Hai già un link? Incollalo qui</span><input type="text" autocomplete="off" spellcheck="false" placeholder="https://…"></label><p class="porta-esito" role="status"></p>
+          ${recuperoPossibile() ? `<div class="porta-recupero">
+            ${haGiocatore() && iscritto() ? `<div class="recupero-proteggi"><b>Non perdere il pilota</b><p class="recupero-stato">${protetto() ? 'Il pilota è protetto: su un telefono nuovo lo ritrovi col nome e la tua parola.' : 'Scegli una parola di recupero: se cambi telefono o si cancellano i dati, ritrovi il pilota con tutto quello che hai vinto.'}</p>
+              <div class="porta-link"><input type="password" class="recupero-nuova" autocomplete="new-password" minlength="6" maxlength="64" aria-label="Parola di recupero" placeholder="${protetto() ? 'Una parola nuova' : 'Almeno 6 caratteri'}"><button type="button" class="recupero-salva">${protetto() ? 'Cambia' : 'Salva'}</button></div></div>` : ''}
+            <button type="button" class="recupero-apri">Hai perso il pilota? Recuperalo</button>
+            <div class="recupero-form" hidden><p>Scrivi il nome del pilota e la tua parola di recupero, oppure il codice che ti ha mandato chi gestisce il gioco.</p>
+              <label class="porta-qui"><span>Nome del pilota</span><input type="text" class="recupero-nome" maxlength="${NOME_MAX}" autocomplete="off" spellcheck="false"></label>
+              <label class="porta-qui"><span>Parola o codice di recupero</span><input type="text" class="recupero-segreto" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <button type="button" class="recupero-vai">Recupera il pilota</button></div>
+            <p class="recupero-esito" role="status"></p></div>` : ''}</div>
       </div><div class="crea-pezzi" role="tabpanel" hidden></div></div>
       <div class="crea-fine"><button type="button" class="crea-avanti"></button><button class="crea-salva">${o.prima ? 'Salva e corri' : 'Salva'}</button></div>
     </form></div>`
@@ -473,6 +484,29 @@ export function apriGiocatore(dove: HTMLElement, o: { prima?: boolean; classific
     try { await navigator.clipboard.writeText(linkQui!.value); ok = true } catch { try { ok = document.execCommand('copy') } catch { /* si copia a mano */ } }
     esitoPorta.textContent = ok ? 'Link copiato' : 'Tieni premuto sul link e scegli Copia'
   })
+  // il recupero del pilota (recupero.ts)
+  const esitoR = io.querySelector<HTMLElement>('.recupero-esito')
+  if (esitoR) {
+    if (haGiocatore() && iscritto()) void controllaProtetto().then((si) => { const st = io.querySelector('.recupero-stato'); if (st && si) st.textContent = 'Il pilota è protetto: su un telefono nuovo lo ritrovi col nome e la tua parola.' })
+    io.querySelector('.recupero-salva')?.addEventListener('click', async () => {
+      const i = io.querySelector<HTMLInputElement>('.recupero-nuova')!
+      if (i.value.trim().length < 6) { esitoR.textContent = 'La parola va da 6 a 64 caratteri.'; return }
+      esitoR.textContent = 'Salvo…'
+      const e = await proteggi(i.value.trim())
+      esitoR.textContent = e ?? 'Fatto. Tienila per te e non dimenticarla: col nome del pilota basta a riprenderlo.'
+      if (!e) { i.value = ''; const st = io.querySelector('.recupero-stato'); if (st) st.textContent = 'Il pilota è protetto: su un telefono nuovo lo ritrovi col nome e la tua parola.' }
+    })
+    io.querySelector('.recupero-apri')!.addEventListener('click', (e) => { (e.target as HTMLElement).hidden = true; io.querySelector<HTMLElement>('.recupero-form')!.hidden = false; io.querySelector<HTMLInputElement>('.recupero-nome')!.focus() })
+    io.querySelector('.recupero-vai')!.addEventListener('click', async () => {
+      const n = io.querySelector<HTMLInputElement>('.recupero-nome')!.value, s = io.querySelector<HTMLInputElement>('.recupero-segreto')!.value
+      if (n.trim().length < 2 || s.trim().length < 6) { esitoR.textContent = 'Servono il nome e la parola (o il codice).'; return }
+      if (haGiocatore() && !confirm('Il pilota recuperato prende il posto di quello che c’è su questo apparecchio. Continuo?')) return
+      esitoR.textContent = 'Cerco il pilota…'
+      const e = await recupera(n, s)
+      if (e) { esitoR.textContent = e; return }
+      esitoR.textContent = 'Eccolo! Ricarico il gioco…'; setTimeout(() => location.reload(), 900)
+    })
+  }
   const incolla = io.querySelector<HTMLInputElement>('.porta-qui input')!
   incolla.addEventListener('input', () => {
     if (!incolla.value.trim()) { esitoPorta.textContent = ''; return }

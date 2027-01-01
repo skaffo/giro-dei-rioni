@@ -14,9 +14,12 @@ const chiavi = () => { try { return Object.keys(localStorage).filter(viaggia) } 
 
 /** Il link con tutto il profilo. */
 export async function linkProfilo(): Promise<string> {
-  const b = new TextEncoder().encode(JSON.stringify(Object.fromEntries(chiavi().map((k) => [k, localStorage.getItem(k)]))))
-  const codice = comprimeQui() ? `z${base64url(await passaDa(b, new CompressionStream('deflate-raw'), MASSIMO))}` : `n${base64url(b)}`
-  return `${indirizzoGioco()}${PREFISSO}${codice}`
+  return `${indirizzoGioco()}${PREFISSO}${await codiceProfilo()}`
+}
+/** Solo il codice del profilo (quello che va dopo «#profilo=»), senza le chiavi `senza` (recupero.ts: la copia in rete). */
+export async function codiceProfilo(senza: string[] = []): Promise<string> {
+  const b = new TextEncoder().encode(JSON.stringify(Object.fromEntries(chiavi().filter((k) => !senza.includes(k)).map((k) => [k, localStorage.getItem(k)]))))
+  return comprimeQui() ? `z${base64url(await passaDa(b, new CompressionStream('deflate-raw'), MASSIMO))}` : `n${base64url(b)}`
 }
 
 export type Profilo = Record<string, string>

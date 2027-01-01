@@ -21,6 +21,9 @@ function equatoriali(l: number, b: number): [number, number] {
   return [Math.atan2(y, x), Math.asin(z)]
 }
 
+/** Per la scia sul lago (lago.ts): dove sta la luna e quanto si vede (meteo.ts: notte serena, fase, sopra l'orizzonte). */
+export const uLunaLago = { uDirL: { value: new THREE.Vector3(0, 1, 0) }, uForzaL: { value: 0 } }
+
 export interface Luna {
   /** dove si vede la luna (lunga 1; y < 0 = sotto l'orizzonte) */
   dir: THREE.Vector3
@@ -30,10 +33,23 @@ export interface Luna {
   piena: number
 }
 
-/** La luna in quell'istante (in sviluppo `?luna=2027-01-03T22:00` per provarne un'altra). */
-export function lunaDi(t = Date.now()): Luna {
+/** L'istante che vale per il cielo: adesso, o in sviluppo `?luna=…` */
+export function istanteCielo(t = Date.now()) {
   const q = (import.meta as { env?: { DEV?: boolean } }).env?.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('luna') : null
-  if (q && !isNaN(Date.parse(q))) t = Date.parse(q)
+  return q && !isNaN(Date.parse(q)) ? Date.parse(q) : t
+}
+
+/** Dalle coordinate equatoriali (x verso l'equinozio, z verso il polo nord celeste) al cielo del gioco in quell'istante:
+ *  prima la rotazione della Terra (l'ora siderale), poi l'inclinazione della latitudine di Lecco. */
+export function cieloDi(t = istanteCielo(), m = new THREE.Matrix4()) {
+  const d = t / 86400000 + 2440587.5 - 2451545.0, θ = rad(280.46061837 + 360.98564736629 * d + LON)
+  const Q = [0, Math.cos(LAT), Math.sin(LAT)], E = [1, 0, 0], P = [0, Math.sin(LAT), -Math.cos(LAT)]
+  const base = new THREE.Matrix4().set(Q[0], E[0], P[0], 0, Q[1], E[1], P[1], 0, Q[2], E[2], P[2], 0, 0, 0, 0, 1)
+  return m.multiplyMatrices(base, new THREE.Matrix4().makeRotationZ(-θ))
+}
+
+/** La luna in quell'istante (in sviluppo `?luna=2027-01-03T22:00` per provarne un'altra). */
+export function lunaDi(t = istanteCielo()): Luna {
   const d = t / 86400000 + 2440587.5 - 2451545.0 // giorni da J2000
   // la luna
   const L = rad(218.316 + 13.176396 * d), M = rad(134.963 + 13.064993 * d), F = rad(93.272 + 13.22935 * d)

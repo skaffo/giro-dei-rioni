@@ -59,6 +59,8 @@ export async function mandaPunti(): Promise<void> {
       const ora = leggi()
       for (const [id, r] of nuovi) if (ora[id]?.posto === r.posto && ora[id].livello === r.livello) ora[id].su = true
       salva(ora)
+      // la copia del profilo per il recupero (recupero.ts), se il pilota è protetto
+      void import('./recupero').then((m) => m.rinnovaCopia())
     }).catch(() => { if (!c) memoria.togli('giro.codice') }).finally(() => { inCorso = null })
   await inCorso
 }
