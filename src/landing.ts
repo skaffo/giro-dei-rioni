@@ -30,7 +30,7 @@ const LUNGHE = RALLY.map((r) => ({ ...r.prove[0], numero: r.numero, lunga: true,
 const GARE = [...programma.map((t) => ({ ...t, lunga: false })), ...LUNGHE].sort((a, b) => a.numero - b.numero)
 const posto = (t: { id: string }) => GARE.findIndex((g) => g.id === t.id)
 /** I paesi scritti sulla carta grande: nome, dove, e se la scritta finisce lì invece di cominciare. */
-const PAESI: [string, number, number, boolean?][] = [['Lecco', 444, 929, true], ['Olginate', 508, 1222, true], ['Mandello', 264, 666], ['Ballabio', 519, 779, true], ['Introbio', 645, 448], ['Premana', 552, 110], ['Resinelli', 455, 699], ['Morterone', 722, 858], ['Carenno', 690, 1184], ['Oggiono', 296, 1222, true], ['Onno', 128, 694, true], ['Valmadrera', 332, 968, true], ['Barzio', 676, 548]]
+const PAESI: [string, number, number, boolean?][] = [['Lecco', 457, 716, true], ['Olginate', 506, 941, true], ['Mandello', 318, 513], ['Ballabio', 515, 600, true], ['Introbio', 612, 345], ['Premana', 540, 85], ['Resinelli', 465, 539], ['Morterone', 671, 661], ['Carenno', 647, 912], ['Oggiono', 343, 941, true], ['Onno', 213, 535, true], ['Valmadrera', 370, 746, true], ['Barzio', 636, 422], ['Montevecchia', 375, 1178, true]]
 /** Il profilo in fondo alla pagina è una salita vera: Ballabio – Piani Resinelli. */
 const SALITA = GARE.find((g) => g.id === 'ballabio-resinelli')!
 /** Quanto è alta l'altimetria nel suo disegno (un'unità ogni due metri, sette nelle gare lunghe): si mostra solo quella, senza vuoto sopra. */
@@ -107,11 +107,11 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${programma.map((t) => numero(posto(t), t.n)).join('')}</svg>
       </div><div class="territorio">
-        <img src="./landing/mappa-territorio.webp" alt="Carta in rilievo del ramo lecchese del lago e della Valsassina, con i percorsi delle gare lunghe" width="1200" height="1550" loading="lazy" decoding="async">
+        <img src="./landing/mappa-territorio.webp" alt="Carta in rilievo del ramo lecchese del lago, della Valsassina e della Brianza, con i percorsi delle gare lunghe" width="1200" height="1550" loading="lazy" decoding="async">
         <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
-          ${LUNGHE.map((t, i) => numero(posto(t), [[591, 1097], [584, 744], [414, 699], [561, 983], [418, 1032], [360, 1078], [668, 778], [196, 770], [655, 1140], [205, 1118], [392, 1010], [292, 352], [770, 726], [648, 1030], [232, 520], [785, 1262]][i] ?? null)).join('')}</svg>
+          ${LUNGHE.map((t, i) => numero(posto(t), [[570, 845], [565, 573], [434, 539], [547, 757], [437, 795], [392, 831], [630, 599], [266, 593], [620, 878], [273, 861], [417, 778], [340, 271], [708, 559], [614, 794], [293, 401], [720, 972], [525, 1222]][i] ?? null)).join('')}</svg>
       </div></div>
       <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
         ${[false, true].map((extra) => `${extra ? '<h3>Extra, le più lunghe</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>

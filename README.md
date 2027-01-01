@@ -268,6 +268,8 @@ python3 scripts/fondo-strade.py ~/.cache/giro-valsassina valsassina-1 … valsas
 node scripts/monti.mjs ~/.cache/giro-valsassina valsassina               # public/piste/monti-valsassina-*.webp
 node scripts/tracciati.mjs                                               # src/rally.json
 python3 scripts/mappa.py --cache CARTELLA --carta giro                   # public/landing/mappa-giro.webp; con --carta territorio quella delle gare lunghe (limiti in scripts/mappe.json)
+# la carta del territorio va da Varenna alla Brianza (Montevecchia): le acque per tutto il riquadro stanno in ~/.cache/giro-territorio/acqua.json
+# (scarica_overture('base/type=water', …, (9.1867, 45.675, 9.634, 46.08)), con segmenti.json ed edifici.json vuoti)
 ```
 
 Campi della prova in `scripts/rally.json` che servono in montagna (le altre prove non li hanno e non cambiano):
@@ -349,7 +351,7 @@ a Erve e su per via Pratomolone verso le Pozze (6,2 km, 367 m di dislivello). È
 e dopo la galleria Fiumelatte e la piazza di Varenna (11,9 km in tre tratti all'aperto: le gallerie di Olcio e di Fiumelatte restano fuori).
 **Torre de' Busi – Valcava** (gara 32) sale da Torre de' Busi per San Marco e via della Meta al passo di Valcava (9,9 km, da 459 a 1330 m).
 **Cernusco – Montevecchia** (gara 33) va da Cernusco Lombardone per la provinciale ai piedi del colle, poi su per via Belvedere e via Alta Collina
-fino a San Bernardo (5,3 km); sta a sud della carta del territorio, quindi nella presentazione è solo nell'elenco. Ogni zona ha il suo riquadro:
+fino a San Bernardo (5,3 km). Ogni zona ha il suo riquadro:
 ```
 python3 scripts/piste-rioni.py --scarica --riquadro 9.26,45.905,9.345,46.02 --cache ~/.cache/giro-sponda __nessuna__    # sponda-1 … sponda-5
 python3 scripts/piste-rioni.py --scarica --riquadro 9.44,45.75,9.56,45.815 --cache ~/.cache/giro-valcava __nessuna__    # valcava-1 … valcava-3
