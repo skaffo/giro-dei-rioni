@@ -21,7 +21,7 @@ function scritta(g: CanvasRenderingContext2D, t: string, x: number, y: number, p
 }
 
 /** Il Resegone visto da Lecco, coi suoi denti: la sagoma in fondo ai manifesti. */
-function resegone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+export function resegone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
   const denti = [0, 0.35, 0.5, 0.62, 0.55, 0.78, 0.7, 0.92, 0.82, 1, 0.86, 0.95, 0.8, 0.88, 0.7, 0.74, 0.45, 0.3, 0]
   g.beginPath(); g.moveTo(x, y + h)
   denti.forEach((d, i) => g.lineTo(x + (w * i) / (denti.length - 1), y + h - d * h))
