@@ -45,6 +45,10 @@ begin
     'nuovi_30', (select count(*) from public.piloti where creato > now() - interval '30 days'),
     'attivi_1', (select count(*) from public.piloti where greatest(ultimo_invio, ultimi_punti) > now() - interval '1 day'),
     'attivi_7', (select count(*) from public.piloti where greatest(ultimo_invio, ultimi_punti) > now() - interval '7 days'),
+    'attivi_30', (select count(*) from public.piloti where greatest(ultimo_invio, ultimi_punti) > now() - interval '30 days'),
+    -- chi si è iscritto da almeno 7 giorni ed è tornato dopo la prima settimana
+    'fedeli', (select count(*) from public.piloti where creato < now() - interval '7 days' and greatest(ultimo_invio, ultimi_punti) > creato + interval '7 days'),
+    'vecchi', (select count(*) from public.piloti where creato < now() - interval '7 days'),
     'tempi', (select count(*) from public.tempi),
     'risultati', (select count(*) from public.risultati),
     -- giorno per giorno, gli ultimi 60: piloti nuovi e tempi/risultati mandati
@@ -73,6 +77,14 @@ begin
     'settimana', (select coalesce(jsonb_agg(jsonb_build_object('d', w.d, 'n', w.n) order by w.d), '[]') from (
       select extract(isodow from quando at time zone 'Europe/Rome')::int as d, count(*) n from (select quando from public.tempi union all select quando from public.risultati) u group by 1) w),
     'livelli', (select coalesce(jsonb_object_agg(l.livello, l.n), '{}') from (select livello, count(*) n from public.risultati group by livello) l),
+    -- i primi cinque tempi di ogni gara, con l'auto
+    'primi', (select coalesce(jsonb_object_agg(q.gara, q.l), '{}') from (
+      select r.gara, jsonb_agg(jsonb_build_object('nome', r.nome, 'tempo', r.tempo, 'auto', r.auto, 'meteo', r.meteo, 'quando', r.quando) order by r.tempo) l
+      from (select t.gara, p.nome, t.tempo, t.auto, t.meteo, t.quando, row_number() over (partition by t.gara order by t.tempo, t.quando) k
+            from public.tempi t join public.piloti p on p.id = t.pilota where t.giorno = 0) r where r.k <= 5 group by r.gara) q),
+    -- le gare contro i piloti (non le coppe): quanti le hanno finite, quanti vinte
+    'contro', (select coalesce(jsonb_agg(jsonb_build_object('gara', c.gara, 'finite', c.n, 'vinte', c.v)), '[]') from (
+      select gara, count(*) n, count(*) filter (where posto = 1) v from public.risultati where gara not like 'coppa-%' group by gara) c),
     -- le coppe: quanti le hanno finite e quanti le hanno vinte
     'coppe', (select coalesce(jsonb_agg(jsonb_build_object('coppa', c.gara, 'finite', c.n, 'vinte', c.v) order by c.n desc), '[]') from (
       select gara, count(*) n, count(*) filter (where posto = 1) v from public.risultati where gara like 'coppa-%' group by gara) c),

@@ -1037,6 +1037,7 @@ Un tempo mandato dal browser si può falsificare, quindi il server deve ricontro
 - Classifica per rione: somma dei 10 migliori tempi dei giocatori di quel rione, azzerata ogni mese.
 
 **Il cruscotto** (`cruscotto.html`, `supabase/cruscotto.sql`) è la pagina di chi gestisce il gioco: tutti i piloti e i numeri, dietro una password.
+È diviso in schede (l'indirizzo ricorda quella aperta, `#piloti`, `#gare`…): **Oggi** (avvisi, iscritti, attivi a 1, 7 e 30 giorni, chi torna e chi torna dopo una settimana, corse della settimana contro quella prima, grafici giorno per giorno, visti per ultimi e appena iscritti); **Piloti** (elenco da cercare, filtrare e ordinare, e da scaricare in CSV); **Gare e coppe** (ogni gara con tempi a cronometro, gare contro i piloti finite e vinte, record; toccando una riga si aprono i primi cinque tempi con auto e meteo; le gare mai corse restano in grigio); **Come si gioca** (ore, giorni, auto, meteo, livelli); **I migliori**; **Strumenti** (recupero di un pilota, CSV, quando rilanciare l'SQL). I CSV usano il punto e virgola, per l'Excel italiano, e non contengono i codici segreti.
 Non c'è un link dal gioco: si apre a mano, `https://skaffo.github.io/giro-dei-rioni/cruscotto.html`. La password si sceglie solo dall'SQL Editor di
 Supabase, dopo aver lanciato `schema.sql` e `cruscotto.sql`:
 ```sql
