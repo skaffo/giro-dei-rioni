@@ -870,7 +870,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   iPhone e di solito non negli iframe).
 - **Qualità secondo il telefono (`src/qualita.ts`):** cinque gradini scelti da memoria, core e scheda grafica; cambiano la
   risoluzione, i dettagli e quanti modelli d'auto diversi si caricano (3, 3, 5, 7 o 10). Il più basso è la **Minima**
-  (`src/minima.ts`): risoluzione ×0,75, 30 fotogrammi al secondo fissi, lago senza il riflesso dei monti, prato con due
+  (`src/minima.ts`): risoluzione ×0,65 senza antialiasing, 30 fotogrammi al secondo fissi, niente riflessi del cielo (la luce ambiente la dà l'emisfero), lago senza il riflesso dei monti, prato con due
   letture invece di dodici, montagne col disegno semplice dalla foto, un quarto della gente, niente parcheggi, tralicci
   e paesi lontani, auto senza vernice trasparente. Ci partono le schede grafiche vecchie (Mali-G52 dell'Oppo A58, Adreno
   3xx–6[01]x, PowerVR vecchie); le PowerVR nuove dei Pixel partono dal gradino leggero. In corsa, se il telefono non

@@ -17,7 +17,7 @@ const pr = (max: number) => Math.min(devicePixelRatio, max)
 /** I gradini dei telefoni, dal più leggero. */
 /** La minima: un po' sotto la risoluzione dello schermo, 30 fotogrammi al secondo, lago, prati e montagne col disegno
  *  semplice, meno gente e alberi, niente parcheggi, tralicci e paesi lontani (vedi minima.ts). */
-const MINIMA = (): Qualità => ({ nome: 'bassa', ombre: 0, alberi: 250, pixel: Math.min(devicePixelRatio, 0.75), modelli: 3, minima: true })
+const MINIMA = (): Qualità => ({ nome: 'bassa', ombre: 0, alberi: 250, pixel: Math.min(devicePixelRatio, 0.65), modelli: 3, minima: true })
 const TELEFONI: (() => Qualità)[] = [
   MINIMA,
   () => ({ nome: 'bassa', ombre: 0, alberi: 600, pixel: 1, modelli: 3 }),
