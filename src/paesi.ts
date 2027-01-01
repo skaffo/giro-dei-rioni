@@ -9,8 +9,8 @@ import type { Pista } from './pista'
 import { visibili } from './luoghi'
 import { sullIsola } from './isola'
 
-// gli stessi numeri di scripts/paesi.py
-const CENTRO = [45.95, 9.41], LATO = 40000, BYTE = 9
+// gli stessi numeri di scripts/paesi-allarga.py (62 km, da Montevecchia a Colico)
+const CENTRO = [45.93, 9.38], LATO = 62000, BYTE = 9
 let pronte: Promise<DataView | null> | null = null
 /** Un file solo per tutte le gare; se manca, restano i versanti senza case. */
 export const caricaPaesi = () => (pronte ??= fetch('./piste/paesi.bin').then((r) => { if (!r.ok) throw new Error('paesi'); return r.arrayBuffer() }).then((b) => new DataView(b)).catch(() => { pronte = null; return null }))
@@ -46,12 +46,15 @@ export function creaPaesi(sc: THREE.Scene, pista: Pista, dati: DataView, altezza
   // al posto dei luoghi col modello loro, niente case
   const luoghi = visibili(pista.dati.id).map((l) => [(l.lon - O[1]) * kx, -(l.lat - O[0]) * 110574, l.ingombro ?? (l.pianta ? Math.max(...l.pianta) * 0.6 : 16)])
   const quante = qualita === 'alta' ? 11000 : qualita === 'media' ? 6000 : 2200
+  const VICINE = qualita === 'alta' ? 1800 : qualita === 'media' ? 1400 : 1000
   const isola = sullIsola(O)
   type Casa = { x: number; z: number; l: number; w: number; a: number; h: number; g: number; d: number }
   const case_: Casa[] = []
   for (let i = 0; i + BYTE <= dati.byteLength; i += BYTE) {
     const x = (dati.getUint16(i, true) / 65535 - 0.5) * LATO * stringe + ox, z = (dati.getUint16(i + 2, true) / 65535 - 0.5) * LATO + oz, d = Math.hypot(x - cx, z - cz)
     if (d > 9000 || isola(x, z) || prese.has(casella(x, z)) || luoghi.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) continue
+    // oltre VICINE metri si tiene una casa su (d/VICINE)², sempre le stesse: i paesi lontani restano gruppi di case, il conto non cresce
+    if (d > VICINE && ((i / BYTE) * 2654435761 >>> 0) / 4294967296 > (VICINE / d) ** 2) continue
     case_.push({ x, z, d, l: dati.getUint8(i + 4) / 2, w: dati.getUint8(i + 5) / 2, a: (dati.getUint8(i + 6) / 256) * Math.PI, h: dati.getUint8(i + 7) / 4, g: dati.getUint8(i + 8) })
   }
   case_.sort((a, b) => a.d - b.d); case_.length = Math.min(case_.length, quante)
