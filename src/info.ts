@@ -32,7 +32,7 @@ function gioco() {
   const suLaRadio = `<h4>La radio</h4><p>Si sceglie dal menu, in gara o in pausa, e si sente in gara: ci sono le stazioni italiane in diretta. Se preferisci la tua musica, scegli «La tua musica» e falla partire da Spotify o da un’altra app. La radio e i suoni del gioco hanno ognuno il suo volume: puoi tenere anche uno solo dei due. Il gioco ricorda la tua stazione. La radio consuma dati e si collega all’emittente solo quando è accesa.</p>`
   const testi: Record<typeof CAPITOLI[number], string> = {
     'Le corse': `<dl class="g-modi">
-      <div><dt>Gara</dt><dd>In otto, contro sette piloti estratti fra quindici. La qualifica, i primi settecento metri circa, decide chi parte davanti. Uno ce l’ha con te: battilo tre volte e in carriera ti lascia la sua auto.</dd></div>
+      <div><dt>Gara</dt><dd>In otto, contro sette piloti estratti fra venti. La qualifica, i primi settecento metri circa, decide chi parte davanti. Uno ce l’ha con te: battilo tre volte e in carriera ti lascia la sua auto.</dd></div>
       <div><dt>Cronometro</dt><dd>Da soli contro il tuo record, con la tua auto migliore che corre accanto come un fantasma. Qui i tempi vanno in classifica.</dd></div>
       <div><dt>Coppa</dt><dd>Più gare di fila contro gli stessi avversari. Punti a ogni arrivo, chi è in testa parte in fondo e l’ultima gara vale doppio.</dd></div>
       <div><dt>Sfida del giorno</dt><dd>Ogni giorno una strada, un’auto e un tempo uguali per tutti. A mezzanotte cambia.</dd></div>

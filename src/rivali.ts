@@ -1,4 +1,4 @@
-// Chi sono i quindici piloti del computer: il volto disegnato, il mestiere e quello che dicono. Sono personaggi inventati.
+// Chi sono i venti piloti del computer: il volto disegnato, il mestiere e quello che dicono. Sono personaggi inventati.
 // In ogni gara uno ce l'ha con te: nelle coppe è chi ti sta davanti in classifica (o il secondo, se sei in testa).
 // Come guida chi ti punta è in pilota.ts (`punta`); quando parla lo decide main.ts.
 
@@ -89,6 +89,26 @@ export const PERSONE: Record<string, Persona> = {
     volto: testa(colore('Ercole'), ...CHIARA as [string, string], { ciglia: '#4a2d1a', occhi: occhi('#2b6cb0'), sopracciglia: 'M33 38L46 40M54 40L67 38', bocca: `<g opacity="0.300">${p('M30 54Q36 61 50 59Q64 61 70 54Q67 70 50 77Q33 70 30 54Z', '#4a2d1a')}</g>` + p('M40 63Q51 74 61 62Z', '#fff') + t('M40 63Q51 74 61 62Z', '#6b2418', 1.8), sopra: p('M28 40Q24 14 46 11Q66 6 73 18Q77 28 72 40Q70 29 60 26Q44 30 35 26Q30 31 28 40Z', '#6d4426') + p('M50 10Q66 6 73 18Q77 28 72 40Q70 29 60 26Q55 27.500 50 28Z', '#4a2d1a') + p('M28 30Q50 23 72 30L72 36Q50 29 28 36Z', '#e6002e') + p('M50 26.500Q62 27 72 30L72 36Q62 32.500 50 32.500Z', '#b00024') }),
     dice: { via: ['Pronti, via… no, aspetta. Adesso.', 'Stamattina ho già fatto dodici chilometri. A remi.'], passa: ['Colpo in acqua, e passo!'], passato: ['Tengo il ritmo. Ti riprendo.'], urto: ['Occhio ai remi!'],
       vince: ['Mezza barca di vantaggio.', 'È tutta schiena.'], perde: ['Che allungo! Rispetto.', 'Domani raddoppio l’allenamento.'] } },
+  'la Gigia': { mestiere: 'Setaiola di Garlate', motto: 'Il filo non si spezza.',
+    volto: testa(colore('la Gigia'), ...CHIARA as [string, string], { dietro: `<circle cx="50" cy="12" r="10" fill="#4a2f1c"/><circle cx="53" cy="13" r="7" fill="#35200f"/>`, ciglia: '#35200f', occhi: occhi('#5a3a1e'), sopracciglia: 'M34 38Q40 35 46 38M54 38Q60 35 66 38', bocca: t('M42 65Q50 70 58 65', '#b02a4a', 3), sopra: p('M27 45Q23 17 50 16Q77 17 73 45Q70 29 50 27Q30 29 27 45Z', '#4a2f1c') + p('M50 16Q77 17 73 45Q70 29 50 27Z', '#35200f') + t('M30 30Q50 22 70 30', '#e9d8a6', 2.2) }),
+    dice: { via: ['Si tira il filo e si parte.', 'Oggi intreccio le curve una per una.'], passa: ['Permesso, passo di trama!'], passato: ['Tu vai, io ricucio.'], urto: ['Attenta alla matassa!'],
+      vince: ['Tessuto fino fino. Come la mia gara.', 'Un filo di vantaggio. Basta e avanza.'], perde: ['Bel lavoro, senza un nodo.', 'Mi hai fatto la tela.'] } },
+  'il Tarcisio': { mestiere: 'Forbiciaio di Premana', motto: 'Taglio corto.',
+    volto: testa(colore('il Tarcisio'), ...ROSEA as [string, string], { ciglia: '#8d939c', sopracciglia: 'M33 39L46 37M54 37L67 39', peso: 3.6, bocca: p('M34 63Q42 57 50 60Q58 57 66 63Q58 66 50 64Q42 66 34 63Z', '#b7bcc4') + p('M50 60Q58 57 66 63Q58 66 50 64Z', '#959ba5'), sopra: p('M25 46Q22 30 31 26L33 44ZM75 46Q78 30 69 26L67 44Z', '#c3c8cf') + p('M36 22Q46 17 56 20Q45 23 39 28Z', 'rgba(255,255,255,0.5)') }),
+    dice: { via: ['Affilato e pronto.', 'A Premana si lavora presto. E si guida svelti.'], passa: ['Zac! Passato.'], passato: ['Taglio la prossima curva e ti riprendo.'], urto: ['Piano, che mi si smussa la lama!'],
+      vince: ['Taglio netto.', 'Ti ho fatto la punta.'], perde: ['Bella lama, la tua.', 'Torno in bottega ad affilare.'] } },
+  'la Nives': { mestiere: 'Barcaiola di Varenna', motto: 'Con la breva si va.',
+    volto: testa(colore('la Nives'), ...BRUNA as [string, string], { ciglia: '#5a3d1a', occhi: occhi('#2f6f8f'), sopracciglia: 'M34 38L46 38M54 38L66 38', bocca: p('M41 63Q50 73 59 63Z', '#fff') + t('M41 63Q50 73 59 63Z', '#8a2a2a', 2), sopra: p('M26 48Q20 16 50 14Q80 16 74 48Q72 30 58 26Q44 31 32 28Q28 36 26 48Z', '#e0b44c') + p('M50 14Q80 16 74 48Q72 30 58 26Q54 27 50 28Z', '#c4962f') }),
+    dice: { via: ['Si molla l’ormeggio.', 'Dritta di prua, e via.'], passa: ['Precedenza a chi va a vela!'], passato: ['Col vento in poppa ti riprendo.'], urto: ['Attracco sbagliato!'],
+      vince: ['Prima al pontile.', 'Ho preso l’onda giusta.'], perde: ['Bella scia, la tua.', 'Oggi il vento era tuo.'] } },
+  'la Wanda': { mestiere: 'Maestra di sci ai Piani di Bobbio', motto: 'Peso a valle, sempre.',
+    volto: testa(colore('la Wanda'), ...CHIARA as [string, string], { ciglia: '#3d2a1e', occhi: occhi('#3d6b3a'), sopracciglia: 'M34 39Q40 36 46 39M54 39Q60 36 66 39', bocca: '<circle cx="35" cy="57" r="5" fill="rgba(230,90,90,0.3)"/><circle cx="65" cy="57" r="5" fill="rgba(210,60,60,0.3)"/>' + t('M41 65Q50 71 59 65', '#a1283c', 2.8), sopra: `<circle cx="50" cy="6" r="6" fill="#fff"/>` + p('M23 36Q23 9 50 9Q77 9 77 36Z', '#1f8f6a') + p('M50 9Q77 9 77 36H50Z', '#17725a') + p('M22 31H78V38H22Z', '#f4f6f8') + p('M50 31H78V38H50Z', '#d3d8df') }),
+    dice: { via: ['Sci paralleli e si parte.', 'Questa pista la faccio a occhi chiusi.'], passa: ['Pista!'], passato: ['Curva a spazzaneve? Ti aspetto giù.'], urto: ['Ehi, non siamo in seggiovia!'],
+      vince: ['Slalom perfetto.', 'Al traguardo offro la cioccolata. A me.'], perde: ['Che curve pulite! Bravo.', 'Domani ti faccio fare il campo scuola.'] } },
+  'il Pierino': { mestiere: 'Ferroviere della linea del lago', motto: 'In carrozza.',
+    volto: testa(colore('il Pierino'), ...BRUNA as [string, string], { ciglia: '#2a1c12', occhi: occhi('#3b2a1c'), sopracciglia: 'M33 40L46 39M54 39L67 40', bocca: t('M41 66Q50 70 59 66', '#6b2418', 2.6), sopra: p('M27 44Q26 34 30 30H33V44ZM73 44Q74 34 70 30H67V44Z', '#2a1c12') + p('M24 30Q24 12 50 12Q76 12 76 30Z', '#22304a') + p('M50 12Q76 12 76 30H50Z', '#18233a') + p('M20 29H80Q82 35 74 35H26Q18 35 20 29Z', '#111827') + p('M45 17H55V23H45Z', '#c9a227') }),
+    dice: { via: ['Il treno parte in orario. Io anche.', 'Fischio e via.'], passa: ['Binario libero!'], passato: ['Ti aspetto in stazione.'], urto: ['Occhio agli scambi!'],
+      vince: ['Arrivo in orario, come sempre.', 'Capolinea. Tutti giù.'], perde: ['Sei un direttissimo.', 'Oggi ho fatto l’accelerato.'] } },
 }
 export const NOMI = Object.keys(PERSONE)
 export const voltoDi = (nome: string) => `<svg class="volto" viewBox="0 0 100 100" aria-hidden="true">${PERSONE[nome]?.volto ?? ''}</svg>`
