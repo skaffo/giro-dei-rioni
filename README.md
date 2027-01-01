@@ -345,6 +345,18 @@ come lei e fanno un altro suono. Le vie laterali sono chiuse da new jersey bianc
 a Erve e su per via Pratomolone verso le Pozze (6,2 km, 367 m di dislivello). È nel riquadro di Lecco:
 `python3 scripts/piste-rioni.py --cache ~/.cache/giro-lecco erve-1 erve-2 erve-3`, poi diario, arredo, facciate, territorio, fondo e tracciati.
 
+**Mandello – Varenna** (gara 31) corre sulla sponda est, sulla provinciale vecchia a pelo d'acqua: da Mandello a Olcio, poi Lierna e la sua costa,
+e dopo la galleria Fiumelatte e la piazza di Varenna (11,9 km in tre tratti all'aperto: le gallerie di Olcio e di Fiumelatte restano fuori).
+**Torre de' Busi – Valcava** (gara 32) sale da Torre de' Busi per San Marco e via della Meta al passo di Valcava (9,9 km, da 459 a 1330 m).
+**Cernusco – Montevecchia** (gara 33) va da Cernusco Lombardone per la provinciale ai piedi del colle, poi su per via Belvedere e via Alta Collina
+fino a San Bernardo (5,3 km); sta a sud della carta del territorio, quindi nella presentazione è solo nell'elenco. Ogni zona ha il suo riquadro:
+```
+python3 scripts/piste-rioni.py --scarica --riquadro 9.26,45.905,9.345,46.02 --cache ~/.cache/giro-sponda __nessuna__    # sponda-1 … sponda-5
+python3 scripts/piste-rioni.py --scarica --riquadro 9.44,45.75,9.56,45.815 --cache ~/.cache/giro-valcava __nessuna__    # valcava-1 … valcava-3
+python3 scripts/piste-rioni.py --scarica --riquadro 9.33,45.68,9.42,45.735 --cache ~/.cache/giro-brianza __nessuna__    # montevecchia-1, montevecchia-2
+```
+poi `piste-rioni.py --cache …` con i settori, diario, facciate, territorio, fondo e tracciati. Le porte sono luoghi veri di Overture Maps a pochi metri dalla strada.
+
 I percorsi più mossi dei rioni si cercano con `python3 scripts/cerca-giri.py --cache CARTELLA <tappa>`: cammina a caso sulle vie con un nome,
 scarta i rettilinei lunghi e i ritorni sulla stessa via, e disegna le proposte accanto al percorso di adesso (`--uscita CARTELLA`).
 
@@ -1134,5 +1146,5 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 - `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
   `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
   continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
-- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 30 gare;
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 33 gare;
   la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.

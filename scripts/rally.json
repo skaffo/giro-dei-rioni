@@ -2415,5 +2415,444 @@
     "tornanti_veri": true
    }
   ]
+ },
+ {
+  "id": "mandello-varenna",
+  "numero": 31,
+  "nome": "Mandello – Varenna",
+  "colore": "#13a89e",
+  "prove": [
+   {
+    "id": "mandello-varenna",
+    "nome": "Mandello – Varenna",
+    "sottotitolo": "La sponda est del lago sulla provinciale vecchia, a pelo d'acqua: da Mandello a Olcio, poi Lierna e la sua costa, e dopo la galleria Fiumelatte e la piazza di Varenna.",
+    "monti": "valsassina",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.9065,
+       9.3285,
+       "Via Nazionale"
+      ],
+      [
+       45.9125,
+       9.324,
+       "Via Statale"
+      ],
+      [
+       45.922,
+       9.3129,
+       "Via Statale"
+      ],
+      [
+       45.9404,
+       9.3125,
+       "Via Statale"
+      ],
+      [
+       45.94289,
+       9.31032,
+       "Via Statale"
+      ]
+     ],
+     [
+      [
+       45.94849,
+       9.30319,
+       "Via Statale"
+      ],
+      [
+       45.9596,
+       9.3016,
+       "Via Roma"
+      ],
+      [
+       45.9705,
+       9.3009,
+       "Via Roma"
+      ],
+      [
+       45.98565,
+       9.29353,
+       "Via Roma"
+      ]
+     ],
+     [
+      [
+       45.98395,
+       9.29499,
+       "Via Roma"
+      ],
+      [
+       45.9902,
+       9.2921
+      ],
+      [
+       46.0,
+       9.29179
+      ],
+      [
+       46.0047,
+       9.29135
+      ],
+      [
+       46.00934,
+       9.2856,
+       "Viale Giovanni Polvani"
+      ],
+      [
+       46.01018,
+       9.28373,
+       "Via Quattro Novembre"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "sponda-1",
+      "nome": "Mandello",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2400
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Santuario del Debbio",
+        "riga": "Santa Maria Nascente, all'ingresso di Mandello",
+        "fonte": "Overture Maps",
+        "lat": 45.90924,
+        "lon": 9.32722
+       },
+       {
+        "nome": "Stazione di Mandello",
+        "riga": "La ferrovia della sponda, accanto alla strada",
+        "fonte": "Overture Maps",
+        "lat": 45.9151,
+        "lon": 9.32187
+       },
+       {
+        "nome": "Piazza Leonardo da Vinci",
+        "riga": "Il cuore di Mandello, verso il lago",
+        "fonte": "Overture Maps",
+        "lat": 45.91587,
+        "lon": 9.31922
+       }
+      ]
+     },
+     {
+      "id": "sponda-2",
+      "nome": "Verso Olcio",
+      "percorso": 0,
+      "tratto": [
+       2400,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Olcio",
+        "riga": "La spiaggia sotto la Grigna",
+        "fonte": "Overture Maps",
+        "lat": 45.93812,
+        "lon": 9.31258
+       }
+      ]
+     },
+     {
+      "id": "sponda-3",
+      "nome": "Lierna",
+      "percorso": 1,
+      "tratto": [
+       0,
+       2300
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Riva Nera",
+        "riga": "La spiaggia di sassi scuri di Lierna",
+        "fonte": "Overture Maps",
+        "lat": 45.95976,
+        "lon": 9.30142
+       },
+       {
+        "nome": "Spiaggia di Lierna",
+        "riga": "Sotto il castello, sulla punta",
+        "fonte": "Overture Maps",
+        "lat": 45.96629,
+        "lon": 9.30258
+       }
+      ]
+     },
+     {
+      "id": "sponda-4",
+      "nome": "La costa di Lierna",
+      "percorso": 1,
+      "tratto": [
+       2300,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": []
+     },
+     {
+      "id": "sponda-5",
+      "nome": "Fiumelatte e Varenna",
+      "percorso": 2,
+      "tratto": [
+       0,
+       null
+      ],
+      "pendenza": 0.1,
+      "porte": [
+       {
+        "nome": "Fiumelatte",
+        "riga": "Il fiume che scende bianco dalla Grigna, fra i più corti d'Italia",
+        "fonte": "Overture Maps",
+        "lat": 45.99737,
+        "lon": 9.29206
+       },
+       {
+        "nome": "Villa Monastero",
+        "riga": "I giardini sul lago di Varenna",
+        "fonte": "Overture Maps",
+        "lat": 46.00817,
+        "lon": 9.28739
+       },
+       {
+        "nome": "Varenna",
+        "riga": "La chiesa di San Giorgio, in piazza",
+        "fonte": "Overture Maps",
+        "lat": 46.01009,
+        "lon": 9.28409
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "torre-valcava",
+  "numero": 32,
+  "nome": "Torre de' Busi – Valcava",
+  "colore": "#d9822b",
+  "prove": [
+   {
+    "id": "torre-valcava",
+    "nome": "Torre de' Busi – Valcava",
+    "sottotitolo": "Da Torre de' Busi su per i tornanti di San Marco e di via della Meta fino al passo di Valcava, a 1340 m fra il Monte Tesoro e la Valle Imagna: 10 km e quasi 900 m di salita.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "tornanti_veri": true,
+    "percorsi": [
+     [
+      [
+       45.774,
+       9.4805,
+       "Via Giacomo Matteotti"
+      ],
+      [
+       45.7779,
+       9.4902,
+       "Via Giacomo Matteotti"
+      ],
+      [
+       45.7819,
+       9.4958,
+       "Via Ca' Zanelli"
+      ],
+      [
+       45.786,
+       9.4995,
+       "Via della Meta"
+      ],
+      [
+       45.7904,
+       9.5005,
+       "Via della Meta"
+      ],
+      [
+       45.7882,
+       9.5142,
+       "Via Valcava"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "valcava-1",
+      "nome": "Torre de' Busi",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3400
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Torre de' Busi",
+        "riga": "La biblioteca, in paese",
+        "fonte": "Overture Maps",
+        "lat": 45.77532,
+        "lon": 9.48328
+       },
+       {
+        "nome": "Val Bratta",
+        "riga": "Dove parte il sentiero della valle",
+        "fonte": "Overture Maps",
+        "lat": 45.77833,
+        "lon": 9.48839
+       }
+      ]
+     },
+     {
+      "id": "valcava-2",
+      "nome": "San Marco",
+      "percorso": 0,
+      "tratto": [
+       3400,
+       6700
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "San Marco",
+        "riga": "La frazione a metà salita",
+        "fonte": "Overture Maps",
+        "lat": 45.7815,
+        "lon": 9.4943
+       }
+      ]
+     },
+     {
+      "id": "valcava-3",
+      "nome": "Il passo di Valcava",
+      "percorso": 0,
+      "tratto": [
+       6700,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Passo Valcava",
+        "riga": "1340 m, sotto il Monte Tesoro",
+        "fonte": "Overture Maps",
+        "lat": 45.78824,
+        "lon": 9.51388
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "cernusco-montevecchia",
+  "numero": 33,
+  "nome": "Cernusco – Montevecchia",
+  "colore": "#5f9e2f",
+  "prove": [
+   {
+    "id": "cernusco-montevecchia",
+    "nome": "Cernusco – Montevecchia",
+    "sottotitolo": "Da Cernusco Lombardone lungo la provinciale fino ai piedi del colle, poi su per via Belvedere fra i vigneti a Montevecchia e per via Alta Collina sul crinale del parco, fino a San Bernardo.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "tornanti_veri": true,
+    "percorsi": [
+     [
+      [
+       45.69303,
+       9.40108
+      ],
+      [
+       45.6958,
+       9.388,
+       "Strada Provinciale 54 Monticello - Paderno"
+      ],
+      [
+       45.6985,
+       9.38,
+       "Via Belvedere"
+      ],
+      [
+       45.705,
+       9.379,
+       "Via Belvedere"
+      ],
+      [
+       45.708,
+       9.37,
+       "Via Alta Collina"
+      ],
+      [
+       45.7102,
+       9.3617,
+       "Via Alta Collina"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "montevecchia-1",
+      "nome": "Cernusco e la provinciale",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2700
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Cernusco Lombardone",
+        "riga": "Il municipio, alla partenza",
+        "fonte": "Overture Maps",
+        "lat": 45.69303,
+        "lon": 9.40108
+       }
+      ]
+     },
+     {
+      "id": "montevecchia-2",
+      "nome": "Il colle di Montevecchia",
+      "percorso": 0,
+      "tratto": [
+       2700,
+       null
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Montevecchia",
+        "riga": "La parrocchia, a metà salita",
+        "fonte": "Overture Maps",
+        "lat": 45.70031,
+        "lon": 9.37838
+       },
+       {
+        "nome": "Villa Agnesi Albertoni",
+        "riga": "Sotto il santuario, al belvedere",
+        "fonte": "Overture Maps",
+        "lat": 45.70596,
+        "lon": 9.37575
+       },
+       {
+        "nome": "San Bernardo",
+        "riga": "La chiesa sul crinale del parco",
+        "fonte": "Overture Maps",
+        "lat": 45.70927,
+        "lon": 9.36653
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

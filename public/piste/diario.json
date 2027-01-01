@@ -3609,5 +3609,319 @@
     "pano": true
    }
   }
+ },
+ "sponda-1": {
+  "vie": [
+   {
+    "nome": "Via Nazionale",
+    "s0": 0.0,
+    "s1": 202.0,
+    "foto": {
+     "id": "669812789515100",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Statale",
+    "s0": 204.0,
+    "s1": 2593.8,
+    "foto": {
+     "id": "2116670678948378",
+     "autore": "Polinomia",
+     "data": "2026-11-04",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Santuario del Debbio": {
+    "id": "1483297617052792",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   },
+   "Stazione di Mandello": {
+    "id": "1837659714032398",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   },
+   "Piazza Leonardo da Vinci": {
+    "id": "2132768107369552",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   }
+  }
+ },
+ "sponda-2": {
+  "vie": [
+   {
+    "nome": "Via Statale",
+    "s0": 0.0,
+    "s1": 2340.0,
+    "foto": {
+     "id": "1447246936779964",
+     "autore": "Polinomia",
+     "data": "2026-11-04",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Olcio": {
+    "id": "2185085312444725",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   }
+  }
+ },
+ "sponda-3": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 2498.0,
+    "foto": {
+     "id": "1340681737586256",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Riva Nera": {
+    "id": "1318163636415442",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   },
+   "Spiaggia di Lierna": {
+    "id": "774748325655118",
+    "autore": "Hol_Ger",
+    "data": "2026-01-02",
+    "pano": true
+   }
+  }
+ },
+ "sponda-4": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 2209.9,
+    "foto": {
+     "id": "829924409374141",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {}
+ },
+ "sponda-5": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 662.0,
+    "foto": {
+     "id": "1045401686592520",
+     "autore": "oeschinen",
+     "data": "2023-09-02",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada provinciale 72 del Lago di Como",
+    "s0": 664.0,
+    "s1": 2515.9,
+    "foto": {
+     "id": "1508080483556717",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Viale Giovanni Polvani",
+    "s0": 2517.9,
+    "s1": 3105.9,
+    "foto": {
+     "id": "1525436481519917",
+     "autore": "marcuscalabresus",
+     "data": "2024-05-12",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Quattro Novembre",
+    "s0": 3107.9,
+    "s1": 3233.9,
+    "foto": {
+     "id": "859264083337457",
+     "autore": "Hol_Ger",
+     "data": "2024-12-25",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Piazza Venini",
+    "s0": 3235.9,
+    "s1": 3291.9,
+    "foto": {
+     "id": "1262946782489865",
+     "autore": "Hol_Ger",
+     "data": "2024-12-25",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Fiumelatte": {
+    "id": "678803321416559",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   },
+   "Villa Monastero": {
+    "id": "305694445472375",
+    "autore": "oeschinen",
+    "data": "2023-09-02",
+    "pano": false
+   },
+   "Varenna": {
+    "id": "1479801146515566",
+    "autore": "Hol_Ger",
+    "data": "2024-12-25",
+    "pano": true
+   }
+  }
+ },
+ "valcava-1": {
+  "vie": [
+   {
+    "nome": "Via Giacomo Matteotti",
+    "s0": 0.0,
+    "s1": 2173.3,
+    "foto": null
+   },
+   {
+    "nome": "Via San Marco",
+    "s0": 2175.3,
+    "s1": 3404.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Ca' Zanelli",
+    "s0": 3406.9,
+    "s1": 3574.8,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "valcava-2": {
+  "vie": [
+   {
+    "nome": "Via San Marco",
+    "s0": 0.0,
+    "s1": 68.0,
+    "foto": null
+   },
+   {
+    "nome": "Via Ca' Zanelli",
+    "s0": 70.0,
+    "s1": 1879.6,
+    "foto": null
+   },
+   {
+    "nome": "Via della Meta",
+    "s0": 1881.6,
+    "s1": 3525.2,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "valcava-3": {
+  "vie": [
+   {
+    "nome": "Via della Meta",
+    "s0": 0.0,
+    "s1": 1487.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Piazzolo",
+    "s0": 1489.7,
+    "s1": 2751.5,
+    "foto": null
+   },
+   {
+    "nome": "Via del Valico",
+    "s0": 2753.5,
+    "s1": 3385.4,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "montevecchia-1": {
+  "vie": [
+   {
+    "nome": "Via Lecco",
+    "s0": 0.0,
+    "s1": 132.0,
+    "foto": null
+   },
+   {
+    "nome": "Viale Europa",
+    "s0": 146.0,
+    "s1": 480.0,
+    "foto": null
+   },
+   {
+    "nome": "Strada Provinciale 54 Monticello - Paderno",
+    "s0": 482.0,
+    "s1": 2013.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Bergamo",
+    "s0": 2015.9,
+    "s1": 2423.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Belvedere",
+    "s0": 2425.9,
+    "s1": 2889.9,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "montevecchia-2": {
+  "vie": [
+   {
+    "nome": "Via Belvedere",
+    "s0": 0.0,
+    "s1": 1539.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Alta Collina",
+    "s0": 1541.8,
+    "s1": 2699.7,
+    "foto": null
+   }
+  ],
+  "porte": {}
  }
 }
