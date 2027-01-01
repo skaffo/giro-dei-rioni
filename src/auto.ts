@@ -317,7 +317,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   })
 
   const aspetto: Aspetto = {
-    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, stemma: { value: 0 }, cerchi: { value: new THREE.Vector4() }, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
+    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, stemma: { value: 0 }, cerchi: { value: new THREE.Vector4(0, 0, 0, 0) } /* w 0: nessuna tinta finché pezzi.ts non monta i cerchi vinti */, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
     molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true, botta: 0 },
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },

@@ -485,6 +485,9 @@ node scripts/ambiente-meshy.mjs <cartella dei modelli>             # public/ambi
 Alla fine passa ogni auto da `scripts/auto-compatta.mjs`, che scrive anche `public/auto/telefono/<nome>.glb` (trame a 1024 px,
 quelle che il telefono usa davvero: circa 0,3 MB invece di 1) e toglie le normali dei pezzi a facce piatte, che il gioco
 rifà uguali (`distesa` in `src/auto.ts`): un terzo dei vertici e circa il 40% di byte in meno anche sul computer.
+I modelli nati senza PBR (le cinque ammiraglie) non hanno la trama metallo/ruvidezza: `auto-meshy.mjs` la ricava dai colori,
+con i valori delle auto nate con PBR (metallo a zero, ruvidezza da 55 a 105), altrimenti il gioco li vedrebbe di metallo puro.
+Con `vernice: 'magenta'` raddrizza la tinta di un magenta troppo blu, che il gioco trasformerebbe in colori bluastri.
 
 `ambiente-meshy.mjs` fa lo stesso per il pubblico e i mezzi (normali piatte tolte) e scrive anche
 `public/ambiente/telefono/scena.glb`, con la trama a metà. Un pezzo che non ha la sua cartella si prende com'è dal
