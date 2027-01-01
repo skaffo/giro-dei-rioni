@@ -1216,6 +1216,14 @@ class Gioco {
     if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via' || this.stato === 'settore') this.aggiornaHud(this.audio.marcia, dt)
     this.meteo.aggiorna(fermo ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
+    // in galleria: la luce dentro (dove sta la camera), i fari e il rimbombo (dove sta l'auto)
+    const gall = this.scena.gallerie
+    if (gall) {
+      gall.aggiorna(fermo ? 0 : dt, this.camera.position); gall.luce(this.scena.scena, this.scena.sole)
+      const p = this.io?.auto.pos, dentro = p && this.stato !== 'menu' && this.pistaDi(this.io).galleria(p.s, -8) ? 1 : 0
+      this.meteo.galleria += (dentro - this.meteo.galleria) * Math.min(1, dt * 3)
+      this.audio.galleria(this.meteo.galleria)
+    } else if (this.meteo.galleria) { this.meteo.galleria = 0; this.audio.galleria(0) }
     if (this.io && (this.scieMie || this.scie)) {
       const sc = this.scena.scena
       if (this.scie?.dove !== sc) this.scie = { s: new Scie(sc), dove: sc }
@@ -2050,13 +2058,15 @@ class Gioco {
       }
       this.togliIntro(); return
     }
-    if (this.vista === 'drone') { this.cameraDrone(dt, subito); return }
-    if (this.vista === 'elicottero') { this.cameraElicottero(dt, subito); return }
+    // in galleria da sopra non si vede niente: drone, elicottero e vista dall'alto scendono dietro l'auto, e all'uscita tornano
+    const inGalleria = this.pista.galleria(this.auto.pos.s, 12)
+    if (this.vista === 'drone' && !inGalleria) { this.cameraDrone(dt, subito); return }
+    if (this.vista === 'elicottero' && !inGalleria) { this.cameraElicottero(dt, subito); return }
     // segue la direzione dell'auto con calma (e quella del movimento quando derapa)
     const v = this.auto.velocità
     let dirMoto = θa
     if (v > 3 && this.auto.vx > 0) { const [wx, wz] = this.auto.velMondo(); dirMoto = Math.atan2(wx, wz) }
-    const alto = this.vista === 'alto'
+    const alto = this.vista === 'alto' && !inGalleria
     // anticipa la curva: guarda anche dove va la strada più avanti (solo se si va nel verso giusto)
     const s0 = this.auto.pos.s
     const q = this.pista.a(s0 + (alto ? 10 + v * 0.8 : 7 + v * 0.5))
@@ -2075,7 +2085,9 @@ class Gioco {
     const alt = alto ? 24 + v * 0.35 + this.camStretto * 7 : 2.3
     const pos = new THREE.Vector3(a.x - fx * dist, a.y + alt, a.z - fz * dist)
     if (!alto) this.dentroStrada(pos)
-    const minY = this.pista.quotaTerreno(pos.x, pos.z) + 1.2
+    // in galleria il terreno è la montagna sopra: la camera resta dietro l'auto, sotto la volta
+    // (dall'alto si guarda attraverso la montagna, che da sotto non si vede)
+    const minY = this.pista.galleria(s0 - dist, 3) ? a.y + 1.2 : this.pista.quotaTerreno(pos.x, pos.z) + 1.2
     if (pos.y < minY) pos.y = minY
     const avanti = alto ? 4 + v * 0.35 : 4
     // il punto guardato sta a metà fra il muso dell'auto e la strada che arriva

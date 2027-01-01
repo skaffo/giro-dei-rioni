@@ -2,6 +2,7 @@
 // case, alberi, lampioni e le porte dei luoghi. L'allestimento della gara (archi, LED, torri faro,
 // cordoli, fumogeni) sta in evento.ts.
 
+import { Gallerie } from './gallerie'
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -101,6 +102,8 @@ const cartelliDi = (d: Pista['dati']): [string, string][] => {
 
 export class Scena {
   readonly scena = new THREE.Scene()
+  /** le gallerie vere della strada, se ce ne sono (gallerie.ts) */
+  gallerie: Gallerie | null = null
   readonly sole: THREE.DirectionalLight
   readonly dirSole = new THREE.Vector3()
   qualifica: THREE.Group | null = null
@@ -237,6 +240,7 @@ export class Scena {
       ['i boschi', () => { const m = this.territorio?.monti, a = sc.getObjectByName('montagne')?.userData.altezza; if (m && a && q.nome !== 'bassa') creaForesta(sc, pista, m, a, this.tavolozza, this.festa, q.nome, this.veste.spoglie > 0.5 ? (L) => sc.add(...creaBoschi(L.map((a) => ({ ...a, tipo: 'chioma' as const, bosco: true })), this.veste)) : undefined, this.binari ?? undefined) }],
       ['i lampioni', () => { this.lampioni(this.arredo); creaArredo(sc, pista, this.arredo); this.portali() }],
       ['la ferrovia', () => { this.ferrovia = creaFerrovia(sc, binari, q.nome === 'bassa'); if (fd) this.funivia = creaFunivia(sc, fd.funivia, this.pista, q.nome === 'bassa', sc.getObjectByName('montagne')?.userData.altezza) }],
+      ['le gallerie', () => { if (pista.gallerie.length) this.gallerie = new Gallerie(sc, pista, q.nome === 'bassa' || !!q.minima) }],
       ['il lago', () => { this.lago = creaLago(sc, pista, q, this.territorio?.onde ?? null, this.territorio?.lontano ?? null, this.piediLampioni, q.ombre > 0) }],
       ['le transenne', () => {
         const all = allestisci(sc, pista, this.curve, this.tavolozza, this.festa, q.nome === 'bassa', this.pieghe.u)
@@ -669,7 +673,7 @@ export class Scena {
       }
       return n >= 6
     }
-    const metti = (m: THREE.Matrix4, s: number) => { const a = p.a(s); (a.w < 6.5 && fitto(a.x, a.z) ? lanterne : lampioni).push(m) }
+    const metti = (m: THREE.Matrix4, s: number) => { if (p.galleria(s, 15)) return; const a = p.a(s); (a.w < 6.5 && fitto(a.x, a.z) ? lanterne : lampioni).push(m) }
     // i lampioni veri, visti da Mapillary o segnati in OpenStreetMap; altrimenti uno ogni 34 m, alternati
     const veri = lampioniVeri(p, arredo)
     for (const l of veri ?? []) {

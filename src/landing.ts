@@ -113,7 +113,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
         <svg viewBox="0 0 1000 1290" aria-hidden="true">${LUNGHE.map((t) => `<path class="bordo" d="${t.m}"/>`).join('')}${LUNGHE.map((t) => `<path class="via" data-i="${posto(t)}" d="${t.m}"/>`).join('')}
           <path class="bordo scelta"/><path class="scelta" pathLength="1"/>
           ${PAESI.map(([n, x, y, fine]) => `<text class="paese" x="${x}" y="${y}"${fine ? ' style="text-anchor:end"' : ''}>${n}</text>`).join('')}
-          ${LUNGHE.map((t, i) => numero(posto(t), [[555, 940], [551, 726], [448, 700], [537, 871], [450, 901], [415, 929], [603, 747], [316, 742], [594, 966], [321, 953], [435, 887], [374, 489], [664, 716], [589, 900], [337, 591], [673, 1039], [450, 1214], [401, 207], [406, 260], [398, 405], [598, 1205], [460, 1039], [248, 478]][i] ?? null)).join('')}</svg>
+          ${LUNGHE.map((t, i) => numero(posto(t), [[555, 940], [551, 726], [448, 700], [537, 871], [450, 901], [415, 929], [603, 747], [316, 742], [594, 966], [321, 953], [435, 887], [374, 489], [664, 716], [589, 900], [337, 591], [673, 1039], [450, 1214], [401, 207], [406, 260], [398, 405], [598, 1205], [460, 1039], [248, 478], [402, 798]][i] ?? null)).join('')}</svg>
       </div></div>
       <div class="l-elenco"><h2>Le ${GARE.length} gare</h2>
         ${[false, true].map((extra) => `${extra ? '<h3>Extra, le più lunghe</h3>' : ''}<ol>${GARE.map((t, i) => t.lunga !== extra ? '' : `<li><button class="riga" data-i="${i}" aria-expanded="false" aria-controls="gara-${t.id}"><b>${t.numero}</b><strong>${esc(t.nome)}</strong><span>${String(t.km).replace('.', ',')} km</span></button>

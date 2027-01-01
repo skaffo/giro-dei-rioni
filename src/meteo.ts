@@ -634,7 +634,9 @@ export class Meteo {
   /** com'è fuori adesso: serve a chi si bagna o si sporca (auto.ts) */
   get clima(): { bagnato: number; pioggia: number; manto: number } { return this.v }
   /** quanto è buio, o quanto servono i fari (nebbia, galleria): da 0 a 1 */
-  get buio() { return Math.max(this.v.notte, this.v.fari) }
+  get buio() { return Math.max(this.v.notte, this.v.fari, this.galleria) }
+  /** l'auto del giocatore è in galleria (0–1): fari accesi (main.ts) */
+  galleria = 0
   private ora: Vivo = vuotoVivo()
   private inizio: Vivo = vuotoVivo()
   private condizioneInizio: Condizione = 'sole'
@@ -1273,7 +1275,7 @@ export class Meteo {
     let k = this.agganciate.get(m)
     if (!k) k = this.aggancia(m, c.mio)
     // nel menu, appena scelto il colore, i fari si accendono per un paio di secondi
-    const accesi = Math.max(a.fari, m.aspetto.provaFari > performance.now() ? 1 : 0)
+    const accesi = Math.max(a.fari, this.galleria, m.aspetto.provaFari > performance.now() ? 1 : 0)
     if (k.spot) k.spot.color.copy(m.aspetto.fari.value)
     if (k.spot) { k.spot.visible = accesi > 0 || this.unione.fari; k.spot.intensity = (90 + 170 * rampa(a.notte, 0.45, 0.55)) * accesi }
     if (k.cono) {

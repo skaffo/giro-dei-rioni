@@ -49,7 +49,7 @@ export class Cartelli {
     let lato = -1
     for (let s = 80; s < p.traguardo - 60;) {
       const a = p.a(s), b = p.a(s - 34)
-      const bene = a.tx * b.tx + a.tz * b.tz > 0.93 && !archi.some((o) => s > o - 6 && s < o + 45) && !curve.some((c) => s > c.s0 - 12 && s < c.s1 + 26)
+      const bene = a.tx * b.tx + a.tz * b.tz > 0.93 && !p.galleria(s, 40) && !p.galleria(s - 34, 10) && !archi.some((o) => s > o - 6 && s < o + 45) && !curve.some((c) => s > c.s0 - 12 && s < c.s1 + 26)
       let c: Posto | null = null
       if (bene) for (const k of [1, 0.82, 0.66]) { c = prova(s, lato, k) ?? prova(s, -lato, k); if (c) break }
       if (!c) { s += 6; continue }

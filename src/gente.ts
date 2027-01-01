@@ -348,6 +348,7 @@ export class Gente {
     this.densità = Math.max(this.densità, quanta)
     const col = new THREE.Color()
     for (const l of lati) for (let f = 0; f < file; f++) for (let s = s0; s < s1; s += 0.62 + this.caso() * 0.5) {
+      if (this.pista.galleria(s, 4)) continue // in galleria non c'è posto per il pubblico
       if (this.caso() > quanta * (1 - f * 0.18)) continue
       const cosa = this.scegli()
       // le bandiere sono quelle del rione
@@ -379,6 +380,7 @@ export class Gente {
   /** Un posto in piano fuori strada per un mezzo o un gazebo lungo `L` e largo `W`; il primo buono fra s0 e s1. */
   posto(s0: number, s1: number, L: number, W: number, presi: { x: number; z: number }[]) {
     for (let s = s0; s <= s1; s += 1.5) for (const lato of [1, -1]) for (const oltre of [1.5 + W / 2, 3 + W / 2, 5 + W / 2]) {
+      if (this.pista.galleria(s, 6)) continue
       const a = this.pista.a(s), d = (a.w / 2 + oltre) * lato, x = a.x - a.tz * d, z = a.z + a.tx * d
       if (presi.some((p) => Math.hypot(p.x - x, p.z - z) < L * 0.5 + 4)) continue
       let bene = true, min = Infinity, max = -Infinity

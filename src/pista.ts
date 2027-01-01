@@ -23,6 +23,8 @@ export interface DatiTappa {
   /** tratti [da, a] in metri lungo il percorso dove la via è a senso unico: niente riga di mezzo */
   unico?: [number, number][]
   porte: Porta[]
+  /** tratti [da, a] in metri dove la strada è in galleria (anche artificiale): src/gallerie.ts */
+  gallerie?: [number, number][]
   terreno: { x0: number; z0: number; cella: number; nx: number; nz: number; h: number[] }
   lontano: { x0: number; z0: number; cella: number; n: number; h: number[] }
   acqua?: number | null
@@ -77,6 +79,10 @@ export class Pista {
   readonly primo: boolean
   readonly ultimo: boolean
   private dove = new Map<Porta, number>()
+  /** i tratti in galleria, in ordine */
+  readonly gallerie: [number, number][]
+  /** Siamo in galleria a `s` metri (con `margine` metri in più per parte)? */
+  galleria(s: number, margine = 0) { for (const [a, b] of this.gallerie) if (s >= a - margine && s <= b + margine) return true; return false }
 
   constructor(readonly dati: DatiTappa) {
     const p = dati.percorso
@@ -96,6 +102,7 @@ export class Pista {
       this.TX[i] = dx / l; this.TZ[i] = dz / l
     }
     this.lunghezza = this.S[n - 1]
+    this.gallerie = (dati.gallerie ?? []).slice().sort((x, y) => x[0] - y[0])
     this.fine = this.lunghezza - 6.5
     const st = dati.settore
     this.primo = !st || st.n === 1; this.ultimo = !st || st.n === st.di
