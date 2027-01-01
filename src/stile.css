@@ -1868,3 +1868,13 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .fianco.dx { right: 0; background: linear-gradient(-90deg, rgba(255, 196, 0, 0.55), transparent); }
 .fianco.dx::after { right: 2px; border-left-color: #ffc400; border-right-width: 0; }
 @media (prefers-reduced-motion: reduce) { .fianco { transition: none; } }
+
+/* l'invito allo schermo intero, sul telefono, in basso nel menu */
+.invito-schermo { position: fixed; z-index: 35; left: 29vw; right: 29vw; top: calc(max(8px, env(safe-area-inset-top)) + 17vh);
+  display: flex; align-items: center; gap: 10px; max-width: 520px; margin: 0 auto; padding: 10px 10px 10px 14px; background: var(--nero, #0d0e11); color: #fff;
+  font: 500 14px/1.35 var(--testo); box-shadow: 0 8px 24px rgba(0,0,0,.4); pointer-events: auto; animation: entra 0.3s ease-out 0.6s both; }
+.invito-schermo span { flex: 1; } .invito-schermo span > b:first-child { display: block; font: italic 900 18px/1.1 var(--titoli); margin-bottom: 2px; }
+.invito-schermo .si { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: var(--rione, #e4002b); color: var(--su, #fff); font: italic 900 17px var(--titoli); clip-path: var(--tabella); }
+.invito-schermo .no { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: #fff; font-size: 18px; }
+@media (orientation: portrait) { .invito-schermo { left: 10px; right: 10px; top: auto; bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 64px); } }
+@media (orientation: landscape) and (max-height: 540px) { .invito-schermo.android { left: 24vw; right: auto; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); max-width: 34vw; padding: 4px; gap: 2px; } .invito-schermo.android span { display: none; } .invito-schermo.android .si { font-size: 15px; padding: 0 12px; white-space: nowrap; } .invito-schermo.android .no { width: 40px; } }

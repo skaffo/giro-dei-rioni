@@ -701,6 +701,7 @@ scripts/doppia-carreggiata.mjs  Belledo: le due carreggiate alla stessa quota e 
 scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<tappa>.json
 scripts/topografia.py      altezze, usi e volumi mancanti delle case dal Database Geo-Topografico regionale
 src/auto-grande.ts         la finestra con l'auto grande da girare, dalla presentazione
+src/invito-schermo.ts      l'invito allo schermo intero sul telefono
 src/detti.ts               i detti lecchesi dei cartelloni, con la traduzione
 scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su AWS)
 scripts/larghezze.py       larghezza vera delle strade di gara dallo stesso rilievo
@@ -988,6 +989,9 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 - **Manifest** `public/manifest.webmanifest`: «Quel Ramo», schermo intero, colori del gioco, icone 192, 512 e
   maskable in `public/icone/` (ricavate da `public/icona.svg`, il marchio del gioco), più `favicon.ico` e `icona-180.png` per iPhone.
   L'orientamento resta libero (`any`): il gioco preferisce l'orizzontale ma si gioca anche in verticale.
+- **Invito allo schermo intero** (`src/invito-schermo.ts`): sul telefono, nel menu, un pulsante «Schermo intero» (Android) o
+  la spiegazione della schermata Home (iPhone, dove Safari non lo permette). Sparisce a schermo intero o dall'app installata,
+  e dopo due volte che lo si chiude non torna più.
 - **Service worker:** a ogni `npm run build` il plugin `scripts/pwa.mjs` scrive `dist/sw.js` da `scripts/sw.js`, con una
   versione legata alla build. Il guscio (pagina, codice, caratteri, icone) va in cache all'installazione; piste, auto, trame e
   foto si tengono man mano che si scaricano («stale-while-revalidate», al più un controllo ogni 10 minuti per file): le tappe
