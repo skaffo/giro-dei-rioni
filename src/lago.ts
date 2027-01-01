@@ -3,6 +3,7 @@
 // Tutto in pochi disegni: l'acqua, le luci, le scie, le vele, il battello.
 
 import * as THREE from 'three'
+import { uLunaLago } from './luna'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { sullIsola } from './isola'
 import { battelliOsm } from './recinti'
@@ -237,6 +238,7 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
   const uNotte = { value: 0 }, uVelo = { value: 0 }, uMosso = { value: 1 }, uAcqua = { value: lago }
   const aLuce = new THREE.InstancedBufferAttribute(new Float32Array(luci.flatMap((l) => [l.x, l.y, l.z, l.f])), 4), aTinta = new THREE.InstancedBufferAttribute(new Float32Array(luci.flatMap((l) => l.c.toArray())), 3)
   const sere: THREE.Object3D[] = []
+  let luna: THREE.Mesh | null = null
   if (lontane) {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(luci.slice(0, lontane).flatMap((l) => [l.x, l.y, l.z]), 3))
@@ -274,6 +276,34 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
           gl_FragColor = vec4(vC * forza * rotta * exp(-vL * vL * 3.0) * 0.85, 1.0); }`,
     }))
     scie.name = 'scie-luci'; scie.frustumCulled = false; scie.renderOrder = 3; sc.add(scie); sere.push(scie)
+  }
+  // la scia della luna: dove le onde, inclinate quanto basta, rimandano la luna verso chi guarda. Il punto a specchio sta a
+  // H / tan(altezza); più lontano servono onde inclinate di metà dell'altezza della luna: con la luna bassa la scia arriva
+  // all'orizzonte, con la luna alta resta una macchia di riflessi più vicina e larga
+  if (onde) {
+    const N = 40, P: number[] = [], I: number[] = []
+    for (let i = 0; i <= N; i++) { P.push(-1, i / N, 0, 1, i / N, 0); if (i < N) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I)
+    const scia = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { ...uLunaLago, uVelo, uMosso, uAcqua, uScorre, tOnde: { value: onde } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -12,
+      vertexShader: `uniform vec3 uDirL; uniform float uMosso, uAcqua; varying vec2 vP; varying float vR, vL, vH;
+        void main() {
+          vec2 u = normalize(uDirL.xz + vec2(1e-5)); float H = max(cameraPosition.y - uAcqua, 0.5);
+          float r = 2.0 * pow(1800.0, position.y), w = (0.6 + r * 0.11) * uMosso;
+          vec2 p = cameraPosition.xz + u * r + vec2(-u.y, u.x) * position.x * w;
+          vP = p; vR = r; vL = position.x; vH = H;
+          gl_Position = projectionMatrix * viewMatrix * vec4(p.x, uAcqua + 0.05, p.y, 1.0); }`,
+      fragmentShader: `uniform sampler2D tOnde; uniform vec2 uScorre; uniform vec3 uDirL; uniform float uMosso, uForzaL, uVelo; varying vec2 vP; varying float vR, vL, vH;
+        void main() {
+          float E = asin(clamp(uDirL.y, 0.0, 1.0)), giu = atan(vH / vR), inclina = (E - giu) * 0.5, sig = 0.15 * uMosso;
+          float forza = exp(-inclina * inclina / (sig * sig)) * exp(-vL * vL * 2.5);
+          float o = texture2D(tOnde, vP / 9.0 + uScorre * 1.6).x + texture2D(tOnde, vP.yx / 23.0 - uScorre).y - 1.0;
+          float rotta = smoothstep(-0.05, 0.3, o) * 1.6;
+          float v = uVelo * vR;
+          gl_FragColor = vec4(vec3(0.86, 0.88, 0.93) * forza * rotta * uForzaL * exp(-v * v) * 5.0, 1.0); }`,
+    }))
+    scia.name = 'scia-luna'; scia.frustumCulled = false; scia.renderOrder = 3; sc.add(scia); luna = scia
   }
   for (const o of sere) o.visible = false
 
@@ -325,7 +355,7 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
   }
   muovi()
   return {
-    aggiorna(dt) { t += dt; corsa += dt * (0.8 + 2.2 * Math.min(aria, 1.2)); uScorre.value.x += dt * 0.012; uScorre.value.y += dt * 0.007; muovi() },
+    aggiorna(dt) { if (luna) luna.visible = uNotte.value > 0 && uLunaLago.uForzaL.value > 0.005; t += dt; corsa += dt * (0.8 + 2.2 * Math.min(aria, 1.2)); uScorre.value.x += dt * 0.012; uScorre.value.y += dt * 0.007; muovi() },
     tempo({ notte, nebbia, pioggia, vento = 0.35 }) {
       aria = vento
       uNotte.value = THREE.MathUtils.smoothstep(notte, 0.15, 0.6); uVelo.value = nebbia; uMosso.value = 1 + pioggia * 0.6 + Math.max(0, vento - 0.4) * 0.5; mare = 1 + pioggia + Math.max(0, vento - 0.5)

@@ -75,6 +75,7 @@ async function entra(password: string) {
     sessionStorage.setItem(SESSIONE, password)
     mostra(d, password)
   } catch (e) {
+    console.error(e)
     sessionStorage.removeItem(SESSIONE)
     const m = (e as Error).message
     accesso(m === 'password' ? 'Password sbagliata.' : m === 'manca' ? 'Nel database manca il cruscotto: va lanciato supabase/cruscotto.sql.' : 'Il database non risponde. Riprova fra poco.')
@@ -160,6 +161,10 @@ function mostra(d: Dati, password: string) {
         <h2>Gare mai corse <small>${mai.length}</small></h2>${mai.length ? `<p class="cr-mai">${mai.map((g) => `<span style="--c:${g.colore}"><i>${g.numero}</i>${esc(g.nome)}</span>`).join('')}</p>` : '<p class="cr-vuoto">Tutte hanno almeno un tempo</p>'}
         <h2>Sfide del giorno</h2><ol class="cr-lista">${d.sfide.map((s) => `<li><span>Sfida ${s.giorno}</span><i style="--k:${s.piloti / Math.max(1, ...d.sfide.map((x) => x.piloti))}"></i><b>${n(s.piloti)}</b></li>`).join('') || '<li>Ancora nessuna</li>'}</ol></div>
     </section>
+    <section class="cr-scheda cr-recupero"><h2>Recupera un pilota</h2>
+      <p>Per chi ha perso il pilota (telefono nuovo, dati cancellati). Scrivi il nome: esce un codice usa e getta, valido 7 giorni. Mandalo solo a lui: nel gioco apre «Il tuo pilota», poi «Hai perso il pilota? Recuperalo», e scrive il nome e il codice.</p>
+      <form class="cr-recupera"><input type="text" name="n" placeholder="Nome del pilota" aria-label="Nome del pilota" required minlength="2" maxlength="16" autocomplete="off"><button>Crea il codice</button></form>
+      <p class="cr-codice" role="status"></p></section>
     <section class="cr-scheda cr-piloti"><div class="cr-capo"><h2>Tutti i piloti <small>${n(d.elenco.length)}</small></h2><input type="search" placeholder="Cerca un nome" aria-label="Cerca un pilota"></div>
       <div class="cr-scorre"><table class="cr-tabella"><thead><tr>${[['nome', 'Pilota'], ['visto', 'Ultima volta'], ['creato', 'Iscritto'], ['gare', 'Gare'], ['record', 'Record'], ['punti', 'Punti'], ['vittorie', 'Vittorie'], ['sfide', 'Sfide'], ['auto', 'Auto preferita']].map(([k, t]) => `<th data-k="${k}" class="${['gare', 'record', 'punti', 'vittorie', 'sfide'].includes(k) ? 'num' : ''}" tabindex="0" aria-sort="none">${t}</th>`).join('')}</tr></thead><tbody></tbody></table></div></section>`
 
@@ -193,6 +198,23 @@ function mostra(d: Dati, password: string) {
     tela.addEventListener('pointermove', (e) => mostraTip((e.target as Element).closest('.cr-colonna'), e.clientX))
     tela.addEventListener('pointerleave', () => mostraTip(null, 0))
     tela.querySelectorAll('.cr-colonna').forEach((g) => g.addEventListener('focus', () => mostraTip(g, g.getBoundingClientRect().left + g.getBoundingClientRect().width / 2)))
+  })
+  // il codice di recupero usa e getta (supabase/recupero.sql)
+  radice.querySelector<HTMLFormElement>('.cr-recupera')!.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const nome = (e.target as HTMLFormElement).n.value.trim(), out = radice.querySelector<HTMLElement>('.cr-codice')!
+    out.textContent = 'Un momento…'
+    try {
+      const r = await fetch(`${BASE}/rest/v1/rpc/cruscotto_recupero`, { method: 'POST', headers: { apikey: CHIAVE, 'content-type': 'application/json' }, body: JSON.stringify({ p_password: password, p_nome: nome }), signal: AbortSignal.timeout(10000) })
+      const j = await r.json().catch(() => null) as { nome: string; codice: string; scade: string; copia: boolean }[] | { message?: string } | null
+      if (!r.ok || !Array.isArray(j) || !j[0]) {
+        const m = (j as { message?: string } | null)?.message ?? ''
+        out.textContent = /sconosciuto/.test(m) ? `Nessun pilota si chiama «${nome}».` : /could not find|does not exist/i.test(m) ? 'Nel database manca il recupero: va lanciato supabase/recupero.sql.' : 'Il database non risponde. Riprova fra poco.'
+        return
+      }
+      const x = j[0]
+      out.innerHTML = `<b>${esc(x.codice)}</b> per <b>${esc(x.nome)}</b>, valido fino al ${data(x.scade)}. ${x.copia ? 'Ha una copia del profilo: tornano anche auto, coppe e carriera.' : 'Non ha una copia del profilo: tornano nome, volto, punti, tempi e classifica; auto e coppe sbloccate sul vecchio telefono no.'}`
+    } catch { out.textContent = 'Il database non risponde. Riprova fra poco.' }
   })
   radice.querySelector('.cr-aggiorna')!.addEventListener('click', () => void entra(password))
   radice.querySelector('.cr-esci')!.addEventListener('click', () => { sessionStorage.removeItem(SESSIONE); accesso() })
@@ -239,6 +261,10 @@ details { margin-top: 8px; color: var(--tenue); } details table { margin-top: 6p
 .cr-lista i { height: 10px; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, var(--c, #1f9bff) calc(var(--k) * 100%), #262a33 0); }
 .cr-largo { overflow-x: auto; }
 .cr-titolo { margin: 18px 0 8px; font-size: 26px; }
+.cr-recupero { margin-bottom: 8px; } .cr-recupero p { margin: 6px 0; color: var(--tenue); max-width: 760px; }
+.cr-recupera { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .cr-recupera input { font: inherit; padding: 10px 12px; border: 2px solid var(--riga); background: var(--sfondo, #111); color: var(--testo); min-width: 0; flex: 1 1 220px; max-width: 320px; }
+.cr-recupera button { background: #e6002e; font-weight: 800; padding: 10px 16px; }
+.cr-codice { color: var(--testo) !important; } .cr-codice b:first-child { font: italic 900 30px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.06em; user-select: all; }
 .cr-quattro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; margin-bottom: 8px; }
 .cr-migliori { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .cr-migliori li { display: grid; grid-template-columns: 22px 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 0; }

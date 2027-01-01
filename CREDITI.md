@@ -37,3 +37,10 @@ Le risorse di terzi qui sotto restano dei rispettivi autori, ognuna con la sua l
 | Trame, suoni | disegnati e sintetizzati nel codice del gioco (`src/trame.ts`, `src/audio.ts`, `src/motore.ts`, `src/motore.worklet.js`): nessun campione audio | del progetto |
 
 Ogni nuova risorsa (texture, modello, suono, carattere) va aggiunta qui con la sua licenza prima di usarla.
+
+## Il cielo di notte
+
+- **La luna:** foto «FullMoon2010.jpg» di Gregory H. Revera, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg),
+  licenza [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.it); ritagliata sul disco e rimpicciolita (`public/cielo/luna.webp`).
+- **Le stelle:** [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5ª edizione (D. Hoffleit e W. H. Warren Jr.),
+  dominio pubblico, nella versione JSON di [brettonw/YaleBrightStarCatalog](https://github.com/brettonw/YaleBrightStarCatalog) (`public/cielo/stelle.bin`).

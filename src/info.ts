@@ -73,6 +73,8 @@ function crediti() {
     ['Strade ed edifici', `© ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')}, ODbL, tramite Overture Maps`],
     ['Altezze e usi delle case, larghezza delle strade', `${link('https://www.geoportale.regione.lombardia.it', 'Regione Lombardia')}, Database Geo-Topografico, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}`],
     ['Rilievo e montagne', `${link('https://tinitaly.pi.ingv.it', 'TINITALY')}, INGV, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}; Terrarium, Mapzen / AWS Open Data`],
+    ['La luna', `foto di Gregory H. Revera (${link('https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg', 'Wikimedia Commons')}), ${link('https://creativecommons.org/licenses/by-sa/3.0/deed.it', 'CC BY-SA 3.0')}, ritagliata`],
+    ['Le stelle', `${link('http://tdc-www.harvard.edu/catalogs/bsc5.html', 'Yale Bright Star Catalogue')}, 5ª edizione (Hoffleit e Warren), dominio pubblico`],
     ['Meteo «Adesso a Lecco»', `${link('https://open-meteo.com/', 'Meteo: Open-Meteo.com')}, ${link('https://creativecommons.org/licenses/by/4.0/deed.it', 'CC BY 4.0')}`],
     ['Colori del territorio e delle montagne', 'contiene dati Copernicus Sentinel modificati 2025'],
     ['Facciate, arredo e foto delle strade', `${link('https://www.mapillary.com', 'Mapillary')}, ${link('https://creativecommons.org/licenses/by-sa/4.0/deed.it', 'CC BY-SA 4.0')}<span class="autori"></span>`],
