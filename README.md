@@ -55,6 +55,12 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **Nebbiolina del mattino** (`meteo.ts`, il banco di `nebbia.ts`): sul lago dall'alba alle nove e mezza, poi si dirada e
   alle undici non c'è più; piena d'autunno, un po' meno d'inverno, poca in primavera, quasi niente d'estate. Velo bianco
   basso sull'acqua che nasconde il piede della riva di fronte; i monti restano nitidi. Non nella minima.
+- **Sole vero** (`soleDelGiorno` in `src/luna.ts`, disco in `meteo.ts`): dove sta davvero sopra Lecco oggi. Col sole, la
+  nebbia, la pioggia o la neve è quello di adesso, se è alto almeno 12°, se no quello di mezzogiorno (20° a fine dicembre,
+  67° a fine giugno, sempre a sud); al tramonto è quello vero di adesso se sta scendendo, se no quello di stasera a 7°
+  (a sudovest d'inverno, a nordovest d'estate). Così anche le ombre: corte d'estate, lunghe d'inverno. Il disco è grande
+  quanto il vero (mezzo grado), più scuro sul bordo, e più è basso più perde il blu e il verde nell'aria: bianco in alto,
+  arancio all'orizzonte; anche la sua luce si scalda un po' quando è basso. Dietro i monti non si vede.
 - **Luna vera** (`src/luna.ts`): posizione e fase della luna di adesso sopra Lecco (formule semplici, errore sotto il
   grado). Grande quanto è davvero (mezzo grado), con la sua faccia (`public/cielo/luna.webp`: foto di Gregory H. Revera,
   CC BY-SA 3.0, Wikimedia Commons «FullMoon2010.jpg», il nord del disco verso il polo nord celeste), la parte illuminata
@@ -108,8 +114,9 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **A passeggio e al pascolo** (`src/gente.ts`, `src/scena.ts`): otto spettatori nuovi, chi porta fuori il cane, mucche e caprioli in Valsassina.
 - **La classifica** (`src/classifiche.ts`): *Generale* (la media dei posti nelle gare corse, da cinque gare in su), *Gare*, *Oggi* e *Tu*, con
   in quante gare si è in testa, i podi, il posto medio e per ogni gara il proprio tempo e chi sta davanti. Si apre anche dal profilo.
-- **Il tuo pilota** (`src/giocatore.ts`): prima della prima gara ci si disegna il volto (27 tagli di capelli, occhi, sopracciglia, naso, bocca, barba, segni,
-  gioielli, occhiali, cappelli e 14 vestiti; con un tocco si veste tutto bluceleste, da stadio) e si sceglie il nome, che prende il posto di «Tu» nelle classifiche. Si salta e si rifà quando si vuole da menu e presentazione.
+- **Il tuo pilota** (`src/giocatore.ts`): prima della prima gara ci si disegna il volto (36 tagli di capelli, occhi, sopracciglia, naso, bocca, barba, 13 segni
+  sulla pelle, 11 fra orecchini e altro, 13 occhiali, 22 cose in testa, 10 al collo e 25 vestiti, dalla polo al giubbotto di pelle, al maglione
+  di Natale; le scelte nuove stanno in fondo, così i volti già fatti non cambiano; con un tocco si veste tutto bluceleste, da stadio) e si sceglie il nome, che prende il posto di «Tu» nelle classifiche. Si salta e si rifà quando si vuole da menu e presentazione.
   Otto schede; la prima chiede nome e da dove partire (maschio, femmina, altro: ordina i tagli e propone un volto, non toglie scelte).
   Il volto è un codice con un carattere per scelta (`giro.giocatore`): le scelte e le parti nuove si mettono in fondo al loro elenco, altrimenti i volti già fatti cambiano.
 - **Cambiare apparecchio** (`src/trasferisci.ts`): scheda «Altrove» del pilota. Un link `#profilo=…` porta volto, nome, vittorie, record e codice della classifica;
