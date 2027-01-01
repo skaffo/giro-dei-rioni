@@ -145,6 +145,8 @@ export class Auto {
   sterzo = 0 // angolo reale delle ruote, segue il comando con un po' di ritardo
   slittamento = 0 // 0 … 1, per il suono delle gomme e i segni sull'asfalto
   giriRuote = 0
+  /** col freno a mano le ruote dietro si fermano: quanto sono rimaste indietro rispetto a quelle davanti (rad) */
+  fermoDietro = 0
   pos!: Posizione
   urto: Urto | null = null
   /** gli spigoli appoggiati alle transenne in questo passo, e di quanto le spingono in fuori (metri) */
@@ -293,6 +295,7 @@ export class Auto {
     this.z += (this.vx * co - this.vy * s) * dt
     this.θ += this.r * dt
     this.giriRuote += (this.vx / 0.29) * dt
+    if (cmd.frenoAMano && Math.abs(this.vx) > 0.5) this.fermoDietro += (this.vx / 0.29) * dt
 
     const scivola = Math.max(Math.abs(αr) - 0.07, Math.abs(αf) - 0.12, 0) * 4 * lento
     const sgasata = cmd.gas > 0.5 && v < 6 && Fx > 3000 ? 0.4 : 0

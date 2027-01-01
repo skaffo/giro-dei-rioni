@@ -237,7 +237,7 @@ export class Diretta {
     a.impostaVelMondo(wx * vecchio, wz * vecchio)
     a.r = r * vecchio; a.sterzo += (sterzo - a.sterzo) * k; a.slittamento = Math.min(1, Math.max(0, slitta)) * vecchio
     a.ax += (Math.max(-9, Math.min(9, (a.vx - prima) / dt)) - a.ax) * 0.06; a.ay += (Math.max(-9, Math.min(9, a.vx * a.r)) - a.ay) * 0.15
-    a.giriRuote += (a.vx / 0.32) * dt
+    a.giriRuote += (a.vx / 0.29) * dt // come in fisica.ts: main.ts lo porta al raggio vero
     a.y = pista.trova(a.x, a.z, a.pos.i).y
     a.urto = null; a.contatti.length = 0
   }

@@ -47,6 +47,8 @@ export interface ModelloAuto {
   ruote: THREE.Object3D[]
   /** i perni davanti: `rotation.y` li fa sterzare */
   anteriori: THREE.Object3D[]
+  /** 0 … 1: ruote mosse come in foto quando girano forte, un disco sfumato sopra il cerchio (main.ts lo regola con la rotazione) */
+  mosso: (v: number) => void
   /** segnaposto dei fari: la posizione e l'intensità (`material.emissiveIntensity`) le usa meteo.ts */
   fari: THREE.Mesh[]
   stop: { emissiveIntensity: number }
@@ -266,6 +268,8 @@ function trameOmbra() {
 }
 
 // ---------------------------------------------------------------- l'auto
+/** il disco del mosso delle ruote, raggio 1 (si scala col cerchio), rivolto verso +z */
+const DISCO = new THREE.CircleGeometry(1, 28)
 const VETRO = new THREE.MeshStandardMaterial({ color: '#13181c', roughness: 0.16, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide })
 
 export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = false, forma: Forma = 'gerenzone'): ModelloAuto {
@@ -312,6 +316,13 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   vernicia(carrozzeria, { forma, aspetto, numero, faro, stop, retro, frecce })
 
   const ruote: THREE.Object3D[] = [], anteriori: THREE.Object3D[] = []
+  const dischi: THREE.Mesh[] = [], mossoMat = new THREE.MeshStandardMaterial({ color: '#55585f', roughness: 0.4, metalness: 0.6, transparent: true, opacity: 0, depthWrite: false })
+  const mosso = (v: number) => {
+    const w = aspetto.cerchi.value
+    if (w.w > 0) mossoMat.color.setRGB(w.x * 0.6, w.y * 0.6, w.z * 0.6); else mossoMat.color.set('#55585f')
+    mossoMat.opacity = v * 0.7
+    for (const d of dischi) d.visible = v > 0.02
+  }
   const posti = RUOTE.map((nome) => {
     const perno = new THREE.Group(), r = new THREE.Group(), p = M.perni[nome]
     perno.position.set(p[0], p[1], p[2])
@@ -341,7 +352,15 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
     }
     pezzo(m.scocca, carrozzeria, scocca)
     if (m.vetri && !trasparente) pezzo(m.vetri, VETRO, scocca)
-    for (const [nome, r] of posti) pezzo(m.ruote[nome], gomme, r)
+    for (const [nome, r] of posti) {
+      pezzo(m.ruote[nome], gomme, r)
+      // il disco del mosso: sul fianco esterno, grande quanto il cerchio; quando la ruota gira forte copre razze e vuoti
+      if (trasparente) continue
+      const g = m.ruote[nome]; g.computeBoundingBox()
+      const bb = g.boundingBox!, fuori = M.perni[nome][0] >= 0 ? bb.max.x + 0.004 : bb.min.x - 0.004
+      const d = new THREE.Mesh(DISCO, mossoMat); d.scale.setScalar(M.r * 0.7); d.position.x = fuori; d.rotation.y = fuori >= 0 ? Math.PI / 2 : -Math.PI / 2
+      d.visible = false; d.renderOrder = 2; r.add(d); dischi.push(d)
+    }
   }
   const già = pronti.get(forma)
   const scaricala = () => {
@@ -357,7 +376,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   else scaricala()
 
   return {
-    forma, misure: M, gruppo, scocca, ruote, anteriori, fari, stop, retro, frecce, carrozzeria,
+    forma, misure: M, gruppo, scocca, ruote, anteriori, mosso, fari, stop, retro, frecce, carrozzeria,
     dietro: { z: M.perni.dietroS[2], x: Math.abs(M.perni.dietroS[0]) },
     scarico: new THREE.Vector3(M.W * 0.22, M.r * 0.8, -M.L / 2 - 0.05),
     raggio: M.r, aspetto,
