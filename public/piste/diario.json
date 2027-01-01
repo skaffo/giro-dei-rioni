@@ -5074,5 +5074,147 @@
     "pano": false
    }
   }
+ },
+ "galleria-1": {
+  "vie": [
+   {
+    "nome": "Strada statale 36 del Lago di Como e dello Spluga",
+    "s0": 2.0,
+    "s1": 636.0,
+    "foto": {
+     "id": "1134175102029850",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Galleria San Martino",
+    "s0": 638.0,
+    "s1": 5616.0,
+    "foto": null
+   }
+  ],
+  "porte": {
+   "Bione": {
+    "id": "500755701122927",
+    "autore": "stefaniapontgg",
+    "data": "2020-12-03",
+    "pano": false
+   },
+   "Pradello": {
+    "id": "834293891871366",
+    "autore": "maxim752",
+    "data": "2024-04-08",
+    "pano": false
+   }
+  }
+ },
+ "galleria-2": {
+  "vie": [
+   {
+    "nome": "Galleria San Martino",
+    "s0": 0.0,
+    "s1": 206.0,
+    "foto": {
+     "id": "1714802935893212",
+     "autore": "dsmm",
+     "data": "2025-08-26",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Galleria la Conca",
+    "s0": 208.0,
+    "s1": 408.0,
+    "foto": {
+     "id": "1138429135078474",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Galleria Le Betulle",
+    "s0": 410.0,
+    "s1": 528.0,
+    "foto": {
+     "id": "1361848495618824",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Galleria la Conca",
+    "s0": 530.0,
+    "s1": 2100.0,
+    "foto": {
+     "id": "1164406805020379",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Galleria Borbino",
+    "s0": 2102.0,
+    "s1": 2188.0,
+    "foto": {
+     "id": "1298474965366007",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Lido di Abbadia": {
+    "id": "1272564091287709",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   }
+  }
+ },
+ "galleria-3": {
+  "vie": [
+   {
+    "nome": "Galleria la Conca",
+    "s0": 0.0,
+    "s1": 150.0,
+    "foto": {
+     "id": "817083197666522",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Galleria Borbino",
+    "s0": 152.0,
+    "s1": 3222.0,
+    "foto": {
+     "id": "2847750208763205",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Santuario del Debbio": {
+    "id": "1483297617052792",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   },
+   "Maggiana": {
+    "id": "1357197002825446",
+    "autore": "Hol_Ger",
+    "data": "2025-12-30",
+    "pano": true
+   }
+  }
  }
 }

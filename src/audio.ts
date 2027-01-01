@@ -616,6 +616,27 @@ export class Audio {
     else suona([410, 510], 0, 0.5, 'square', 0.22, 1400)
   }
 
+  private eco: { g: GainNode; ora: number } | null = null
+  /** In galleria il motore rimbomba: due ritorni corti dalle pareti (una quindicina e una quarantina di metri) che si
+   *  ripetono smorzandosi, sempre più cupi. Si sente solo il suono della corsa, non i menu. */
+  galleria(quanto: number) {
+    const ctx = this.ctx
+    if (!ctx || !this.pronto) return
+    if (!this.eco) {
+      if (quanto < 0.01) return
+      const g = ctx.createGain(); g.gain.value = 0
+      for (const [t, fb] of [[0.047, 0.42], [0.118, 0.33]] as const) {
+        const d = ctx.createDelay(0.5); d.delayTime.value = t
+        const giro = ctx.createGain(); giro.gain.value = fb
+        const cupo = ctx.createBiquadFilter(); cupo.type = 'lowpass'; cupo.frequency.value = 1800
+        this.gioco.connect(d); d.connect(cupo).connect(giro).connect(d); cupo.connect(g)
+      }
+      g.connect(this.master); this.eco = { g, ora: 0 }
+    }
+    if (Math.abs(quanto - this.eco.ora) < 0.01) return
+    this.eco.ora = quanto; this.eco.g.gain.setTargetAtTime(quanto * 0.55, ctx.currentTime, 0.08)
+  }
+
   campanella() {
     this.nota(1318, 1.2, 'sine', 0.22)
     this.nota(1976, 0.9, 'sine', 0.09)

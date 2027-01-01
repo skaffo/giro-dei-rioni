@@ -47,7 +47,7 @@ export function scegliProtezioni(p: Pista): Protezione[] {
   }
   for (let s = 40; s < F - 20; s += 2) {
     const k = p.curvatura(s, true), r = 1 / Math.max(1e-6, Math.abs(k)), v = Math.sign(k)
-    if (r > 17 && r < 90) {
+    if (r > 17 && r < 90 && !p.galleria(s, 8)) {
       if (c && c.verso === v && s - c.s1 <= 4) { c.s1 = s; c.k = Math.max(c.k, Math.abs(k)) } else { chiudi(); c = { s0: s, s1: s, verso: v, k: Math.abs(k) } }
     } else if (c && s - c.s1 > 4) chiudi()
   }

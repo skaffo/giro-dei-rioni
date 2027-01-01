@@ -122,12 +122,16 @@ class Proiezione:
 
 
 # larghezze vere della carreggiata per tipo di strada (m), quando OSM non ha il tag width
-LARGHEZZE_VERE = {'primary': 8.0, 'secondary': 7.0, 'tertiary': 6.5, 'unclassified': 5.5,
+LARGHEZZE_VERE = {'trunk': 8.0, 'primary': 8.0, 'secondary': 7.0, 'tertiary': 6.5, 'unclassified': 5.5,
                   'residential': 5.5, 'living_street': 4.5, 'service': 3.5, 'pedestrian': 5.0,
                   'footway': 2.0, 'steps': 2.0}
 CLASSI_GUIDABILI = {'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street'}
 # classi percorribili in gara solo se la tappa lo chiede (zone pedonali, chiuse al traffico per la gara)
 CLASSI_PEDONALI = {'pedestrian'}
+# la superstrada (la 36): solo per le prove che la chiedono, chiusa per la gara come le altre
+CLASSI_SUPERSTRADA = {'trunk'}
+# in galleria: la volta sta tanto sopra la strada; sopra, almeno tanta roccia o terra (le gallerie artificiali)
+ALTEZZA_GALLERIA, COPERTURA_GALLERIA = 6.8, 2.5
 # per il gioco: carreggiata minima (due auto affiancate nei vicoli) e massima
 LARGHEZZA_MIN, LARGHEZZA_MAX = 6.0, 9.0
 SCARTO_MAX = 1.5      # di quanto la linea della pista può allontanarsi dall'asse OSM per smussare le curve
@@ -168,17 +172,22 @@ def grafo_strade(segmenti, classi):
             continue
         cc = s['geometry']['coordinates']
         ponte = any('is_bridge' in (f.get('values') or []) for f in (s.get('road_flags') or []))
+        # i tratti in galleria (anche artificiale), come frazioni della lunghezza del segmento
+        buchi = [f.get('between') or [0, 1] for f in (s.get('road_flags') or []) if {'is_tunnel', 'is_covered'} & set(f.get('values') or [])]
+        lunghi = np.r_[0, np.cumsum([math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1]) for a, b in zip(cc, cc[1:])])]
+        lunghi = lunghi / lunghi[-1] if lunghi[-1] > 0 else lunghi
         # senza nome di via (le provinciali fuori dai paesi) vale il nome della strada: «Strada provinciale 62 della Valsassina»
         nome = (s.get('names') or {}).get('primary') or next((r['name'] for r in s.get('routes') or [] if r.get('name')), '')
         larg = larghezza_tag(s) or LARGHEZZE_VERE.get(s['class'], 5.5)
         ow = senso_unico(s)
-        for a, b in zip(cc, cc[1:]):
+        for k, (a, b) in enumerate(zip(cc, cc[1:])):
             ia, ib = nodo(a), nodo(b)
             if ia == ib:
                 continue
             lat = math.radians(a[1])
             d = math.hypot((a[0] - b[0]) * 111320 * math.cos(lat), (a[1] - b[1]) * 110574)
-            info = dict(classe=s['class'], ponte=ponte, nome=nome, larg=larg, id=s['id'])
+            metà = (lunghi[k] + lunghi[k + 1]) / 2
+            info = dict(classe=s['class'], ponte=ponte, nome=nome, larg=larg, id=s['id'], galleria=any(x0 <= metà <= x1 for x0, x1 in buchi))
             archi[ia].append((ib, d, info | {'contro': ow == -1}))
             archi[ib].append((ia, d, info | {'contro': ow == 1}))
     coord = [None] * len(nodi)
@@ -220,6 +229,41 @@ def nodo_vicino(coord, lon, lat, archi=None, via=None):
         if ok.any():
             d = np.where(ok, d, np.inf)
     return int(np.argmin(d))
+
+
+def intervalli(flag, m):
+    """Da un sì/no per arco (fra il nodo i e l'i+1) agli intervalli [da, a] in metri, uniti se li separano meno di 30 m."""
+    out = []
+    for i, f in enumerate(flag):
+        if not f:
+            continue
+        if out and m[i] - out[-1][1] < 30:
+            out[-1][1] = m[i + 1]
+        else:
+            out.append([m[i], m[i + 1]])
+    return [[float(a), float(b)] for a, b in out if b - a > 15]
+
+
+def in_intervalli(x, iv):
+    x = np.asarray(x, float); r = np.zeros(x.shape, bool)
+    for a, b in iv:
+        r |= (x >= a) & (x <= b)
+    return r
+
+
+def quota_in_galleria(q, dentro):
+    """Dentro la montagna il rilievo dà la cima, non la strada: fra i due imbocchi la quota va in linea retta."""
+    q = np.array(q, float); i = 0
+    while i < len(q):
+        if not dentro[i]:
+            i += 1; continue
+        j = i
+        while j < len(q) and dentro[j]:
+            j += 1
+        a, b = q[max(i - 1, 0)], q[min(j, len(q) - 1)]
+        q[i:j] = np.interp(np.arange(i, j), [i - 1, j], [a, b])
+        i = j
+    return q
 
 
 def ricampiona(punti, passo):
@@ -592,6 +636,12 @@ def profilo_percorso(ll, m, tappa, cache, rilevate=None):
     vicino = Rilievo(15, cache)
     dem = np.array([vicino.quota(a, b) for a, b in zip(lon, lat)])
     serie = quote_mapillary(pts, pr, cache, f"percorso-{tappa['profilo']}", os.environ.get('MAPILLARY_TOKEN', '')) if rilevate is None else []
+    if tappa.get('gallerie_m'):
+        # in galleria il GPS delle foto non vale, e il rilievo è la montagna sopra
+        dentro = in_intervalli(sm, tappa['gallerie_m'])
+        dem = quota_in_galleria(dem, dentro)
+        serie = [(ii[~dentro[ii]], aa[~dentro[ii]]) for ii, aa in serie]
+        print(f"  gallerie: {', '.join(f'{a:.0f}–{b:.0f} m' for a, b in tappa['gallerie_m'])}")
     if rilevate is None:
         q = profilo_quote(np.maximum(dem, QUOTA_LAGO + 1.2), PASSO_PROFILO, serie=serie)
     else:
@@ -743,7 +793,7 @@ def carica_edifici(cache, pr, riquadro):
     return out
 
 
-def corridoio(pts, larg, margine):
+def corridoio(pts, larg, margine, salta=None):
     """Poligono della carreggiata (più un margine per lato), unione di quadrilateri tra punti successivi."""
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
@@ -751,7 +801,7 @@ def corridoio(pts, larg, margine):
     n = np.stack([-t[:, 1], t[:, 0]], 1)
     h = (larg / 2 + margine)[:, None]
     L, R = pts - n * h, pts + n * h
-    quad = [Polygon([L[i], R[i], R[i + 1], L[i + 1]]).buffer(0.05) for i in range(len(pts) - 1)]
+    quad = [Polygon([L[i], R[i], R[i + 1], L[i + 1]]).buffer(0.05) for i in range(len(pts) - 1) if salta is None or not salta[i]]
     return unary_union(quad)
 
 
@@ -760,7 +810,7 @@ def costruisci(tappa, cache, dbgt=None):
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
     segmenti = json.load(open(os.path.join(cache, 'segmenti.json')))
-    classi_gara = CLASSI_GUIDABILI | (CLASSI_PEDONALI if tappa.get('pedonali') else set())
+    classi_gara = CLASSI_GUIDABILI | (CLASSI_PEDONALI if tappa.get('pedonali') else set()) | (CLASSI_SUPERSTRADA if tappa.get('superstrada') else set())
     coord, archi = grafo_strade(segmenti, classi_gara)
 
     # percorso: il più breve tra un passaggio e l'altro, senza ripassare sugli archi già fatti
@@ -790,6 +840,7 @@ def costruisci(tappa, cache, dbgt=None):
     if tappa.get('tratto'):
         # un settore: solo da un metro all'altro del percorso, con un po' di strada in più prima e dopo
         m = np.r_[0, np.cumsum(np.hypot(np.diff(ll[:, 0]) * 111320 * math.cos(math.radians(ll[0][1])), np.diff(ll[:, 1]) * 110574))]
+        tappa['gallerie_m'] = intervalli([c.get('galleria') for c in infos], m)
         if tappa.get('profilo'):
             profilo = profilo_percorso(ll, m, tappa, cache, rilevate)
         da, a = tappa['tratto']
@@ -821,6 +872,7 @@ def costruisci(tappa, cache, dbgt=None):
     # proprietà per nodo (l'ultimo nodo prende quelle dell'ultimo arco)
     ponte_nodo = np.array([float(c['ponte']) for c in infos] + [float(infos[-1]['ponte'])])
     larg_nodo = np.array([c['larg'] for c in infos] + [infos[-1]['larg']])
+    gall_nodo = np.array([float(c.get('galleria', False)) for c in infos] + [float(infos[-1].get('galleria', False))])
 
     # asse OSM vero, un punto ogni metro; larghezza da gioco: quella vera, ma almeno LARGHEZZA_MIN
     asse = ricampiona(xy, 1.0)
@@ -847,6 +899,8 @@ def costruisci(tappa, cache, dbgt=None):
     vera = np.interp(s * f, s_nodo, larg_nodo)
     larg = np.interp(s * f, sa, gioco_a)
     ponte = np.interp(s * f, s_nodo, ponte_nodo) > 0.5
+    galleria = np.interp(s * f, s_nodo, gall_nodo) > 0.5
+    gallerie = intervalli(galleria[:-1], s)
     sm = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(smussata, axis=0), axis=1))])
     raccordo = np.interp(s * sm[-1] / s[-1], sm, raccordo_a.astype(float)) > 0.5
     # scarto dall'asse vero
@@ -870,6 +924,7 @@ def costruisci(tappa, cache, dbgt=None):
     case = unary_union([Polygon(tutte[i][0]).buffer(0) for i in vicine]) if vicine else None
     tang = np.gradient(pts, axis=0); tang /= np.linalg.norm(tang, axis=1)[:, None]
     sx, dx = distanze_laterali(pts, tang, case)
+    sx[galleria] = dx[galleria] = 14.0  # le case sopra la galleria non stringono la strada
     LIBERO = 0.35  # dal bordo della carreggiata al muro: la transenna sta a 25 cm
     spazio = 2 * (np.minimum(sx, dx) - LIBERO)
     larg = np.maximum(LARGHEZZA_MIN, np.minimum(larg, spazio))
@@ -891,7 +946,7 @@ def costruisci(tappa, cache, dbgt=None):
           f'ristretta per le case su {(larg < np.clip(vera, LARGHEZZA_MIN, LARGHEZZA_MAX) - 0.2).sum() * passo:.0f} m')
 
     vicino = rilevate.terreno(Rilievo(15, cache)) if rilevate else Rilievo(15, cache)
-    dem_strada = np.array([vicino.quota(*pr.ll(x, z)) for x, z in pts])
+    dem_strada = quota_in_galleria(np.array([vicino.quota(*pr.ll(x, z)) for x, z in pts]), galleria)
     serie = quote_mapillary(pts, pr, cache, tappa['id'], os.environ.get('MAPILLARY_TOKEN', '')) if profilo is None else []
     # vicino al lago il rilievo «vede» il fondo: nessuna strada di Lecco sta sotto il pelo dell'acqua
     if profilo is not None:
@@ -945,6 +1000,10 @@ def costruisci(tappa, cache, dbgt=None):
     h = (quote[j] - 0.25) * (1 - t) + dem * t
     # niente terreno che sporge sopra la strada vicino ai bordi
     h = np.where(d < mezza + 3, np.minimum(h, quote[j] - 0.25), h)
+    # in galleria invece la montagna resta, e sopra la volta c'è sempre un po' di copertura
+    sopra = galleria[j] & (d < mezza + 40)
+    copre = quote[j] + ALTEZZA_GALLERIA + COPERTURA_GALLERIA
+    h = np.where(sopra, np.maximum(dem, np.where(d < mezza + 6, copre, copre - (d - mezza - 6) * 0.6)), h)
     # sotto il pelo dell'acqua il fondo scende, così il lago si vede pulito (anche sotto i ponti)
     # (ma lungo la strada, se non è un ponte, la riva resta asciutta: i poligoni dell'acqua sono approssimati)
     bagnato = in_acqua(acqua_g, G[:, 0], G[:, 1]) & ~((d < mezza + 10) & ~ponte[j])
@@ -968,7 +1027,7 @@ def costruisci(tappa, cache, dbgt=None):
 
     # edifici entro 160 m dalla strada; quelli che la carreggiata (ormai ristretta) tocca ancora
     # perdono solo la parte sovrapposta, così le case restano dove sono
-    via = corridoio(pts, larg, LIBERO)
+    via = corridoio(pts, larg, LIBERO, galleria)  # le case sopra una galleria non si tagliano
     shapely.prepare(via)
     edifici, tagliati, tolti, m2_tagliati = [], 0, 0, 0.0
 
@@ -1003,7 +1062,7 @@ def costruisci(tappa, cache, dbgt=None):
                 alt = 6.5 if area < 120 else 9.5  # stima: case di due o tre piani
             base = min(vicino.quota(*pr.ll(x, z)) for x, z in an)
             # se vicino alla strada, la base segue la strada
-            if dd.min() < 25:
+            if dd.min() < 25 and not galleria[jj[dd.argmin()]]:
                 base = min(base, quote[jj[dd.argmin()]])
             edifici.append({'p': [[round(float(x), 1), round(float(z), 1)] for x, z in an],
                             'b': round(float(base), 1), 'h': round(float(alt), 1),
@@ -1035,6 +1094,7 @@ def costruisci(tappa, cache, dbgt=None):
         'percorso': [[round(float(x), 2), round(float(y), 2), round(float(z), 2), round(float(w), 2)]
                      for (x, z), y, w in zip(pts, quote, larg)],
         'porte': porte,
+        **({'gallerie': [[round(a, 1), round(b, 1)] for a, b in gallerie]} if gallerie else {}),
         'terreno': {'x0': round(x0, 1), 'z0': round(z0, 1), 'cella': cella, 'nx': nx, 'nz': nz,
                     'h': [round(float(v), 1) for v in h]},
         'lontano': {'x0': round(cx - R, 1), 'z0': round(cz - R, 1), 'cella': cl, 'n': nl,
@@ -1065,7 +1125,7 @@ def main():
         scarica_overture('base/type=water', os.path.join(a.cache, 'acqua.json'), B)
     tappe = json.load(open(os.path.join(QUI, 'tappe.json')))
     prove = [{**s, 'nome': p['nome'], 'sottotitolo': p['sottotitolo'], 'passaggi': p['percorsi'][s['percorso']], 'numero': None,
-              **{k: p[k] for k in ('monti', 'solo_lago', 'quote_rilevate', 'tornanti_veri') if k in p},
+              **{k: p[k] for k in ('monti', 'solo_lago', 'quote_rilevate', 'tornanti_veri', 'superstrada') if k in p},
               # profilo unico: le quote di tutto il percorso del settore, uguali per tutti i settori che ci stanno sopra
               **({'profilo': f"{p['id']}-{s['percorso']}",
                   'pendenze': [[t['tratto'][0], t['tratto'][1], t['pendenza']] for t in p['settori'] if t['percorso'] == s['percorso']]}

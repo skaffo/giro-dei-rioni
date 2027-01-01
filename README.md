@@ -377,6 +377,19 @@ corre a mezza costa fino a Tremenico (9,9 km, da 268 a 845 m; la galleria resta 
 **Il ramo del lago** (gara 39) è la più lunga: tutta la sponda est del ramo di Lecco sulla strada vecchia, a pelo d'acqua, dal lungolago
 di Lecco ad Abbadia, Mandello, Lierna, Varenna, Bellano, Dervio e Dorio fino a Colico (30,8 km in dieci settori). Le gallerie della
 sponda (fra Lecco e Abbadia, dopo Olcio, prima di Fiumelatte, fra Varenna e Bellano, fra Bellano e Dervio) non si corrono: la gara riparte all'uscita.
+
+**Le gallerie della 36** (gara 40) sono quelle che la 39 salta: da Lecco a Mandello sulla superstrada SS36 verso nord, l'unica strada che c'è
+fra Pradello e Abbadia (10,5 km in tre settori). Si corrono la galleria San Martino (4,3 km, da Bione a Pradello), le gallerie artificiali
+della Conca ad Abbadia e la Borbino fino allo svincolo di Maggiana. Gli imbocchi sono quelli di Overture Maps (`is_tunnel` e `is_covered` con le
+frazioni `between`), il percorso segue i nodi veri della carreggiata nord.
+- `scripts/piste-rioni.py`: con `superstrada` nella prova si usano anche le strade `trunk` (larghe 8 m); in galleria la quota della strada va dritta
+  da un imbocco all'altro (il rilievo lì è la montagna), niente foto Mapillary, il terreno sopra resta quello vero con almeno 9 m di copertura;
+  il JSON della tappa ha `gallerie: [[da, a], …]` in metri.
+- `src/gallerie.ts`: il tubo a ferro di cavallo (volta scura, pareti chiare fino a 3 m, marciapiede di servizio), le lampade in fila (più fitte
+  vicino agli imbocchi, come nelle gallerie vere), le piazzole SOS blu ogni 150 m, i ventilatori ogni 400 m nelle gallerie lunghe, i portali
+  col cartello blu del nome. Il tubo si vede solo da dentro, così dall'alto si guarda attraverso la montagna.
+- Dentro: la luce del sole si spegne pian piano (`Gallerie.luce`), si accendono i fari (`Meteo.galleria`), il motore rimbomba (`Audio.galleria`),
+  e le viste dall'alto, drone ed elicottero scendono dietro l'auto fino all'uscita. Pubblico, cartelloni, lampioni stradali e protezioni restano fuori.
 Per trovare le gallerie e dove cade ogni luogo lungo il percorso serve la geometria vera dei tratti coperti (`road_flags` di Overture, con `between`).
 ```
 python3 scripts/piste-rioni.py --scarica --riquadro 9.27,46.0,9.42,46.145 --cache ~/.cache/giro-alto __nessuna__      # colico-*, valvarrone-*, vendrogno-*
@@ -660,6 +673,7 @@ src/classifica.ts          la classifica in rete (Supabase)
 src/punti.ts               i punti di gare e coppe
 src/premi.ts, pezzi.ts, officina.ts   i premi per l'auto: quali e come si vincono, come sono fatti, il pannello per montarli
 src/scie.ts                          le scie luminose dei fanali di dietro
+src/gallerie.ts                      gallerie vere della gara 40: tubo, lampade, SOS, ventilatori, portali, luce dentro
 src/radio.ts               la radio dell'auto
 src/duello.ts              la corsa in diretta contro un amico
 src/carriera.ts            le auto da vincere: quali, dove e quante mancano
@@ -1192,5 +1206,5 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 - `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
   `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
   continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
-- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 39 gare;
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 40 gare;
   la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.

@@ -38,7 +38,7 @@ function gioco() {
       <div><dt>Sfida del giorno</dt><dd>Ogni giorno una strada, un’auto e un tempo uguali per tutti. A mezzanotte cambia.</dd></div>
       <div><dt>Sfida un amico</dt><dd>Dopo un cronometro mandi un link: chi lo apre corre contro il tuo tempo, sulla stessa strada.</dd></div>
       <div><dt>Contro un amico, in diretta</dt><dd>Dal menu crei la corsa e mandi il link: quando il tuo amico accetta, partite affiancati e correte insieme, ognuno dal suo schermo. Si fa sui sedici rioni e non dà punti.</dd></div></dl>
-      <p>Le gare <b>dalla 17 in poi</b> sono extra, le più lunghe: escono dalla città e passano da un pezzo di strada all’altro. Mentre il gioco carica il pezzo seguente, e nelle gallerie che non si corrono, il cronometro si ferma.</p>
+      <p>Le gare <b>dalla 17 in poi</b> sono extra, le più lunghe: escono dalla città e passano da un pezzo di strada all’altro. Mentre il gioco carica il pezzo seguente, e nelle gallerie che non si corrono, il cronometro si ferma. Nella <b>40</b> invece le gallerie si corrono tutte: dentro si accendono i fari.</p>
       <p>Gli <b>archi dei luoghi</b> lungo la strada danno una cartolina. A cronometro tolgono anche mezzo secondo, se ci passi senza aver appena urtato qualcosa.</p>`,
     Guidare: `${tocco() ? dita : tasti}${suLaRadio}
       <h4>Per andare più forte</h4><ul><li>Frena prima della curva, a ruote dritte, e torna sul gas quando vedi l’uscita.</li><li>Entra largo, passa vicino all’interno ed esci largo: la curva diventa meno stretta.</li><li>Il freno a mano serve nei tornanti: un colpo breve mentre sterzi e l’auto gira su sé stessa.</li><li>Le transenne fermano. Strusciarle costa meno che prenderle di muso, evitarle costa zero.</li></ul>

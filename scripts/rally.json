@@ -3862,5 +3862,130 @@
     ]
    }
   ]
+ },
+ {
+  "id": "gallerie-36",
+  "numero": 40,
+  "nome": "Le gallerie della 36",
+  "colore": "#e0901a",
+  "prove": [
+   {
+    "id": "gallerie-36",
+    "nome": "Le gallerie della 36",
+    "sottotitolo": "La superstrada chiusa per la gara, verso nord: dal viadotto sopra Lecco dentro la galleria San Martino, più di quattro chilometri sotto il monte, fuori a Pradello sul lago, le gallerie artificiali della Conca e la Borbino fino a Mandello.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "superstrada": true,
+    "percorsi": [
+     [
+      [
+       45.8423096,
+       9.4050904
+      ],
+      [
+       45.8478865,
+       9.4042488
+      ],
+      [
+       45.8505371,
+       9.4021714
+      ],
+      [
+       45.8543173,
+       9.3995763
+      ],
+      [
+       45.8659171,
+       9.3887701
+      ],
+      [
+       45.8820403,
+       9.3664567
+      ],
+      [
+       45.8941415,
+       9.3502378
+      ],
+      [
+       45.9157478,
+       9.3272758
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "galleria-1",
+      "nome": "La galleria San Martino",
+      "percorso": 0,
+      "tratto": [
+       0,
+       5450
+      ],
+      "pendenza": 0.05,
+      "porte": [
+       {
+        "nome": "Bione",
+        "riga": "Il viadotto sopra Lecco, prima della galleria",
+        "fonte": "OpenStreetMap",
+        "lat": 45.8411,
+        "lon": 9.4014
+       },
+       {
+        "nome": "Pradello",
+        "riga": "L’uscita della San Martino, sul lago",
+        "fonte": "Overture Maps",
+        "lat": 45.8796,
+        "lon": 9.36976
+       }
+      ]
+     },
+     {
+      "id": "galleria-2",
+      "nome": "La Conca",
+      "percorso": 0,
+      "tratto": [
+       5450,
+       7400
+      ],
+      "pendenza": 0.05,
+      "porte": [
+       {
+        "nome": "Lido di Abbadia",
+        "riga": "Fra le gallerie artificiali, a pelo d’acqua",
+        "fonte": "Overture Maps",
+        "lat": 45.8912,
+        "lon": 9.35549
+       }
+      ]
+     },
+     {
+      "id": "galleria-3",
+      "nome": "La Borbino e Mandello",
+      "percorso": 0,
+      "tratto": [
+       7400,
+       null
+      ],
+      "pendenza": 0.05,
+      "porte": [
+       {
+        "nome": "Santuario del Debbio",
+        "riga": "Santa Maria Nascente, all’uscita della Borbino",
+        "fonte": "Overture Maps",
+        "lat": 45.90924,
+        "lon": 9.32722
+       },
+       {
+        "nome": "Maggiana",
+        "riga": "Lo svincolo sotto la torre del Barbarossa",
+        "fonte": "Overture Maps",
+        "lat": 45.91491,
+        "lon": 9.33121
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]
