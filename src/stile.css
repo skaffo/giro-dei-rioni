@@ -1909,3 +1909,11 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 @media (max-width: 1000px) { .l-coppe .gruppo[style*="--n:5"] button:last-child { grid-column: 1 / -1; } .l-coppe .gruppo[style*="--n:5"] button:last-child .coppa-disegno { width: min(38%, 200px); } }
 @media (min-width: 1001px) and (max-width: 1279px) { .l-coppe .gruppo[style*="--n:6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .l-coppe .gruppo[style*="--n:6"] .coppa-disegno { width: min(40%, 170px); } }
 @media (min-width: 1280px) { .l-coppe .gruppo[style*="--n:6"] .coppa-disegno { width: min(62%, 190px); } .l-coppe .gruppo[style*="--n:6"] .gradino { padding: 16px 16px 20px; } .l-coppe .gruppo[style*="--n:6"] b { font-size: clamp(24px, 2vw, 32px); } .l-coppe .gruppo[style*="--n:6"] ol { font-size: 17px; } }
+
+/* il clacson vinto in officina: un tasto piccolo sopra i pedali, solo se è montato */
+.touch .clacson-t { display: none; position: absolute; width: calc(var(--tasto) * 0.72); height: calc(var(--tasto) * 0.72);
+  right: calc(env(safe-area-inset-right) + var(--bordo)); bottom: calc(env(safe-area-inset-bottom) + var(--bordo) + var(--gas-h) + var(--spazio)); }
+.touch.con-clacson .clacson-t { display: block; }
+.touch .clacson-t svg { width: 58%; height: 58%; display: block; margin: auto; }
+.touch .clacson-t:active { background: rgba(255,255,255,0.5); color: #1b1b1b; }
+.mancino .touch .clacson-t { right: auto; left: calc(env(safe-area-inset-left) + var(--bordo)); }

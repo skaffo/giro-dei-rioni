@@ -633,6 +633,8 @@ export class Meteo {
   private v: Vivo = vuotoVivo()
   /** com'è fuori adesso: serve a chi si bagna o si sporca (auto.ts) */
   get clima(): { bagnato: number; pioggia: number; manto: number } { return this.v }
+  /** quanto è buio, o quanto servono i fari (nebbia, galleria): da 0 a 1 */
+  get buio() { return Math.max(this.v.notte, this.v.fari) }
   private ora: Vivo = vuotoVivo()
   private inizio: Vivo = vuotoVivo()
   private condizioneInizio: Condizione = 'sole'
@@ -1270,7 +1272,9 @@ export class Meteo {
     const a = this.v, m = c.modello
     let k = this.agganciate.get(m)
     if (!k) k = this.aggancia(m, c.mio)
-    const accesi = a.fari
+    // nel menu, appena scelto il colore, i fari si accendono per un paio di secondi
+    const accesi = Math.max(a.fari, m.aspetto.provaFari > performance.now() ? 1 : 0)
+    if (k.spot) k.spot.color.copy(m.aspetto.fari.value)
     if (k.spot) { k.spot.visible = accesi > 0 || this.unione.fari; k.spot.intensity = (90 + 170 * rampa(a.notte, 0.45, 0.55)) * accesi }
     if (k.cono) {
       const voce = this.coni.find((x) => x.cono === k!.cono)

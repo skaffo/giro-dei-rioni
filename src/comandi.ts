@@ -60,7 +60,7 @@ export class Ingressi {
   /** Sensibilità dello sterzo touch: 0,7 dolce, 1 normale, 1,35 pronta. */
   sensibilità = Number(memoria.leggi('giro.sensibilita')) || 1
   /** Azioni una tantum (ricomincia, cambia vista…) */
-  onAzione: (a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada' | 'radio') => void = () => {}
+  onAzione: (a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada' | 'radio' | 'clacson') => void = () => {}
   touchAttivo = false
   /** Guida col telefono: si sterza inclinando, il gas va da solo, un dito sullo schermo frena, due tirano il freno a mano. */
   get senzaPulsanti() { return this.touchAttivo && this.modoSterzo === 'inclina' && this.sensore && memoria.leggi('giro.pedali') !== '1' }
@@ -76,6 +76,7 @@ export class Ingressi {
       if (e.code === 'Escape' || e.code === 'KeyP') this.onAzione('pausa')
       if (e.code === 'KeyM') this.onAzione('audio')
       if (e.code === 'KeyN') this.onAzione('radio')
+      if (e.code === 'KeyH') this.onAzione('clacson')
       if (e.code === 'KeyT' || e.code === 'Backspace') this.onAzione('strada')
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault()
     })
@@ -100,7 +101,7 @@ export class Ingressi {
   vesti() {
     if (!this.el) return
     const modo = this.modoSterzo === 'inclina' && !this.sensore ? 'pulsanti' : this.modoSterzo
-    this.el.className = `touch sterzo-${modo}${this.gasAuto ? ' gas-auto' : ''}${this.senzaPulsanti ? ' libero' : ''}${this.leggeri ? ' leggeri' : ''}`
+    this.el.className = `touch sterzo-${modo}${this.gasAuto ? ' gas-auto' : ''}${this.senzaPulsanti ? ' libero' : ''}${this.leggeri ? ' leggeri' : ''}${this.clacson ? ' con-clacson' : ''}`
     const g = document.querySelector('.guida .g-sterzo'), k = document.querySelector('.guida .g-pedali'), { sterzo, pedali } = this.spiega()
     if (g && k) { g.textContent = sterzo; k.innerHTML = pedali }
   }
@@ -118,6 +119,8 @@ export class Ingressi {
     if (memoria.leggi('giro.comandi-leggeri') !== '0') this.tLeggeri = setTimeout(() => { this.leggeri = true; this.vesti() }, 5000)
   }
   private leggeri = false
+  /** c'è un clacson montato: allora si vede il suo pulsante */
+  clacson = false
   private tLeggeri = 0
 
   /** Pulsanti a schermo: sterzo a sinistra, pedali a destra (o al contrario per i mancini), lontani dai bordi. */
@@ -135,9 +138,11 @@ export class Ingressi {
         <button data-k="mano" class="piccolo" aria-label="Freno a mano">⤒<small>mano</small></button>
         <button data-k="freno" class="freno" aria-label="Freno e retromarcia">▼<small>freno</small></button>
         <button data-k="gas" class="gas" aria-label="Gas">▲<small>gas</small></button>
-      </div>`
+      </div>
+      <button class="clacson-t" aria-label="Clacson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h3l8-5v16l-8-5H3z" fill="currentColor"/><path d="M17 8q3 4 0 8M19.500 5.500q5 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`
     contenitore.appendChild(el)
     this.el = el
+    el.querySelector('.clacson-t')!.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAzione('clacson') })
     clearTimeout(this.tLeggeri); this.leggeri = false
     this.lasciaTutto()
     this.touchAttivo = true

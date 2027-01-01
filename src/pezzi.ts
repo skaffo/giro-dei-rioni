@@ -173,6 +173,7 @@ export function monta(m: ModelloAuto, p: Montati, numero = numeroMio()) {
   m.aspetto.neon.value.set(n?.r ?? 0, n?.g ?? 0, n?.b ?? 0, !n ? 0 : p.neon!.valore === ARCOBALENO ? 2 : 1)
   m.aspetto.arcobaleno = { cerchi: p.cerchi?.valore === ARCOBALENO, luci: p.luci?.valore === ARCOBALENO }
   m.aspetto.cerchi.value.set(c?.r ?? 0, c?.g ?? 0, c?.b ?? 0, c ? 1 : 0)
+  m.aspetto.fari.value.set(p.fari?.valore ?? '#fff2db')
   const v = p.vernice ? ['opaca', 'metallizzata', 'cangiante', 'cromata', 'sfumata'].indexOf(p.vernice.valore) + 1 : 0, base = m.carrozzeria.color, hsl = base.getHSL({ h: 0, s: 0, l: 0 })
   // la cangiante va verso un colore lontano sulla ruota; la sfumata verso il nero, o il bianco se l'auto è già scura
   const due = v === 3 ? new THREE.Color().setHSL((hsl.h + 0.3) % 1, Math.max(0.75, hsl.s), 0.42) : new THREE.Color(hsl.l < 0.06 ? '#e8e8e4' : '#101216')

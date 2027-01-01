@@ -9,7 +9,7 @@ import { puntiInTutto } from './punti'
 import { RALLY } from './rally'
 import { vintiInTutto } from './rivali'
 
-export type Famiglia = 'vernice' | 'cerchi' | 'fumo' | 'fiamme' | 'luci' | 'neon' | 'tetto'
+export type Famiglia = 'vernice' | 'cerchi' | 'fumo' | 'fiamme' | 'luci' | 'neon' | 'tetto' | 'clacson' | 'fari' | 'scie'
 export interface Pezzo { id: string; famiglia: Famiglia; nome: string; /** il colore, o per il tetto quale oggetto */ valore: string; idea: string; vinto: boolean; /** che cosa manca */ come: string; /** quanto manca, da 0 a 1 */ quota: number }
 /** Questo valore al posto di un colore vuol dire che li fa tutti, uno dopo l'altro. */
 export const ARCOBALENO = 'arcobaleno'
@@ -65,6 +65,24 @@ const TUTTI: Record<Famiglia, [string, string, string, string, Regola][]> = {
     ['viola', 'Viola', '#a13cff', 'Di notte colora la strada', rivali(10)], ['arancio', 'Arancio', '#ff7a10', 'Di notte colora la strada', rivali(15)], ['bianca', 'Bianca', '#dfeaff', 'Di notte colora la strada', rivali(20)],
     ['gialla', 'Gialla', '#ffe81a', 'Di notte colora la strada', rivali(2)], ['rosa', 'Rosa', '#ff3ea8', 'Di notte colora la strada', rivali(4)], ['turchese', 'Turchese', '#12e8d0', 'Di notte colora la strada', rivali(8)], ['arcobaleno', 'Arcobaleno', ARCOBALENO, 'Cambia colore mentre corri', rivali(12)],
   ],
+  // il suono è in audio.ts (clacson): il tasto H, o il pulsante col trombone sul telefono
+  clacson: [
+    ['due-toni', 'Due toni', 'due-toni', 'Quello di tutte le auto, un po’ più deciso', gare(1)], ['acuto', 'Acuto', 'acuto', 'Due colpetti, da motorino', punti(60)],
+    ['antico', 'Antico', 'antico', 'A tromba, delle auto di una volta', crono(3)], ['camion', 'Da camion', 'camion', 'La tromba ad aria, tre note', lunghe(3)],
+    ['melodia', 'Melodia', 'melodia', 'Sei note, per festeggiare', conCoppe(1)],
+  ],
+  // colori che esistono davvero sui fari: il giallo dei rally, gli alogeni caldi, i LED freddi e quelli con il riflesso blu o viola
+  fari: [
+    ['gialli', 'Gialli', '#ffc93a', 'Come nei rally di una volta', gare(2)], ['caldi', 'Alogeni', '#ffd59a', 'Luce calda, da lampadina', sfide(2)],
+    ['freddi', 'LED freddi', '#e2ecff', 'Bianco ghiaccio', punti(150)], ['azzurri', 'Azzurrati', '#a9c8ff', 'Con il riflesso blu', rivali(5)],
+    ['viola', 'Viola', '#cdb3ff', 'Un riflesso viola sulla strada', lunghe(6)],
+  ],
+  // le righe di luce che lasciano i fanali dietro quando si va forte: si vedono soprattutto di sera e in galleria
+  scie: [
+    ['rosse', 'Rosse', '#ff2414', 'Le righe dei fanali di dietro', gare(3)], ['bianche', 'Bianche', '#eef3ff', 'Come una foto a lunga esposizione', punti(250)],
+    ['azzurre', 'Azzurre', '#2aa8ff', 'Righe di luce dietro l’auto', rivali(8)], ['viola', 'Viola', '#a24cff', 'Righe di luce dietro l’auto', carte(20)],
+    ['oro', 'Oro', '#ffc21a', 'Per chi vince le coppe', conCoppe(3)], ['arcobaleno', 'Arcobaleno', ARCOBALENO, 'Cambiano colore correndo', conCoppe(6)],
+  ],
   tetto: [
     ['lucia', 'La Lucia', 'lucia', 'La barca coi tre cerchi', in_('pescarenico', 'a Pescarenico')], ['matitone', 'Il Matitone', 'matitone', 'Il campanile in miniatura', in_('centro', 'in centro')],
     ['incudine', 'L’incudine', 'incudine', 'Dalle officine del Gerenzone', in_('malavedo', 'a Malavedo')], ['sci', 'Gli sci', 'sci', 'Per i Piani Resinelli', in_('ballabio-resinelli', 'la Ballabio – Piani Resinelli')],
@@ -78,7 +96,7 @@ const TUTTI: Record<Famiglia, [string, string, string, string, Regola][]> = {
     ['uva', 'La cassetta d’uva', 'uva', 'Dalle vigne di Montevecchia', in_('cernusco-montevecchia', 'la Cernusco – Montevecchia')],
   ],
 }
-export const FAMIGLIE: [Famiglia, string, string][] = [['vernice', 'Vernice', 'Vernice'], ['cerchi', 'Cerchi', 'Cerchi'], ['fumo', 'Fumo', 'Fumo delle gomme'], ['fiamme', 'Fiamme', 'Fiamme dallo scarico'], ['luci', 'Luci', 'Luce sotto l’auto'], ['neon', 'Neon', 'Neon sulla carrozzeria'], ['tetto', 'Tetto', 'Sul tetto']]
+export const FAMIGLIE: [Famiglia, string, string][] = [['vernice', 'Vernice', 'Vernice'], ['cerchi', 'Cerchi', 'Cerchi'], ['fumo', 'Fumo', 'Fumo delle gomme'], ['fiamme', 'Fiamme', 'Fiamme dallo scarico'], ['luci', 'Luci', 'Luce sotto l’auto'], ['neon', 'Neon', 'Neon sulla carrozzeria'], ['tetto', 'Tetto', 'Sul tetto'], ['clacson', 'Clacson', 'Clacson'], ['fari', 'Fari', 'Colore dei fari'], ['scie', 'Scie', 'Scie luminose']]
 
 export const pezziDi = (f: Famiglia): Pezzo[] => TUTTI[f].map(([id, nome, valore, idea, [quanti, n, dice]]) => {
   const q = quanti()
