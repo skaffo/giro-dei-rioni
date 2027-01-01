@@ -109,6 +109,8 @@ const tempoTesto = (t: number) => {
   return `${m}:${s.toFixed(2).padStart(5, '0')}`.replace('.', ',')
 }
 const virgola = (n: number, c = 1) => n.toFixed(c).replace('.', ',')
+/** ogni quanti metri si segna il passaggio di ognuno, per i distacchi */
+const PASSO_DISTACCO = 5
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const BONUS_PORTA = 0.5
 const ICONA_AUDIO = ['M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12', 'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6']
@@ -194,6 +196,10 @@ class Gioco {
   private colore = memoria.leggi('giro.colore') || 'rosso'
   private forma: Forma = autoScelta()
   private passi = 0
+  /** distacchi in gara come in TV: quando ognuno è passato da ogni punto del percorso, un tempo ogni PASSO_DISTACCO metri */
+  private storico = new Map<Concorrente, { t: number[]; ultimo: number }>()
+  /** via: quando il semaforo si è spento (in passi) e se la reazione è già stata detta */
+  private reazione: { verde: number; detta: boolean } | null = null
   private dopo = 0
   private bonus = 0
   private attesa = 0
@@ -714,7 +720,7 @@ class Gioco {
     this.ritorno.azzera()
     this.dissolvenza = 0
     this.passi = 0; this.dopo = 0; this.bonus = 0; this.ultimoUrto = -99
-    if (!seguono) { this.dette.clear(); this.ultimaBattuta = -99; this.davanti = null; this.suonate.clear() }
+    if (!seguono) { this.dette.clear(); this.ultimaBattuta = -99; this.davanti = null; this.suonate.clear(); this.storico.clear(); this.reazione = null }
     this.ultimeOre = -99
     this.fuochi?.togli(); this.fuochi = null; this.ui.classList.remove('in-festa')
     this.passaggi = []
@@ -1147,7 +1153,7 @@ class Gioco {
       else if (m != null) { if (this.attesa > 50) this.avvisoDiretta(''); this.attesa = m }
       const dopo = Math.ceil(this.attesa)
       if (dopo !== prima && dopo >= 1 && dopo <= 3) { this.audio.semaforo(false); this.semaforo(4 - dopo) }
-      if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa'; this.ingressi.calibra(); this.avvisoRisparmio() }
+      if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa'; if (this.gioco !== 'qualifica' && !this.reazione) this.reazione = { verde: this.passi, detta: false }; this.ingressi.calibra(); this.avvisoRisparmio() }
     }
 
     const inCorsa = this.stato === 'corsa' || this.stato === 'arrivo'
@@ -1323,6 +1329,7 @@ class Gioco {
       this.colpo(u, mio, coppia)
     }
     for (const c of this.tutti) if (this.qui(c)) c.auto.pos = this.pista.trova(c.auto.x, c.auto.z, c.auto.pos.i)
+    if (this.gioco === 'gara') this.segnaPassaggi(t)
 
     // ritorno in strada: fermi, incastrati o al contrario per un po' → dissolvenza e si riparte in strada
     if (!giàArrivato && this.dissolvenza === 0 && this.ritorno.controlla(this.auto, PASSO, this.io.cmd.gas > 0 || this.io.cmd.freno > 0)) this.dissolvenza = 1
@@ -1541,6 +1548,63 @@ class Gioco {
     box.textContent = `${d > 0 ? '+' : '−'}${virgola(Math.abs(d))} ${d > 0 ? 'dal primo' : 'sul secondo'}`
     box.className = `confronto ${d > 0 ? 'dietro' : 'avanti'}`
     setTimeout(() => { if (box.isConnected) { box.textContent = ''; box.className = 'confronto' } }, 4500)
+  }
+
+  /** Ogni PASSO_DISTACCO metri, il momento in cui ognuno ci è passato: i distacchi si leggono da qui, come ai rilevamenti in TV. */
+  private segnaPassaggi(t: number) {
+    for (const c of this.tutti) {
+      if (c.arrivo !== null) continue
+      let h = this.storico.get(c)
+      const k = Math.floor(this.metri(c) / PASSO_DISTACCO)
+      if (!h) { h = { t: [], ultimo: k }; this.storico.set(c, h) }
+      for (let j = h.ultimo + 1; j <= k; j++) h.t[j] = t
+      if (k > h.ultimo) h.ultimo = k
+    }
+  }
+
+  /** Secondi fra me e un altro: positivo se l'altro è dietro. Null se non si sa ancora (appena partiti, settore ripreso). */
+  private distacco(c: Concorrente): number | null {
+    if (c === this.io || c.arrivo !== null || this.io.arrivo !== null) return null
+    const io = this.storico.get(this.io), lui = this.storico.get(c)
+    if (!io || !lui) return null
+    const t = (this.passi + this.dopo) * PASSO
+    if (this.metri(c) <= this.metri(this.io)) {
+      const quando = io.t[lui.ultimo]
+      return quando === undefined ? null : t - quando
+    }
+    const quando = lui.t[io.ultimo]
+    return quando === undefined ? null : -(t - quando)
+  }
+
+  /** Il tempo di reazione al semaforo verde: dal verde al primo colpo di gas vero. Lo si dice una volta sola, sotto il cronometro. */
+  private guardaReazione() {
+    const r = this.reazione
+    if (!r || r.detta || this.stato !== 'corsa') return
+    const dopo = (this.passi - r.verde) * PASSO
+    if (this.io.cmd.gas < 0.5 && dopo < 3) return
+    r.detta = true
+    if (this.gasAuto || this.ingressi.senzaPulsanti || dopo >= 3) return // col gas automatico la reazione non è tua
+    const box = this.hudEl.confronto
+    if (!box?.isConnected || box.textContent) return
+    box.textContent = `Reazione al via ${virgola(dopo, 2)} s`
+    box.className = `confronto ${dopo < 0.35 ? 'avanti' : 'dietro'}`
+    setTimeout(() => { if (box.isConnected && box.textContent?.startsWith('Reazione')) { box.textContent = ''; box.className = 'confronto' } }, 3500)
+  }
+
+  /** Un'auto che ti affianca o ti sta per affiancare: una freccia sul bordo dello schermo da quella parte, come lo specchietto. */
+  private guardaFianchi() {
+    const a = this.auto, fx = Math.sin(a.θ), fz = Math.cos(a.θ), L = this.auto.c.mezzaLunga
+    let sx = 0, dx = 0
+    if (this.stato === 'corsa' && this.io.arrivo === null && Math.abs(a.vx) > 4 && this.vista !== 'alto') for (const c of this.tutti) {
+      if (c === this.io || !this.qui(c) || !c.modello.gruppo.visible) continue
+      const ex = c.auto.x - a.x, ez = c.auto.z - a.z
+      const lungo = ex * fx + ez * fz, lato = ex * fz - ez * fx // lato > 0: a sinistra di chi guida
+      if (lungo > L * 1.2 || lungo < -L * 3.2 || Math.abs(lato) > 5 || Math.abs(lato) < 0.6) continue
+      const v = Math.min(1, 1.15 - Math.abs(lato) / 6) * (lungo > -L * 1.5 ? 1 : 0.55)
+      if (lato > 0) sx = Math.max(sx, v); else dx = Math.max(dx, v)
+    }
+    this.scriviHud('fsx', this.hudEl.fiancoSx, sx.toFixed(2), 'opacità')
+    this.scriviHud('fdx', this.hudEl.fiancoDx, dx.toFixed(2), 'opacità')
   }
 
   /** Classifica in questo momento: prima chi è arrivato (per tempo), poi chi è più avanti. */
@@ -2074,7 +2138,7 @@ class Gioco {
         <div class="sinistra-alto">
           <div class="percorso"><div class="linea"></div>${tacche.map((x) => `<i class="tacca" style="left:${x * 100}%"></i>`).join('')}
             ${this.rivali.map((r, i) => `<b class="rivale" data-i="${i}" style="background:${r.colore}"></b>`).join('')}<b class="io"></b><b class="ombra"></b></div>
-          ${this.gioco === 'gara' ? `<div class="posizione"><b>${this.tutti.length}°</b><small>su ${this.tutti.length}</small></div><ol class="classifica"></ol>` : ''}
+          ${this.gioco === 'gara' ? `<div class="posizione"><b>${this.tutti.length}°</b><small>su ${this.tutti.length}</small></div><div class="distacchi" aria-hidden="true"></div><ol class="classifica"></ol>` : ''}
           ${this.coppa ? `<div class="coppa-targa">${this.targaCoppa()}</div>` : ''}
         </div>
         <div class="tachimetro"><span class="marcia">1</span><span class="kmh">0</span><small>km/h</small><i class="spia-frena" title="Frenata automatica">curva</i></div>
@@ -2091,6 +2155,7 @@ class Gioco {
         <div class="targa-via"></div>
         <div class="cartigli"></div>
         <div class="semaforo"><i></i><i></i><i></i></div>
+        <div class="fianco sx" aria-hidden="true"></div><div class="fianco dx" aria-hidden="true"></div>
       </div>`
     this.ui.querySelectorAll<HTMLButtonElement>('.pulsanti button[data-a]').forEach((b) =>
       b.addEventListener('click', () => this.azione(b.dataset.a as 'vista')))
@@ -2109,7 +2174,7 @@ class Gioco {
     this.aggiornaPulsanti()
     const q = (sel: string) => this.ui.querySelector<HTMLElement>(sel)
     this.hudEl = { tempo: q('.tempo'), kmh: q('.kmh'), marcia: q('.marcia'), spia: q('.spia-frena'), io: q('.percorso .io'), pos: q('.posizione b'),
-      classifica: q('.classifica'), ombra: q('.percorso .ombra'), confronto: q('.confronto'), dissolvenza: q('.dissolvenza') }
+      classifica: q('.classifica'), distacchi: q('.distacchi'), fiancoSx: q('.fianco.sx'), fiancoDx: q('.fianco.dx'), ombra: q('.percorso .ombra'), confronto: q('.confronto'), dissolvenza: q('.dissolvenza') }
     this.hudScritto.clear(); this.hudAttesa = 0
     if (telefono) this.ingressi.creaTouch($('.hud', this.ui), this.gasAuto)
     this.ingressi.guida($('.hud', this.ui))
@@ -2177,10 +2242,17 @@ class Gioco {
     this.scriviHud('io', this.hudEl.io, perc(this.auto.pos.s), 'left')
     this.rivali.forEach((r, i) => this.scriviHud(`r${i}`, this.ui.querySelector<HTMLElement>(`.rivale[data-i="${i}"]`), perc(this.metri(r) - prima), 'left'))
     if (this.rally) this.mostraNote()
+    this.guardaReazione()
+    this.guardaFianchi()
     if (this.gioco === 'gara') {
       const cl = this.classifica()
       this.scriviHud('pos', this.hudEl.pos, `${cl.indexOf(this.io) + 1}°`)
-      this.scriviHud('cl', this.hudEl.classifica, vicini(cl, cl.indexOf(this.io)).map((c) => `<li style="counter-set:pos ${cl.indexOf(c) + 1}" class="${c === this.io ? 'tu' : ''}"><i style="background:${c.colore}"></i>${esc(c === this.io ? chiSono() : c.nome)}</li>`).join(''), 'html')
+      const d = (c: Concorrente) => { const x = this.distacco(c); return x === null ? '' : `<span>${x > 0 ? '+' : '−'}${virgola(Math.abs(x))}</span>` }
+      const mio = cl.indexOf(this.io)
+      this.scriviHud('cl', this.hudEl.classifica, vicini(cl, mio).map((c) => `<li style="counter-set:pos ${cl.indexOf(c) + 1}" class="${c === this.io ? 'tu' : ''}"><i style="background:${c.colore}"></i>${esc(c === this.io ? chiSono() : c.nome)}${Math.abs(cl.indexOf(c) - mio) === 1 ? d(c) : ''}</li>`).join(''), 'html')
+      // sul telefono la classifica non c'è: chi ti sta davanti e chi dietro, in secondi, sotto la posizione
+      const su = mio > 0 ? this.distacco(cl[mio - 1]) : null, giù = mio < cl.length - 1 ? this.distacco(cl[mio + 1]) : null
+      this.scriviHud('dist', this.hudEl.distacchi, [su !== null ? `<span class="su">▲ ${virgola(-su)}</span>` : '', giù !== null ? `<span class="giu">▼ ${virgola(giù)}</span>` : ''].join(''), 'html')
     }
     // la targa della via in cui si corre, come quelle sui muri delle case
     const via = this.stato === 'corsa' ? viaA(this.diario, this.auto.pos.s)?.nome ?? null : null

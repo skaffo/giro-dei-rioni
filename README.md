@@ -105,6 +105,12 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **L'auto nel profilo** (`src/auto-profilo.ts`) sta sul lungolago: lo sfondo è una foto del gioco (`public/profilo`), l'auto è vera e gira.
 - **Cartolina della vittoria** (`src/cartolina.ts`): una foto presa dal replay, col risultato, da condividere o salvare.
 - **Urti veri** (`src/fisica.ts`): le auto si toccano per come sono fatte, con massa, punto d'urto e attrito: un tamponamento spinge, un colpo sullo spigolo fa girare. Bozzi dove si è preso il colpo, schegge, scintille e rumore di lamiera.
+- **Distacchi come in TV** (`segnaPassaggi` e `distacco` in `src/main.ts`): ogni 5 m del percorso si segna quando ognuno ci è passato; accanto a chi ti sta
+  davanti e dietro, nella classifica, i secondi veri che vi separano (sul telefono, sotto la posizione: ▲ chi è davanti, ▼ chi è dietro). Finché il dato non c'è
+  (appena partiti dalla griglia) non si scrive niente.
+- **Chi ti affianca** (`guardaFianchi`): un'auto al tuo fianco o che sta per affiancarti accende una luce gialla sul bordo dello schermo da quella parte,
+  come lo specchietto; non con la vista dall'alto, dove la si vede già.
+- **Reazione al via** (`guardaReazione`): dal verde al primo colpo di gas, scritto sotto il cronometro (verde sotto 0,35 s). Con il gas automatico non si dice.
 - **Urti contro le protezioni** (`bordi` in `src/fisica.ts`, `src/transenne.ts`): toccano i quattro spigoli dell'auto, la transenna cede fino a mezzo metro
   e resta piegata, l'auto striscia, perde velocità o gira secondo l'angolo. Scintille, schegge, polvere, bozzi e rumore dal punto del colpo.
 - **Le montagne** (`src/monti.ts`, `src/cime.ts`): forma dal rilievo a 10 m dell'INGV e colori dal satellite, in gara e nella presentazione, dove otto cime
