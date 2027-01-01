@@ -1853,3 +1853,18 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .crea .porta-recupero { margin-top: 18px; padding-top: 14px; border-top: 1px solid #dfe2e7; }
 .crea .recupero-proteggi b { font: 800 21px/1.15 var(--testo); } .crea .recupero-proteggi .porta-link { margin-top: 10px; }
 .crea .recupero-form[hidden], .crea .recupero-apri[hidden] { display: none; } .crea .recupero-esito { min-height: 22px; margin: 8px 0 0; font-weight: 700; }
+
+/* distacchi in gara: accanto a chi ti sta davanti e dietro, e sotto la posizione sul telefono (main.ts, aggiornaHud) */
+.classifica li span { margin-left: auto; font: 700 14px var(--numeri, var(--testo)); font-variant-numeric: tabular-nums; opacity: 0.85; }
+.distacchi { display: none; gap: 8px; margin-top: 4px; font: 800 14px var(--testo); font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
+.distacchi span { padding: 1px 6px; background: rgba(12, 13, 16, 0.55); border-radius: 3px; }
+.distacchi .su { color: #ffd3c7; } .distacchi .giu { color: #d2f5d6; }
+@media (orientation: portrait) and (max-width: 600px), (max-height: 540px) and (orientation: landscape) { .distacchi { display: flex; } }
+/* un'auto al fianco: una luce sul bordo dello schermo da quella parte, come nello specchietto */
+.fianco { position: absolute; top: 30%; bottom: 30%; width: 34px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.fianco::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; margin-top: -16px; border: 16px solid transparent; }
+.fianco.sx { left: 0; background: linear-gradient(90deg, rgba(255, 196, 0, 0.55), transparent); }
+.fianco.sx::after { left: 2px; border-right-color: #ffc400; border-left-width: 0; }
+.fianco.dx { right: 0; background: linear-gradient(-90deg, rgba(255, 196, 0, 0.55), transparent); }
+.fianco.dx::after { right: 2px; border-left-color: #ffc400; border-right-width: 0; }
+@media (prefers-reduced-motion: reduce) { .fianco { transition: none; } }
