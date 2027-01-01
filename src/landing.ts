@@ -122,9 +122,9 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     ${fasciaLanding(suColore)}
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Dieci coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
-    <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo.</p>
+    <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo. Tocca un pilota per la sua scheda: come guida, cosa dice e il suo garage.</p>
       ${bottoneMio('l-mio')}
-      <ul>${NOMI.map((n) => `<li>${voltoDi(n)}<b>${n.charAt(0).toUpperCase() + n.slice(1)}</b><span>${esc(PERSONE[n].mestiere)}</span><q>${esc(PERSONE[n].motto)}</q></li>`).join('')}</ul></section>
+      <ul>${NOMI.map((n) => `<li><button data-rivale="${esc(n)}" aria-label="La scheda di ${esc(n)}">${voltoDi(n)}<b>${n.charAt(0).toUpperCase() + n.slice(1)}</b><span>${esc(PERSONE[n].mestiere)}</span><q>${esc(PERSONE[n].motto)}</q></button></li>`).join('')}</ul></section>
     <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
       <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
     ${sezioneCime((id) => esc(GARE.find((g) => g.id === id)!.nome))}
@@ -146,6 +146,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
   el.scrollTop = 0
   const foto = el.querySelector<HTMLElement>('.l-foto')!, eroe = el.querySelector<HTMLElement>('.l-eroe')!
   el.querySelectorAll<HTMLElement>('[data-info]').forEach((b) => b.addEventListener('click', () => apriInfo(el, b.dataset.info as Scheda)))
+  el.querySelectorAll<HTMLElement>('[data-rivale]').forEach((b) => b.addEventListener('click', () => void import('./pilota-grande').then((m) => m.apriPilota(el, b.dataset.rivale!))))
   el.querySelectorAll<HTMLElement>('[data-auto]').forEach((b) => b.addEventListener('click', () => void import('./auto-grande').then((m) => m.apriAuto(el, b.dataset.auto as Forma))))
   el.querySelectorAll('.l-gioca:not([data-t])').forEach((b) => b.addEventListener('click', () => entra()))
   el.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => entra(b.dataset.t)))

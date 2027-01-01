@@ -702,6 +702,7 @@ scripts/piste-rioni.py     da Overture Maps (OSM) + Terrarium a public/piste/<ta
 scripts/topografia.py      altezze, usi e volumi mancanti delle case dal Database Geo-Topografico regionale
 src/auto-grande.ts         la finestra con l'auto grande da girare, dalla presentazione
 src/invito-schermo.ts      l'invito allo schermo intero sul telefono
+src/pilota-grande.ts       la scheda di un pilota del computer, dalla presentazione (carattere, frasi, garage, duelli con te)
 src/detti.ts               i detti lecchesi dei cartelloni, con la traduzione
 scripts/territorio-sentinel.py  colori veri del territorio da Sentinel-2 (COG su AWS)
 scripts/larghezze.py       larghezza vera delle strade di gara dallo stesso rilievo
