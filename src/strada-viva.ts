@@ -9,6 +9,8 @@ import { STILI, divisionePiani } from './case'
 import type { Gente } from './gente'
 import type { Pista } from './pista'
 import { localiVeri } from './recinti'
+import { stendiPanni } from './panni'
+import { minima } from './minima'
 
 /** un muro disegnato: da a verso b, una finestra ogni `larga` metri, i piani alti `piano`; stile = STILI di case.ts */
 export interface Parete { ax: number; az: number; bx: number; bz: number; l: number; larga: number; piano: number; b: number; h: number; stile: number; seme?: number }
@@ -58,6 +60,7 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
   // i locali veri: ognuno va sulla finestra a pianterreno più vicina (entro 10 m), una volta sola
   const locali = localiVeri(p.dati.id).map(([x, z, tipo]) => ({ x, z, tipo, preso: false }))
   const ombrelloni: { m: THREE.Matrix4; c: THREE.Color }[] = []
+  const balconi: { x: number; y: number; z: number; θ: number }[] = []
   g.superficie = superficie(scena, p)
 
   // il rilievo delle facciate disegnate: davanzali di pietra, marcapiano e zoccolo veri, in fila con la trama
@@ -103,7 +106,12 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
       if (q.lontano > 45 || g.dentroCasa(x + nx * 1.2, z + nz * 1.2)) continue
       for (let n = 1; n < piani; n++) {
         const c = r(), sopra = dp.sottotetto && n === piani - 1
-        if (conBalconi && !sopra && (k + n) % 2 === 0 && c < 0.8 * quanta && q.lontano < 38) { g.metti('balcone', x + nx * 0.02, quota(n) - 0.22, z + nz * 0.02, θ); continue }
+        if (conBalconi && !sopra && (k + n) % 2 === 0 && c < 0.8 * quanta && q.lontano < 38) {
+          g.metti('balcone', x + nx * 0.02, quota(n) - 0.22, z + nz * 0.02, θ)
+          // i panni stesi, sui balconi delle case vecchie (con le persiane o di pietra), uno su quattro
+          if (w.stile <= STILI.grigie || w.stile === STILI.pietra) { if (r() < 0.27) balconi.push({ x: x + nx * 0.02, y: quota(n) - 0.22, z: z + nz * 0.02, θ }) }
+          continue
+        }
         else if (conGerani && c < 0.42 * quanta && q.lontano < 26) g.metti('fioriera', x + nx * 0.06, quota(n) + (sopra ? 0.5 + (0.115 - 0.5) / 1.2 : 0.115) * dp.alto * ALTA, z + nz * 0.06, θ)
         // il davanzale dove la trama lo disegna: sotto la finestra, largo quanto la sua cornice
         if (conRilievo) {
@@ -233,5 +241,6 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
     teli.castShadow = true; pali.name = 'ombrelloni-pali'; teli.name = 'ombrelloni'
     scena.add(pali, teli)
   }
+  stendiPanni(scena, minima ? [] : balconi, r)
   return camini.sort((a, b) => a.lontano - b.lontano).map((c) => c.p)
 }

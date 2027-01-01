@@ -17,7 +17,11 @@ const pr = (max: number) => Math.min(devicePixelRatio, max)
 /** I gradini dei telefoni, dal più leggero. */
 /** La minima: un po' sotto la risoluzione dello schermo, 30 fotogrammi al secondo, lago, prati e montagne col disegno
  *  semplice, meno gente e alberi, niente parcheggi, tralicci e paesi lontani (vedi minima.ts). */
-const MINIMA = (): Qualità => ({ nome: 'bassa', ombre: 0, alberi: 250, pixel: Math.min(devicePixelRatio, 0.65), modelli: 3, minima: true })
+/** La risoluzione della minima, a gradini: si parte da ×0,85 e si sale se i 30 fotogrammi tengono con margine, si scende
+ *  se non tengono (impara). Sotto ×0,6 l'immagine è troppo sgranata per guidare. */
+const NITIDA = [0.62, 0.72, 0.85, 1]
+const nitida = () => { const n = Number(memoria.leggi(`${CHIAVE}.nitida`) ?? 2); return Number.isFinite(n) ? Math.min(NITIDA.length - 1, Math.max(0, n)) : 2 }
+const MINIMA = (): Qualità => ({ nome: 'bassa', ombre: 0, alberi: 250, pixel: Math.min(devicePixelRatio, NITIDA[nitida()]), modelli: 3, minima: true })
 const TELEFONI: (() => Qualità)[] = [
   MINIMA,
   () => ({ nome: 'bassa', ombre: 0, alberi: 600, pixel: 1, modelli: 3 }),
@@ -97,6 +101,12 @@ export function impara(tolti: number, fps: number, a30 = false) {
   if (gradino < 0 || QUALITÀ_DATA) return
   // a 30 fissi (la minima, o il telefono che a metà corsa ha dovuto fermarsi lì): conta tenere i 30 senza perderne
   const male = a30 ? fps < 27 || (gradino > 0 && tolti >= 1) : tolti >= 2 || fps < 40, tetto = Number(memoria.leggi(`${CHIAVE}.tetto`) ?? TELEFONI.length - 1)
+  // nella minima prima si gioca con la risoluzione: più nitida se avanza, più sgranata solo se serve
+  if (gradino === 0 && a30) {
+    const n = nitida()
+    if (male && n > 0) { memoria.scrivi(`${CHIAVE}.nitida`, String(n - 1)); return }
+    if (!male && tolti === 0 && fps > 29.6 && n < NITIDA.length - 1) { memoria.scrivi(`${CHIAVE}.nitida`, String(n + 1)); return }
+  }
   if (male) {
     gradino = Math.max(0, gradino - 1)
     memoria.scrivi(`${CHIAVE}.tetto`, String(gradino)) // qui non si risale: niente altalena a ogni tappa

@@ -41,6 +41,23 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **Radio** (`src/radio.ts`): stazioni italiane in diretta dai flussi pubblici delle emittenti, dal menu, in gara (tasto N) e in pausa. Volume suo, staccato da quello del gioco; ricorda la stazione e se era accesa. Si sente in gara e, nel menu, solo col suo pannello aperto. Dove l'emittente lo trasmette (RTL 102.5, Radio Freccia) si legge il brano in onda: solo artista e titolo. «La tua musica» lascia suonare un'altra app: Spotify non si può integrare perché le sue regole vietano i giochi.
 - **Classifica a punti** (`src/punti.ts`): gare e coppe danno 10-8-6-5-4-3-2-1 punti, per il livello (1, 2 o 3) e per tre nelle coppe; di ognuna resta il risultato migliore.
 - **Chi corre sul lungolago** (`src/gente.ts`, modelli Meshy con le ossa per le braccia): dove il marciapiede sta sul lato del lago, per un tratto libero di almeno 30 m, podisti e podiste in maglietta colorata e pantaloncini o leggings corrono avanti e indietro (2,6–3,5 m/s, passo lungo e busto in avanti). Dove la strada non ha marciapiede sul lago (la litoranea verso Abbadia) non corre nessuno.
+- **Pescatori** (`src/gente.ts`, `pescatori`): dove la strada passa a meno di 25 m dal lago, in piedi sulla riva (non su
+  muri più alti di 3,5 m, e solo se oltre c'è lago e non un canale): la canna appoggiata sul picchetto che sporge
+  sull'acqua a 30-40°, il mulinello, il filo fino all'acqua, il secchio accanto. Guardano il galleggiante, non le auto.
+  A Pescarenico sono quattro, sull'Adda davanti al ponte.
+- **Panni stesi** (`src/panni.ts`): sui balconi delle case vecchie (persiane e pietra), uno su quattro: un filo davanti
+  alla ringhiera con lenzuola, asciugamani, magliette, pantaloni e calzini; si gonfiano e ondeggiano col vento vero
+  (`meteo.ts` → `muoviPanni`). Con la pioggia, la neve, la nebbia fitta e di notte sono in casa. Non nella minima.
+- **Arcobaleno** (`src/arcobaleno.ts`): dopo la pioggia (o con la pioviggina che se ne va), col sole che torna e sta sotto i
+  42° sull'orizzonte e il cielo non tutto coperto; dal lato opposto al sole, l'arco primario a 42° (rosso fuori) e il
+  secondario debole a 51° coi colori rovesciati, il cielo più chiaro dentro. Sfera attorno alla telecamera: i monti
+  vicini lo coprono. Compilato alla partenza, si accende e si spegne in una decina di secondi.
+- **Nebbiolina del mattino** (`meteo.ts`, il banco di `nebbia.ts`): sul lago dall'alba alle nove e mezza, poi si dirada e
+  alle undici non c'è più; piena d'autunno, un po' meno d'inverno, poca in primavera, quasi niente d'estate. Velo bianco
+  basso sull'acqua che nasconde il piede della riva di fronte; i monti restano nitidi. Non nella minima.
+- **Luna vera** (`src/luna.ts`): posizione e fase della luna di adesso sopra Lecco (formule semplici, errore sotto il
+  grado): di notte si vede dov'è davvero, con la parte illuminata girata verso il sole e il resto appena visibile (luce
+  cinerea); sotto l'orizzonte non c'è, con la luna nuova l'alone quasi sparisce. In sviluppo `?luna=2027-01-22T22:00Z`.
 - **Pecore, capre e gatti** (`src/gente.ts`, modelli Meshy in `public/ambiente/scena.glb`): in montagna, oltre alle mucche e ai caprioli, greggi stretti di 8–18 pecore sui prati e gruppetti di capre camosciate delle Alpi anche dove il pendio è ripido o il prato è magro; in paese, ogni tanto, il gatto tigrato di casa seduto sulla soglia accanto al portone. Pecore e capre brucano e alzano la testa quando passano le auto.
 - **Uccelli** (`src/uccelli.ts`): gabbiani, cigni a gruppetti (fino a tre gruppi da 2–4), due branchi di germani e un airone sul lago, uno stormo di piccioni in ogni piazza vera del percorso (le vie «Piazza…» di OpenStreetMap), il nibbio sui versanti (d'estate) e la poiana che gira larga sopra i prati tutto l'anno, rondini in primavera e d'estate, piccioni e cornacchie sulla strada che scappano quando arrivano le auto. Cambiano a ogni caricamento; di notte e col brutto tempo non ci sono.
 - **L'Isola Viscontea** (`src/isola.ts`): mura, casa rossa, torretta a fasce e giardino, con piante, misure e alberi del rilievo della Regione; si vede da tutte le gare lì attorno.
@@ -870,7 +887,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   iPhone e di solito non negli iframe).
 - **Qualità secondo il telefono (`src/qualita.ts`):** cinque gradini scelti da memoria, core e scheda grafica; cambiano la
   risoluzione, i dettagli e quanti modelli d'auto diversi si caricano (3, 3, 5, 7 o 10). Il più basso è la **Minima**
-  (`src/minima.ts`): risoluzione ×0,65 senza antialiasing, 30 fotogrammi al secondo fissi, niente riflessi del cielo (la luce ambiente la dà l'emisfero), lago senza il riflesso dei monti, prato con due
+  (`src/minima.ts`): risoluzione a gradini (×0,85 di partenza, sale a ×1 se i 30 fotogrammi tengono con margine, scende fino a ×0,62 solo se non tengono: `giro.gradino.nitida`), con l'antialiasing del telefono, 30 fotogrammi al secondo fissi, niente riflessi del cielo (la luce ambiente la dà l'emisfero), lago senza il riflesso dei monti, prato con due
   letture invece di dodici, montagne col disegno semplice dalla foto, un quarto della gente, niente parcheggi, tralicci
   e paesi lontani, auto senza vernice trasparente. Ci partono le schede grafiche vecchie (Mali-G52 dell'Oppo A58, Adreno
   3xx–6[01]x, PowerVR vecchie); le PowerVR nuove dei Pixel partono dal gradino leggero. In corsa, se il telefono non
