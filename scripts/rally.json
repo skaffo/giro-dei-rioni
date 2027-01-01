@@ -2854,5 +2854,583 @@
     ]
    }
   ]
+ },
+ {
+  "id": "dervio-colico",
+  "numero": 34,
+  "nome": "Dervio – Colico",
+  "colore": "#2a6fdb",
+  "prove": [
+   {
+    "id": "dervio-colico",
+    "nome": "Dervio – Colico",
+    "sottotitolo": "La sponda est in cima al lago sulla vecchia provinciale: da Dervio sotto il castello di Corenno Plinio, poi Dorio, la penisola di Piona e l'arrivo a Colico, davanti al Legnone.",
+    "monti": "valsassina",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       46.07661,
+       9.3045,
+       "Via Giacomo Matteotti"
+      ],
+      [
+       46.088,
+       9.3108
+      ],
+      [
+       46.0995,
+       9.3171
+      ],
+      [
+       46.1145,
+       9.3188
+      ],
+      [
+       46.117,
+       9.3465
+      ],
+      [
+       46.1235,
+       9.3505
+      ],
+      [
+       46.133,
+       9.366
+      ],
+      [
+       46.1369,
+       9.3712
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "colico-1",
+      "nome": "Dervio e Corenno",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2900
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Castello di Corenno Plinio",
+        "riga": "Il borgo fortificato sopra il lago",
+        "fonte": "Overture Maps",
+        "lat": 46.09006,
+        "lon": 9.31121
+       }
+      ]
+     },
+     {
+      "id": "colico-2",
+      "nome": "Dorio",
+      "percorso": 0,
+      "tratto": [
+       2900,
+       6400
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Dorio",
+        "riga": "Il municipio, fra la ferrovia e il lago",
+        "fonte": "Overture Maps",
+        "lat": 46.10106,
+        "lon": 9.31808
+       }
+      ]
+     },
+     {
+      "id": "colico-3",
+      "nome": "Piona e Colico",
+      "percorso": 0,
+      "tratto": [
+       6400,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Stazione di Piona",
+        "riga": "La fermata sotto la penisola",
+        "fonte": "Overture Maps",
+        "lat": 46.1248,
+        "lon": 9.35058
+       },
+       {
+        "nome": "Colico",
+        "riga": "Il municipio, all'arrivo",
+        "fonte": "Overture Maps",
+        "lat": 46.13694,
+        "lon": 9.37169
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "dervio-valvarrone",
+  "numero": 35,
+  "nome": "Dervio – Valvarrone",
+  "colore": "#7b4ea3",
+  "prove": [
+   {
+    "id": "dervio-valvarrone",
+    "nome": "Dervio – Valvarrone",
+    "sottotitolo": "Da Dervio su per i tornanti della provinciale della Valvarrone, fra i castagni, fino a Vestreno e a Sueglio; dopo la galleria, la corsa a mezza costa fino a Tremenico.",
+    "monti": "valsassina",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "tornanti_veri": true,
+    "percorsi": [
+     [
+      [
+       46.079,
+       9.312
+      ],
+      [
+       46.0828,
+       9.3331
+      ],
+      [
+       46.0812,
+       9.3403
+      ],
+      [
+       46.079,
+       9.347
+      ],
+      [
+       46.078,
+       9.3505
+      ],
+      [
+       46.0747,
+       9.3651
+      ]
+     ],
+     [
+      [
+       46.0753,
+       9.3535
+      ],
+      [
+       46.0747,
+       9.3651
+      ],
+      [
+       46.0758,
+       9.38
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "valvarrone-1",
+      "nome": "I tornanti di Dervio",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3400
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Chiesa di San Leonardo",
+        "riga": "Sotto la torre di Orezia, alla partenza",
+        "fonte": "Overture Maps",
+        "lat": 46.07729,
+        "lon": 9.31122
+       }
+      ]
+     },
+     {
+      "id": "valvarrone-2",
+      "nome": "Vestreno e Sueglio",
+      "percorso": 0,
+      "tratto": [
+       3400,
+       6850
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Ecomuseo della Valvarrone",
+        "riga": "La casa della valle, sulla provinciale",
+        "fonte": "Overture Maps",
+        "lat": 46.0812,
+        "lon": 9.33994
+       }
+      ]
+     },
+     {
+      "id": "valvarrone-3",
+      "nome": "Tremenico",
+      "percorso": 1,
+      "tratto": [
+       0,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Chiesa di Sant'Agata",
+        "riga": "Il campanile di Tremenico",
+        "fonte": "Overture Maps",
+        "lat": 46.07622,
+        "lon": 9.3685
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bellano-vendrogno",
+  "numero": 36,
+  "nome": "Bellano – Vendrogno",
+  "colore": "#c2410c",
+  "prove": [
+   {
+    "id": "bellano-vendrogno",
+    "nome": "Bellano – Vendrogno",
+    "sottotitolo": "Da Bellano, sopra l'orrido, la provinciale sale a tornanti al santuario di Lezzeno e a Vendrogno; poi la Muggiasca a mezza costa, fino alla chiesa di San Martino e alla Valsassina.",
+    "monti": "valsassina",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "tornanti_veri": true,
+    "percorsi": [
+     [
+      [
+       46.04331,
+       9.3084
+      ],
+      [
+       46.047,
+       9.311
+      ],
+      [
+       46.0389,
+       9.3186
+      ],
+      [
+       46.0356,
+       9.3262
+      ],
+      [
+       46.0383,
+       9.3301
+      ],
+      [
+       46.037,
+       9.3453
+      ],
+      [
+       46.0339,
+       9.3689
+      ],
+      [
+       46.035,
+       9.3817
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "vendrogno-1",
+      "nome": "Sopra Bellano",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3300
+      ],
+      "pendenza": 0.14,
+      "porte": []
+     },
+     {
+      "id": "vendrogno-2",
+      "nome": "Vendrogno",
+      "percorso": 0,
+      "tratto": [
+       3300,
+       7600
+      ],
+      "pendenza": 0.14,
+      "porte": [
+       {
+        "nome": "Museo della Muggiasca",
+        "riga": "Il museo del latte, in paese",
+        "fonte": "Overture Maps",
+        "lat": 46.03413,
+        "lon": 9.33069
+       }
+      ]
+     },
+     {
+      "id": "vendrogno-3",
+      "nome": "La Muggiasca",
+      "percorso": 0,
+      "tratto": [
+       7600,
+       11900
+      ],
+      "pendenza": 0.13,
+      "porte": []
+     },
+     {
+      "id": "vendrogno-4",
+      "nome": "Verso la Valsassina",
+      "percorso": 0,
+      "tratto": [
+       11900,
+       null
+      ],
+      "pendenza": 0.12,
+      "porte": [
+       {
+        "nome": "Chiesa di San Martino",
+        "riga": "A mezza costa sopra la valle",
+        "fonte": "Overture Maps",
+        "lat": 46.03507,
+        "lon": 9.36239
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "brivio-paderno",
+  "numero": 37,
+  "nome": "Brivio – Paderno",
+  "colore": "#0e7490",
+  "prove": [
+   {
+    "id": "brivio-paderno",
+    "nome": "Brivio – Paderno",
+    "sottotitolo": "Lungo l'Adda fra i paesi del Meratese: da Brivio per Arlate e Imbersago, il paese del traghetto, poi Robbiate e l'arrivo a Paderno, alla testa del ponte di ferro.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.7383,
+       9.4463
+      ],
+      [
+       45.73,
+       9.4425
+      ],
+      [
+       45.7216,
+       9.4455,
+       "Via Nuova Provinciale"
+      ],
+      [
+       45.715,
+       9.4439,
+       "Via Lecco"
+      ],
+      [
+       45.7076,
+       9.4493,
+       "Via Lecco"
+      ],
+      [
+       45.7014,
+       9.4425,
+       "Via dei Tigli"
+      ],
+      [
+       45.6913,
+       9.4364,
+       "Via dei Tigli"
+      ],
+      [
+       45.6843,
+       9.4414,
+       "Via Alessandro Volta"
+      ],
+      [
+       45.6831,
+       9.4445,
+       "Via Alessandro Volta"
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "adda-1",
+      "nome": "Brivio e Arlate",
+      "percorso": 0,
+      "tratto": [
+       0,
+       2700
+      ],
+      "pendenza": 0.08,
+      "porte": []
+     },
+     {
+      "id": "adda-2",
+      "nome": "Imbersago",
+      "percorso": 0,
+      "tratto": [
+       2700,
+       5200
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Piazza Garibaldi",
+        "riga": "Il centro di Imbersago",
+        "fonte": "Overture Maps",
+        "lat": 45.70608,
+        "lon": 9.44647
+       }
+      ]
+     },
+     {
+      "id": "adda-3",
+      "nome": "Robbiate e Paderno",
+      "percorso": 0,
+      "tratto": [
+       5200,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Ponte San Michele",
+        "riga": "Il ponte di ferro sull'Adda, all'arrivo",
+        "fonte": "OpenStreetMap",
+        "lat": 45.68305,
+        "lon": 9.4445
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "galbiate-campsirago",
+  "numero": 38,
+  "nome": "Galbiate – Campsirago",
+  "colore": "#a16207",
+  "prove": [
+   {
+    "id": "galbiate-campsirago",
+    "nome": "Galbiate – Campsirago",
+    "sottotitolo": "Da Galbiate per Villa Vergano e giù per Ello, poi su per la provinciale fino a Colle Brianza e lungo la strada del colle fino al borgo di Campsirago, sotto San Genesio.",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "tornanti_veri": true,
+    "percorsi": [
+     [
+      [
+       45.813,
+       9.3775
+      ],
+      [
+       45.806,
+       9.3765
+      ],
+      [
+       45.7981,
+       9.3741
+      ],
+      [
+       45.7938,
+       9.3745
+      ],
+      [
+       45.79261,
+       9.37521
+      ],
+      [
+       45.7913,
+       9.3741
+      ],
+      [
+       45.7723,
+       9.3689
+      ],
+      [
+       45.7657,
+       9.3633
+      ],
+      [
+       45.7595,
+       9.3618
+      ],
+      [
+       45.7533,
+       9.372,
+       "Via Europa"
+      ],
+      [
+       45.7522,
+       9.383,
+       "Via Alessandro Manzoni"
+      ],
+      [
+       45.75574,
+       9.39961
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "campsirago-1",
+      "nome": "Galbiate e Villa Vergano",
+      "percorso": 0,
+      "tratto": [
+       0,
+       3000
+      ],
+      "pendenza": 0.12,
+      "porte": []
+     },
+     {
+      "id": "campsirago-2",
+      "nome": "Ello e Colle Brianza",
+      "percorso": 0,
+      "tratto": [
+       3000,
+       7000
+      ],
+      "pendenza": 0.12,
+      "porte": []
+     },
+     {
+      "id": "campsirago-3",
+      "nome": "La strada del colle",
+      "percorso": 0,
+      "tratto": [
+       7000,
+       null
+      ],
+      "pendenza": 0.13,
+      "porte": [
+       {
+        "nome": "Campsirago",
+        "riga": "Il borgo in cima, all'arrivo",
+        "fonte": "Overture Maps",
+        "lat": 45.75558,
+        "lon": 9.4004
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

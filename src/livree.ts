@@ -10,16 +10,19 @@ const DISEGNI: Record<string, [number, string]> = {
   acquate: [5, 'La corrente del torrente'], germanedo: [6, 'Le strisce di sbieco'], belledo: [7, 'Gli scacchi'], pescarenico: [5, 'Le onde del lago'],
   maggianico: [8, 'I rombi'], sangiovanni: [9, 'Metà e metà'], chiuso: [10, 'Le punte di freccia'], bonacina: [7, 'Gli scacchi'],
   santostefano: [11, 'Le righe sottili'], olate: [6, 'Le strisce di sbieco'], malavedo: [12, 'Il traliccio delle ferriere'], caleotto: [12, 'Il traliccio dell’acciaieria'],
-  'coppa-lago': [5, 'Le onde, in oro'], 'coppa-ferro': [12, 'Il traliccio, in oro'], 'coppa-monti': [13, 'Le curve di livello, in oro'], 'coppa-resegone': [3, 'I denti del Resegone, in oro'], 'coppa-territorio': [2, 'La doppia striscia, in oro'], 'coppa-rioni': [9, 'Metà auto in oro'],
+  'coppa-lago': [5, 'Le onde, in oro'], 'coppa-ferro': [12, 'Il traliccio, in oro'], 'coppa-monti': [13, 'Le curve di livello, in oro'], 'coppa-resegone': [3, 'I denti del Resegone, in oro'], 'coppa-territorio': [2, 'La doppia striscia, in oro'], 'coppa-rioni': [9, 'Metà auto in oro'], 'coppa-lario': [5, 'Le onde del Lario, in oro'], 'coppa-valsassina': [13, 'Le curve di livello, in oro'], 'coppa-brianza': [8, 'I rombi, in oro'], 'coppa-adda': [12, 'Il traliccio del ponte, in oro'],
   'somasca-maggiana': [2, 'La doppia striscia'], 'ballabio-premana': [10, 'Le punte di freccia'], 'ballabio-resinelli': [13, 'Le curve di livello'], manzoniana: [11, 'Le righe del romanzo'], 'lago-garlate': [5, 'Le onde del lago'],
-  'lecco-valmadrera': [8, 'I rombi'], 'ballabio-morterone': [13, 'Le curve di livello'], 'malgrate-oliveto': [11, 'Le righe sottili'], 'val-san-martino': [6, 'Le strisce di sbieco'], 'lago-annone': [5, 'Le onde del lago'],
+  bluceleste: [14, 'Strisce celesti: sull’auto blu è il bluceleste'], 'lecco-valmadrera': [8, 'I rombi'], 'ballabio-morterone': [13, 'Le curve di livello'], 'malgrate-oliveto': [11, 'Le righe sottili'], 'val-san-martino': [6, 'Le strisce di sbieco'], 'lago-annone': [5, 'Le onde del lago'],
 }
+/** Le strisce celesti: sull'auto blu fanno i colori della squadra della città. Solo i colori, niente nomi né stemmi. */
+export const BLUCELESTE = { id: 'bluceleste', nome: 'Bluceleste', numero: 200, colore: '#8fd3f4' }
 export interface Livrea { id: string; nome: string; idea: string; colore: string; disegno: number; vinta: boolean }
 
 const vittorie = (id: string) => Number(memoria.leggi(`giro.vittorie.${id}`) || 0)
 export const livreaDi = (v: VoceIndice, i = 0): Livrea => {
   const [disegno, idea] = DISEGNI[v.id] ?? [1 + (i % 13), 'Il suo disegno']
-  return { id: v.id, nome: v.nome, idea, colore: v.colore, disegno, vinta: vittorie(v.id) > 0 }
+  // il bluceleste non è di una gara: si apre vincendo in centro a Lecco
+  return { id: v.id, nome: v.nome, idea, colore: v.colore, disegno, vinta: vittorie(v.id === BLUCELESTE.id ? 'centro' : v.id) > 0 }
 }
 export const livreaScelta = () => memoria.leggi('giro.livrea') || ''
 export const scegliLivrea = (id: string) => memoria.scrivi('giro.livrea', id)
@@ -52,6 +55,8 @@ export const GLSL_LIVREA = /* glsl */`
     if (t < 10.5) { float v = sopra ? ax : abs(h - 0.42) * 1.6; return lvB(fract((p.z + v) / 0.6), 0.0, 0.4) * lvS(z, 0.3); }
     if (t < 11.5) return sopra ? lvB(fract(ax / 0.13), 0.0, 0.4) : lvB(fract(h * 9.0), 0.0, 0.42) * lvB(h, 0.1, 0.62);
     if (t < 12.5) { vec2 q = vec2(p.z + (sopra ? p.x : p.y), p.z - (sopra ? p.x : p.y)) / 0.42; return max(lvB(fract(q.x), 0.0, 0.2), lvB(fract(q.y), 0.0, 0.2)) * (1.0 - lvS(z, 0.72)); }
+    // 14: a strisce verticali larghe, come una maglia da calcio, dal fondo fino al tetto
+    if (t > 13.5) return lvB(fract(p.z / 0.42 + 0.25), 0.0, 0.5);
     float q = sin(p.z * 1.9 + 0.6) + sin((sopra ? p.x : p.y) * 3.4 + p.z * 0.9) * 0.8 + sin(p.z * 4.3 - (sopra ? p.x : p.y) * 2.2) * 0.35;
     return lvB(fract(q * 2.6), 0.0, 0.26);
   }`
@@ -66,6 +71,7 @@ export function campione(n: number) {
     7: () => ripeti(12, (i) => r((i % 4) * 24 + (Math.floor(i / 4) % 2) * 12, Math.floor(i / 4) * 20, 12, 20)), 8: () => ripeti(5, (i) => p(`M${i * 26 + 8} 14l11 16l-11 16l-11 -16Z`)),
     9: () => p('M52 0H120V60H74Z'), 10: () => ripeti(4, (i) => p(`M${i * 28 + 8} 8h13l16 22l-16 22h-13l16 -22Z`)), 11: () => ripeti(6, (i) => r(0, 6 + i * 9, 120, 4)),
     12: () => `<path fill="none" stroke="currentColor" stroke-width="6" d="${ripeti(6, (i) => `M${i * 30 - 30} 60l60 -60M${i * 30 - 30} 0l60 60`)}"/>`,
+    14: () => ripeti(3, (i) => r(i * 40 + 10, 0, 20, 60)),
     13: () => `<g fill="none" stroke="currentColor" stroke-width="4"><path d="M-5 48q30 -30 60 -14t70 -20M-5 62q30 -30 62 -14t70 -18M-5 32q30 -28 60 -14t70 -20"/><ellipse cx="84" cy="50" rx="14" ry="6"/></g>`,
   }
   return `<svg viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="currentColor">${(s[n] ?? s[2])()}</svg>`

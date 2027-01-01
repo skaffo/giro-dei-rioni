@@ -3923,5 +3923,648 @@
    }
   ],
   "porte": {}
+ },
+ "adda-1": {
+  "vie": [
+   {
+    "nome": "Via Alessandro Volta",
+    "s0": 0.0,
+    "s1": 974.0,
+    "foto": {
+     "id": "1145051049346041",
+     "autore": "aury88",
+     "data": "2018-10-07",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Nuova Provinciale",
+    "s0": 976.0,
+    "s1": 2425.9,
+    "foto": {
+     "id": "210055657367043",
+     "autore": "aury88",
+     "data": "2018-08-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Lecco",
+    "s0": 2427.9,
+    "s1": 2895.9,
+    "foto": {
+     "id": "493668918493396",
+     "autore": "aury88",
+     "data": "2018-08-15",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {}
+ },
+ "adda-2": {
+  "vie": [
+   {
+    "nome": "Via Lecco",
+    "s0": 0.0,
+    "s1": 1193.9,
+    "foto": {
+     "id": "280259897084454",
+     "autore": "aury88",
+     "data": "2019-04-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Adda",
+    "s0": 1203.9,
+    "s1": 1413.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Castelbarco",
+    "s0": 1461.8,
+    "s1": 2037.8,
+    "foto": null
+   },
+   {
+    "nome": "Via Angelo Moratti",
+    "s0": 2039.8,
+    "s1": 2357.7,
+    "foto": {
+     "id": "3878594745590689",
+     "autore": "aury88",
+     "data": "2019-04-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via dei Tigli",
+    "s0": 2359.7,
+    "s1": 2679.7,
+    "foto": {
+     "id": "296197855334463",
+     "autore": "aury88",
+     "data": "2018-08-15",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {}
+ },
+ "adda-3": {
+  "vie": [
+   {
+    "nome": "Via dei Tigli",
+    "s0": 0.0,
+    "s1": 1067.9,
+    "foto": {
+     "id": "493404485142924",
+     "autore": "aury88",
+     "data": "2018-08-15",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Aldo Moro",
+    "s0": 1099.9,
+    "s1": 1429.9,
+    "foto": {
+     "id": "879026625981177",
+     "autore": "aury88",
+     "data": "2018-10-07",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Graziano Oltolini",
+    "s0": 1431.9,
+    "s1": 1707.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Giuseppe Garibaldi",
+    "s0": 1709.9,
+    "s1": 1885.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Capitano Medaglia d'Oro Mario Riva",
+    "s0": 1887.9,
+    "s1": 2185.8,
+    "foto": {
+     "id": "180659720513470",
+     "autore": "aury88",
+     "data": "2019-09-16",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Alessandro Volta",
+    "s0": 2229.8,
+    "s1": 2537.8,
+    "foto": {
+     "id": "136443888530135",
+     "autore": "aury88",
+     "data": "2019-09-16",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Ponte San Michele": {
+    "id": "136288268549395",
+    "autore": "aury88",
+    "data": "2019-09-16",
+    "pano": false
+   }
+  }
+ },
+ "campsirago-1": {
+  "vie": [
+   {
+    "nome": "Via Quattro Novembre",
+    "s0": 6.0,
+    "s1": 84.0,
+    "foto": null
+   },
+   {
+    "nome": "Via Provinciale per Colle Brianza",
+    "s0": 86.0,
+    "s1": 3185.7,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "campsirago-2": {
+  "vie": [
+   {
+    "nome": "Via Provinciale per Colle Brianza",
+    "s0": 0.0,
+    "s1": 843.9,
+    "foto": null
+   },
+   {
+    "nome": "Strada Provinciale 58",
+    "s0": 845.9,
+    "s1": 1567.9,
+    "foto": null
+   },
+   {
+    "nome": "Via Lecco",
+    "s0": 1569.9,
+    "s1": 3949.7,
+    "foto": null
+   },
+   {
+    "nome": "Via Europa",
+    "s0": 3951.7,
+    "s1": 4229.7,
+    "foto": {
+     "id": "1155363448259531",
+     "autore": "lorenzostucchi",
+     "data": "2019-08-05",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {}
+ },
+ "campsirago-3": {
+  "vie": [
+   {
+    "nome": "Via Europa",
+    "s0": 0.0,
+    "s1": 1459.7,
+    "foto": {
+     "id": "302381831342223",
+     "autore": "lorenzostucchi",
+     "data": "2019-08-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Don Riccardo Corti",
+    "s0": 1461.7,
+    "s1": 1535.7,
+    "foto": {
+     "id": "199368392012385",
+     "autore": "lorenzostucchi",
+     "data": "2019-08-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Alessandro Manzoni",
+    "s0": 1571.7,
+    "s1": 2717.5,
+    "foto": {
+     "id": "295465748831810",
+     "autore": "lorenzostucchi",
+     "data": "2019-08-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giulio Cesare",
+    "s0": 2719.5,
+    "s1": 2787.5,
+    "foto": {
+     "id": "518365202683534",
+     "autore": "lorenzostucchi",
+     "data": "2019-08-05",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Alessandro Manzoni",
+    "s0": 2789.5,
+    "s1": 4193.2,
+    "foto": {
+     "id": "507204077306086",
+     "autore": "lorenzostucchi",
+     "data": "2019-08-05",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Campsirago": {
+    "id": "997025246654884",
+    "autore": "cortix",
+    "data": "2026-06-20",
+    "pano": false
+   }
+  }
+ },
+ "colico-1": {
+  "vie": [
+   {
+    "nome": "Via Giacomo Matteotti",
+    "s0": 2.0,
+    "s1": 848.0,
+    "foto": {
+     "id": "1814495982772075",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Pietro Badoglio",
+    "s0": 850.0,
+    "s1": 2939.9,
+    "foto": {
+     "id": "1332032095254167",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Piave",
+    "s0": 2941.9,
+    "s1": 3097.9,
+    "foto": {
+     "id": "657292893750669",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Castello di Corenno Plinio": {
+    "id": "1193215739510870",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   }
+  }
+ },
+ "colico-2": {
+  "vie": [
+   {
+    "nome": "Via Pietro Badoglio",
+    "s0": 0.0,
+    "s1": 80.0,
+    "foto": {
+     "id": "1372854461077536",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Piave",
+    "s0": 82.0,
+    "s1": 1717.9,
+    "foto": {
+     "id": "675247228782863",
+     "autore": "Hol_Ger",
+     "data": "2025-10-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Garavina",
+    "s0": 1719.9,
+    "s1": 3735.8,
+    "foto": {
+     "id": "1314844350038387",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Dorio": {
+    "id": "1423407355152300",
+    "autore": "yannakis",
+    "data": "2023-03-22",
+    "pano": false
+   }
+  }
+ },
+ "colico-3": {
+  "vie": [
+   {
+    "nome": "Via Garavina",
+    "s0": 0.0,
+    "s1": 799.9,
+    "foto": {
+     "id": "1296458208333305",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada provinciale 72 del Lago di Como",
+    "s0": 801.9,
+    "s1": 1659.9,
+    "foto": {
+     "id": "25683254217935928",
+     "autore": "klimakas",
+     "data": "2026-01-11",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Nazionale Sud",
+    "s0": 1663.9,
+    "s1": 3581.7,
+    "foto": {
+     "id": "1966051724238736",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Nazionale",
+    "s0": 3583.7,
+    "s1": 3887.7,
+    "foto": {
+     "id": "767358246273980",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Luigi Sacco",
+    "s0": 3889.7,
+    "s1": 3969.7,
+    "foto": {
+     "id": "600004648844095",
+     "autore": "yannakis",
+     "data": "2023-03-22",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Stazione di Piona": {
+    "id": "200924901848334",
+    "autore": "kaitu",
+    "data": "2019-02-24",
+    "pano": true
+   },
+   "Colico": {
+    "id": "678624364267902",
+    "autore": "yannakis",
+    "data": "2023-03-22",
+    "pano": false
+   }
+  }
+ },
+ "valvarrone-1": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 67 Alta Valsassina e Valvarrone",
+    "s0": 0.0,
+    "s1": 2235.0,
+    "foto": {
+     "id": "714564848331332",
+     "autore": "soulcover",
+     "data": "2025-10-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Masatele",
+    "s0": 2237.0,
+    "s1": 2362.9,
+    "foto": {
+     "id": "587671722626693",
+     "autore": "andrealattmann",
+     "data": "2016-02-04",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Valvarrone",
+    "s0": 2364.9,
+    "s1": 3560.4,
+    "foto": {
+     "id": "947737362652691",
+     "autore": "andrealattmann",
+     "data": "2016-02-24",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Chiesa di San Leonardo": {
+    "id": "1895446807293294",
+    "autore": "kaitu",
+    "data": "2019-02-17",
+    "pano": true
+   }
+  }
+ },
+ "valvarrone-2": {
+  "vie": [
+   {
+    "nome": "Via Valvarrone",
+    "s0": 0.0,
+    "s1": 1931.4,
+    "foto": null
+   },
+   {
+    "nome": "Strada Provinciale 67 Alta Valsassina e Valvarrone",
+    "s0": 1933.4,
+    "s1": 3666.8,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "valvarrone-3": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 67 Alta Valsassina e Valvarrone",
+    "s0": 0.0,
+    "s1": 3237.3,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "vendrogno-1": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 66 di Vendrogno",
+    "s0": 2.0,
+    "s1": 3448.2,
+    "foto": {
+     "id": "244188740828474",
+     "autore": "maxxer",
+     "data": "2017-05-21",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {}
+ },
+ "vendrogno-2": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 66 di Vendrogno",
+    "s0": 0.0,
+    "s1": 2443.3,
+    "foto": {
+     "id": "593356058292154",
+     "autore": "maxxer",
+     "data": "2017-05-21",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Nuova",
+    "s0": 2445.3,
+    "s1": 3956.9,
+    "foto": {
+     "id": "459537261823348",
+     "autore": "maxxer",
+     "data": "2017-05-21",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Provinciale",
+    "s0": 3958.9,
+    "s1": 4514.7,
+    "foto": {
+     "id": "1568373307856523",
+     "autore": "Hol_Ger",
+     "data": "2025-10-24",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Museo della Muggiasca": {
+    "id": "815104194493874",
+    "autore": "Hol_Ger",
+    "data": "2025-10-24",
+    "pano": true
+   }
+  }
+ },
+ "vendrogno-3": {
+  "vie": [
+   {
+    "nome": "Via Provinciale",
+    "s0": 0.0,
+    "s1": 661.8,
+    "foto": {
+     "id": "1393583624337915",
+     "autore": "maxxer",
+     "data": "2017-05-21",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada Provinciale 66 di Vendrogno",
+    "s0": 663.8,
+    "s1": 4382.9,
+    "foto": {
+     "id": "746964175976576",
+     "autore": "maxxer",
+     "data": "2017-05-21",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Sassi",
+    "s0": 4384.9,
+    "s1": 4478.9,
+    "foto": null
+   }
+  ],
+  "porte": {}
+ },
+ "vendrogno-4": {
+  "vie": [
+   {
+    "nome": "Strada Provinciale 66 di Vendrogno",
+    "s0": 0.0,
+    "s1": 140.0,
+    "foto": {
+     "id": "109689737848236",
+     "autore": "maxxer",
+     "data": "2017-05-21",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Sassi",
+    "s0": 142.0,
+    "s1": 991.7,
+    "foto": {
+     "id": "3983547071759266",
+     "autore": "maxxer",
+     "data": "2017-05-21",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via della Deputazione",
+    "s0": 993.7,
+    "s1": 2877.2,
+    "foto": null
+   },
+   {
+    "nome": "Strada Provinciale 66 di Vendrogno",
+    "s0": 2879.2,
+    "s1": 3711.0,
+    "foto": null
+   }
+  ],
+  "porte": {}
  }
 }

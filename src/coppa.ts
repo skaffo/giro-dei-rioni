@@ -25,6 +25,10 @@ export const COPPE: Coppa[] = [
   fai('coppa-monti', 3, 'Coppa dei Monti', [['sangiovanni', 'sole'], ['rancio', 'pioggia'], ['laorca', 'tramonto'], ['ballabio-resinelli', 'nebbia']]),
   fai('coppa-resegone', 4, 'Coppa del Resegone', [['bonacina', 'sole'], ['acquate', 'pioggia'], ['germanedo', 'tramonto'], ['belledo', 'notte']]),
   fai('coppa-territorio', 5, 'Coppa del Territorio', [['lecco-valmadrera', 'sole'], ['malgrate-oliveto', 'tramonto'], ['val-san-martino', 'pioggia'], ['ballabio-morterone', 'nebbia']]),
+  fai('coppa-lario', 7, 'Coppa del Lario', [['mandello-varenna', 'sole'], ['varenna-esino', 'tramonto'], ['dervio-colico', 'pioggia'], ['dervio-valvarrone', 'nebbia']]),
+  fai('coppa-valsassina', 8, 'Coppa della Valsassina', [['barzio-culmine', 'sole'], ['bellano-vendrogno', 'pioggia'], ['ballabio-premana', 'tramonto']]),
+  fai('coppa-brianza', 9, 'Coppa della Brianza', [['lago-annone', 'sole'], ['monte-barro', 'nebbia'], ['galbiate-campsirago', 'tramonto'], ['cernusco-montevecchia', 'pioggia']]),
+  fai('coppa-adda', 10, 'Coppa dell’Adda', [['lago-garlate', 'sole'], ['somasca-maggiana', 'pioggia'], ['calolzio-erve', 'nebbia'], ['torre-valcava', 'tramonto'], ['brivio-paderno', 'notte']]),
   fai('coppa-rioni', 6, 'Gran Giro dei Rioni', [...programma].sort((a, b) => a.numero - b.numero).map((t, i) => [t.id, CIELI[i % CIELI.length]] as [string, Condizione])),
 ]
 /** L'oro delle livree che si vincono con le coppe. */
@@ -46,7 +50,7 @@ export function leggiCoppa(id: string): CoppaInCorso | null {
     const nomi = new Set(['io', ...PILOTI.map((p) => p.nome)])
     const buono = r && c && r.id === id && formaValida(r.forma) && typeof r.colore === 'string' && Array.isArray(r.arrivi) && r.arrivi.length < c.gare.length
       && r.arrivi.every((a: unknown) => Array.isArray(a) && a.includes('io') && a.every((n) => nomi.has(n)))
-    // una coppa cominciata prima dei quindici piloti: i suoi sono quelli già arrivati
+    // una coppa cominciata prima dei venti piloti: i suoi sono quelli già arrivati
     if (buono && !Array.isArray(r.piloti) && r.arrivi.length) r.piloti = PILOTI.map((p) => p.nome).filter((n) => r.arrivi[0].includes(n))
     return buono ? r : null
   } catch { return null }
