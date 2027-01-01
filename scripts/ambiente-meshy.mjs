@@ -50,6 +50,8 @@ const COSE = {
   // in montagna le pecore e le capre camosciate delle Alpi; in paese il gatto tigrato seduto sui muretti
   pecora: { lungo: 1.2, dove: [1024, 5120, 256], bestia: true, triangoli: 1800 }, capra: { lungo: 1.15, dove: [1280, 5120, 256], bestia: true, triangoli: 1800 },
   gatto: { alto: 0.34, dove: [1536, 5120, 256], bestia: true, triangoli: 1200 },
+  // chi corre sul lungolago, in maglietta (magenta da ricolorare) e pantaloncini o leggings
+  corridore: { alto: 1.78, dove: [1024, 5376, 512], triangoli: 2600, rosa: [300, 350] }, corritrice: { alto: 1.66, dove: [1536, 5376, 512], triangoli: 2600, rosa: [300, 350] },
   // il cane di casa: un pastore tricolore vero, con la bandana dei fenicotteri (due viste da foto, poi il modello)
   pastore: { lungo: 1.12, dove: [0, 5120, 1024], bestia: true, triangoli: 7000, bordi: true },
   // l'organizzazione e la premiazione
