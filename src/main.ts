@@ -60,7 +60,7 @@ import { frammentoProfilo } from './trasferisci'
 import { apriVideo, conVideo, Videoregistratore } from './video'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, leggiNome, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
-import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENTO, PASSO_RIFERIMENTO, PILOTI_RIFERIMENTO, provaDiOggi, registraTentativo, riferimentoDi, salvaRiferimento, SCELTA_GIORNO, schedaMenu, type ProvaGiorno } from './giorno'
+import { apriArrivo as apriArrivoGiorno, confiniDi, durate, fantasmaDi, FRAMMENTO, oraDiLecco, PASSO_RIFERIMENTO, PILOTI_RIFERIMENTO, provaDiOggi, registraTentativo, riferimentoDi, salvaRiferimento, SCELTA_GIORNO, schedaMenu, type ProvaGiorno } from './giorno'
 
 type Stato = 'menu' | 'via' | 'corsa' | 'arrivo' | 'pausa' | 'settore' | 'replay'
 type Vista = 'alto' | 'drone' | 'elicottero' | 'dietro'
@@ -1412,15 +1412,47 @@ class Gioco {
   private campanili: { x: number; z: number; nota: number }[] = []
   private suonate = new Set<string>()
   private ultimeOre = -99
-  /** Passando vicino a un campanile, batte l'ora vera. Uno alla volta: in centro sono quattro. */
+  private ultimoQuarto = -1
+  /** Chi sta suonando: il volume segue la distanza dall'auto finché le campane non tacciono. */
+  private voci: { g: GainNode; x: number; z: number; fino: number }[] = []
+  private voce(c: { x: number; z: number }, secondi: number) {
+    const g = suonoFolla.campanile()
+    if (g) this.voci.push({ g, x: c.x, z: c.z, fino: performance.now() + (secondi + 8) * 1000 })
+    return g ?? undefined
+  }
+  /** Le campane seguono l'orologio di Lecco: ai quarti il din-don, all'ora i rintocchi (ribattuti dopo un po', come
+   *  si usa qui), a mezzogiorno a distesa; di notte tacciono. Suonano i due campanili più vicini, mai insieme. Passando
+   *  accanto a un campanile, se l'ultima ora è fresca (meno di un quarto fa) la si sente battere lì. */
   private battiOre() {
-    const a = this.auto, t = this.passi * PASSO
-    if (t - this.ultimeOre < 30) return
+    const a = this.auto, t = this.passi * PASSO, adesso = performance.now()
+    this.voci = this.voci.filter((v) => {
+      const d = Math.hypot(v.x - a.x, v.z - a.z)
+      v.g.gain.setTargetAtTime(Math.min(1.2, 1.25 / (1 + (d / 110) ** 2)), v.g.context.currentTime, 0.25)
+      if (adesso < v.fino) return true
+      v.g.disconnect(); return false
+    })
+    const [h, m, sec] = oraDiLecco(), notte = h >= 23 || h < 7
+    if (notte || !this.campanili.length) return
+    const quarto = h * 4 + Math.floor(m / 15), n = h % 12 || 12
+    if (m % 15 === 0 && sec < 20 && quarto !== this.ultimoQuarto) {
+      this.ultimoQuarto = quarto
+      const vicini = [...this.campanili].sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z)).slice(0, 2).filter((c) => Math.hypot(c.x - a.x, c.z - a.z) < 1500)
+      vicini.forEach((c, i) => {
+        const fra = i ? 2.5 + Math.random() * 4 : 0, q = m / 15
+        if (q) { const v = this.voce(c, fra + q * 2.4 + 5); suonoFolla.quarti(q, c.nota, v, fra); return }
+        const ore = n * 1.7, v = this.voce(c, fra + 2 * ore + 7 + (h === 12 ? 50 : 0))
+        suonoFolla.ore(n, c.nota, 0.95, v, fra); suonoFolla.ore(n, c.nota, 0.95, v, fra + ore + 5)
+        if (h === 12 && i === 0) suonoFolla.distesa(c.nota, 45, v, fra + 2 * ore + 8)
+      })
+      this.ultimeOre = t
+      return
+    }
+    if (t - this.ultimeOre < 30 || m >= 15) return
     for (const c of this.campanili) {
       const d = Math.hypot(c.x - a.x, c.z - a.z), k = `${Math.round(c.x)},${Math.round(c.z)}`
       if (d > 90 || this.suonate.has(k)) continue
       this.suonate.add(k); this.ultimeOre = t
-      suonoFolla.ore(new Date().getHours() % 12 || 12, c.nota, 0.95 - d / 180)
+      suonoFolla.ore(n, c.nota, 0.95, this.voce(c, n * 1.7 + 3))
       return
     }
   }

@@ -102,7 +102,7 @@ export class SuonoFolla {
   }
 
   /** Un rintocco: i parziali di una campana di bronzo (la «nota» è il secondo), ognuno che si spegne a suo tempo. */
-  private rintocco(f: number, quando: number, forza: number) {
+  private rintocco(f: number, quando: number, forza: number, dove: AudioNode = this.campaneG!) {
     const ctx = this.bus!.ctx
     for (const [r, a, d] of [[0.5, 0.35, 4.5], [1, 0.5, 3.2], [1.183, 0.32, 2.6], [1.506, 0.22, 2], [2, 0.38, 1.7], [2.514, 0.16, 1.2], [2.662, 0.12, 1], [3.011, 0.1, 0.8], [4.166, 0.05, 0.5]]) {
       const o = ctx.createOscillator(), g = ctx.createGain()
@@ -110,16 +110,44 @@ export class SuonoFolla {
       g.gain.setValueAtTime(0, quando)
       g.gain.linearRampToValueAtTime(a * forza, quando + 0.004)
       g.gain.exponentialRampToValueAtTime(0.0005, quando + d)
-      o.connect(g).connect(this.campaneG!)
+      o.connect(g).connect(dove)
       o.start(quando); o.stop(quando + d + 0.05)
     }
   }
 
-  /** Il campanile batte le ore: `n` rintocchi lenti, sulla nota di quella campana. */
-  ore(n: number, nota: number, forza: number) {
+  /** La voce di un campanile: tutto quello che suona passa da qui, e main.ts ne regola il volume con la distanza. */
+  campanile(): GainNode | null {
+    if (!this.bus) return null
+    const g = this.bus.ctx.createGain()
+    g.gain.value = 0
+    g.connect(this.campaneG!)
+    return g
+  }
+
+  /** Il campanile batte le ore: `n` rintocchi lenti, sulla nota di quella campana; `fra` = fra quanti secondi. */
+  ore(n: number, nota: number, forza: number, dove?: AudioNode, fra = 0) {
     if (!this.bus || this.festa > 0) return
-    const t0 = this.bus.ctx.currentTime + 0.1
-    for (let k = 0; k < n; k++) this.rintocco(nota, t0 + k * 1.7, forza)
+    const t0 = this.bus.ctx.currentTime + 0.1 + fra
+    for (let k = 0; k < n; k++) this.rintocco(nota, t0 + k * 1.7, forza, dove)
+  }
+
+  /** I quarti: per ogni quarto passato un «din-don» sulle due campane piccole (più acute della campana delle ore). */
+  quarti(q: number, nota: number, dove?: AudioNode, fra = 0) {
+    if (!this.bus || this.festa > 0) return
+    const t0 = this.bus.ctx.currentTime + 0.1 + fra
+    for (let k = 0; k < q; k++) { this.rintocco(nota * 1.498, t0 + k * 2.4, 0.7, dove); this.rintocco(nota * 1.26, t0 + k * 2.4 + 0.75, 0.7, dove) }
+  }
+
+  /** A distesa (mezzogiorno): tre campane che oscillano ognuna col suo ritmo, per `dura` secondi, con un attacco e una coda. */
+  distesa(nota: number, dura: number, dove?: AudioNode, fra = 0) {
+    if (!this.bus || this.festa > 0) return
+    const t0 = this.bus.ctx.currentTime + 0.1 + fra
+    ;[[1, 2.1], [1.26, 1.75], [1.498, 1.45]].forEach(([r, periodo], i) => {
+      for (let t = i * 0.6 + Math.random() * 0.4; t < dura; t += periodo * (1 + (Math.random() - 0.5) * 0.05)) {
+        const forza = Math.min(1, t / 6, (dura - t) / 8) * (0.55 + 0.1 * Math.random())
+        if (forza > 0.02) this.rintocco(nota * r, t0 + t, forza, dove)
+      }
+    })
   }
 
   /** Un fuoco d'artificio fra `fra` secondi, sentito da lontano: un tonfo ovattato che si apre piano e rotola fra i monti. */

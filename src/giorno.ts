@@ -78,6 +78,20 @@ function orologioRoma(t: number): number[] {
   return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]
 }
 
+/** L'ora di Lecco in quell'istante: [ore, minuti, secondi] (per i campanili). */
+export function oraDiLecco(t = Date.now()): [number, number, number] {
+  if (finta === undefined) {
+    finta = null
+    const q = (import.meta as { env?: { DEV?: boolean } }).env?.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('ora') : null
+    if (q && /^\d{1,2}:\d{2}(:\d{2})?$/.test(q)) { const [a, b, c = 0] = q.split(':').map(Number); finta = { da: t, sec: a * 3600 + b * 60 + c } }
+  }
+  if (finta) { const x = Math.floor(finta.sec + (t - finta.da) / 1000) % 86400; return [Math.floor(x / 3600), Math.floor(x / 60) % 60, x % 60] }
+  const [, , , h, m, sec] = orologioRoma(t)
+  return [h, m, sec]
+}
+/** Solo in sviluppo `?ora=HH:MM[:SS]`: l'orologio dei campanili parte da lì (per le prove). */
+let finta: { da: number; sec: number } | null | undefined
+
 const due = (n: number) => String(n).padStart(2, '0')
 /** La data di Lecco (AAAA-MM-GG) in quell'istante. */
 export function dataDiLecco(t = Date.now()): string {
