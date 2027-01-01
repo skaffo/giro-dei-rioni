@@ -31,6 +31,10 @@ interface Dati {
   livelli?: Record<string, number>
   coppe?: { coppa: string; finite: number; vinte: number }[]
   podi?: { nome: string; volto: string; podi: number; primi: number }[]
+  // dalla versione con le schede
+  attivi_30?: number; fedeli?: number; vecchi?: number
+  contro?: { gara: string; finite: number; vinte: number }[]
+  primi?: Record<string, { nome: string; tempo: number; auto: string; meteo: string; quando: string }[]>
 }
 const COPPE: Record<string, string> = { 'coppa-lago': 'Coppa del Lago', 'coppa-ferro': 'Coppa del Ferro', 'coppa-monti': 'Coppa dei Monti', 'coppa-resegone': 'Coppa del Resegone', 'coppa-territorio': 'Coppa del Territorio', 'coppa-rioni': 'Gran Giro dei Rioni', 'coppa-lario': 'Coppa del Lario', 'coppa-valsassina': 'Coppa della Valsassina', 'coppa-brianza': 'Coppa della Brianza', 'coppa-adda': 'Coppa dell’Adda' }
 const GIORNI = ['', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
@@ -104,79 +108,153 @@ function barre(titolo: string, valori: { g: string; v: number }[], colore: strin
     <details><summary>Tabella</summary><table><thead><tr><th>${fuori ? '' : 'Giorno'}</th><th>${esc(titolo)}</th></tr></thead><tbody>${valori.filter((x) => x.v).map((x) => `<tr><td>${esc(et(x.g))}</td><td>${n(x.v)}</td></tr>`).join('') || '<tr><td colspan="2">Nessuno</td></tr>'}</tbody></table></details></figure>`
 }
 
+const SCHEDE = [['oggi', 'Oggi'], ['piloti', 'Piloti'], ['gare', 'Gare e coppe'], ['gioco', 'Come si gioca'], ['migliori', 'I migliori'], ['strumenti', 'Strumenti']] as const
+type Scheda = (typeof SCHEDE)[number][0]
+
+/** Un file CSV da aprire con Excel o Fogli: punto e virgola, come lo vuole l'Excel italiano. */
+function scaricaCsv(nome: string, righe: (string | number)[][]) {
+  const cella = (v: string | number) => { const t = String(v ?? ''); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t }
+  const blob = new Blob(['\ufeff' + righe.map((r) => r.map(cella).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+
 function mostra(d: Dati, password: string) {
-  const tile = (v: number, etichetta: string, sotto = '') => `<div class="cr-tile"><strong>${n(v)}</strong><span>${etichetta}</span>${sotto ? `<small>${sotto}</small>` : ''}</div>`
+  const tile = (v: number | string, etichetta: string, sotto = '') => `<div class="cr-tile"><strong>${typeof v === 'number' ? n(v) : v}</strong><span>${etichetta}</span>${sotto ? `<small>${sotto}</small>` : ''}</div>`
+  const pct = (a: number, b: number) => b ? `${Math.round((a / b) * 100)}%` : '–'
   const autoMax = Math.max(1, ...d.auto.map((a) => a.volte))
   const meteo = Object.entries(d.meteo).sort((a, b) => b[1] - a[1])
-  // i migliori: dall'elenco (punti, vittorie, record, gare) e dai podi nelle classifiche dei tempi
   const primi = (k: 'punti' | 'vittorie' | 'record' | 'gare', titolo: string, unita: string) => {
     const l = [...d.elenco].filter((p) => p[k] > 0).sort((a, b) => b[k] - a[k] || a.nome.localeCompare(b.nome, 'it')).slice(0, 10)
     return `<div class="cr-scheda"><h2>${titolo}</h2>${l.length ? `<ol class="cr-migliori">${l.map((p, i) => `<li class="${i < 3 ? `m${i + 1}` : ''}"><i>${i + 1}</i>${voltoGiocatore(p.volto, p.nome)}<b>${esc(p.nome)}</b><span>${n(p[k])}<small> ${unita}</small></span></li>`).join('')}</ol>` : '<p class="cr-vuoto">Ancora nessuno</p>'}</div>`
   }
   const podi = d.podi ?? []
-  const tornati = d.tornati
-  // le gare (una per numero) dove nessuno ha ancora messo un tempo
-  const fatte = new Set(d.gare.map((g) => GARE.get(g.gara)?.numero))
-  const mai = [...new Map([...GARE.values()].map((g) => [g.numero, g])).values()].filter((g) => !fatte.has(g.numero)).sort((a, b) => a.numero - b.numero)
+  const nuovo = !!d.ore, ultimo = d.contro !== undefined
+  // le gare, una per numero: tempi a cronometro e risultati contro i piloti insieme, anche quelle mai corse
+  const perNumero = new Map<number, { nome: string; numero: number; colore: string; piloti: number; record: number | null; di: string; ultimo: string | null; finite: number; vinte: number; ids: string[] }>()
+  for (const g of GARE.values()) if (!perNumero.has(g.numero)) perNumero.set(g.numero, { ...g, piloti: 0, record: null, di: '', ultimo: null, finite: 0, vinte: 0, ids: [] })
+  for (const [id, g] of GARE) perNumero.get(g.numero)!.ids.push(id)
+  for (const g of d.gare) { const x = perNumero.get(GARE.get(g.gara)?.numero ?? -1); if (!x) continue; x.piloti += g.piloti; if (x.record === null || Number(g.record) < x.record) { x.record = Number(g.record); x.di = g.di } if (!x.ultimo || g.ultimo > x.ultimo) x.ultimo = g.ultimo }
+  for (const c of d.contro ?? []) { const x = perNumero.get(GARE.get(c.gara)?.numero ?? -1); if (x) { x.finite += c.finite; x.vinte += c.vinte } }
+  const gare = [...perNumero.values()].sort((a, b) => a.numero - b.numero)
+  const mai = gare.filter((g) => !g.piloti && !g.finite)
   const ore = Array.from({ length: 24 }, (_, h) => ({ g: `${h}`, v: d.ore?.find((x) => x.h === h)?.n ?? 0 }))
   const sett = Array.from({ length: 7 }, (_, i) => ({ g: GIORNI[i + 1], v: d.settimana?.find((x) => x.d === i + 1)?.n ?? 0 }))
   const livelli = d.livelli ? [['Facile', d.livelli['1'] ?? 0], ['Normale', d.livelli['2'] ?? 0], ['Esperto', d.livelli['3'] ?? 0]] as [string, number][] : []
-  const livMax = Math.max(1, ...livelli.map((x) => x[1]))
-  const lista = (l: [string, number][], max: number, colore = '#1f9bff') => `<ol class="cr-lista">${l.map(([t, v]) => `<li><span>${esc(t)}</span><i style="--k:${v / max};--c:${colore}"></i><b>${n(v)}</b></li>`).join('')}</ol>`
-  const nuovo = !!d.ore
+  const lista = (l: [string, number][], colore = '#1f9bff') => { const max = Math.max(1, ...l.map((x) => x[1])); return `<ol class="cr-lista">${l.map(([t, v]) => `<li><span>${esc(t)}</span><i style="--k:${v / max};--c:${colore}"></i><b>${n(v)}</b></li>`).join('') || '<li>Ancora nessuno</li>'}</ol>` }
+  // da guardare: quello che chiede una mano di chi gestisce
+  const avvisi = [
+    !ultimo && 'Il database ha un cruscotto vecchio: rilancia <code>supabase/cruscotto.sql</code> per avere tutti i numeri (attivi a 30 giorni, fedeltà, gare contro i piloti).',
+    d.attivi_1 === 0 && d.piloti > 0 && 'Oggi nessuno ha ancora mandato un tempo.',
+    mai.length > 0 && `${mai.length} gare non le ha ancora corse nessuno: le trovi in «Gare e coppe».`,
+  ].filter(Boolean) as string[]
+  const oggi = d.giorni.at(-1), ieri = d.giorni.at(-2)
+  const sette = d.giorni.slice(-7).reduce((a, x) => a + x.tempi + x.risultati, 0), primaSette = d.giorni.slice(-14, -7).reduce((a, x) => a + x.tempi + x.risultati, 0)
+  const verso = (a: number, b: number) => !b ? '' : a >= b ? `▲ ${pct(a - b, b)} sulla settimana prima` : `▼ ${pct(b - a, b)} sulla settimana prima`
+
+  const pannelli: Record<Scheda, string> = {
+    oggi: `
+      ${avvisi.length ? `<section class="cr-avvisi" aria-label="Da guardare">${avvisi.map((a) => `<p>${a}</p>`).join('')}</section>` : ''}
+      <section class="cr-tiles">
+        ${tile(d.piloti, 'piloti iscritti', `+${n(d.nuovi_7)} in 7 giorni, +${n(d.nuovi_30)} in 30`)}
+        ${tile(d.attivi_1, 'attivi oggi', 'un tempo o dei punti nelle ultime 24 ore')}
+        ${tile(d.attivi_7, 'attivi in 7 giorni', pct(d.attivi_7, d.piloti) + ' degli iscritti')}
+        ${d.attivi_30 !== undefined ? tile(d.attivi_30, 'attivi in 30 giorni', pct(d.attivi_30, d.piloti) + ' degli iscritti') : ''}
+        ${d.tornati !== undefined ? tile(pct(d.tornati, d.piloti), 'tornano', `${n(d.tornati)} hanno giocato in più di un giorno`) : ''}
+        ${d.fedeli !== undefined ? tile(pct(d.fedeli, d.vecchi ?? 0), 'dopo una settimana', `${n(d.fedeli)} su ${n(d.vecchi ?? 0)} iscritti da più di 7 giorni sono tornati dopo`) : ''}
+        ${tile(sette, 'corse in 7 giorni', verso(sette, primaSette))}
+        ${tile((oggi?.tempi ?? 0) + (oggi?.risultati ?? 0), 'corse oggi', ieri ? `ieri ${n(ieri.tempi + ieri.risultati)}` : '')}
+      </section>
+      <section class="cr-due">
+        ${barre('Piloti nuovi', d.giorni.map((x) => ({ g: x.g, v: x.nuovi })), '#e6002e')}
+        ${barre('Corse mandate', d.giorni.map((x) => ({ g: x.g, v: x.tempi + x.risultati })), '#1f9bff')}
+      </section>
+      <section class="cr-due">
+        <div class="cr-scheda"><h2>Visti per ultimi</h2>${ultimiVisti(d.elenco)}</div>
+        <div class="cr-scheda"><h2>Appena iscritti</h2>${ultimiVisti([...d.elenco].sort((a, b) => b.creato.localeCompare(a.creato)), 'creato')}</div>
+      </section>`,
+    piloti: `
+      <section class="cr-scheda cr-piloti"><div class="cr-capo"><h2>Tutti i piloti <small class="cr-quanti">${n(d.elenco.length)}</small></h2>
+        <div class="cr-filtri"><input type="search" placeholder="Cerca un nome" aria-label="Cerca un pilota">
+          <select aria-label="Quali piloti"><option value="">Tutti</option><option value="1">Attivi oggi</option><option value="7">Attivi in 7 giorni</option><option value="30">Attivi in 30 giorni</option><option value="via">Spariti da 30 giorni</option><option value="nuovi">Iscritti in 7 giorni</option><option value="zero">Mai una gara</option></select>
+          <button type="button" class="cr-csv">Scarica CSV</button></div></div>
+        <div class="cr-scorre"><table class="cr-tabella"><thead><tr>${[['nome', 'Pilota'], ['visto', 'Ultima volta'], ['creato', 'Iscritto'], ['gare', 'Gare'], ['record', 'Record'], ['punti', 'Punti'], ['vittorie', 'Vittorie'], ['sfide', 'Sfide'], ['auto', 'Auto preferita']].map(([k, t]) => `<th data-k="${k}" class="${['gare', 'record', 'punti', 'vittorie', 'sfide'].includes(k) ? 'num' : ''}" tabindex="0" aria-sort="none">${t}</th>`).join('')}</tr></thead><tbody></tbody></table></div></section>`,
+    gare: `
+      <section class="cr-scheda"><div class="cr-capo"><h2>Le gare <small>${n(gare.length)}, ${n(mai.length)} mai corse</small></h2><button type="button" class="cr-csv-gare">Scarica CSV</button></div>
+        <div class="cr-largo"><table class="cr-tabella cr-gare"><thead><tr><th>Gara</th><th class="num">A cronometro</th><th class="num">Contro i piloti</th><th class="num">Vinte</th><th class="num">Record</th><th>Di</th><th>Ultimo tempo</th></tr></thead><tbody>
+        ${gare.map((g) => `<tr class="${!g.piloti && !g.finite ? 'cr-spenta' : 'cr-apre'}" ${g.piloti ? `tabindex="0" aria-expanded="false" data-n="${g.numero}"` : ''}><td><i style="background:${g.colore}">${g.numero}</i>${esc(g.nome)}</td><td class="num">${g.piloti ? n(g.piloti) : '–'}</td><td class="num">${ultimo ? (g.finite ? n(g.finite) : '–') : '?'}</td><td class="num">${ultimo ? (g.vinte ? n(g.vinte) : '–') : '?'}</td><td class="num">${g.record !== null ? tempo(g.record) : ''}</td><td>${esc(g.di)}</td><td>${g.ultimo ? fa(g.ultimo) : 'mai'}</td></tr>${g.piloti ? `<tr class="cr-dettaglio" data-di="${g.numero}" hidden><td colspan="7">${dettaglioGara(g, d)}</td></tr>` : ''}`).join('')}
+        </tbody></table></div></section>
+      <section class="cr-due">
+        <div class="cr-scheda"><h2>Coppe finite <small>e vinte</small></h2>${d.coppe?.length ? `<ol class="cr-lista">${d.coppe.map((c) => `<li><span>${esc(COPPE[c.coppa] ?? c.coppa)}</span><i style="--k:${c.finite / Math.max(1, ...d.coppe!.map((x) => x.finite))};--c:#d9a21b"></i><b>${n(c.finite)} · ${n(c.vinte)}</b></li>`).join('')}</ol>` : '<p class="cr-vuoto">Ancora nessuna</p>'}
+          <p class="cr-nota">Coppe senza nessuno: ${Object.entries(COPPE).filter(([k]) => !d.coppe?.some((c) => c.coppa === k)).map(([, v]) => esc(v)).join(', ') || 'nessuna'}</p></div>
+        <div class="cr-scheda"><h2>Sfide del giorno</h2>${lista(d.sfide.map((s) => [`Sfida ${s.giorno}`, s.piloti]), '#7a5cff')}</div>
+      </section>`,
+    gioco: `
+      ${nuovo ? `<section class="cr-due">
+        ${barre('A che ora si gioca', ore, '#f0a400', { nome: (g) => `ore ${g}`, quanti: 'corse, ora di Lecco', fine: 'ore 23' })}
+        ${barre('In che giorno', sett, '#2f9e6b', { nome: (g) => g, quanti: 'corse', fine: 'dom' })}
+      </section>` : '<p class="cr-vuoto">Rilancia cruscotto.sql per vedere ore e giorni.</p>'}
+      <section class="cr-tre">
+        <div class="cr-scheda"><h2>Auto più usate</h2><ol class="cr-lista">${d.auto.map((a) => `<li><span>${esc(AUTO[a.auto as Forma]?.nome ?? a.auto)}</span><i style="--k:${a.volte / autoMax}"></i><b>${n(a.volte)}</b></li>`).join('') || '<li>Ancora nessuna</li>'}</ol></div>
+        <div class="cr-scheda"><h2>Meteo scelto</h2>${lista(meteo, '#1f9bff')}</div>
+        <div class="cr-scheda"><h2>Livello contro i piloti</h2>${livelli.length ? lista(livelli, '#e6002e') : '<p class="cr-vuoto">Ancora nessuno</p>'}</div>
+      </section>`,
+    migliori: `
+      <section class="cr-quattro">
+        ${primi('punti', 'Punti', 'punti')}
+        ${primi('record', 'Record di gara', 'record')}
+        <div class="cr-scheda"><h2>Podi nei tempi</h2>${!nuovo ? '<p class="cr-vuoto">Rilancia cruscotto.sql per vederli</p>' : podi.length ? `<ol class="cr-migliori">${podi.map((p, i) => `<li class="${i < 3 ? `m${i + 1}` : ''}"><i>${i + 1}</i>${voltoGiocatore(p.volto, p.nome)}<b>${esc(p.nome)}</b><span>${n(p.podi)}<small> podi, ${n(p.primi)} da primo</small></span></li>`).join('')}</ol>` : '<p class="cr-vuoto">Ancora nessuno</p>'}</div>
+        ${primi('vittorie', 'Vittorie contro i piloti', 'vinte')}
+        ${primi('gare', 'I più assidui', 'gare')}
+      </section>`,
+    strumenti: `
+      <section class="cr-scheda cr-recupero"><h2>Recupera un pilota</h2>
+        <p>Per chi ha perso il pilota (telefono nuovo, dati cancellati). Scrivi il nome: esce un codice usa e getta, valido 7 giorni. Mandalo solo a lui: nel gioco apre «Il tuo pilota», poi «Hai perso il pilota? Recuperalo», e scrive il nome e il codice.</p>
+        <form class="cr-recupera"><input type="text" name="n" placeholder="Nome del pilota" aria-label="Nome del pilota" required minlength="2" maxlength="16" autocomplete="off" list="cr-nomi"><button>Crea il codice</button></form>
+        <datalist id="cr-nomi">${d.elenco.map((p) => `<option value="${esc(p.nome)}">`).join('')}</datalist>
+        <p class="cr-codice" role="status"></p></section>
+      <section class="cr-due">
+        <div class="cr-scheda"><h2>Scarica i dati</h2><p class="cr-nota">File CSV per Excel o Fogli Google. Dentro c'è solo quello che si vede qui: niente codici segreti dei piloti.</p>
+          <div class="cr-bottoni"><button type="button" class="cr-csv">Tutti i piloti</button><button type="button" class="cr-csv-gare">Le gare</button><button type="button" class="cr-csv-giorni">Giorno per giorno</button></div></div>
+        <div class="cr-scheda"><h2>Quando rilanciare l'SQL</h2><ul class="cr-promemoria">
+          <li><b>schema.sql</b> quando arrivano gare o coppe nuove: se manca, i loro tempi non entrano in classifica.</li>
+          <li><b>cruscotto.sql</b> quando cambia questo cruscotto. La password resta la stessa.</li>
+          <li><b>recupero.sql</b> dopo gli altri due, se il recupero dei piloti dà errore.</li>
+          <li>La password si cambia solo nell'SQL Editor di Supabase, con <code>select public.imposta_password_cruscotto('…')</code>.</li></ul>
+          <p class="cr-nota">Sul sito ci sono ${n(gare.length)} gare e ${n(Object.keys(COPPE).length)} coppe: ${mai.length ? `${n(mai.length)} gare non hanno ancora un tempo.` : 'tutte hanno almeno un tempo.'}</p></div>
+      </section>`,
+  }
+  const inizio = (location.hash.slice(1) as Scheda) || 'oggi'
   radice.innerHTML = `
     <header class="cr-testa"><h1>Cruscotto</h1><span>aggiornato ${fa(d.ora)}</span><button class="cr-aggiorna">Aggiorna</button><button class="cr-esci">Esci</button></header>
-    <section class="cr-tiles">
-      ${tile(d.piloti, 'piloti iscritti', `+${n(d.nuovi_7)} in 7 giorni, +${n(d.nuovi_30)} in 30`)}
-      ${tile(d.attivi_1, 'attivi oggi', 'hanno mandato un tempo o dei punti nelle ultime 24 ore')}
-      ${tile(d.attivi_7, 'attivi in 7 giorni')}
-      ${tile(d.tempi, 'tempi in classifica', 'il migliore di ognuno per gara e sfida')}
-      ${tile(d.risultati, 'risultati contro i piloti', 'gare e coppe')}
-      ${tornati !== undefined ? tile(tornati, 'piloti tornati', d.piloti ? `${Math.round((tornati / d.piloti) * 100)}% ha giocato in più di un giorno` : '') : ''}
-    </section>
-    <h2 class="cr-titolo">I migliori</h2>
-    <section class="cr-quattro">
-      ${primi('punti', 'Punti', 'punti')}
-      ${primi('record', 'Record di gara', 'record')}
-      <div class="cr-scheda"><h2>Podi nei tempi</h2>${!nuovo ? '<p class="cr-vuoto">Rilancia cruscotto.sql per vederli</p>' : podi.length ? `<ol class="cr-migliori">${podi.map((p, i) => `<li class="${i < 3 ? `m${i + 1}` : ''}"><i>${i + 1}</i>${voltoGiocatore(p.volto, p.nome)}<b>${esc(p.nome)}</b><span>${n(p.podi)}<small> podi, ${n(p.primi)} da primo</small></span></li>`).join('')}</ol>` : '<p class="cr-vuoto">Ancora nessuno</p>'}</div>
-      ${primi('vittorie', 'Vittorie contro i piloti', 'vinte')}
-      ${primi('gare', 'I più assidui', 'gare')}
-    </section>
-    ${nuovo ? `<section class="cr-due">
-      ${barre('A che ora si gioca', ore, '#f0a400', { nome: (g) => `ore ${g}`, quanti: 'tempi e risultati, ora di Lecco', fine: 'ore 23' })}
-      ${barre('In che giorno', sett, '#2f9e6b', { nome: (g) => g, quanti: 'tempi e risultati', fine: 'dom' })}
-    </section>` : ''}
-    <section class="cr-due">
-      ${barre('Piloti nuovi', d.giorni.map((x) => ({ g: x.g, v: x.nuovi })), '#e6002e')}
-      ${barre('Tempi mandati', d.giorni.map((x) => ({ g: x.g, v: x.tempi + x.risultati })), '#1f9bff')}
-    </section>
-    <section class="cr-due">
-      <div class="cr-scheda"><h2>Gare</h2><div class="cr-largo"><table class="cr-tabella"><thead><tr><th>Gara</th><th class="num">Piloti</th><th class="num">Record</th><th>Di</th><th>Ultimo tempo</th></tr></thead><tbody>
-        ${d.gare.map((g) => { const x = GARE.get(g.gara); return `<tr><td><i style="background:${x?.colore ?? '#555'}">${x?.numero ?? ''}</i>${esc(x?.nome ?? g.gara)}</td><td class="num">${n(g.piloti)}</td><td class="num">${tempo(Number(g.record))}</td><td>${esc(g.di)}</td><td>${fa(g.ultimo)}</td></tr>` }).join('') || '<tr><td colspan="5">Ancora nessun tempo</td></tr>'}
-      </tbody></table></div></div>
-      <div class="cr-scheda"><h2>Auto più usate</h2><ol class="cr-lista">${d.auto.map((a) => `<li><span>${esc(AUTO[a.auto as Forma]?.nome ?? a.auto)}</span><i style="--k:${a.volte / autoMax}"></i><b>${n(a.volte)}</b></li>`).join('') || '<li>Ancora nessuna</li>'}</ol>
-        <h2>Meteo scelto</h2><ol class="cr-lista">${meteo.map(([m, v]) => `<li><span>${esc(m)}</span><i style="--k:${v / (meteo[0]?.[1] || 1)}"></i><b>${n(v)}</b></li>`).join('') || '<li>Ancora nessuno</li>'}</ol>
-        ${livelli.length ? `<h2>Livello delle gare contro i piloti</h2>${lista(livelli, livMax, '#e6002e')}` : ''}
-        ${d.coppe?.length ? `<h2>Coppe finite <small>e vinte</small></h2><ol class="cr-lista">${d.coppe.map((c) => `<li><span>${esc(COPPE[c.coppa] ?? c.coppa)}</span><i style="--k:${c.finite / Math.max(1, ...d.coppe!.map((x) => x.finite))};--c:#d9a21b"></i><b>${n(c.finite)} · ${n(c.vinte)}</b></li>`).join('')}</ol>` : ''}
-        <h2>Gare mai corse <small>${mai.length}</small></h2>${mai.length ? `<p class="cr-mai">${mai.map((g) => `<span style="--c:${g.colore}"><i>${g.numero}</i>${esc(g.nome)}</span>`).join('')}</p>` : '<p class="cr-vuoto">Tutte hanno almeno un tempo</p>'}
-        <h2>Sfide del giorno</h2><ol class="cr-lista">${d.sfide.map((s) => `<li><span>Sfida ${s.giorno}</span><i style="--k:${s.piloti / Math.max(1, ...d.sfide.map((x) => x.piloti))}"></i><b>${n(s.piloti)}</b></li>`).join('') || '<li>Ancora nessuna</li>'}</ol></div>
-    </section>
-    <section class="cr-scheda cr-recupero"><h2>Recupera un pilota</h2>
-      <p>Per chi ha perso il pilota (telefono nuovo, dati cancellati). Scrivi il nome: esce un codice usa e getta, valido 7 giorni. Mandalo solo a lui: nel gioco apre «Il tuo pilota», poi «Hai perso il pilota? Recuperalo», e scrive il nome e il codice.</p>
-      <form class="cr-recupera"><input type="text" name="n" placeholder="Nome del pilota" aria-label="Nome del pilota" required minlength="2" maxlength="16" autocomplete="off"><button>Crea il codice</button></form>
-      <p class="cr-codice" role="status"></p></section>
-    <section class="cr-scheda cr-piloti"><div class="cr-capo"><h2>Tutti i piloti <small>${n(d.elenco.length)}</small></h2><input type="search" placeholder="Cerca un nome" aria-label="Cerca un pilota"></div>
-      <div class="cr-scorre"><table class="cr-tabella"><thead><tr>${[['nome', 'Pilota'], ['visto', 'Ultima volta'], ['creato', 'Iscritto'], ['gare', 'Gare'], ['record', 'Record'], ['punti', 'Punti'], ['vittorie', 'Vittorie'], ['sfide', 'Sfide'], ['auto', 'Auto preferita']].map(([k, t]) => `<th data-k="${k}" class="${['gare', 'record', 'punti', 'vittorie', 'sfide'].includes(k) ? 'num' : ''}" tabindex="0" aria-sort="none">${t}</th>`).join('')}</tr></thead><tbody></tbody></table></div></section>`
+    <nav class="cr-schede" role="tablist">${SCHEDE.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="p-${k}" aria-selected="${k === inizio}" tabindex="${k === inizio ? 0 : -1}" data-s="${k}">${t}${k === 'piloti' ? ` <small>${n(d.piloti)}</small>` : ''}</button>`).join('')}</nav>
+    ${SCHEDE.map(([k]) => `<div class="cr-pannello" role="tabpanel" id="p-${k}" aria-labelledby="tab-${k}" ${k === inizio ? '' : 'hidden'}>${pannelli[k]}</div>`).join('')}`
 
-  // l'elenco: si cerca e si ordina per colonna
-  let chiave: keyof Pilota = 'visto', su = false, filtro = ''
+  // le schede: clic, frecce, e l'indirizzo ricorda dove si era
+  const tabs = [...radice.querySelectorAll<HTMLButtonElement>('.cr-schede button')]
+  const apri = (k: Scheda, fuoco = false) => {
+    tabs.forEach((t) => { const si = t.dataset.s === k; t.setAttribute('aria-selected', String(si)); t.tabIndex = si ? 0 : -1; if (si && fuoco) t.focus() })
+    radice.querySelectorAll<HTMLElement>('.cr-pannello').forEach((p) => { p.hidden = p.id !== `p-${k}` })
+    history.replaceState(null, '', `#${k}`)
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => apri(t.dataset.s as Scheda))
+    t.addEventListener('keydown', (e) => { const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (j > -9) { e.preventDefault(); apri(tabs[(j + tabs.length) % tabs.length].dataset.s as Scheda, true) } })
+  })
+  if (!SCHEDE.some(([k]) => k === inizio)) apri('oggi')
+
+  // l'elenco: si cerca, si filtra e si ordina per colonna
+  let chiave: keyof Pilota = 'visto', su = false, filtro = '', quali = ''
   const corpo = radice.querySelector('.cr-piloti tbody')!
+  const giorniDa = (s: string) => (Date.now() - new Date(s).getTime()) / 86400000
+  const scelti = () => d.elenco.filter((p) => (!filtro || p.nome.toLowerCase().includes(filtro)) && (
+    !quali ? true : quali === 'via' ? giorniDa(p.visto) > 30 : quali === 'nuovi' ? giorniDa(p.creato) <= 7 : quali === 'zero' ? !p.gare && !p.punti && !p.sfide : giorniDa(p.visto) <= Number(quali)))
   const disegna = () => {
-    const l = d.elenco.filter((p) => !filtro || p.nome.toLowerCase().includes(filtro)).sort((a, b) => {
+    const l = scelti().sort((a, b) => {
       const x = a[chiave] ?? '', y = b[chiave] ?? ''
       return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'it')) * (su ? 1 : -1)
     })
     corpo.innerHTML = l.map((p) => `<tr><td class="cr-chi">${voltoGiocatore(p.volto, p.nome)}<b>${esc(p.nome)}</b></td><td>${fa(p.visto)}</td><td>${data(p.creato)}</td><td class="num">${n(p.gare)}</td><td class="num">${n(p.record)}</td><td class="num">${n(p.punti)}</td><td class="num">${n(p.vittorie)}</td><td class="num">${n(p.sfide)}</td><td>${esc(p.auto ? AUTO[p.auto as Forma]?.nome ?? p.auto : '')}</td></tr>`).join('') || '<tr><td colspan="9">Nessuno</td></tr>'
+    radice.querySelector('.cr-quanti')!.textContent = l.length === d.elenco.length ? n(l.length) : `${n(l.length)} di ${n(d.elenco.length)}`
     radice.querySelectorAll<HTMLElement>('.cr-piloti th').forEach((th) => th.setAttribute('aria-sort', th.dataset.k === chiave ? (su ? 'ascending' : 'descending') : 'none'))
   }
   radice.querySelectorAll<HTMLElement>('.cr-piloti th').forEach((th) => {
@@ -184,7 +262,21 @@ function mostra(d: Dati, password: string) {
     th.addEventListener('click', ordina); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ordina() } })
   })
   radice.querySelector<HTMLInputElement>('.cr-piloti input')!.addEventListener('input', (e) => { filtro = (e.target as HTMLInputElement).value.trim().toLowerCase(); disegna() })
+  radice.querySelector<HTMLSelectElement>('.cr-piloti select')!.addEventListener('change', (e) => { quali = (e.target as HTMLSelectElement).value; disegna() })
   disegna()
+
+  // le gare: una riga si apre coi primi tempi
+  radice.querySelectorAll<HTMLElement>('.cr-gare tr[data-n]').forEach((tr) => {
+    const giro = () => { const det = radice.querySelector<HTMLElement>(`.cr-dettaglio[data-di="${tr.dataset.n}"]`)!; det.hidden = !det.hidden; tr.setAttribute('aria-expanded', String(!det.hidden)) }
+    tr.addEventListener('click', giro); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); giro() } })
+  })
+  // i file da scaricare
+  const quando = new Date().toISOString().slice(0, 10), giorno = (s: string) => s ? new Date(s).toLocaleString('it-IT') : ''
+  radice.querySelectorAll('.cr-csv').forEach((b) => b.addEventListener('click', () => scaricaCsv(`piloti-${quando}.csv`, [['Pilota', 'Iscritto', 'Ultima volta', 'Gare', 'Record', 'Punti', 'Vittorie', 'Sfide', 'Auto preferita'],
+    ...(b.closest('.cr-piloti') ? scelti() : d.elenco).map((p) => [p.nome, giorno(p.creato), giorno(p.visto), p.gare, p.record, p.punti, p.vittorie, p.sfide, p.auto ? AUTO[p.auto as Forma]?.nome ?? p.auto : ''])])))
+  radice.querySelectorAll('.cr-csv-gare').forEach((b) => b.addEventListener('click', () => scaricaCsv(`gare-${quando}.csv`, [['Numero', 'Gara', 'Piloti a cronometro', 'Finite contro i piloti', 'Vinte', 'Record', 'Di', 'Ultimo tempo'],
+    ...gare.map((g) => [g.numero, g.nome, g.piloti, g.finite, g.vinte, g.record !== null ? tempo(g.record) : '', g.di, giorno(g.ultimo ?? '')])])))
+  radice.querySelector('.cr-csv-giorni')!.addEventListener('click', () => scaricaCsv(`giorni-${quando}.csv`, [['Giorno', 'Piloti nuovi', 'Tempi', 'Risultati'], ...d.giorni.map((x) => [x.g.slice(0, 10), x.nuovi, x.tempi, x.risultati])]))
 
   // il valore delle barre al passaggio
   radice.querySelectorAll<HTMLElement>('.cr-tela').forEach((tela) => {
@@ -220,6 +312,20 @@ function mostra(d: Dati, password: string) {
   radice.querySelector('.cr-esci')!.addEventListener('click', () => { sessionStorage.removeItem(SESSIONE); accesso() })
 }
 
+/** Dentro una gara: i numeri e i primi cinque tempi (a cronometro), o perché mancano. */
+function dettaglioGara(g: { ids: string[]; piloti: number; finite: number; vinte: number }, d: Dati) {
+  const tempi = g.ids.flatMap((id) => d.primi?.[id] ?? []).sort((a, b) => a.tempo - b.tempo).slice(0, 5)
+  const vittorie = g.finite ? `Contro i piloti: finita ${n(g.finite)} volte, vinta ${n(g.vinte)} (${Math.round((g.vinte / g.finite) * 100)}%).` : 'Contro i piloti: ancora nessuno.'
+  const lista = !d.primi ? '<p class="cr-nota">Rilancia cruscotto.sql per vedere i primi tempi.</p>' : tempi.length ? `<ol class="cr-podio">${tempi.map((t, i) => `<li><i>${i + 1}</i><b>${esc(t.nome)}</b><span>${tempo(Number(t.tempo))}</span><small>${esc(AUTO[t.auto as Forma]?.nome ?? t.auto ?? '')} · ${esc(t.meteo ?? '')} · ${fa(t.quando)}</small></li>`).join('')}</ol>` : ''
+  return `<div class="cr-dentro"><p class="cr-nota">A cronometro: ${n(g.piloti)} piloti. ${vittorie}</p>${lista}</div>`
+}
+
+/** I primi otto piloti dell'elenco, con quando: per vedere al volo chi c'è. */
+function ultimiVisti(l: Pilota[], k: 'visto' | 'creato' = 'visto') {
+  const primi = (k === 'visto' ? [...l].sort((a, b) => b.visto.localeCompare(a.visto)) : l).slice(0, 8)
+  return primi.length ? `<ol class="cr-migliori">${primi.map((p) => `<li><i></i>${voltoGiocatore(p.volto, p.nome)}<b>${esc(p.nome)}</b><span><small>${fa(p[k])}</small></span></li>`).join('')}</ol>` : '<p class="cr-vuoto">Ancora nessuno</p>'
+}
+
 function STILE() {
   return `
 @font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url('./fonts/barlow-condensed-latin-600-normal.woff2') format('woff2'); font-display: swap; }
@@ -238,7 +344,7 @@ button:hover { background: #3a3f4c; }
 .cr-entra label { display: grid; gap: 4px; } .cr-entra input, .cr-capo input { font: inherit; padding: 10px 12px; border: 2px solid var(--riga); background: var(--lastra); color: var(--testo); }
 .cr-entra button { background: #e6002e; font-weight: 800; font-size: 20px; } .cr-errore { color: #ff8a8a !important; } .cr-attesa { margin-top: 30vh; text-align: center; color: var(--tenue); }
 .cr-testa { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; } .cr-testa span { margin-right: auto; color: var(--tenue); }
-.cr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.cr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
 .cr-tile { display: grid; align-content: start; gap: 2px; padding: 14px 16px; background: var(--lastra); }
 .cr-tile strong { font: italic 900 44px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; } .cr-tile span { font-weight: 800; } .cr-tile small { color: var(--tenue); font-size: 14px; }
 .cr-due { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 8px; margin-bottom: 8px; }
@@ -277,6 +383,19 @@ details { margin-top: 8px; color: var(--tenue); } details table { margin-top: 6p
 .cr-mai i { display: inline-grid; place-items: center; min-width: 22px; height: 20px; background: var(--c); color: #fff; font: italic 900 14px/1 'Barlow Condensed', sans-serif; font-style: normal; } .cr-lista b { text-align: right; font-variant-numeric: tabular-nums; }
 .cr-capo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .cr-capo h2 { margin: 0; }
 .cr-scorre { max-height: 70vh; overflow: auto; margin-top: 10px; }
+.cr-schede { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; margin: 0 0 12px; padding: 6px 0; background: var(--fondo); overflow-x: auto; scrollbar-width: none; }
+.cr-schede button { flex: none; padding: 9px 14px; background: var(--lastra); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+.cr-schede button[aria-selected=true] { background: #e6002e; } .cr-schede small { color: inherit; opacity: 0.75; }
+.cr-avvisi { display: grid; gap: 4px; margin-bottom: 8px; } .cr-avvisi p { margin: 0; padding: 10px 14px; background: #3a2a05; border-left: 4px solid #f0a400; }
+code { font-family: ui-monospace, monospace; font-size: 0.9em; background: #262a33; padding: 0 4px; }
+.cr-tre { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; margin-bottom: 8px; }
+.cr-filtri { display: flex; flex-wrap: wrap; gap: 8px; } .cr-filtri select { font: inherit; padding: 9px 10px; border: 2px solid var(--riga); background: var(--lastra); color: var(--testo); }
+.cr-spenta td { color: var(--tenue); } .cr-apre { cursor: pointer; } .cr-apre:hover td { background: #22262e; } .cr-apre[aria-expanded=true] td { background: #262a33; }
+.cr-dettaglio td { white-space: normal; background: #15171c; } .cr-dentro { padding: 4px 4px 10px; }
+.cr-podio { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; } .cr-podio li { display: grid; grid-template-columns: 22px minmax(90px, 160px) 80px 1fr; gap: 10px; align-items: baseline; }
+.cr-podio i { color: var(--tenue); font-style: italic; font-weight: 900; } .cr-podio span { font-variant-numeric: tabular-nums; font-weight: 800; } .cr-podio small { color: var(--tenue); } .cr-nota { color: var(--tenue); margin: 6px 0 0; }
+.cr-bottoni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .cr-promemoria { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--tenue); } .cr-promemoria b { color: var(--testo); }
+.cr-pannello > section:last-child { margin-bottom: 0; }
 @media (max-width: 640px) { .cr-migliori li:nth-child(n+6) { display: none; } .cr-tile strong { font-size: 36px; } .cr-tabella td, .cr-tabella th { padding: 6px; } h1 { font-size: 32px; } }
 @media (forced-colors: active) { .cr-lista i { forced-color-adjust: none; } }
 `
