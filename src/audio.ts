@@ -586,6 +586,36 @@ export class Audio {
     o.connect(g).connect(this.gioco); o.start(t); o.stop(t + dura + 0.03)
   }
 
+  /** Il clacson vinto in officina (premi.ts). Passa dal canale dei menu, così nell'officina si prova.
+   *  Come quelli veri: un disco che vibra (onda quadra ricca di armoniche) chiuso in una tromba che fa risuonare
+   *  fra 1 e 3 kHz. Due toni a 410 e 510 Hz, una terza maggiore come le coppie vendute per le auto; quello da
+   *  camion è aria in tre trombe, più basse e impastate; quello antico sale di tono mentre il disco prende la corsa. */
+  clacson(tipo: string) {
+    const ctx = this.ctx
+    if (!ctx || !this.pronto) return
+    const t = ctx.currentTime
+    const suona = (f: number[], da: number, dura: number, onda: OscillatorType, vol: number, tromba: number, fino = 1) => {
+      const g = ctx.createGain(), bp = ctx.createBiquadFilter(), eco = ctx.createBiquadFilter()
+      bp.type = 'bandpass'; bp.frequency.value = tromba; bp.Q.value = 0.9
+      eco.type = 'peaking'; eco.frequency.value = tromba * 2.3; eco.Q.value = 2; eco.gain.value = 5
+      g.gain.setValueAtTime(0, t + da); g.gain.linearRampToValueAtTime(vol, t + da + 0.018)
+      g.gain.setValueAtTime(vol, t + da + dura - 0.05); g.gain.linearRampToValueAtTime(0, t + da + dura)
+      for (const x of f) {
+        const o = ctx.createOscillator(); o.type = onda
+        o.frequency.setValueAtTime(x * (fino < 1 ? fino : 1), t + da)
+        if (fino !== 1) o.frequency.exponentialRampToValueAtTime(x, t + da + dura * 0.45)
+        o.detune.value = (Math.random() - 0.5) * 8
+        o.connect(bp); o.start(t + da); o.stop(t + da + dura + 0.05)
+      }
+      bp.connect(eco).connect(g).connect(this.ui)
+    }
+    if (tipo === 'acuto') { suona([620, 780], 0, 0.11, 'square', 0.2, 1900); suona([620, 780], 0.17, 0.2, 'square', 0.2, 1900) }
+    else if (tipo === 'antico') { suona([170], 0, 0.16, 'sawtooth', 0.3, 700, 0.75); suona([330], 0.19, 0.5, 'sawtooth', 0.3, 800, 0.55) }
+    else if (tipo === 'camion') suona([233, 294, 349], 0, 1.05, 'sawtooth', 0.2, 650)
+    else if (tipo === 'melodia') [392, 523, 659, 784, 659, 784].forEach((f, i) => suona([f, f * 1.005], i * 0.14, i === 5 ? 0.42 : 0.12, 'square', 0.15, 1500))
+    else suona([410, 510], 0, 0.5, 'square', 0.22, 1400)
+  }
+
   campanella() {
     this.nota(1318, 1.2, 'sine', 0.22)
     this.nota(1976, 0.9, 'sine', 0.09)

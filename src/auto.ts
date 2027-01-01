@@ -77,6 +77,9 @@ export interface Aspetto {
   /** i pezzi vinti (pezzi.ts): la tinta dei cerchi, e quale oggetto sul tetto */
   cerchi: { value: THREE.Vector4 }
   tetto: string
+  /** il colore dei fari (pezzi.ts), e fino a quando accenderli per farli vedere nel menu (performance.now) */
+  fari: { value: THREE.Color }
+  provaFari: number
   /** la vernice speciale: 0 di serie, 1 opaca, 2 metallizzata, 3 cangiante, 4 cromata, 5 sfumata, e il suo secondo colore */
   finitura: { value: THREE.Vector4 }
   numero: { value: THREE.Texture | null }
@@ -317,7 +320,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
   })
 
   const aspetto: Aspetto = {
-    sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, stemma: { value: 0 }, cerchi: { value: new THREE.Vector4(0, 0, 0, 0) } /* w 0: nessuna tinta finché pezzi.ts non monta i cerchi vinti */, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
+    sporco: { value: 0 }, fari: { value: new THREE.Color(1, 0.95, 0.86) }, provaFari: 0, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, stemma: { value: 0 }, cerchi: { value: new THREE.Vector4(0, 0, 0, 0) } /* w 0: nessuna tinta finché pezzi.ts non monta i cerchi vinti */, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
     molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true, botta: 0 },
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },
@@ -417,7 +420,7 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
     sporco: a.aspetto.sporco, addosso: a.aspetto.addosso, ammacchi: a.aspetto.ammacchi, livrea: a.aspetto.livrea,
     luceA: { value: q(D.luci.davanti[0]) }, luceB: { value: q(D.luci.davanti[1]) }, luceD: { value: q(D.luci.dietro) },
     disegna: { value: new THREE.Vector2(D.luci.disegna === 'entrambe' ? 1 : 0, D.luci.disegna ? 1 : 0) },
-    accese: { value: new THREE.Vector4() }, frecciaSD: { value: new THREE.Vector2() },
+    accese: { value: new THREE.Vector4() }, coloreFari: a.aspetto.fari, frecciaSD: { value: new THREE.Vector2() },
     lunga: { value: M.L }, zLuce: { value: D.luci.fino ?? 99 }, alta: { value: M.H },
     numero: a.aspetto.numero, finitura: a.aspetto.finitura, neon: a.aspetto.neon, oraNeon: a.aspetto.ora,
     numTetto: { value: new THREE.Vector4(D.tetto[0], D.tetto[1], 0, a.numero > 0 ? 1 : 0) },
@@ -450,7 +453,7 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         uniform float oraNeon;
         float spH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
         float spR(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(spH(i), spH(i + vec2(1.0, 0.0)), f.x), mix(spH(i + vec2(0.0, 1.0)), spH(i + 1.0), f.x), f.y); }
-        uniform vec4 luceA, luceB, luceD, accese, numTetto, numPorta;
+        uniform vec4 luceA, luceB, luceD, accese, numTetto, numPorta; uniform vec3 coloreFari;
         uniform vec2 disegna, frecciaSD;
         uniform sampler2D numero, stemmaT;
         uniform float stemma;
@@ -561,7 +564,7 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
         if (vPos.z > lunga * 0.1 && vNor.z > -0.2) {
           float k = max(riquadro(luceA), riquadro(luceB)) * nonVernice;
           float acceso = max(smoothstep(0.12, 0.5, lum), disegna.x * riquadro(luceA));
-          totalEmissiveRadiance += vec3(1.0, 0.95, 0.86) * k * acceso * accese.x * 0.9;
+          totalEmissiveRadiance += coloreFari * k * acceso * accese.x * 0.9;
           float lato = vPos.x > 0.0 ? frecciaSD.x : frecciaSD.y;
           totalEmissiveRadiance += vec3(1.0, 0.36, 0.02) * riquadro(luceA) * max(nonVernice, disegna.x) * step(luceA.x, abs(vPos.x)) * lato;
         } else if (vPos.z < -lunga * 0.4 && vNor.z < 0.2) {

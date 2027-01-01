@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { AIUTI, aiutiDi, Assistenza, LIVELLI, Ritorno, type Livello } from './assistenza'
 import { chiusura, Audio } from './audio'
 import { ammacca, AUTO, caricaAuto, COLORI_AUTO, congeda, creaAuto, pulisci, trameLeggere, trameAStrisce, trattieniAuto, vesti, vivi, type Forma, type ModelloAuto } from './auto'
+import { Scie } from './scie'
 import { alternaSchermoIntero, Ingressi, schermoInteroPossibile, telefono as èTelefono } from './comandi'
 import { Effetti, Fluidità } from './effetti'
 import { apriImpostazioni, condividi, frenataAutomatica, gasAutomatico, livelloScelto, menoMovimento } from './impostazioni'
@@ -958,8 +959,22 @@ class Gioco {
     vesti(this.io.modello, l?.vinta ? l : null, this.io.colore)
     const pezzi = this.giorno ? {} : montati()
     monta(this.io.modello, pezzi); this.fumoMio = pezzi.fumo?.valore; this.fiammeMie = pezzi.fiamme?.valore
+    this.clacsonMio = pezzi.clacson?.valore; this.scieMie = pezzi.scie?.valore
+    this.ingressi.clacson = !!this.clacsonMio; this.ingressi.vesti()
   }
   private fiammeMie: string | undefined
+  /** il clacson montato (premi.ts), e l'ultima volta che ha suonato: non più di due volte al secondo */
+  private clacsonMio: string | undefined
+  /** le scie luminose montate, e chi le disegna (una per scena: cambia con la tappa) */
+  private scieMie: string | undefined
+  private scie: { s: Scie; dove: THREE.Scene } | null = null
+  private ultimoClacson = 0
+  private suonaClacson(prova = false) {
+    const ora = performance.now()
+    if (!this.clacsonMio || ora - this.ultimoClacson < 450) return
+    if (!prova && !(this.stato === 'corsa' || this.stato === 'via' || this.stato === 'arrivo')) return
+    this.ultimoClacson = ora; this.audio.clacson(this.clacsonMio)
+  }
   private marciaPrima = 1
   private fiammata() {
     if (!this.fiammeMie) return
@@ -975,7 +990,8 @@ class Gioco {
   }
   private vociLivree(): VoceIndice[] { return [...this.indice, ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore })), ...COPPE.map((c) => ({ id: c.id, nome: c.nome, numero: 100 + c.numero, colore: ORO })), BLUCELESTE].sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99)) }
 
-  private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada' | 'radio') {
+  private azione(a: 'ricomincia' | 'vista' | 'pausa' | 'audio' | 'strada' | 'radio' | 'clacson') {
+    if (a === 'clacson') { this.suonaClacson(); return }
     // in diretta la corsa non si ferma e non si rifà da soli
     if (this.diretta && (this.stato === 'corsa' || this.stato === 'via' || this.stato === 'arrivo') && (a === 'ricomincia' || a === 'pausa')) { if (a === 'pausa' && !document.hidden && this.stato !== 'arrivo') this.chiediUscita(); return }
     if (this.intro) { if (a !== 'pausa' || !document.hidden) { this.intro.finita = true; return } this.togliIntro() }
@@ -1200,6 +1216,11 @@ class Gioco {
     if (!this.landing) this.suoni(dt)
     if (inCorsa || this.stato === 'via' || this.stato === 'settore') this.aggiornaHud(this.audio.marcia, dt)
     this.meteo.aggiorna(fermo ? 0 : dt, this.camera, this.tutti.map((c) => ({ auto: c.auto, modello: c.modello, mio: c === this.io })), this.vista, this.stato !== 'menu')
+    if (this.io && (this.scieMie || this.scie)) {
+      const sc = this.scena.scena
+      if (this.scie?.dove !== sc) this.scie = { s: new Scie(sc), dove: sc }
+      this.scie.s.aggiorna(fermo ? 0 : dt, this.io.modello, this.scieMie, this.meteo.buio, this.camera)
+    }
     if (!this.renderer.shadowMap.autoUpdate && this.renderer.shadowMap.enabled && this.scena.sole.shadow.intensity > 0) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
     this.effetti.disegna(dt)
     if (this.replay?.video?.rec.attivo) this.replay.video.rec.fotogramma()
@@ -2132,7 +2153,7 @@ class Gioco {
       coppa: (id) => void this.entraCoppa(id ?? ultimaCoppa().id),
       parti: () => chiediPilota(this.ui, { classifica: conClassifica }, () => void this.via(true)),
       qualifica: (si) => { this.conQualifica = si; memoria.scrivi('giro.qualifica', si ? 'si' : 'no') },
-      officina: (poi) => apriOfficina(this.ui, this.vociLivree(), this.io.colore, this.pista.dati.colore, (f) => { if (f === 'colore') { this.colore = memoria.leggi('giro.colore')!; this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.preparaCorsa() } this.vestiIo(); if (f === 'fumo') this.provaFumo(); if (f === 'fiamme') for (const t of [0, 180, 420]) setTimeout(() => { if (this.stato === 'menu') this.fiammata() }, t) }, poi),
+      officina: (poi) => apriOfficina(this.ui, this.vociLivree(), this.io.colore, this.pista.dati.colore, (f) => { if (f === 'colore') { this.colore = memoria.leggi('giro.colore')!; this.io.colore = COLORI_AUTO[this.colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.preparaCorsa() } this.vestiIo(); if (f === 'fumo') this.provaFumo(); if (f === 'clacson') this.suonaClacson(true); if (f === 'fari') this.io.modello.aspetto.provaFari = performance.now() + 2500; if (f === 'fiamme') for (const t of [0, 180, 420]) setTimeout(() => { if (this.stato === 'menu') this.fiammata() }, t) }, poi),
       premi: () => premiVinti(this.vociLivree()),
       premiTutti: () => premiTutti(this.vociLivree()),
       impostazioni: () => apriImpostazioni(this.ui, this.ingressi, () => this.rileggiVista()),
