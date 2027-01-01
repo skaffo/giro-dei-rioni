@@ -373,6 +373,9 @@ corre a mezza costa fino a Tremenico (9,9 km, da 268 a 845 m; la galleria resta 
 (gara 36) sale da Bellano per la provinciale 66 a Vendrogno e attraversa la Muggiasca fino a San Martino, sopra la Valsassina (15,4 km, da 290 a 999 m).
 **Brivio – Paderno** (gara 37) scende lungo l'Adda per Arlate, Imbersago e Robbiate fino alla testa del ponte San Michele (7,6 km).
 **Galbiate – Campsirago** (gara 38) va da Galbiate per Villa Vergano ed Ello a Colle Brianza e sulla strada del colle fino a Campsirago (11 km).
+**Il ramo del lago** (gara 39) è la più lunga: tutta la sponda est del ramo di Lecco sulla strada vecchia, a pelo d'acqua, dal lungolago
+di Lecco ad Abbadia, Mandello, Lierna, Varenna, Bellano, Dervio e Dorio fino a Colico (30,8 km in dieci settori). Le gallerie della
+sponda (fra Lecco e Abbadia, dopo Olcio, prima di Fiumelatte, fra Varenna e Bellano, fra Bellano e Dervio) non si corrono: la gara riparte all'uscita.
 Per trovare le gallerie e dove cade ogni luogo lungo il percorso serve la geometria vera dei tratti coperti (`road_flags` di Overture, con `between`).
 ```
 python3 scripts/piste-rioni.py --scarica --riquadro 9.27,46.0,9.42,46.145 --cache ~/.cache/giro-alto __nessuna__      # colico-*, valvarrone-*, vendrogno-*
@@ -1187,5 +1190,5 @@ Proponile come aggiunte piccole e provabili, una alla volta:
 - `scripts/film.mjs` gira nel gioco vero le scene dell'elenco `SCENE` e monta `public/landing/film-largo.mp4`, `film-alto.mp4`, le copertine e
   `src/film.json`: quindici tracciati diversi, tre secondi l'uno. Con `SITO=http://localhost:5198` gira su una copia compilata (`vite preview`), così si può
   continuare a lavorare sul codice. Con `provini` fa solo due fotogrammi per scena, per scegliere i posti prima di girare.
-- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 38 gare;
+- `index.html` ha titolo, descrizione, Open Graph, dati strutturati (`VideoGame`) e un testo per chi non ha JavaScript con le 39 gare;
   la mappa del sito è `public/sitemap.xml`. Se cambiano il numero o i nomi delle gare vanno aggiornati anche lì.
