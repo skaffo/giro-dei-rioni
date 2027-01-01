@@ -1878,3 +1878,22 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .invito-schermo .no { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: #fff; font-size: 18px; }
 @media (orientation: portrait) { .invito-schermo { left: 10px; right: 10px; top: auto; bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 64px); } }
 @media (orientation: landscape) and (max-height: 540px) { .invito-schermo.android { left: 24vw; right: auto; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); max-width: 34vw; padding: 4px; gap: 2px; } .invito-schermo.android span { display: none; } .invito-schermo.android .si { font-size: 15px; padding: 0 12px; white-space: nowrap; } .invito-schermo.android .no { width: 40px; } }
+
+/* i piloti della presentazione si aprono: la scheda */
+.l-piloti li > button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.l-piloti li > button:hover .volto, .l-piloti li > button:focus-visible .volto { transform: translateY(-4px); } .l-piloti li > button .volto { transition: transform 0.2s; }
+.pilota-grande .foglio { position: relative; width: min(900px, 94vw); max-width: none; max-height: 94vh; padding: 0; overflow: auto; background: #fff; color: var(--nero); }
+.pilota-grande .chiudi { position: absolute; z-index: 2; top: 0; right: 0; }
+.pg-capo { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; padding: 22px 60px 22px 24px; background: var(--tuta); color: #fff; }
+.pg-capo .volto { width: 150px; height: 150px; display: block; }
+.pg-capo small { font: 600 18px var(--testo); text-shadow: 0 1px 3px rgba(0,0,0,.45); } .pg-capo b { display: block; font: italic 900 clamp(36px, 5vw, 58px)/0.95 var(--titoli); text-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.pg-capo q { display: block; margin-top: 8px; font: italic 600 19px/1.3 var(--testo); text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.pg-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px 34px; padding: 10px 24px 24px; }
+.pg-corpo h3 { margin: 16px 0 8px; font: italic 900 22px var(--titoli); } .pg-corpo p { margin: 0 0 6px; font: 500 17px/1.35 var(--testo); }
+.pg-corpo .dote small { color: var(--grigio); } .pg-corpo .dote i { filter: invert(1); } .pg-corpo .dote { grid-template-columns: 96px 1fr; }
+.pg-frase { font-style: italic !important; color: #3b4049; } .pg-nota { color: var(--grigio); }
+.pg-garage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pg-garage li { background: #eef0f3; padding: 6px 8px 8px; } .pg-garage img { width: 100%; height: auto; display: block; }
+.pg-garage b { display: block; font: 800 17px/1.1 var(--testo); } .pg-garage small { font: 500 14px var(--testo); color: var(--grigio); }
+@media (max-width: 700px) { .pg-capo { grid-template-columns: 96px 1fr; gap: 14px; padding: 16px 52px 16px 16px; } .pg-capo .volto { width: 96px; height: 96px; } .pg-capo q { font-size: 16px; } .pg-corpo { grid-template-columns: 1fr; padding: 4px 16px 18px; } }
+.pilota-grande .pg-corpo .doti { display: grid; }
