@@ -864,6 +864,8 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
   da cui le armoniche di ordine metà. Poi tubo di scarico risonante, marmitta, aspirazione, rumore di
   combustione che cresce col gas, borbottio e scoppiettii in rilascio, formanti della carrozzeria, saturazione
   morbida. Ogni forma ha cilindri, giri massimi, rapporti e timbro suoi.
+- **Partenza:** al verde il motore sale al volume pieno in tre secondi, con gli acuti della frizione che slitta smorzati; il semaforo suona
+  piano, più grave e con l'attacco morbido. Il mix in gara sta intorno a −20 dBFS e non tocca più il limitatore (misurato con la registrazione dell'uscita).
 - **Giri e marce:** la fisica dà solo la velocità; `Cambio` ricava giri e marcia (4 marce, frizione che slitta
   in partenza, taglio del gas in cambiata, colpo di gas in scalata, limitatore). La marcia del cruscotto è questa.
 - **Contorno:** stridio su asfalto, raspare e battito dei cubetti sul porfido (`fondo` della tappa), vento,
