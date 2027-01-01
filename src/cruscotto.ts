@@ -46,7 +46,7 @@ interface Dati {
 }
 type Tipo = 'telefono' | 'tablet' | 'computer'
 interface Sospetto { pilota: number; nome: string; volto: string; gara: string; tempo: number; auto: string; meteo: string; quando: string; kmh: number; altri: number; secondo: number | null; gare: number; creato: string }
-const COPPE: Record<string, string> = { 'coppa-lago': 'Coppa del Lago', 'coppa-ferro': 'Coppa del Ferro', 'coppa-monti': 'Coppa dei Monti', 'coppa-resegone': 'Coppa del Resegone', 'coppa-territorio': 'Coppa del Territorio', 'coppa-rioni': 'Gran Giro dei Rioni', 'coppa-lario': 'Coppa del Lario', 'coppa-valsassina': 'Coppa della Valsassina', 'coppa-brianza': 'Coppa della Brianza', 'coppa-adda': 'Coppa dell’Adda' }
+const COPPE: Record<string, string> = { 'coppa-lago': 'Coppa del Lago', 'coppa-ferro': 'Coppa del Ferro', 'coppa-monti': 'Coppa dei Monti', 'coppa-resegone': 'Coppa del Resegone', 'coppa-territorio': 'Coppa del Territorio', 'coppa-rioni': 'Gran Giro dei Rioni', 'coppa-lario': 'Coppa del Lario', 'coppa-valsassina': 'Coppa della Valsassina', 'coppa-brianza': 'Coppa della Brianza', 'coppa-adda': 'Coppa dell’Adda', 'coppa-ramo': 'Coppa del Ramo' }
 const GIORNI = ['', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
 
 const radice = document.getElementById('cruscotto')!

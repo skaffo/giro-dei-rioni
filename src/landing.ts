@@ -120,7 +120,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
             <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : aDove(esc(t.nome))}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
     ${fasciaLanding(suColore)}
-    <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Dieci coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
+    <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Undici coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       <div>${COPPE.map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></section>
     <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo. Tocca un pilota per la sua scheda: come guida, cosa dice e il suo garage.</p>
       ${bottoneMio('l-mio')}
