@@ -416,6 +416,7 @@ export class Audio {
    * `tempo` serve solo alle prove con OfflineAudioContext (altrimenti è l'ora del contesto).
    */
   private sgasataDa = 0
+  private mioVerde = 1
   private dopoVerde = 1
   private sgasataFino = 0
   /** Nel menu, appena arriva l'auto scelta: avviamento e una sgasata in folle, come al banco del concessionario. */
@@ -452,8 +453,11 @@ export class Audio {
     v.voce.imposta(t, c.giri, finita ? Math.max(0.09, c.carico) : c.carico, c.accensione, 1, suona)
     // telecamera lontana: il motore arriva più morbido e un po' più piano
     const lontana = s.vista === 'alto'
-    v.gain.gain.setTargetAtTime(finita ? 0.26 : griglia ? 0.3 : lontana ? 0.5 : 0.62, t, finita ? 0.7 : 0.3)
-    v.timbro!.gain.setTargetAtTime(finita ? -9 : griglia ? -6 : lontana ? -5 : 0, t, 0.3)
+    // al verde il motore non salta di colpo al volume pieno: sale in tre secondi, con gli acuti della frizione che slitta un po' smorzati
+    this.mioVerde = s.stato === 'corsa' ? Math.min(1, this.mioVerde + dt / 3) : griglia ? 0 : 1
+    const kv = this.mioVerde * this.mioVerde * (3 - 2 * this.mioVerde), pieno = lontana ? 0.44 : 0.54
+    v.gain.gain.setTargetAtTime(finita ? 0.24 : griglia ? 0.28 : 0.3 + (pieno - 0.3) * kv, t, finita ? 0.7 : 0.3)
+    v.timbro!.gain.setTargetAtTime(finita ? -9 : griglia ? -6 : (lontana ? -5 : 0) - 5 * (1 - kv), t, 0.3)
     if (c.cambiata && suona) this.cambiata(t)
 
     // motori degli altri: volume e filtro secondo la distanza, panorama, Doppler
@@ -561,14 +565,14 @@ export class Audio {
     this.nota(105, 0.05, 'sine', 0.05, 0, this.gioco, t)
   }
 
-  private nota(freq: number, durata: number, tipo: OscillatorType, vol: number, ritardo = 0, dove?: AudioNode, ora?: number) {
+  private nota(freq: number, durata: number, tipo: OscillatorType, vol: number, ritardo = 0, dove?: AudioNode, ora?: number, attacco = 0.008) {
     const ctx = this.ctx
     if (!ctx || !this.master) return
     const t = (ora ?? ctx.currentTime) + ritardo
     const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = freq
     const g = ctx.createGain()
     g.gain.setValueAtTime(0, t)
-    g.gain.linearRampToValueAtTime(vol, t + 0.008)
+    g.gain.linearRampToValueAtTime(vol, t + attacco)
     g.gain.exponentialRampToValueAtTime(0.0001, t + durata)
     o.connect(g).connect(dove ?? this.ui)
     o.start(t); o.stop(t + durata + 0.05)
@@ -589,12 +593,12 @@ export class Audio {
   }
 
   semaforo(verde: boolean) {
-    // rosso: un tocco di legno, corto e tondo; verde: lo stesso un'ottava sopra, con la quinta, che resta nell'aria
-    const f = verde ? 784 : 392
-    this.nota(f, verde ? 0.9 : 0.3, 'sine', 0.24)
-    this.nota(f * 2, verde ? 0.5 : 0.12, 'sine', 0.06)
-    this.nota(f * 3.9, 0.05, 'sine', 0.035)
-    if (verde) this.nota(f * 1.5, 0.8, 'sine', 0.1, 0.015)
+    // rosso: un tocco di legno, corto e tondo; verde: lo stesso un'ottava sopra, con la quinta, che resta nell'aria.
+    // Piano e con l'attacco morbido: è un segnale, non deve coprire i motori né pungere in cuffia
+    const f = verde ? 659 : 330
+    this.nota(f, verde ? 0.8 : 0.28, 'sine', 0.12, 0, undefined, undefined, 0.02)
+    this.nota(f * 2, verde ? 0.4 : 0.1, 'sine', 0.025, 0, undefined, undefined, 0.02)
+    if (verde) this.nota(f * 1.5, 0.7, 'sine', 0.05, 0.015, undefined, undefined, 0.03)
   }
 
   arrivo() {
