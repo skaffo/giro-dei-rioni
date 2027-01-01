@@ -51,10 +51,25 @@ export interface Facciate {
 }
 
 export interface Qualità { ombre: number; alberi: number; pixel: number; nome: 'alta' | 'media' | 'bassa'
+  /** la grafica minima dei telefoni deboli (minima.ts) */
+  minima?: boolean
   /** quanti modelli d'auto diversi in griglia: ognuno è un megabyte da scaricare e una trama in memoria */
   modelli: number   /** ombreggiatura ambientale: falso se su questo computer si è già dovuta togliere */
   ao?: boolean
 }
+
+/** Il prato della grafica minima: due letture invece di dodici, gli stessi colori da lontano. */
+const TERRENO_MINIMO = `
+      vec3 F = diffuseColor.rgb;
+      vec3 m1 = texture2D(tMacchie, vManP.xz / 47.0).rgb;
+      vec3 S = texture2D(tSuolo, vec2((vManP.x - uSuolo.x) / uLati.x, (vManP.z - uSuolo.z) / uLati.z)).rgb;
+      float verde = max(smoothstep(0.0, 0.06, (F.g - F.r) / (F.g + F.r + 0.001) + (m1.r - 0.5) * 0.3), smoothstep(0.35, 0.6, S.g));
+      vec3 erba = mix(uPrato, uBosco, 0.15 + 0.5 * smoothstep(0.35, 0.65, m1.r)) * (0.9 + 0.2 * m1.g);
+      vec3 terra = mix(uTerra, uPrato * 0.95, 0.35 + 0.45 * smoothstep(0.35, 0.65, m1.r));
+      diffuseColor.rgb = mix(terra, erba, verde);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uBosco * 0.5, min(S.b * 1.25, 0.88));
+      diffuseColor.rgb = mix(uRoccia * (0.8 + 0.4 * m1.g), diffuseColor.rgb, smoothstep(0.58, 0.68, vManN.y + (m1.r - 0.5) * 0.2));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.345, 0.325) * (0.88 + 0.24 * m1.r), smoothstep(0.42, 0.58, S.r) * smoothstep(0.6, 0.76, vManN.y));`
 
 // generatore pseudocasuale con seme: la scena è sempre uguale
 function casuale(seme: number) {
@@ -226,16 +241,16 @@ export class Scena {
       }],
       // pubblico: tutto all'arrivo e alla partenza, a gruppi fuori dalle curve più chiuse
       ['il pubblico', () => {
-        const quanti = q.nome === 'alta' ? 1.6 : q.nome === 'media' ? 1.1 : 0.6
+        const quanti = q.nome === 'alta' ? 1.6 : q.nome === 'media' ? 1.1 : q.minima ? 0.3 : 0.6
         // gli elicotteri prima del pubblico: attorno a quello del soccorso non ci sta nessuno
         this.elicotteri = new Elicotteri(sc, pista, (x, z, r) => this.gente?.libero(x, z, r) ?? true, q.ombre > 0)
         const fermo = this.elicotteri.fermo; if (fermo) this.gente?.occupa(fermo.x, fermo.z, 10)
         if (pista.ultimo) this.arrivo = allestisciArrivo(sc, pista, this.tavolozza, this.gente, this.luminosi, quanti)
         if (this.gente) {
           if (pista.primo) this.gente.folla(4, 34, [-1, 1], 2, 0.45 * quanti)
-          for (const c of [...this.curve].sort((a, b) => a.raggio - b.raggio).slice(0, q.nome === 'bassa' ? 5 : 12)) this.gente.folla(c.apice - 6, c.apice + 6, [-c.verso], 2, 0.42 * quanti)
+          for (const c of [...this.curve].sort((a, b) => a.raggio - b.raggio).slice(0, q.minima ? 3 : q.nome === 'bassa' ? 5 : 12)) this.gente.folla(c.apice - 6, c.apice + 6, [-c.verso], 2, 0.42 * quanti)
           for (const o of this.porte) this.gente.folla(o.s - 7, o.s + 9, [-1, 1], 1, 0.4 * quanti)
-          this.gente.monta(sc, this.festa, q.ombre > 0, this.suolo, /valsassina|resinelli|morterone/.test(pista.dati.id), q.nome === 'bassa' ? 0.5 : 1)
+          this.gente.monta(sc, this.festa, q.ombre > 0, this.suolo, /valsassina|resinelli|morterone/.test(pista.dati.id), q.minima ? 0.25 : q.nome === 'bassa' ? 0.5 : 1)
         }
         this.uccelli = new Uccelli(sc, pista, this.festa, this.stagione, q.nome === 'bassa')
         this.segni = new Segni(sc, this.q.nome === 'bassa' ? 2400 : 6000)
@@ -292,7 +307,7 @@ export class Scena {
   // ---------------------------------------------------------------- montagne lontane e lago
   private montagne() {
     const foto = this.territorio?.lontano ?? null, monti = this.territorio?.monti
-    if (!monti) { this.scena.add(this.montagneSemplici(foto)); return }
+    if (!monti || this.q.minima) { this.scena.add(this.montagneSemplici(foto)); return }
     const m = creaMonti(monti, this.pista, this.tavolozza, this.q.nome, this.veste.neve); this.scena.add(m)
     if (this.territorio?.paesi) m.userData.paesi(creaPaesi(this.scena, this.pista, this.territorio.paesi, m.userData.altezza, this.festa, this.q.nome))
   }
@@ -346,7 +361,7 @@ export class Scena {
     this.suolo = new Suolo(this.pista.dati, foto, this.q.nome === 'bassa')
     const mat = new THREE.MeshStandardMaterial({ map: foto, color: foto ? '#ffffff' : '#4f7038', roughness: 1, envMapIntensity: 0.6 })
     const monti = this.q.nome === 'bassa' ? null : this.territorio?.monti, [ox, oz] = monti ? spostamento(monti, this.pista.dati.origine) : [0, 0]
-    tinteggia(mat, 'terreno', `
+    tinteggia(mat, this.q.minima ? 'terreno-minimo' : 'terreno', this.q.minima ? TERRENO_MINIMO : `
       vec3 F = diffuseColor.rgb;
       vec3 m1 = texture2D(tMacchie, vManP.xz / 47.0).rgb, m2 = texture2D(tMacchie, vManP.zx / 9.0).rgb;
       float m3 = texture2D(tMacchie, vManP.xz / 3.1).r;
@@ -366,9 +381,9 @@ export class Scena {
       erba *= mix(vec3(1.0), vec3(0.8, 0.92, 0.72), smoothstep(0.6, 0.75, m6) * 0.8);
       // all'ombra dei muri e sui pendii a nord resta più scuro e umido
       erba *= 0.92 + 0.08 * smoothstep(-0.3, 0.3, vManN.z);
-      // fili d'erba: grana fine che da lontano sparisce da sola
-      float filo = texture2D(tMacchie, vManP.xz / vec2(1.3, 1.9)).g + texture2D(tMacchie, vManP.zx / 0.83).r - 0.5;
-      erba *= 1.0 + 0.32 * filo * (1.0 - smoothstep(18.0, 60.0, distance(vManP, cameraPosition)));
+      // fili d'erba: grana fine che da lontano sparisce da sola (e da lontano non si legge nemmeno)
+      float vicinoT = 1.0 - smoothstep(18.0, 60.0, distance(vManP, cameraPosition));
+      if (vicinoT > 0.0) { float filo = texture2D(tMacchie, vManP.xz / vec2(1.3, 1.9)).g + texture2D(tMacchie, vManP.zx / 0.83).r - 0.5; erba *= 1.0 + 0.32 * filo * vicinoT; }
       // fuori dai giardini, dove la foto dice «costruito»: erba rada e ghiaia
       vec3 terra = mix(uTerra, uPrato * 0.95, 0.35 + 0.45 * smoothstep(0.35, 0.65, m1.r)) * (0.88 + 0.2 * m3);
       terra = mix(terra, terra * 0.8, m2.b * 0.5);
@@ -618,10 +633,10 @@ export class Scena {
     const gente = this.gente
     recintiVeri(this.scena, p, lineeOsm(p.dati.id), (x, z, r) => gente?.occupa(x, z, r), foglie)
     // e i parcheggi veri, con le auto ferme
-    parcheggiVeri(this.scena, p, areeOsm(p.dati.id), gente ?? null, leggera ? 0.35 : 0.6)
-    elettrodotti(this.scena, p, elettrodottiOsm(p.dati.id), (x, z) => gente?.dentroCasa(x, z) ?? false)
+    if (!this.q.minima) parcheggiVeri(this.scena, p, areeOsm(p.dati.id), gente ?? null, leggera ? 0.35 : 0.6)
+    if (!this.q.minima) elettrodotti(this.scena, p, elettrodottiOsm(p.dati.id), (x, z) => gente?.dentroCasa(x, z) ?? false)
     if (this.gente) {
-      this.scena.add(...creaRecinti(p, suolo, this.gente, foglie, leggera ? 0.5 : 1))
+      this.scena.add(...creaRecinti(p, suolo, this.gente, foglie, this.q.minima ? 0.3 : leggera ? 0.5 : 1))
     }
   }
 

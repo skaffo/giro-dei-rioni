@@ -5,6 +5,7 @@
 
 import { telefono } from './comandi'
 import { memoria } from './memoria'
+import { minima } from './minima'
 
 type Batteria = { level: number; charging: boolean; addEventListener(t: string, f: () => void): void }
 let scarica = false
@@ -35,8 +36,14 @@ export const motivoRisparmio = () => !risparmio() ? null : sceltaRisparmio() ===
 /** Quando la batteria passa sotto o sopra la soglia. */
 export const quandoCambiaBatteria = (f: () => void) => { ascolta.push(f) }
 
+/** In corsa il telefono non ce la fa a 60 e non c'è più niente da togliere: 30 fissi, più lisci di 40 che ballano. */
+let trenta = false
+export function limitaA30(v: boolean) { trenta = v }
+export const aTrenta = () => trenta
+
 /** Fotogrammi al secondo massimi adesso (0 = nessun limite). */
 export function tettoFotogrammi(inGara: boolean): number {
+  if ((minima || trenta) && inGara) return 30 // la grafica minima: 30 fissi, anche fuori dai telefoni se scelta a mano
   if (!telefono()) return 0
   if (!inGara) return 30
   return risparmio() ? 30 : 0

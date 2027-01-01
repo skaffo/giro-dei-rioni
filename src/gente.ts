@@ -16,6 +16,7 @@ import type { UniformiEvento } from './evento'
 import type { DatiTappa, Pista } from './pista'
 import type { Suolo } from './suolo'
 import { suonoFolla } from './folla-audio'
+import { minima } from './minima'
 
 export const COSE = ['ambulanza', 'carroattrezzi', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'cipresso',
   'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo',
@@ -305,7 +306,7 @@ export class Gente {
     // alfa = come trattare il pezzo nello shader: 1 persona, 0,7 da verniciare, 0 com'è
     const q = typeof inclina === 'number' ? new THREE.Quaternion().setFromAxisAngle(SU, θ) : inclina
     if (inclina && typeof inclina === 'number') q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -inclina))
-    const p: Pezzo = { cosa, x, z, vista: VISTA[cosa] ?? 170, colore: new THREE.Vector4(c.r, c.g, c.b, PERSONE.has(cosa) ? 1 : DIPINTI.has(cosa) ? 0.7 : 0),
+    const p: Pezzo = { cosa, x, z, vista: (VISTA[cosa] ?? 170) * (minima ? 0.55 : 1), colore: new THREE.Vector4(c.r, c.g, c.b, PERSONE.has(cosa) ? 1 : DIPINTI.has(cosa) ? 0.7 : 0),
       m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scala, alto, scala)) }
     if (PERSONE.has(cosa)) {
       const r = this.caso()

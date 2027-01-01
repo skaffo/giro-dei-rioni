@@ -44,13 +44,15 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
     color: '#175a6b', roughness: onde ? 0.08 : 0.12, metalness: 0, envMapIntensity: 1.4,
     normalMap: onde, normalScale: new THREE.Vector2(0.32, 0.32),
   })
-  if (onde) {
+  // grafica minima: la trama delle onde e basta, senza il riflesso dei monti né le tre onde sovrapposte
+  if (onde && q.minima) { onde.repeat.set(lato / 22, lato / 22); mat.roughness = 0.14 }
+  if (onde && !q.minima) {
     const uni: Record<string, THREE.IUniform> = {
       uScorre, tMonti: { value: rilievo(L.h, L.n, L.n, lago) }, tFondo: { value: rilievo(T.h, T.nx, T.nz, lago) },
       uMonti: { value: new THREE.Vector4(L.x0, L.z0, L.cella, L.n) }, uFondo: { value: new THREE.Vector4(T.x0, T.z0, T.cella, T.nx) }, uFondoN: { value: T.nz },
       ...(foto ? { tFoto: { value: foto } } : {}),
     }
-    const passi = leggera ? 8 : q.nome === 'media' ? 12 : 18, k = Math.pow(7000 / 40, 1 / (passi - 1)).toFixed(4)
+    const passi = leggera ? 6 : q.nome === 'media' ? 10 : 16, k = Math.pow(7000 / 40, 1 / (passi - 1)).toFixed(4)
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, uni)
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLago;')

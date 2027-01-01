@@ -43,7 +43,7 @@ import { creaFuochi } from './fuochi'
 import { autoScelta, inCarriera, inPalio, mancaPilota, vinteAuto } from './carriera'
 import { battuta, parla, segnaDuello, duelli, vintiInTutto, type Momento } from './rivali'
 import { caricaLuoghi, mettiLuoghi, campaniliDi } from './luoghi'
-import { impara, QUALITÀ_DATA, ricorda, sceltaQualità } from './qualita'
+import { impara, QUALITÀ_DATA, ricorda, scendi, sceltaQualità } from './qualita'
 import { comandiReplay, Regia, Registro, RIPRESE } from './replay'
 import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, RALLY, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
@@ -52,7 +52,7 @@ import { aggiornaFrancobollo, collegaMenuMeteo, menuMeteo, Meteo, NOMI_METEO, ri
 import { meteoVero, meteoVeroInArrivo, meteoVeroSubito, testoMeteoVero, type MeteoVero } from './meteo-vero'
 import { SuonoPioggia } from './pioggia-audio'
 import { conClassifica, iscritto, mostraClassifica } from './classifica'
-import { motivoRisparmio, tettoFotogrammi } from './risparmio'
+import { aTrenta, limitaA30, motivoRisparmio, risparmio, tettoFotogrammi } from './risparmio'
 import { schermoAcceso } from './schermo'
 import { nellIndirizzo, segnaTappa, seguiIndirizzi } from './indirizzi'
 import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono, inClassificaDaSolo } from './giocatore'
@@ -251,6 +251,8 @@ class Gioco {
   /** i file del prossimo settore, chiesti in anticipo mentre si corre */
   private scorta: { id: string; r: ReturnType<Gioco['risorse']> } | null = null
   private tolti = 0
+  /** computer: in questa corsa si è già deciso di scendere di un gradino (qualita.ts, scendi) */
+  private sceso = false
   private conteggio = { t: 0, n: 0 }
   private volo = 0
   private voloAuto = -1
@@ -912,7 +914,7 @@ class Gioco {
       if (!this.sim) void Promise.all(prova.settori.map((s) => caricaTappa(s.id))).then((d) => { if (this.prova === prova && !this.sim) this.sim = new Simulazione(d.map((x) => trattoDi(new Pista(x))), this.livello, 11, equipaggi(this.corso?.forma ?? this.forma, this.corso?.piloti)) }).catch(() => {})
       this.prenota()
     } else this.sim = this.gioco === 'qualifica' ? new Simulazione([{ pista: this.pista, punti: [this.pista.fineQualifica] }], this.livello, 11, this.iscritti()) : this.diretta ? null : this.simGiorno()
-    this.tolti = 0; this.conteggio = { t: 0, n: 0 }
+    this.tolti = 0; this.conteggio = { t: 0, n: 0 }; limitaA30(false); this.sceso = false
     await this.aspettaAuto()
     this.partendo = false
     if (this.caricando) return
@@ -1196,7 +1198,10 @@ class Gioco {
     const inMenu = this.stato === 'menu' && !this.caricando && !document.hidden
     const lenti = !QUALITÀ_DATA && !this.scaldando && !tetto && (this.stato === 'corsa' || this.stato === 'via' || inMenu) ? this.fluidità.campiona(dt, inMenu ? 3 : 2) : 0
     if (lenti) {
-      const r = this.effetti.alleggerisci(lenti) ?? (inMenu ? null : this.senzaOmbre())
+      let r = this.effetti.alleggerisci(lenti) ?? (inMenu ? null : this.senzaOmbre())
+      // sul telefono, finito quel che si può togliere a metà corsa: 30 fotogrammi fissi fino all'arrivo
+      if (!r && !inMenu && èTelefono() && !aTrenta()) { limitaA30(true); r = '30 fotogrammi al secondo fissi' }
+      if (!r && !inMenu && !èTelefono() && !this.sceso) { this.sceso = true; scendi(); r = 'dalla prossima tappa un gradino più leggera' }
       if (!inMenu) this.tolti++
       ricorda(this.renderer.getPixelRatio(), this.effetti.aoVoluta)
       this.effetti.disegna(0) // cambiare risoluzione svuota la tela: senza ridisegnare subito si vedrebbe un lampo nero
@@ -2307,7 +2312,7 @@ class Gioco {
   private arrivo() {
     schermoAcceso(false)
     this.autoPrima = vinteAuto(); this.pezziPrima = pezziVinti().map((p) => p.famiglia + p.id)
-    if (this.conteggio.t > 15 && !tettoFotogrammi(true)) impara(this.tolti, this.conteggio.n / this.conteggio.t) // a 30 per scelta non vuol dire che il telefono fatica
+    if (this.conteggio.t > 15 && !risparmio()) impara(this.tolti, this.conteggio.n / this.conteggio.t, tettoFotogrammi(true) === 30) // a 30 per il risparmio non vuol dire che il telefono fatica
     if (this.gioco === 'rally') { void this.arrivoRally(); return }
     if (this.giorno) { void this.arrivoGiorno(); return }
     if (this.diretta) { this.arrivoDiretta(); return }
