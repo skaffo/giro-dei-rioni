@@ -44,6 +44,7 @@ import { autoScelta, inCarriera, inPalio, mancaPilota, vinteAuto } from './carri
 import { battuta, parla, segnaDuello, duelli, vintiInTutto, type Momento } from './rivali'
 import { caricaLuoghi, mettiLuoghi, campaniliDi } from './luoghi'
 import { impara, QUALITÀ_DATA, ricorda, scendi, sceltaQualità } from './qualita'
+import { contaDispositivo } from './dispositivo'
 import { comandiReplay, Regia, Registro, RIPRESE } from './replay'
 import { chiudiInCorso, classificaGenerale, classificaProva, equipaggi, frecciaNota, leggiInCorso, noteDi, passaSettore, RALLY, rallyDi, salvaInCorso, Simulazione, testoNota, trattoDi, type InCorso, type Iscritto, type Nota, type Prova, type Rally, type Riga } from './rally'
 import { archivio, nuovoId } from './risultati'
@@ -2405,6 +2406,7 @@ class Gioco {
     schermoAcceso(false)
     this.autoPrima = vinteAuto(); this.pezziPrima = pezziVinti().map((p) => p.famiglia + p.id)
     if (this.conteggio.t > 15 && !risparmio()) impara(this.tolti, this.conteggio.n / this.conteggio.t, tettoFotogrammi(true) === 30) // a 30 per il risparmio non vuol dire che il telefono fatica
+    if (this.conteggio.t > 15) void contaDispositivo(this.q.minima ? 'minima' : this.q.nome, this.conteggio.n / this.conteggio.t) // per il cruscotto, senza il pilota
     if (this.gioco === 'rally') { void this.arrivoRally(); return }
     if (this.giorno) { void this.arrivoGiorno(); return }
     if (this.diretta) { this.arrivoDiretta(); return }

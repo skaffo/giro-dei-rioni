@@ -55,7 +55,8 @@ function gioco() {
       <div class="g-coppe">${COPPE.map((c) => `<div>${disegnoCoppa(c.id)}<b>${esc(c.nome)}</b><span>${c.gare.length} gare</span></div>`).join('')}</div>`,
     Classifica: `<p>Ce ne sono due. I <b>punti</b> si fanno nelle gare contro i piloti e nelle coppe: 10 al primo, poi 8, 6, 5, 4, 3, 2 e 1. In Normale valgono il doppio, in Esperto il triplo, e una coppa vale tre gare. I <b>tempi</b> si fanno a cronometro. Di ogni gara e di ogni coppa resta il tuo risultato migliore.</p>
       ${tabella([['Punti', 'la somma di gare e coppe'], ['Tempi', 'la media dei tuoi posti a cronometro: più è bassa, meglio è. Si entra con un tempo in almeno cinque gare'], ['Gare', 'i più veloci di ogni strada'], ['Oggi', 'la sfida del giorno, a parte'], ['Tu', 'dove sei in testa, i tuoi record e chi hai davanti']])}
-      <p>I tempi sono una classifica sola per tutti i livelli: a cronometro l’auto tiene la strada allo stesso modo in Facile, Normale ed Esperto. Gli aiuti evitano errori, non fanno andare più forte.</p>`,
+      <p>I tempi sono una classifica sola per tutti i livelli: a cronometro l’auto tiene la strada allo stesso modo in Facile, Normale ed Esperto. Gli aiuti evitano errori, non fanno andare più forte.</p>
+      <p>I tempi impossibili (più veloci di quanto le strade permettano) vengono guardati e tolti. A fine corsa il gioco manda anche, senza il tuo nome, su che telefono o computer giochi e quanto va fluido: serve a renderlo più leggero dove fatica.</p>`,
   }
   return `<nav class="g-indice" aria-label="Capitoli">${CAPITOLI.map((c, i) => `<button data-cap="${i}">${c}</button>`).join('')}</nav>
     ${CAPITOLI.map((c, i) => `<section class="g-cap" id="guida-${i}"><h3 tabindex="-1">${c}</h3>${testi[c]}</section>`).join('')}

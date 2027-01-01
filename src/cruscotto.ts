@@ -35,7 +35,17 @@ interface Dati {
   attivi_30?: number; fedeli?: number; vecchi?: number
   contro?: { gara: string; finite: number; vinte: number }[]
   primi?: Record<string, { nome: string; tempo: number; auto: string; meteo: string; quando: string }[]>
+  // dalla versione con telefoni e tempi sospetti
+  dispositivi?: {
+    sistemi: { tipo: Tipo; sistema: string; corse: number; fps: number | null }[]
+    modelli: { tipo: Tipo; sistema: string; modello: string; corse: number; fps: number | null; qualita: string }[]
+    qualita: { tipo: Tipo; qualita: string; corse: number; fps: number | null }[]
+    giorni: { g: string; telefono: number | null; tablet: number | null; computer: number | null }[]
+  }
+  sospetti?: Sospetto[]
 }
+type Tipo = 'telefono' | 'tablet' | 'computer'
+interface Sospetto { pilota: number; nome: string; volto: string; gara: string; tempo: number; auto: string; meteo: string; quando: string; kmh: number; altri: number; secondo: number | null; gare: number; creato: string }
 const COPPE: Record<string, string> = { 'coppa-lago': 'Coppa del Lago', 'coppa-ferro': 'Coppa del Ferro', 'coppa-monti': 'Coppa dei Monti', 'coppa-resegone': 'Coppa del Resegone', 'coppa-territorio': 'Coppa del Territorio', 'coppa-rioni': 'Gran Giro dei Rioni', 'coppa-lario': 'Coppa del Lario', 'coppa-valsassina': 'Coppa della Valsassina', 'coppa-brianza': 'Coppa della Brianza', 'coppa-adda': 'Coppa dell’Adda' }
 const GIORNI = ['', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
 
@@ -108,7 +118,7 @@ function barre(titolo: string, valori: { g: string; v: number }[], colore: strin
     <details><summary>Tabella</summary><table><thead><tr><th>${fuori ? '' : 'Giorno'}</th><th>${esc(titolo)}</th></tr></thead><tbody>${valori.filter((x) => x.v).map((x) => `<tr><td>${esc(et(x.g))}</td><td>${n(x.v)}</td></tr>`).join('') || '<tr><td colspan="2">Nessuno</td></tr>'}</tbody></table></details></figure>`
 }
 
-const SCHEDE = [['oggi', 'Oggi'], ['piloti', 'Piloti'], ['gare', 'Gare e coppe'], ['gioco', 'Come si gioca'], ['migliori', 'I migliori'], ['strumenti', 'Strumenti']] as const
+const SCHEDE = [['oggi', 'Oggi'], ['piloti', 'Piloti'], ['gare', 'Gare e coppe'], ['sospetti', 'Tempi sospetti'], ['gioco', 'Come si gioca'], ['telefoni', 'Telefoni'], ['migliori', 'I migliori'], ['strumenti', 'Strumenti']] as const
 type Scheda = (typeof SCHEDE)[number][0]
 
 /** Un file CSV da aprire con Excel o Fogli: punto e virgola, come lo vuole l'Excel italiano. */
@@ -146,6 +156,8 @@ function mostra(d: Dati, password: string) {
     !ultimo && 'Il database ha un cruscotto vecchio: rilancia <code>supabase/cruscotto.sql</code> per avere tutti i numeri (attivi a 30 giorni, fedeltà, gare contro i piloti).',
     d.attivi_1 === 0 && d.piloti > 0 && 'Oggi nessuno ha ancora mandato un tempo.',
     mai.length > 0 && `${mai.length} gare non le ha ancora corse nessuno: le trovi in «Gare e coppe».`,
+    (d.sospetti?.length ?? 0) > 0 && `<a href="#sospetti" data-vai="sospetti">${d.sospetti!.length === 1 ? 'Un tempo sospetto' : `${d.sospetti!.length} tempi sospetti`} da guardare</a>: troppo veloci per essere veri.`,
+    !!d.dispositivi && telefoniCheFaticano(d).length > 0 && `<a href="#telefoni" data-vai="telefoni">${telefoniCheFaticano(d).length === 1 ? 'Un telefono fatica' : `${telefoniCheFaticano(d).length} telefoni faticano`}</a>: sotto i fotogrammi che servono.`,
   ].filter(Boolean) as string[]
   const oggi = d.giorni.at(-1), ieri = d.giorni.at(-2)
   const sette = d.giorni.slice(-7).reduce((a, x) => a + x.tempi + x.risultati, 0), primaSette = d.giorni.slice(-14, -7).reduce((a, x) => a + x.tempi + x.risultati, 0)
@@ -198,6 +210,8 @@ function mostra(d: Dati, password: string) {
         <div class="cr-scheda"><h2>Meteo scelto</h2>${lista(meteo, '#1f9bff')}</div>
         <div class="cr-scheda"><h2>Livello contro i piloti</h2>${livelli.length ? lista(livelli, '#e6002e') : '<p class="cr-vuoto">Ancora nessuno</p>'}</div>
       </section>`,
+    sospetti: pannelloSospetti(d),
+    telefoni: pannelloTelefoni(d),
     migliori: `
       <section class="cr-quattro">
         ${primi('punti', 'Punti', 'punti')}
@@ -226,7 +240,7 @@ function mostra(d: Dati, password: string) {
   const inizio = (location.hash.slice(1) as Scheda) || 'oggi'
   radice.innerHTML = `
     <header class="cr-testa"><h1>Cruscotto</h1><span>aggiornato ${fa(d.ora)}</span><button class="cr-aggiorna">Aggiorna</button><button class="cr-esci">Esci</button></header>
-    <nav class="cr-schede" role="tablist">${SCHEDE.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="p-${k}" aria-selected="${k === inizio}" tabindex="${k === inizio ? 0 : -1}" data-s="${k}">${t}${k === 'piloti' ? ` <small>${n(d.piloti)}</small>` : ''}</button>`).join('')}</nav>
+    <nav class="cr-schede" role="tablist">${SCHEDE.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="p-${k}" aria-selected="${k === inizio}" tabindex="${k === inizio ? 0 : -1}" data-s="${k}">${t}${k === 'piloti' ? ` <small>${n(d.piloti)}</small>` : k === 'sospetti' && d.sospetti?.length ? ` <small class="cr-conta">${n(d.sospetti.length)}</small>` : ''}</button>`).join('')}</nav>
     ${SCHEDE.map(([k]) => `<div class="cr-pannello" role="tabpanel" id="p-${k}" aria-labelledby="tab-${k}" ${k === inizio ? '' : 'hidden'}>${pannelli[k]}</div>`).join('')}`
 
   // le schede: clic, frecce, e l'indirizzo ricorda dove si era
@@ -241,6 +255,25 @@ function mostra(d: Dati, password: string) {
     t.addEventListener('keydown', (e) => { const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (j > -9) { e.preventDefault(); apri(tabs[(j + tabs.length) % tabs.length].dataset.s as Scheda, true) } })
   })
   if (!SCHEDE.some(([k]) => k === inizio)) apri('oggi')
+  radice.querySelectorAll<HTMLElement>('[data-vai]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); apri(a.dataset.vai as Scheda, true) }))
+
+  // i tempi sospetti: si cancellano o si tengono, uno per uno
+  radice.querySelectorAll<HTMLButtonElement>('.cr-sospetti button[data-azione]').forEach((b) => b.addEventListener('click', async () => {
+    const tr = b.closest('tr')!, nome = tr.dataset.nome ?? '', azione = b.dataset.azione!
+    if (azione === 'cancella' && !confirm(`Cancellare il tempo di ${nome}? Sparisce dalla classifica di quella gara; il pilota resta.`)) return
+    tr.querySelectorAll('button').forEach((x) => { x.disabled = true })
+    const esito = tr.querySelector<HTMLElement>('.cr-esito')!
+    esito.textContent = 'Un momento…'
+    try {
+      const r = await fetch(`${BASE}/rest/v1/rpc/cruscotto_tempo`, { method: 'POST', headers: { apikey: CHIAVE, 'content-type': 'application/json' }, signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ p_password: password, p_pilota: Number(tr.dataset.pilota), p_gara: tr.dataset.gara, p_azione: azione }) })
+      if (!r.ok) throw new Error(String(r.status))
+      esito.textContent = azione === 'cancella' ? 'Cancellato' : 'Tenuto'
+      tr.classList.add('cr-fatto')
+      const resto = radice.querySelectorAll('.cr-sospetti tbody tr:not(.cr-fatto)').length, conta = radice.querySelector('#tab-sospetti .cr-conta')
+      if (conta) conta.textContent = resto ? n(resto) : ''
+    } catch { esito.textContent = 'Non riuscito: riprova'; tr.querySelectorAll('button').forEach((x) => { x.disabled = false }) }
+  }))
 
   // l'elenco: si cerca, si filtra e si ordina per colonna
   let chiave: keyof Pilota = 'visto', su = false, filtro = '', quali = ''
@@ -276,6 +309,8 @@ function mostra(d: Dati, password: string) {
     ...(b.closest('.cr-piloti') ? scelti() : d.elenco).map((p) => [p.nome, giorno(p.creato), giorno(p.visto), p.gare, p.record, p.punti, p.vittorie, p.sfide, p.auto ? AUTO[p.auto as Forma]?.nome ?? p.auto : ''])])))
   radice.querySelectorAll('.cr-csv-gare').forEach((b) => b.addEventListener('click', () => scaricaCsv(`gare-${quando}.csv`, [['Numero', 'Gara', 'Piloti a cronometro', 'Finite contro i piloti', 'Vinte', 'Record', 'Di', 'Ultimo tempo'],
     ...gare.map((g) => [g.numero, g.nome, g.piloti, g.finite, g.vinte, g.record !== null ? tempo(g.record) : '', g.di, giorno(g.ultimo ?? '')])])))
+  radice.querySelector('.cr-csv-telefoni')?.addEventListener('click', () => scaricaCsv(`telefoni-${quando}.csv`, [['Modello', 'Sistema', 'Tipo', 'Corse', 'Qualità', 'Fotogrammi al secondo'],
+    ...(d.dispositivi?.modelli ?? []).map((x) => [marca(x.sistema, x.modello), x.sistema, x.tipo, x.corse, x.qualita ?? '', x.fps ?? ''])]))
   radice.querySelector('.cr-csv-giorni')!.addEventListener('click', () => scaricaCsv(`giorni-${quando}.csv`, [['Giorno', 'Piloti nuovi', 'Tempi', 'Risultati'], ...d.giorni.map((x) => [x.g.slice(0, 10), x.nuovi, x.tempi, x.risultati])]))
 
   // il valore delle barre al passaggio
@@ -310,6 +345,74 @@ function mostra(d: Dati, password: string) {
   })
   radice.querySelector('.cr-aggiorna')!.addEventListener('click', () => void entra(password))
   radice.querySelector('.cr-esci')!.addEventListener('click', () => { sessionStorage.removeItem(SESSIONE); accesso() })
+}
+
+/** I tempi troppo veloci per essere veri: chi, dove, quanto, e i due bottoni. */
+function pannelloSospetti(d: Dati) {
+  if (!d.sospetti) return '<p class="cr-vuoto">Rilancia <code>supabase/cruscotto.sql</code> per vedere i tempi sospetti.</p>'
+  const spiega = `<p class="cr-nota">Qui finiscono i tempi a cronometro con più di 140 km/h di media (sulle strade del gioco non si fanno), e quelli più veloci del 15% di tutti gli altri quando almeno tre piloti hanno corso quella gara. <b>Cancella</b> toglie il tempo dalla classifica (il pilota resta); <b>È buono</b> lo tiene e non lo segnala più, finché il pilota non ne manda uno ancora migliore.</p>`
+  if (!d.sospetti.length) return `<section class="cr-scheda"><h2>Tempi sospetti</h2><p class="cr-vuoto">Nessuno: tutti i tempi sembrano veri.</p>${spiega}</section>`
+  return `<section class="cr-scheda cr-sospetti"><h2>Tempi sospetti <small>${n(d.sospetti.length)}</small></h2>${spiega}
+    <div class="cr-largo"><table class="cr-tabella"><thead><tr><th>Pilota</th><th>Gara</th><th class="num">Tempo</th><th class="num">Media</th><th>Rispetto agli altri</th><th>Auto</th><th>Quando</th><th></th></tr></thead><tbody>
+    ${d.sospetti.map((x) => {
+      const g = GARE.get(x.gara), meglio = x.secondo ? Math.round((1 - Number(x.tempo) / Number(x.secondo)) * 100) : 0
+      return `<tr data-pilota="${x.pilota}" data-gara="${esc(x.gara)}" data-nome="${esc(x.nome)}">
+        <td><div class="cr-chi">${voltoGiocatore(x.volto, x.nome)}<span><b>${esc(x.nome)}</b><br><small class="cr-tenue">iscritto ${fa(x.creato)}, ${n(x.gare)} ${x.gare === 1 ? 'gara' : 'gare'}</small></span></div></td>
+        <td>${g ? `<i style="background:${g.colore}">${g.numero}</i>${esc(g.nome)}` : esc(x.gara)}</td>
+        <td class="num">${tempo(Number(x.tempo))}</td>
+        <td class="num"><b>${n(Number(x.kmh))}</b> km/h</td>
+        <td>${x.secondo ? `${meglio > 0 ? `${meglio}% più veloce del migliore degli altri` : 'non è il più veloce'} (${tempo(Number(x.secondo))}, ${n(x.altri)} piloti)` : 'l’unico su questa gara'}</td>
+        <td>${esc(AUTO[x.auto as Forma]?.nome ?? x.auto)}</td><td>${fa(x.quando)}</td>
+        <td><div class="cr-azioni"><button type="button" data-azione="cancella" class="cr-rosso">Cancella</button><button type="button" data-azione="buono">È buono</button><span class="cr-esito" role="status"></span></div></td></tr>`
+    }).join('')}</tbody></table></div></section>`
+}
+
+/** Le marche dietro ai codici dei telefoni Android più diffusi: «CPH2577» da solo non dice niente. */
+function marca(sistema: string, modello: string) {
+  if (sistema !== 'Android') return modello || sistema
+  const m: [RegExp, string][] = [[/^CPH/i, 'Oppo'], [/^RMX/i, 'Realme'], [/^SM-/i, 'Samsung'], [/^(M\d{4}|\d{4}[A-Z0-9]{3,}|Redmi|POCO|Mi )/i, 'Xiaomi'], [/^moto/i, ''], [/^V2\d{3}/i, 'vivo'],
+    [/^(ELS|ANA|VOG|LYA|MAR|JNY|NOH)-/i, 'Huawei'], [/^(NE|LE|KB|IN|CPH)2\d{3}/i, 'OnePlus'], [/^(TA-|Nokia)/i, 'Nokia'], [/^Pixel/i, ''], [/^(A\d{3}|XQ-)/i, 'Sony'], [/^Nothing|^A06/i, '']]
+  const r = m.find(([x]) => x.test(modello))
+  return r && r[1] ? `${r[1]} ${modello}` : modello
+}
+/** Sotto quanti fotogrammi al secondo un telefono fatica: alla minima il gioco sta a 30 fissi. */
+const fatica = (fps: number | null, qualita: string) => fps !== null && fps < (qualita === 'minima' ? 26 : 40)
+const telefoniCheFaticano = (d: Dati) => (d.dispositivi?.modelli ?? []).filter((m) => m.tipo !== 'computer' && m.corse >= 2 && fatica(m.fps, m.qualita))
+
+/** Su che cosa si gioca: tipi, sistemi, modelli e qualità, con i fotogrammi medi. Ultimi 30 giorni. */
+function pannelloTelefoni(d: Dati) {
+  const D = d.dispositivi
+  if (!D) return '<p class="cr-vuoto">Rilancia <code>supabase/cruscotto.sql</code>: da lì in poi il gioco conta su che cosa si gioca.</p>'
+  const tot = D.sistemi.reduce((a, x) => a + x.corse, 0)
+  if (!tot) return '<section class="cr-scheda"><h2>Telefoni</h2><p class="cr-vuoto">Ancora nessuna corsa misurata. Il gioco la conta a fine corsa, una volta per visita, dalla versione nuova in poi.</p></section>'
+  const pct = (a: number) => `${Math.round((a / tot) * 100)}%`
+  const S = D.sistemi, di = (f: (x: (typeof S)[number]) => boolean) => S.filter(f).reduce((a, x) => a + x.corse, 0)
+  const media = (l: { corse: number; fps: number | null }[]) => { const c = l.filter((x) => x.fps !== null).reduce((a, x) => a + x.corse, 0); return c ? Math.round(l.reduce((a, x) => a + (x.fps ?? 0) * x.corse, 0) / c) : null }
+  const tel = D.sistemi.filter((x) => x.tipo === 'telefono'), TIPI: Record<Tipo, string> = { telefono: 'Telefono', tablet: 'Tablet', computer: 'Computer' }
+  const fpsTesto = (f: number | null, q = '') => f === null ? '–' : `${n(f)}${fatica(f, q) ? ' <span class="cr-fatica">fatica</span>' : ''}`
+  const QUALITA = ['minima', 'bassa', 'media', 'alta']
+  const giorni = Array.from({ length: 30 }, (_, i) => { const g = new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10), x = D.giorni.find((y) => String(y.g).slice(0, 10) === g); return { g, v: (x?.telefono ?? 0) + (x?.tablet ?? 0) + (x?.computer ?? 0) } })
+  const facili = telefoniCheFaticano(d)
+  return `
+    <section class="cr-tiles">
+      <div class="cr-tile"><strong>${n(tot)}</strong><span>corse misurate</span><small>negli ultimi 30 giorni, una per visita</small></div>
+      <div class="cr-tile"><strong>${pct(di((x) => x.tipo === 'telefono'))}</strong><span>da telefono</span><small>${pct(di((x) => x.tipo === 'tablet'))} tablet, ${pct(di((x) => x.tipo === 'computer'))} computer</small></div>
+      <div class="cr-tile"><strong>${pct(di((x) => x.sistema === 'Android'))}</strong><span>Android</span><small>${pct(di((x) => x.sistema === 'iOS'))} iPhone e iPad</small></div>
+      <div class="cr-tile"><strong>${media(tel) ?? '–'}</strong><span>fotogrammi al secondo</span><small>media sui telefoni (alla minima il massimo è 30)</small></div>
+      <div class="cr-tile"><strong>${n(facili.length)}</strong><span>telefoni che faticano</span><small>sotto i 26 alla minima, sotto i 40 nelle altre</small></div>
+    </section>
+    <section class="cr-due">
+      ${barre('Corse misurate', giorni, '#1f9bff')}
+      <div class="cr-scheda"><h2>Sistemi</h2><table class="cr-tabella"><thead><tr><th>Tipo</th><th>Sistema</th><th class="num">Corse</th><th class="num">Quota</th><th class="num">Fotogrammi</th></tr></thead><tbody>
+        ${D.sistemi.map((x) => `<tr><td>${TIPI[x.tipo]}</td><td>${esc(x.sistema)}</td><td class="num">${n(x.corse)}</td><td class="num">${pct(x.corse)}</td><td class="num">${x.fps ?? '–'}</td></tr>`).join('')}</tbody></table>
+        <h2 class="cr-sotto">Qualità grafica</h2><table class="cr-tabella"><thead><tr><th>Tipo</th><th>Qualità</th><th class="num">Corse</th><th class="num">Fotogrammi</th></tr></thead><tbody>
+        ${[...D.qualita].sort((a, b) => a.tipo.localeCompare(b.tipo) || QUALITA.indexOf(a.qualita) - QUALITA.indexOf(b.qualita)).map((x) => `<tr><td>${TIPI[x.tipo]}</td><td>${esc(x.qualita)}</td><td class="num">${n(x.corse)}</td><td class="num">${fpsTesto(x.fps, x.qualita)}</td></tr>`).join('')}</tbody></table></div>
+    </section>
+    <section class="cr-scheda"><div class="cr-capo"><h2>Modelli <small>i 40 più usati</small></h2><button type="button" class="cr-csv-telefoni">Scarica CSV</button></div>
+      <p class="cr-nota">Su Android il modello è quello che dice il telefono (spesso un codice: accanto, quando si riconosce, la marca). Su iPhone Apple non lo dice. La qualità è quella usata più spesso: il gioco la sceglie da solo e la abbassa se serve.</p>
+      <div class="cr-largo"><table class="cr-tabella cr-modelli"><thead><tr><th>Modello</th><th>Tipo</th><th class="num">Corse</th><th>Qualità</th><th class="num">Fotogrammi</th></tr></thead><tbody>
+      ${D.modelli.map((x) => `<tr><td>${esc(marca(x.sistema, x.modello))}</td><td>${TIPI[x.tipo]}</td><td class="num">${n(x.corse)}</td><td>${esc(x.qualita ?? '')}</td><td class="num">${fpsTesto(x.fps, x.qualita)}</td></tr>`).join('') || '<tr><td colspan="5">Ancora nessuno</td></tr>'}
+      </tbody></table></div></section>`
 }
 
 /** Dentro una gara: i numeri e i primi cinque tempi (a cronometro), o perché mancano. */
@@ -396,6 +499,12 @@ code { font-family: ui-monospace, monospace; font-size: 0.9em; background: #262a
 .cr-podio i { color: var(--tenue); font-style: italic; font-weight: 900; } .cr-podio span { font-variant-numeric: tabular-nums; font-weight: 800; } .cr-podio small { color: var(--tenue); } .cr-nota { color: var(--tenue); margin: 6px 0 0; }
 .cr-bottoni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .cr-promemoria { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--tenue); } .cr-promemoria b { color: var(--testo); }
 .cr-pannello > section:last-child { margin-bottom: 0; }
+.cr-conta:empty { display: none; } .cr-conta { display: inline-block; min-width: 20px; padding: 0 5px; background: #f0a400; color: #111 !important; opacity: 1 !important; text-align: center; }
+.cr-avvisi a { color: #ffd479; font-weight: 800; } .cr-tenue { color: var(--tenue); }
+.cr-azioni { display: flex; align-items: center; gap: 6px; } .cr-rosso { background: #a3001f; } .cr-rosso:hover { background: #c4002a; } button:disabled { opacity: 0.5; cursor: default; }
+.cr-fatto td { opacity: 0.45; } .cr-fatto .cr-esito { opacity: 1; color: var(--testo); font-weight: 800; }
+.cr-fatica { display: inline-block; margin-left: 6px; padding: 0 6px; background: #5a1d00; color: #ffb27a; font-size: 13px; }
+.cr-fatica::before { content: '▼ '; } .cr-sotto { margin-top: 16px; }
 @media (max-width: 640px) { .cr-migliori li:nth-child(n+6) { display: none; } .cr-tile strong { font-size: 36px; } .cr-tabella td, .cr-tabella th { padding: 6px; } h1 { font-size: 32px; } }
 @media (forced-colors: active) { .cr-lista i { forced-color-adjust: none; } }
 `
