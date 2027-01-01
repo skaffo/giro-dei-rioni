@@ -1183,6 +1183,7 @@ class Gioco {
     this.scena.aggiorna(fermo ? 0 : dt, this.camera.position)
     const treno = this.scena.ferrovia?.vicino; if (treno) suonoTreno.senti(treno.d, treno.v)
     this.scena.uccelli?.aggiorna(fermo ? 0 : dt, this.camera.position, this.tutti.map((c) => c.modello.gruppo.position))
+    this.scena.pipistrelli?.aggiorna(fermo ? 0 : dt, this.camera.position)
     if (this.scena.elicotteri) { const m = this.stato === 'menu' || !this.auto, a = m ? null : this.v3Elicottero.set(this.auto.x, this.auto.y, this.auto.z); this.scena.elicotteri.aggiorna(fermo ? 0 : dt, a, m ? null : [this.auto.pos.tx, this.auto.pos.tz], this.scena.festa.uNotte.value, m) }
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)

@@ -69,6 +69,14 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
   latitudine di Lecco), luminose quanto sono e del loro colore (dalla temperatura). Quante se ne vedono: fino alla
   magnitudine 4,3 in città, 5,7 in montagna (dalla quota della tappa), meno con la luna alta e piena o con la foschia;
   vicino all'orizzonte l'aria le attenua e le fa tremolare di più. Le coprono i monti e le nuvole.
+- **Pipistrelli** (`src/pipistrelli.ts`): attorno a qualche lampione, quando il sole è già tramontato, col tempo asciutto
+  e nei mesi in cui non sono in letargo (col calendario vero da aprile a ottobre; con la stagione scelta, in primavera,
+  estate e a volte in autunno). Pipistrelli albolimbati, i più comuni in città: 25 cm d'apertura, bruni, volo a zig zag
+  dietro agli insetti della luce, una decina di battiti d'ala al secondo. Non in minima.
+- **Luminarie di Natale** (`src/luminarie.ts`): dal 1° dicembre al 6 gennaio (col calendario vero), fili di lampadine tesi
+  da una facciata all'altra a 6 m, uno ogni 14 m, dove la strada passa per almeno 40 m fra due file di case vicine (meno
+  di 24 m) e alte abbastanza. Una via, un disegno: a tenda, a festoni o con la stella dorata; luce calda o fredda; in certe
+  vie le gocce scintillano. Accese dal crepuscolo, di giorno si vede il filo. In minima una ogni 28 m.
 - **Pecore, capre e gatti** (`src/gente.ts`, modelli Meshy in `public/ambiente/scena.glb`): in montagna, oltre alle mucche e ai caprioli, greggi stretti di 8–18 pecore sui prati e gruppetti di capre camosciate delle Alpi anche dove il pendio è ripido o il prato è magro; in paese, ogni tanto, il gatto tigrato di casa seduto sulla soglia accanto al portone. Pecore e capre brucano e alzano la testa quando passano le auto.
 - **Uccelli** (`src/uccelli.ts`): gabbiani, cigni a gruppetti (fino a tre gruppi da 2–4), due branchi di germani e un airone sul lago, uno stormo di piccioni in ogni piazza vera del percorso (le vie «Piazza…» di OpenStreetMap), il nibbio sui versanti (d'estate) e la poiana che gira larga sopra i prati tutto l'anno, rondini in primavera e d'estate, piccioni e cornacchie sulla strada che scappano quando arrivano le auto. Cambiano a ogni caricamento; di notte e col brutto tempo non ci sono.
 - **L'Isola Viscontea** (`src/isola.ts`): mura, casa rossa, torretta a fasce e giardino, con piante, misure e alberi del rilievo della Regione; si vede da tutte le gare lì attorno.
