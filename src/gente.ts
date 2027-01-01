@@ -20,8 +20,8 @@ import { suonoFolla } from './folla-audio'
 export const COSE = ['ambulanza', 'carroattrezzi', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'cipresso',
   'utilitaria', 'furgone', 'scooter', 'tavolino', 'fontana', 'cassonetti', 'balcone', 'portone', 'tenda', 'fioriera', 'comignolo',
   'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'tribuna', 'podio', 'cappelletta', 'legna',
-  'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore', 'pecora', 'capra', 'gatto'] as const
-const PERSONE = new Set<string>(['tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore'])
+  'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore', 'pecora', 'capra', 'gatto', 'corridore', 'corritrice'] as const
+const PERSONE = new Set<string>(['corridore', 'corritrice', 'tifoso', 'tifosa', 'signore', 'ragazza', 'fotografo', 'commissario', 'uomo', 'donna', 'giaccone', 'ombrello', 'impermeabile', 'bandiera', 'spalle', 'cronometristi', 'nonna', 'alpino', 'fotografa', 'ragazzo', 'cane', 'ciclista', 'barista', 'passeggio', 'mucca', 'capriolo', 'pastore'])
 /** da vestire o verniciare: la parte magenta prende il colore del pezzo */
 const DIPINTI = new Set<string>(['utilitaria', 'scooter', 'tenda'])
 export type Cosa = (typeof COSE)[number]
@@ -149,10 +149,12 @@ export function materialeGente(trama: THREE.Texture, u: UniformiEvento, v: VitaF
           }
           if (dG.x > 4.5) {
             #define ZAMPE(perno, passo, segno, ampio) { float su = smoothstep(perno, perno * 0.8, pG.y); vec2 z = giraG(vec2(pG.z, pG.y - perno), sin(t * passo + fase) * segno * ampio * su); pG.z = z.x; pG.y = z.y + perno; }
-            if (dG.x < 5.5) { // a passeggio: gambe alternate, braccia al contrario, un filo di molleggio
-              ZAMPE(0.92, 5.6, (abs(aPerno.z) > 0.5 && aRig.x < 0.001 ? aPerno.z : sign(pG.x)), 0.42)
-              if (abs(lato) > 0.5 && abs(lato) < 1.5) { vec2 z = giraG(vec2(pG.z, pG.y - aPerno.y), -sin(t * 5.6 + fase) * sign(pG.x) * 0.38 * aRig.x); pG.z = z.x; pG.y = z.y + aPerno.y; }
-              pG.y += abs(cos(t * 5.6 + fase)) * 0.03;
+            if (dG.x < 5.5) { // a passeggio: gambe alternate, braccia al contrario, un filo di molleggio; di corsa (w = 1) il passo è più svelto e lungo, il busto in avanti
+              float corsa = step(0.5, dG.w), fr = mix(5.6, 8.8, corsa);
+              ZAMPE(0.92, fr, (abs(aPerno.z) > 0.5 && aRig.x < 0.001 ? aPerno.z : sign(pG.x)), mix(0.42, 0.72, corsa))
+              if (abs(lato) > 0.5 && abs(lato) < 1.5) { vec2 z = giraG(vec2(pG.z, pG.y - aPerno.y), -sin(t * fr + fase) * sign(pG.x) * mix(0.38, 0.8, corsa) * aRig.x); pG.z = z.x; pG.y = z.y + aPerno.y; }
+              pG.y += abs(cos(t * fr + fase)) * mix(0.03, 0.07, corsa);
+              pG.z += pG.y * 0.1 * corsa;
             } else if (dG.x < 6.5) { // il cane trotta: zampe in diagonale
               float dz = pG.z, zampa = smoothstep(0.04, 0.1, abs(dz)) * smoothstep(-0.46, -0.42, dz); // pancia e coda non camminano
               ZAMPE(0.3, 9.0, sign(pG.x) * sign(dz), 0.5 * zampa)
@@ -426,6 +428,27 @@ export class Gente {
     for (const w of this.aSpasso) this.muovi(w, 0)
   }
 
+  /** Chi corre sul lungolago: solo dove il marciapiede sta sul lato del lago, per un bel tratto senza intoppi. */
+  private corse(quante: number) {
+    const p = this.pista, acqua = p.dati.acqua, col = new THREE.Color()
+    if (acqua == null) return
+    const SPORT = ['#e8412c', '#1f6fd1', '#f2c31b', '#1b1b1f', '#35b36a', '#ff6fa8', '#f0f0f0', '#7a3fd1']
+    let n = 0
+    for (let s = 60 + this.caso() * 80; s < p.traguardo - 100 && n < quante; s += 30) for (const l of [-1, 1]) {
+      const a = p.a(s), lago = [12, 25, 40, 60].some((o) => { const d = (a.w / 2 + o) * l; return p.quotaTerreno(a.x - a.tz * d, a.z + a.tx * d) < acqua - 0.3 })
+      if (!lago) continue
+      let fine = s, oltre = 0
+      for (const o of [2.6, 3.6, 1.9]) { let f = s; for (; f < s + 160; f += 1) if (![0, 0.8].every((k) => this.passaggio(f, l, o + k))) break; if (f > fine) { fine = f; oltre = o } }
+      if (fine - s < 30) continue
+      const i = this.pezzi.length, uno = this.metti(this.caso() < 0.5 ? 'corridore' : 'corritrice', 0, -99, 0, 0, col.set(SPORT[Math.floor(this.caso() * SPORT.length)]).clone(), 0.95 + this.caso() * 0.08)
+      uno.vita = [5, this.caso(), 1, 1]; delete uno.pioggia; delete uno.neve
+      this.aSpasso.push({ i, cane: -1, s: s + this.caso() * (fine - s - 2), s0: s, s1: fine - 1, verso: this.caso() < 0.5 ? 1 : -1, giro: 0, lato: l, oltre, passo: 2.6 + this.caso() * 0.9 })
+      this.muovi(this.aSpasso[this.aSpasso.length - 1], 0)
+      n++; s = fine + 40 + this.caso() * 120
+      break
+    }
+  }
+
   /** Si passa a piedi in quel punto: terreno in piano con la strada, niente muri, oggetti o gente ferma. */
   private passaggio(s: number, lato: number, oltre: number) {
     const a = this.pista.a(s), d = (a.w / 2 + oltre) * lato, x = a.x - a.tz * d, z = a.z + a.tx * d
@@ -484,6 +507,7 @@ export class Gente {
     this.rinforza()
     if (montagna) this.pascoli(suolo, quanti)
     this.passeggiate(Math.round(8 * quanti))
+    this.corse(Math.round(5 * quanti))
     if (!this.pezzi.length) return
     this.u = u
     const usate = [...new Set(this.pezzi.flatMap((p) => [p.cosa, ...(p.pioggia ? [p.pioggia] : []), ...(p.neve ? [p.neve] : [])]))], F = this.ambiente.forme

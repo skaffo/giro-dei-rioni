@@ -1,5 +1,5 @@
 // Gli uccelli del posto, pochi e non sempre gli stessi: sul lago gabbiani, cigni, germani e l'airone; il nibbio bruno che
-// gira in quota; le rondini sopra i tetti nella bella stagione; piccioni in città e cornacchie fuori, che stanno sulla
+// gira in quota e la poiana sopra i prati; le rondini sopra i tetti nella bella stagione; piccioni in città e cornacchie fuori, che stanno sulla
 // strada e si alzano quando arriva un'auto. Forme semplici fatte qui, un disegno per specie.
 
 import * as THREE from 'three'
@@ -64,6 +64,9 @@ const FORME: Record<string, () => THREE.BufferGeometry[]> = {
   airone: () => [...zampe(0.5, 0.05, 0, '#6d6a4e'), uovo([0, 0.6, -0.03], [0.11, 0.12, 0.27], '#8f9aa6', -0.45), cono([0, 0.53, -0.18], [0, 0.42, -0.36], 0.07, '#4a525c'), collo([[0, 0.68, 0.16], [0, 0.78, 0.28], [0, 0.93, 0.2], [0, 1.08, 0.2], [0, 1.15, 0.26]], 0.032, '#dfe2e3'), uovo([0, 1.155, 0.29], [0.036, 0.036, 0.07], BIANCO), cono([0, 1.15, 0.34], [0, 1.13, 0.52], 0.02, '#d79a35'), cono([0, 1.175, 0.27], [0, 1.15, 0.12], 0.014, NERO)],
   nibbio: () => [uovo([0, 0, 0], [0.085, 0.08, 0.27], '#4a3526'), uovo([0, 0.02, 0.27], [0.055, 0.052, 0.075], '#8d7f70'), cono([0, 0.015, 0.32], [0, -0.02, 0.38], 0.018, NERO), coda(-0.2, -0.56, 0.14, 0.09, 0.0, '#5d4230'),
     ali([[0.05, 0.15, -0.12, '#5a412f'], [0.3, 0.19, -0.13, '#6d5039'], [0.55, 0.12, -0.13, '#3d2c21'], [0.72, 0.02, -0.17, '#cbb9a0'], [0.84, -0.06, -0.21, NERO]], 0.03)],
+  // la poiana: più raccolta del nibbio, ali larghe a punta tonda con la macchia scura al polso, coda corta e tonda (senza forca)
+  poiana: () => [uovo([0, 0, 0], [0.09, 0.085, 0.24], (_x, y) => y < -0.01 ? '#cbb89a' : '#5a4331'), uovo([0, 0.02, 0.24], [0.058, 0.055, 0.07], '#6e5540'), cono([0, 0.015, 0.29], [0, -0.02, 0.34], 0.018, NERO), coda(-0.19, -0.42, 0.13, 0, 0.0, '#8a6c50'),
+    ali([[0.05, 0.16, -0.15, '#8a7155'], [0.27, 0.19, -0.18, '#b9a383'], [0.43, 0.16, -0.17, '#4a3626'], [0.56, 0.1, -0.15, '#cdbb9c'], [0.66, 0.0, -0.09, '#2a211a']], 0.03)],
   rondine: () => [uovo([0, 0, 0], [0.028, 0.028, 0.085], (_x, y) => y < -0.004 ? BIANCO : '#1f2c4a'), uovo([0, 0.004, 0.08], [0.022, 0.022, 0.025], '#1f2c4a'), coda(-0.06, -0.17, 0.05, 0.07, 0, '#1a2338'), ali([[0.015, 0.045, -0.025, '#22304f'], [0.09, 0.035, -0.025, '#22304f'], [0.17, -0.05, -0.075, '#1a2338']], 0.01)],
   piccione: () => [...zampe(0.09, 0.03, 0.02, '#b5594b'), uovo([0, 0.14, -0.01], [0.062, 0.062, 0.14], (_x, _y, z) => z > 0.07 ? '#4f6f6a' : '#8b95a1'), uovo([0, 0.235, 0.115], [0.032, 0.034, 0.04], '#5b6674'), cono([0, 0.16, 0.08], [0, 0.26, 0.12], 0.045, '#56706f'), cono([0, 0.23, 0.145], [0, 0.22, 0.185], 0.01, NERO), cono([0, 0.13, -0.1], [0, 0.11, -0.24], 0.04, '#4b535d')],
   piccioneVolo: () => [uovo([0, 0, 0], [0.058, 0.058, 0.14], '#8b95a1'), uovo([0, 0.03, 0.15], [0.032, 0.032, 0.042], '#56706f'), coda(-0.11, -0.25, 0.07, 0, 0, '#5c6570'), ali([[0.03, 0.08, -0.07, '#9aa4b0'], [0.17, 0.1, -0.07, '#9aa4b0'], [0.31, 0.0, -0.08, '#4b535d']], 0.03)],
@@ -120,6 +123,8 @@ export class Uccelli {
     }
     const freddo = stagione === 'inverno', quota = pista.a(L / 2).y
     if (!freddo && caso() < 0.75) { const a = lato(tra(0.25, 0.75) * L, tra(-70, 70)); for (let n = 0; n < (caso() < 0.4 ? 2 : 1); n++) posa({ specie: 'nibbio', modo: 'gira', x: a.x + n * 14, y: Math.max(a.y, pista.quotaTerreno(a.x, a.z)) + tra(34, 52), z: a.z, r: tra(20, 34), v: 8.5, fase: n * 2.6 }) }
+    // la poiana c'è tutto l'anno (il nibbio d'inverno è in Africa): gira larga sopra i prati, più in là della strada
+    if (caso() < (freddo ? 0.7 : 0.5)) { const a = lato(tra(0.15, 0.85) * L, tra(60, 140) * (caso() < 0.5 ? -1 : 1)); for (let n = 0; n < (caso() < 0.3 ? 2 : 1); n++) posa({ specie: 'poiana', modo: 'gira', x: a.x + n * 20, y: Math.max(a.y, pista.quotaTerreno(a.x, a.z)) + tra(40, 70), z: a.z, r: tra(26, 44), v: 7.5, fase: n * 3.1 }) }
     if ((stagione === 'primavera' || stagione === 'estate') && quota < 900 && caso() < 0.7) { const a = lato(tra(0.2, 0.8) * L, tra(-14, 14)); for (let n = 0; n < (leggera ? 5 : 9); n++) posa({ specie: 'rondine', modo: 'gira', x: a.x + tra(-12, 12), y: a.y + tra(13, 22), z: a.z + tra(-12, 12), r: tra(10, 26), v: tra(10, 14) * (caso() < 0.5 ? -1 : 1), fase: tra(0, 6.28) }) }
     // sulla strada: piccioni fra le case, cornacchie dove le case sono rade; e uno stormo di piccioni in ogni piazza vera
     // del percorso (le vie di OpenStreetMap che si chiamano «Piazza…»), fino a tre
@@ -175,11 +180,11 @@ export class Uccelli {
     // tornano a terra solo quando non c'è più nessuno in giro
     let vicino = false
     for (const o of this.tutti) {
-      const lungi = (o.x - occhio.x) ** 2 + (o.z - occhio.z) ** 2 > (o.specie === 'nibbio' ? 500 : 320) ** 2
+      const lungi = (o.x - occhio.x) ** 2 + (o.z - occhio.z) ** 2 > (o.specie === 'nibbio' || o.specie === 'poiana' ? 500 : 320) ** 2
       if (o.modo === 'gira') {
         const w = o.v / o.r, a = o.fase + t * w, r = o.r * (1 + 0.18 * Math.sin(t * 0.23 + o.fase * 3)), nascosto = lungi || notte || (brutto && o.specie !== 'gabbiano')
-        const plana = o.specie === 'nibbio' ? 0.93 : o.specie === 'rondine' ? 0.1 : 0.35, k = THREE.MathUtils.smoothstep(Math.sin(t * 0.55 + o.fase * 5) * 0.5 + 0.5, plana, Math.min(1, plana + 0.2))
-        this.metti(o.specie, o.i, o.x + Math.cos(a) * r, o.y + Math.sin(t * 0.4 + o.fase * 2) * o.r * 0.09, o.z + Math.sin(a) * r, o.v > 0 ? -a : Math.PI - a, (o.v > 0 ? -1 : 1) * Math.min(0.6, (o.v * o.v) / (o.r * 9.8)), 0, nascosto ? 0 : o.specie === 'nibbio' ? 1.15 : 1, t * (o.specie === 'rondine' ? 26 : o.specie === 'nibbio' ? 9 : 14) + o.fase * 7, k * (o.specie === 'rondine' ? 0.7 : 0.5))
+        const plana = o.specie === 'nibbio' || o.specie === 'poiana' ? 0.93 : o.specie === 'rondine' ? 0.1 : 0.35, k = THREE.MathUtils.smoothstep(Math.sin(t * 0.55 + o.fase * 5) * 0.5 + 0.5, plana, Math.min(1, plana + 0.2))
+        this.metti(o.specie, o.i, o.x + Math.cos(a) * r, o.y + Math.sin(t * 0.4 + o.fase * 2) * o.r * 0.09, o.z + Math.sin(a) * r, o.v > 0 ? -a : Math.PI - a, (o.v > 0 ? -1 : 1) * Math.min(0.6, (o.v * o.v) / (o.r * 9.8)), 0, nascosto ? 0 : o.specie === 'nibbio' ? 1.15 : o.specie === 'poiana' ? 1.05 : 1, t * (o.specie === 'rondine' ? 26 : o.specie === 'nibbio' || o.specie === 'poiana' ? 9 : 14) + o.fase * 7, k * (o.specie === 'rondine' ? 0.7 : 0.5))
       } else if (o.modo === 'nuota') {
         const a = o.fase + (t * o.v) / o.r
         this.metti(o.specie, o.i, o.x + Math.cos(a) * o.r, o.y + Math.sin(t * 1.3 + o.fase) * 0.012, o.z + Math.sin(a) * o.r, o.v > 0 ? -a : Math.PI - a, Math.sin(t * 1.1 + o.fase) * 0.02, 0, lungi ? 0 : 1)
