@@ -116,6 +116,8 @@ export function vitaDiStrada(scena: THREE.Scene, p: Pista, g: Gente, pareti: Par
       if (Math.abs(y - w.b) > 0.7 || q.bordo < 0.9) continue
       if (abitata && !portone && caso < 0.4) {
         g.metti('portone', x - nx * 0.05, y - 0.05, z - nz * 0.05, θ, undefined, 1); g.occupa(x + nx * 0.8, z + nz * 0.8, 0.9); portone = true
+        // ogni tanto il gatto di casa, seduto sulla soglia a guardare la strada
+        if (r() < 0.1 * quanta && q.lontano < 30) { const lx = x + tx * 0.7 + nx * 0.45, lz = z + tz * 0.7 + nz * 0.45; g.metti('gatto', lx, p.quotaTerreno(lx, lz) + 0.02, lz, θ + (r() - 0.5) * 1.2, undefined, 0.9 + r() * 0.2) }
         continue
       }
       const locale = abitata ? locali.find((l) => !l.preso && Math.hypot(l.x - x, l.z - z) < 10 && strada(px, pz).bordo > 0.5) : undefined
