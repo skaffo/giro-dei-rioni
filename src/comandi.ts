@@ -187,7 +187,26 @@ export class Ingressi {
   /** Vibrazione breve negli urti (Android; iOS non la offre al web). */
   vibra(forza: number) {
     if (!this.touchAttivo || forza < 0.25 || memoria.leggi('giro.vibra') === '0') return
-    try { navigator.vibrate?.(Math.round(12 + Math.min(1, forza) * 30)) } catch { /* niente vibrazione */ }
+    const ms = Math.round(12 + Math.min(1, forza) * 30)
+    this.vibraFino = performance.now() + ms + 40
+    try { navigator.vibrate?.(ms) } catch { /* niente vibrazione */ }
+  }
+
+  private vibraFino = 0
+  private vibraPasso = 0
+  /** La vibrazione della gara, oltre agli urti (impostazione «In gara», quella di partenza): il semaforo, l'arrivo,
+   *  le botte della strada, il pavé e il bordo. Le cose che durano sono colpetti radi, per non dare fastidio né consumare. */
+  vibraGara(tipo: 'rosso' | 'verde' | 'arrivo' | 'sobbalzo' | 'pietra' | 'bordo', forza = 1) {
+    if (!this.touchAttivo || !('vibrate' in navigator)) return
+    const v = memoria.leggi('giro.vibra'); if (v === '0' || v === '1') return
+    const ora = performance.now(); if (ora < this.vibraFino) return // non si copre un urto
+    const schema: number | number[] = tipo === 'rosso' ? 18 : tipo === 'verde' ? 70 : tipo === 'arrivo' ? [40, 60, 40, 60, 140]
+      : tipo === 'sobbalzo' ? Math.round(14 + Math.min(1, forza) * 26) : tipo === 'pietra' ? 7 : 11
+    const ogni = tipo === 'pietra' ? 130 : tipo === 'bordo' ? 95 : 0
+    if (ogni) { if (ora < this.vibraPasso) return; this.vibraPasso = ora + ogni }
+    const dura = Array.isArray(schema) ? schema.reduce((a, b) => a + b, 0) : schema
+    if (!ogni) this.vibraFino = ora + dura + 30
+    try { navigator.vibrate?.(schema) } catch { /* niente vibrazione */ }
   }
 
   private async permessoInclinazione() {

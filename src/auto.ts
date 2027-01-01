@@ -87,7 +87,7 @@ export interface Aspetto {
   ora: { value: number }
   arcobaleno: { cerchi: boolean; luci: boolean }
   prossimo: number
-  molla: { y: number; v: number; yPrec: number; vyPrec: number; nuova: boolean }
+  molla: { y: number; v: number; yPrec: number; vyPrec: number; nuova: boolean; /** quanto la strada ha dato una botta in questo fotogramma (m/s²) */ botta: number }
   frequenza: number
   d: { W: number; L: number; quota: number }
 }
@@ -318,7 +318,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
 
   const aspetto: Aspetto = {
     sporco: { value: 0 }, addosso: { value: new THREE.Vector4(0, 0, 0, (numero * 7.3) % 50) }, ammacchi: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) }, prossimo: 0, dondola: { z: 0, vz: 0, x: 0, vx: 0 }, livrea: { value: new THREE.Vector4() }, stemma: { value: 0 }, cerchi: { value: new THREE.Vector4() }, tetto: '', finitura: { value: new THREE.Vector4() }, neon: { value: new THREE.Vector4() }, ora: { value: 0 }, arcobaleno: { cerchi: false, luci: false }, numero: { value: numero > 0 ? tramaNumero(numero) : null },
-    molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true },
+    molla: { y: 0, v: 0, yPrec: 0, vyPrec: 0, nuova: true, botta: 0 },
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },
   }
@@ -630,7 +630,7 @@ export function vivi(m: ModelloAuto, a: Auto, dt: number, clima = { bagnato: 0, 
   if (ml.nuova) { ml.yPrec = a.y; ml.vyPrec = 0; ml.nuova = false }
   const vy = (a.y - ml.yPrec) / dt
   const acc = THREE.MathUtils.clamp((vy - ml.vyPrec) / dt, -40, 40)
-  ml.yPrec = a.y; ml.vyPrec = vy
+  ml.yPrec = a.y; ml.vyPrec = vy; ml.botta = Math.abs(acc)
   const w = 2 * Math.PI * s.frequenza
   ml.v += (-w * w * ml.y - 2 * 0.32 * w * ml.v - acc * 0.9) * dt
   ml.y = THREE.MathUtils.clamp(ml.y + ml.v * dt, -0.07, 0.05)

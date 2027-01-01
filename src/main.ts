@@ -1155,8 +1155,8 @@ class Gioco {
       if (!this.diretta) this.attesa -= dtVero
       else if (m != null) { if (this.attesa > 50) this.avvisoDiretta(''); this.attesa = m }
       const dopo = Math.ceil(this.attesa)
-      if (dopo !== prima && dopo >= 1 && dopo <= 3) { this.audio.semaforo(false); this.semaforo(4 - dopo) }
-      if (this.attesa <= 0) { this.audio.semaforo(true); this.semaforo(4); this.stato = 'corsa'; if (this.gioco !== 'qualifica' && !this.reazione) this.reazione = { verde: this.passi, detta: false }; this.ingressi.calibra(); this.avvisoRisparmio() }
+      if (dopo !== prima && dopo >= 1 && dopo <= 3) { this.audio.semaforo(false); this.ingressi.vibraGara('rosso'); this.semaforo(4 - dopo) }
+      if (this.attesa <= 0) { this.audio.semaforo(true); this.ingressi.vibraGara('verde'); this.semaforo(4); this.stato = 'corsa'; if (this.gioco !== 'qualifica' && !this.reazione) this.reazione = { verde: this.passi, detta: false }; this.ingressi.calibra(); this.avvisoRisparmio() }
     }
 
     const inCorsa = this.stato === 'corsa' || this.stato === 'arrivo'
@@ -1224,6 +1224,12 @@ class Gioco {
     const a = this.auto, [wx, wz] = a.velMondo(), corre = this.stato === 'corsa' || this.stato === 'replay'
     const cmd = this.io.cmd
     const pietra = !!this.pista.dati.fondo?.some(([s0, s1]) => a.pos.s >= s0 && a.pos.s <= s1)
+    if (this.stato === 'corsa' && !this.replay) {
+      const v = a.velocità, botta = this.io.modello.aspetto.molla.botta
+      if (botta > 22 && v > 5) this.ingressi.vibraGara('sobbalzo', (botta - 22) / 18)
+      else if (v > 6 && Math.abs(a.pos.d) > a.pos.larghezza / 2 - 0.4) this.ingressi.vibraGara('bordo')
+      else if (pietra && v > 8) this.ingressi.vibraGara('pietra')
+    }
     const rivale = (c: Concorrente) => {
       const [rx, rz] = c.auto.velMondo()
       return { x: c.auto.x, z: c.auto.z, wx: rx, wz: rz, vx: c.auto.vx, gas: c.cmd.gas, freno: c.cmd.freno,
@@ -2353,7 +2359,7 @@ class Gioco {
     const r = this.rally!, corso = this.corso!, n = this.nProva, tempo = this.io.arrivo!
     this.stato = 'arrivo'
     this.orbita = 0; this.camTaglio = false
-    this.audio.arrivo()
+    this.audio.arrivo(); this.ingressi.vibraGara('arrivo')
     this.passaggi.push(tempo)
     const miei = this.passaggi
     await new Promise((ok) => setTimeout(ok, 1300))
@@ -2404,7 +2410,7 @@ class Gioco {
     if (this.diretta) { this.arrivoDiretta(); return }
     this.stato = 'arrivo'
     this.orbita = 0; this.camTaglio = false
-    this.audio.arrivo()
+    this.audio.arrivo(); this.ingressi.vibraGara('arrivo')
     const d = this.pista.dati
     const tempo = this.io.arrivo! - this.bonus
     // il conto con chi ce l'aveva con te
@@ -2814,7 +2820,7 @@ class Gioco {
   }
   private arrivoDiretta() {
     this.stato = 'arrivo'; this.orbita = 0; this.camTaglio = false
-    this.audio.arrivo()
+    this.audio.arrivo(); this.ingressi.vibraGara('arrivo')
     setTimeout(() => {
       if (this.stato !== 'arrivo' || !this.diretta) return
       const d = this.pista.dati, el = document.createElement('div')
@@ -2920,7 +2926,7 @@ class Gioco {
     const g = this.giorno!, d = this.pista.dati, grezzo = this.io.arrivo!, tempo = grezzo - this.bonus, bonus = this.bonus
     this.stato = 'arrivo'
     this.orbita = 0; this.camTaglio = false
-    this.audio.arrivo()
+    this.audio.arrivo(); this.ingressi.vibraGara('arrivo')
     const settori = durate([...this.passaggiGiorno, grezzo])
     const esito = registraTentativo(g.n, tempo, settori, this.registratore.chiudi(tempo))
     if (esito.migliore) this.recFantasma = fantasmaDi(g.n)
