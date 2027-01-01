@@ -28,7 +28,7 @@ function gioco() {
     ['Cambia telecamera', k('C')], ['Torna in strada', k('T')], ['Ricomincia', k('R')], ['Pausa', `${k('P')} o ${k('Esc')}`], ['Suoni del gioco', k('M')], ['Radio, e stazione seguente', k('N')]])}
     <h4>Col joypad</h4>${tabella([['Sterzo', 'levetta sinistra o croce'], ['Gas e freno', 'grilletti'], ['Freno a mano', 'X o dorsale destro'], ['Cambia telecamera', 'Select'], ['Pausa', 'Start']])}`
   const dita = `${tabella([['Sterzo', 'frecce a sinistra'], ['Gas, freno e freno a mano', 'pulsanti a destra'], ['Torna in strada, telecamera, pausa', 'in alto a destra']])}
-    <p>Nelle impostazioni puoi sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico.</p>`
+    <p>Nelle impostazioni puoi sterzare trascinando il dito o inclinando il telefono, e lasciare il gas in automatico. Sui telefoni Android il telefono vibra al semaforo, al traguardo e quando l’auto passa sul pavé o tocca il bordo: si regola o si spegne sempre nelle impostazioni.</p>`
   const suLaRadio = `<h4>La radio</h4><p>Si sceglie dal menu, in gara o in pausa, e si sente in gara: ci sono le stazioni italiane in diretta. Se preferisci la tua musica, scegli «La tua musica» e falla partire da Spotify o da un’altra app. La radio e i suoni del gioco hanno ognuno il suo volume: puoi tenere anche uno solo dei due. Il gioco ricorda la tua stazione. La radio consuma dati e si collega all’emittente solo quando è accesa.</p>`
   const testi: Record<typeof CAPITOLI[number], string> = {
     'Le corse': `<dl class="g-modi">

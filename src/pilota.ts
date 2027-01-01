@@ -33,11 +33,11 @@ export const PILOTI: Carattere[] = [
   { nome: 'la Teresina', colore: '#ff8f7a', coraggio: 0.96, precisione: 0.86, corsia: 0.12, garage: ['tonio', 'menico', 'grigna', 'bettina'] },
   { nome: 'il Luisin', colore: '#8e1b3a', coraggio: 0.91, precisione: 0.94, corsia: 0.05, garage: ['abbondio', 'cristoforo', 'centina', 'prassede', 'perpetua'] },
   { nome: 'la Carmen', colore: '#8fb51c', coraggio: 1.01, precisione: 0.9, corsia: -0.05, garage: ['adda', 'orsa', 'innominato', 'nibbio'] },
-  { nome: 'Ercole', colore: '#6fc3f0', coraggio: 1.02, precisione: 0.8, corsia: -0.12, garage: ['bione', 'erna', 'coltignone', 'ferrer', 'pioverna'] },
-  { nome: 'la Gigia', colore: '#b388eb', coraggio: 0.94, precisione: 0.96, corsia: 0.18, garage: ['lariana', 'bettina', 'gertrude', 'tivano', 'prassede'] },
-  { nome: 'il Tarcisio', colore: '#d62828', coraggio: 1.0, precisione: 0.87, corsia: -0.08, garage: ['varrone', 'resegone', 'centina', 'ferrante', 'grigna'] },
-  { nome: 'la Nives', colore: '#264653', coraggio: 0.97, precisione: 0.91, corsia: 0.08, garage: ['fiumelatte', 'breva', 'menaggino', 'esino', 'orsa'] },
-  { nome: 'la Wanda', colore: '#ff4fd8', coraggio: 1.04, precisione: 0.78, corsia: -0.18, garage: ['pioverna', 'magnodeno', 'moregallo', 'nibbio', 'ferrer'] },
+  { nome: 'Ercole', colore: '#6fc3f0', coraggio: 1.02, precisione: 0.8, corsia: -0.12, garage: ['bione', 'erna', 'coltignone', 'ferrer', 'pioverna', 'gervaso'] },
+  { nome: 'la Gigia', colore: '#b388eb', coraggio: 0.94, precisione: 0.96, corsia: 0.18, garage: ['lariana', 'bettina', 'gertrude', 'tivano', 'prassede', 'federigo'] },
+  { nome: 'il Tarcisio', colore: '#d62828', coraggio: 1.0, precisione: 0.87, corsia: -0.08, garage: ['varrone', 'resegone', 'centina', 'ferrante', 'grigna', 'cornizzolo'] },
+  { nome: 'la Nives', colore: '#264653', coraggio: 0.97, precisione: 0.91, corsia: 0.08, garage: ['fiumelatte', 'breva', 'menaggino', 'esino', 'orsa', 'duemani'] },
+  { nome: 'la Wanda', colore: '#ff4fd8', coraggio: 1.04, precisione: 0.78, corsia: -0.18, garage: ['pioverna', 'magnodeno', 'moregallo', 'nibbio', 'ferrer', 'azzone'] },
   { nome: 'il Pierino', colore: '#c9a227', coraggio: 0.93, precisione: 0.92, corsia: 0.22, garage: ['adda', 'sanmartino', 'attilio', 'egidio', 'bione'] },
 ]
 

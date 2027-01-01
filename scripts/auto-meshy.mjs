@@ -37,6 +37,7 @@ const AUTO = {
   abbondio: { L: 3.6, vetri: 'no', ruote: [-0.442, 0.612, -0.53, 0.212, -0.286, 0.37] }, // trattore: ruote dietro più grandi
   nibbio: { L: 3.9 }, attilio: { L: 3.9 }, ferrante: { L: 4.45 }, bettina: { L: 3.0, vetri: 'no' }, azzecca: { L: 3.35 }, ambrogio: { L: 3.7 }, egidio: { L: 4.25 },
   bortolo: { L: 3.1, vetri: 'tutti', ruote: [-0.35, 0.61, -0.525, 0.168] }, ferrer: { L: 4.1, ruote: [-0.203, 0.63, -0.635, 0.158] }, // da auto-leggera.mjs
+  federigo: { L: 5.2, giro: 90 }, cornizzolo: { L: 4.85, giro: 90 }, gervaso: { L: 4.9, giro: 90 }, duemani: { L: 4.75, giro: 90 }, azzone: { L: 5.3, giro: 90 },
   fiumelatte: { L: 4.9, vetri: 'no' }, troggia: { L: 3.9, vetri: 'no' }, pioverna: { L: 4.2, vetri: 'no' }, legnone: { L: 4.7, vetri: 'no' }, esino: { L: 4.6, vetri: 'no' },
   perpetua: { L: 3.0, vetri: 'no', tre: true, pianale: [-0.082, 0.197, -0.49, -0.015] }, // tre ruote: quella davanti sta in mezzo
   tonio: { L: 3.34, H: 1.44, ruote: [-0.315, 0.6, -0.675, 0.142] }, // da auto-leggera.mjs

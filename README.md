@@ -22,7 +22,8 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 | Prima del via | **qualifica** di circa 700 m che decide la griglia (si salta, si ripete o si spegne dal menu) | partenza da fermo |
 | In più | porte dei luoghi, cartoline, diario di viaggio con le foto delle strade | note del navigatore, intertempi, gara che si riprende dal settore raggiunto |
 
-- **48 auto** inventate, ognuna con guida e motore suoi, 24 colori (sedici nel menu, tutti in officina): dalle auto da rally alle italiane di ogni epoca, dalle monoposto ai prototipi da pista, fino al trattore, alla tre ruote e al furgoncino dei gelati
+- **53 auto** inventate, ognuna con guida e motore suoi, 24 colori (sedici nel menu, tutti in officina): dalle auto da rally alle italiane di ogni epoca, dalle monoposto ai prototipi da pista, fino al trattore, alla tre ruote e al furgoncino dei gelati
+- **Le cinque ammiraglie** (Cardinal Federigo, Cornizzolo, Gervaso, Due Mani, Azzone): ammiraglia, fuoristrada, suv familiare, coupé e navetta di lusso nello spirito delle grandi tedesche, ma disegnate da zero: nessun marchio, nessuna calandra vera. Pesanti e spinte; si vincono con le coppe del Lario, della Valsassina, della Brianza e dell’Adda e con 25 gare diverse.
   (Innominato, Don Rodrigo, Fra Cristoforo).
 - **Griglia della stessa razza** (`CLASSI` in `src/auto-dati.ts`, `schiera` in `src/pilota.ts`): chi sceglie la monoposto trova prototipi e barchette, chi sceglie la tre ruote trova il trattore e i furgoncini. Mai due auto uguali.
 - **Il podio** (`src/podio.ts`): a fine gara, coppa o gara lunga i primi tre a figura intera, con il loro volto. Ognuno sale quando taglia davvero il traguardo.
@@ -140,7 +141,7 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
   solo le sue gare, e nome e numero di gara restano visibili nel caricamento, nella presentazione, in gara e in pausa. Le dieci coppe
   (le quattro delle gare extra: Lario, Valsassina, Brianza, Adda) sono disegnate in `src/coppe-disegni.ts` (SVG a facce piatte): presentazione, menu e arrivo.
 - **Carriera e libera** (`src/carriera.ts`): in carriera si parte con quattro auto (Gerenzone, Varrone, Menico, Caldone) e le altre 44 si vincono: una
-  per ognuna delle prime 21 gare e delle prime 4 coppe (le gare 22–26 e le coppe del Resegone e del Territorio danno solo il disegno: le 48 auto sono già tutte assegnate), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 20.
+  per ognuna delle prime 21 gare e delle coppe del Lago, del Ferro, dei Monti, dei Rioni, del Lario, della Valsassina, della Brianza e dell’Adda (le altre gare e le coppe del Resegone e del Territorio danno solo il disegno), una da ogni pilota battuto tre volte quando ti punta (10), le altre vincendo un certo numero di gare diverse, fino a 25 (il Cardinal Federigo).
   Il menu dice che cosa c'è in palio, il parco chiuso mostra le auto da vincere in sagoma e come si aprono. In libera sono tutte aperte; si passa
   dall'una all'altra dal parco chiuso e le vittorie valgono in tutte e due. Chi arriva per la prima volta comincia in carriera, chi giocava già
   resta in libera (`giro.carriera`). Non c'è un salvataggio a parte: contano `giro.vittorie.*` e `giro.duelli`.
@@ -634,7 +635,7 @@ src/scena.ts               cielo con i cumuli, montagne vere, lago con le onde, 
                            dallo shader secondo la larghezza, porfido dove c'è), case, alberi, lampioni, porte,
                            segni delle gomme, fumo, polvere, scintille e scarico
 src/auto.ts                carica i modelli e ne fa auto: vernice, numero, fanali, polvere e bozzi nello shader
-src/auto-dati.ts           le 48 auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
+src/auto-dati.ts           le 53 auto: nome, descrizione, dove stanno i fanali (misure in auto-misure.json)
 src/evento.ts              l'allestimento della gara: portali, LED, cordoli, torri faro, bandiere, fumogeni
 src/arrivo.ts              il traguardo: traliccio col cronometro, cronometristi, tribunetta, podio di legno con le coppe,
                            bandiere del rione, gazebo, ambulanza e carro attrezzi
@@ -922,7 +923,7 @@ ricorrente, la tabella del numero di gara con due angoli tagliati (`--tabella`).
   All'ingresso la camera si avvicina; con «movimento ridotto» sta ferma. Gli avversari nel menu sono nascosti.
   Il cielo è quello del meteo scelto (non più la panoramica sfocata), così la scelta del tempo si vede subito.
 - **Auto:** frecce ◀ ▶ sui lati della vetrina, ← → da tastiera, strisciata; trascinare la gira. Le doti sono barre a dieci
-  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 48 auto» apre il parco chiuso.
+  tacche **ricavate da `fisica.ts`**, non scritte a mano. «Tutte le 53 auto» apre il parco chiuso.
 - **Tappe:** una striscia che scorre (da `piste/indice.json`); la scelta mostra il tracciato vero. Classe `.tappa-b[data-t]`.
   Le extra sono in fondo alla stessa striscia, staccate; anche lì si sceglie fra gara e cronometro (senza qualifica).
 - **Modo e meteo:** interruttore Gara/Cronometro, qualifica sì o no (solo nelle gare in città) e pulsanti del meteo (`menuMeteo()` di `meteo.ts`).
