@@ -31,7 +31,7 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
     { k: 'giro.mancino', nome: 'Comandi', solo: 'tocco', voci: [['0', 'Sterzo a sinistra'], ['1', 'Sterzo a destra']] },
     { k: 'giro.pulsanti-grandi', nome: 'Pulsanti', solo: 'tocco', voci: [['0', 'Normali'], ['1', 'Grandi']] },
     { k: 'giro.comandi-leggeri', nome: 'Comandi in gara', solo: 'tocco', voci: [['1', 'Trasparenti'], ['0', 'Pieni']], nota: 'qualche secondo dopo il via pedali e sterzo si fanno trasparenti per coprire meno la strada; sotto il dito tornano pieni' },
-    ...('vibrate' in navigator ? [{ k: 'giro.vibra', nome: 'Vibrazione negli urti', solo: 'tocco', voci: [['1', 'Sì'], ['0', 'No']] } as Scelta] : []),
+    ...('vibrate' in navigator ? [{ k: 'giro.vibra', nome: 'Vibrazione', solo: 'tocco', voci: [['2', 'In gara'], ['1', 'Solo negli urti'], ['0', 'No']], nota: 'in gara: anche al semaforo, all’arrivo, sulle botte della strada, sul pavé e sul bordo' } as Scelta] : []),
     { k: 'giro.vista', nome: 'Telecamera', voci: [['drone', 'Drone'], ['elicottero', 'Elicottero'], ['alto', 'Dall’alto'], ['dietro', 'Da dietro']], nota: 'da dove si guarda la gara; mentre corri si cambia dal pulsante in alto' },
     { k: 'giro.testo-grande', nome: 'Testo', voci: [['0', 'Normale'], ['1', 'Grande']] },
     { k: 'giro.meno-movimento', nome: 'Movimento', voci: [['0', 'Pieno'], ['1', 'Ridotto']], nota: 'meno scosse della telecamera e animazioni' },

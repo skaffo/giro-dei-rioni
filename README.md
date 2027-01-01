@@ -941,7 +941,7 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   insieme, e si scivola dal ◀ al ▶ senza staccare. Lo sterzo ha una rampa dolce. Nelle ⚙ Impostazioni si
   sceglie tra **pulsanti**, **trascina il dito** e **inclina il telefono** (DeviceOrientation, con il permesso
   iOS chiesto al tocco; spento di default), e poi la sensibilità, i pulsanti grandi, il testo grande, il
-  movimento ridotto (segue anche `prefers-reduced-motion`), la vibrazione negli urti e la grafica.
+  movimento ridotto (segue anche `prefers-reduced-motion`), la vibrazione e la grafica. La vibrazione (solo Android: iOS non la dà al web) ha tre scelte: «In gara», di partenza, vibra negli urti, a ogni luce del semaforo, al verde, all’arrivo, sulle botte della strada (`molla.botta` in `src/auto.ts`) e a colpetti radi sul pavé e sul bordo (`vibraGara` in `src/comandi.ts`); «Solo negli urti»; «No».
   In cima alle impostazioni: **Difficoltà** (Facile, Normale, Esperto), **Frenata automatica** e
   **Gas automatico** (vedi «Difficoltà e guida assistita»).
 - **Niente gesti del browser:** `touch-action`, `user-select` e listener `passive: false` tolgono zoom,
