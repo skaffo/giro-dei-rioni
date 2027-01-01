@@ -8,13 +8,18 @@ import { qualitàScelta } from './impostazioni'
 import { memoria } from './memoria'
 import { risparmio } from './risparmio'
 import type { Qualità } from './scena'
+import { impostaMinima } from './minima'
 
 /** Decisa da chi gioca (o da ?q= per le prove): non si tocca. */
-export const QUALITÀ_DATA = ['bassa', 'media', 'alta'].find((n) => n === (new URLSearchParams(location.search).get('q') || qualitàScelta())) as Qualità['nome'] | undefined
+export const QUALITÀ_DATA = ['minima', 'bassa', 'media', 'alta'].find((n) => n === (new URLSearchParams(location.search).get('q') || qualitàScelta())) as Qualità['nome'] | 'minima' | undefined
 
 const pr = (max: number) => Math.min(devicePixelRatio, max)
 /** I gradini dei telefoni, dal più leggero. */
+/** La minima: un po' sotto la risoluzione dello schermo, 30 fotogrammi al secondo, lago, prati e montagne col disegno
+ *  semplice, meno gente e alberi, niente parcheggi, tralicci e paesi lontani (vedi minima.ts). */
+const MINIMA = (): Qualità => ({ nome: 'bassa', ombre: 0, alberi: 250, pixel: Math.min(devicePixelRatio, 0.75), modelli: 3, minima: true })
 const TELEFONI: (() => Qualità)[] = [
+  MINIMA,
   () => ({ nome: 'bassa', ombre: 0, alberi: 600, pixel: 1, modelli: 3 }),
   () => ({ nome: 'bassa', ombre: 0, alberi: 1200, pixel: pr(1.25), modelli: 5 }),
   () => ({ nome: 'bassa', ombre: 0, alberi: 2200, pixel: pr(1.75), modelli: 7 }),
@@ -25,10 +30,12 @@ const CHIAVE = 'giro.gradino'
 /** Primo tentativo, prima di aver mai corso. Safari non dice la memoria: si parte dal gradino di mezzo. */
 function gradinoIniziale(renderer: string) {
   const n = navigator as Navigator & { deviceMemory?: number }, mem = n.deviceMemory, core = n.hardwareConcurrency || 4
-  const vecchia = /Mali-(4|T)|Mali-G(31|51|52|57)\b|Adreno \(TM\) [345]\d\d\b|Adreno \(TM\) 6[01]\d\b|PowerVR/i.test(renderer)
+  // PowerVR vecchie sì (SGX, Rogue GE/GM), le nuove D-Series dei Pixel no
+  const vecchia = /Mali-(4|T)|Mali-G(31|51|52|57)\b|Adreno \(TM\) [345]\d\d\b|Adreno \(TM\) 6[01]\d\b|PowerVR (SGX|Rogue|GE\d|GM\d)/i.test(renderer)
   if (vecchia || (mem !== undefined && mem <= 3) || core <= 3) return 0
-  if (/Adreno \(TM\) (7[3-9]\d|8\d\d)|Mali-G7[1-9]\d|Immortalis|Xclipse/i.test(renderer) && (mem ?? 8) >= 8) return 2
-  return 1
+  if (/PowerVR/i.test(renderer)) return 1 // le D-Series dei Pixel: col WebGL rendono meno di quel che promettono
+  if (/Adreno \(TM\) (7[3-9]\d|8\d\d)|Mali-G7[1-9]\d|Immortalis|Xclipse/i.test(renderer) && (mem ?? 8) >= 8) return 3
+  return 2
 }
 
 function schedaGrafica() {
@@ -42,13 +49,24 @@ function schedaGrafica() {
 
 let gradino = -1
 export function sceltaQualità(): Qualità {
+  const q = scegli()
+  impostaMinima(!!q.minima, q.nome === 'bassa')
+  return q
+}
+function scegli(): Qualità {
+  if (QUALITÀ_DATA === 'minima') return MINIMA()
   if (telefono() && !QUALITÀ_DATA) {
     if (gradino < 0) { const g = Number(memoria.leggi(CHIAVE) ?? NaN); gradino = memoria.leggi(CHIAVE) && g >= 0 && g < TELEFONI.length ? g : gradinoIniziale(schedaGrafica()) }
-    return risparmio() ? TELEFONI[0]() : TELEFONI[gradino]()
+    return risparmio() ? TELEFONI[1]() : TELEFONI[gradino]()
   }
+  // computer e tablet che la volta prima hanno tolto tutto e faticavano ancora: si parte più leggeri (vale una settimana)
+  const giù = QUALITÀ_DATA ? 0 : ricordo()?.livello ?? 0
+  if (giù >= 2) return MINIMA()
+  if (giù === 1) return { nome: 'bassa', ombre: 0, alberi: 1800, pixel: 1, modelli: 10 }
   const nome = QUALITÀ_DATA || (tocco() ? 'media' : 'alta')
   // leggera: niente ombre in tempo reale (restano quelle morbide sotto le auto) e niente composer
-  if (nome === 'bassa') return { nome, ombre: 0, alberi: telefono() ? 1200 : 1800, pixel: telefono() ? pr(1.25) : 1, modelli: telefono() ? 5 : 10 }
+  // sul telefono la leggera scelta a mano è il gradino leggero dell'automatico (non più ricca, come era prima)
+  if (nome === 'bassa') return { nome, ombre: 0, alberi: telefono() ? 600 : 1800, pixel: 1, modelli: telefono() ? 3 : 10 }
   if (nome === 'media') return { nome, ombre: 1024, alberi: telefono() ? 2600 : 4500, pixel: pr(1.5), modelli: 10 }
   // uno schermo Retina ha quattro volte i pixel: si parte da circa tre milioni, che quasi non si distinguono dal massimo
   const pieno = Math.min(pr(2), Math.max(1, Math.sqrt(3e6 / (innerWidth * innerHeight))))
@@ -58,23 +76,30 @@ export function sceltaQualità(): Qualità {
 
 /** Sui computer: a che punto si è dovuto scendere. Vale una settimana, poi si riprova dal massimo. */
 const RICORDO = 'giro.computer', SETTIMANA = 7 * 24 * 3600e3
-function ricordo(): { pixel: number; ao: boolean } | null {
+function ricordo(): { pixel: number; ao: boolean; livello?: number } | null {
   try {
     const r = JSON.parse(memoria.leggi(RICORDO) ?? 'null')
     return r && Date.now() - r.quando < SETTIMANA && r.pixel >= 1 ? r : null
   } catch { return null }
 }
 export function ricorda(pixel: number, ao: boolean) {
-  if (!telefono() && !tocco() && !QUALITÀ_DATA) memoria.scrivi(RICORDO, JSON.stringify({ pixel, ao, quando: Date.now() }))
+  if (!telefono() && !tocco() && !QUALITÀ_DATA) memoria.scrivi(RICORDO, JSON.stringify({ pixel, ao, livello: ricordo()?.livello ?? 0, quando: Date.now() }))
+}
+/** Computer o tablet: in corsa si è tolto tutto e va ancora a scatti. La prossima tappa parte un gradino sotto (leggera, poi minima). */
+export function scendi() {
+  if (telefono() || QUALITÀ_DATA) return
+  const r = ricordo()
+  memoria.scrivi(RICORDO, JSON.stringify({ pixel: r?.pixel ?? 1, ao: false, livello: Math.min(2, (r?.livello ?? 0) + 1), quando: Date.now() }))
 }
 
 /** Com'è andata la corsa su un telefono: `tolti` = quante volte si è dovuto alleggerire, `fps` = media in corsa. */
-export function impara(tolti: number, fps: number) {
+export function impara(tolti: number, fps: number, a30 = false) {
   if (gradino < 0 || QUALITÀ_DATA) return
-  const male = tolti >= 2 || fps < 40, tetto = Number(memoria.leggi(`${CHIAVE}.tetto`) ?? TELEFONI.length - 1)
+  // a 30 fissi (la minima, o il telefono che a metà corsa ha dovuto fermarsi lì): conta tenere i 30 senza perderne
+  const male = a30 ? fps < 27 || (gradino > 0 && tolti >= 1) : tolti >= 2 || fps < 40, tetto = Number(memoria.leggi(`${CHIAVE}.tetto`) ?? TELEFONI.length - 1)
   if (male) {
     gradino = Math.max(0, gradino - 1)
     memoria.scrivi(`${CHIAVE}.tetto`, String(gradino)) // qui non si risale: niente altalena a ogni tappa
-  } else if (tolti === 0 && fps > 57 && gradino < tetto) gradino++
+  } else if (tolti === 0 && fps > (a30 ? 29.4 : 57) && gradino < tetto) gradino++
   memoria.scrivi(CHIAVE, String(gradino))
 }

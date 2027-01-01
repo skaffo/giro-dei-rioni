@@ -38,7 +38,7 @@ export function apriImpostazioni(ui: HTMLElement, ingressi: Ingressi, chiudi: ()
     { k: 'giro.intro', nome: 'Presentazione', voci: [['1', 'Sì'], ['0', 'No']], nota: 'il volo sul percorso prima del via; si salta con un tasto' },
     { k: 'giro.stagione', nome: 'Stagione', voci: [['', 'Di oggi'], ['primavera', 'Primavera'], ['estate', 'Estate'], ['autunno', 'Autunno'], ['inverno', 'Inverno']], nota: 'boschi e prati; vale dalla prossima tappa caricata' },
     ...(telefono() ? [{ k: 'giro.risparmio', nome: 'Risparmio batteria', voci: [['', 'Automatico'], ['1', 'Sempre'], ['0', 'Mai']], nota: 'grafica leggera e 30 immagini al secondo: il telefono scalda meno e la batteria dura di più. In automatico si accende con la batteria sotto il 20% (dove il browser lo dice) o col risparmio dati; vale dalla prossima tappa caricata' } as Scelta] : []),
-    { k: 'giro.qualita', nome: 'Grafica', voci: [['', 'Automatica'], ['bassa', 'Leggera'], ['media', 'Media'], ['alta', 'Alta']], nota: 'vale dalla prossima tappa caricata' },
+    { k: 'giro.qualita', nome: 'Grafica', voci: [['', 'Automatica'], ['minima', 'Minima'], ['bassa', 'Leggera'], ['media', 'Media'], ['alta', 'Alta']], nota: 'vale dalla prossima tappa caricata; Minima è per i telefoni vecchi: meno dettagli, 30 immagini al secondo' },
   ]
   const valore = (s: Scelta) => {
     if (s.k === 'giro.sterzo') return ingressi.modoSterzo

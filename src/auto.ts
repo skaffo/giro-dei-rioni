@@ -9,6 +9,7 @@
 
 import { colorDisegno, GLSL_LIVREA } from './livree'
 import * as THREE from 'three'
+import { leggera } from './minima'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { AUTO, FORME, type Forma } from './auto-dati'
@@ -291,7 +292,7 @@ export function creaAuto(colore = COLORI_AUTO.rosso, numero = 7, trasparente = f
     frequenza: M.r > 0.39 ? 1.25 : M.H < 1.35 ? 2.1 : 1.6, // alte e con le ruote grandi: molleggio lento
     d: { W: M.W * 0.92, L: M.L, quota: M.H * 0.42 },
   }
-  const carrozzeria = new THREE.MeshPhysicalMaterial({ color: colore, roughness: 1, metalness: 1, clearcoat: 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1.1, side: THREE.DoubleSide }) // due facce: molte lamiere sono un foglio solo
+  const carrozzeria = new THREE.MeshPhysicalMaterial({ color: colore, roughness: 1, metalness: 1, clearcoat: leggera ? 0 : 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1.1, side: THREE.DoubleSide }) // due facce: molte lamiere sono un foglio solo
   const gomme = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 })
   if (trasparente) for (const m of [carrozzeria, gomme]) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false }
   // qualche sbavatura di magenta è finita sulle gomme: lì torna grigia

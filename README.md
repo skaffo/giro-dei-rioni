@@ -130,7 +130,7 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173  (?q=bassa|media|alta per la qualità, ?tappa=<id>)
+npm run dev          # http://localhost:5173  (?q=minima|bassa|media|alta per la qualità, ?tappa=<id>)
 npm run build        # sito statico in dist/, pronto anche per l'app (Capacitor)
 ```
 
@@ -868,9 +868,17 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   In orizzontale l'HUD è compatto e il tachimetro sta accanto allo sterzo. I pannelli non escono mai dallo
   schermo, con i pulsanti sempre in vista. Il pulsante ⛶ compare solo dove c'è la Fullscreen API (non su
   iPhone e di solito non negli iframe).
-- **Qualità secondo il telefono (`src/qualita.ts`):** quattro fasce scelte da memoria, core e scheda grafica; cambiano la
-  risoluzione, i dettagli e quanti modelli d'auto diversi si caricano (3, 5, 7 o 10). Il gradino a cui il gioco si è dovuto
-  abbassare si ricorda per la volta dopo. Provato su telefoni emulati, non ancora su uno vero ❓.
+- **Qualità secondo il telefono (`src/qualita.ts`):** cinque gradini scelti da memoria, core e scheda grafica; cambiano la
+  risoluzione, i dettagli e quanti modelli d'auto diversi si caricano (3, 3, 5, 7 o 10). Il più basso è la **Minima**
+  (`src/minima.ts`): risoluzione ×0,75, 30 fotogrammi al secondo fissi, lago senza il riflesso dei monti, prato con due
+  letture invece di dodici, montagne col disegno semplice dalla foto, un quarto della gente, niente parcheggi, tralicci
+  e paesi lontani, auto senza vernice trasparente. Ci partono le schede grafiche vecchie (Mali-G52 dell'Oppo A58, Adreno
+  3xx–6[01]x, PowerVR vecchie); le PowerVR nuove dei Pixel partono dal gradino leggero. In corsa, se il telefono non
+  tiene i 60 e non c'è altro da togliere, si passa a 30 fissi fino all'arrivo; a fine corsa il gradino scende (o sale, se
+  la Minima ha tenuto i 30 senza cali) e si ricorda. Computer e tablet: se in corsa si è tolto tutto e va ancora a scatti,
+  la tappa dopo parte in Leggera, poi in Minima (per una settimana, poi si riprova dal massimo). La Minima si può anche
+  scegliere nelle impostazioni o con `?q=minima`; la Leggera scelta a mano sul telefono è il gradino leggero
+  dell'automatico. Provato su telefoni emulati, non ancora su uno vero ❓.
 - **Prestazioni:** sui telefoni la qualità di partenza è «leggera» (pixel ratio ≤ 1,25, niente composer né
   ombre in tempo reale, atlante delle facciate a 2048 px e foto a 360° a 1024 px); sui tablet «media» senza
   N8AO (pixel ratio ≤ 1,5); sui computer alta (≤ 2). Dopo 1,5 s (anche durante il semaforo), se si resta
