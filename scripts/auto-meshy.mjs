@@ -20,7 +20,7 @@ import { scriviAuto } from './auto-compatta.mjs'
 import { MeshoptEncoder } from 'meshoptimizer'
 import sharp from 'sharp'
 
-/** lunghezza in metri; giro = gradi per portare il muso a +z; vernice = di che colore è nata;
+/** lunghezza in metri; giro = gradi per portare il muso a +z; vernice = di che colore è nata ('magenta': già magenta ma di un'altra tinta, si raddrizza);
  *  vetri: di solito si chiudono i finestrini rimasti aperti, 'tutti' anche parabrezza e lunotto, 'no' per le auto scoperte;
  *  ruote: [altezza, davanti, dietro, raggio] nelle misure del modello, quando sono fuse con la scocca
  *  (più altezza e raggio di quelle dietro, se sono diverse);
@@ -37,7 +37,7 @@ const AUTO = {
   abbondio: { L: 3.6, vetri: 'no', ruote: [-0.442, 0.612, -0.53, 0.212, -0.286, 0.37] }, // trattore: ruote dietro più grandi
   nibbio: { L: 3.9 }, attilio: { L: 3.9 }, ferrante: { L: 4.45 }, bettina: { L: 3.0, vetri: 'no' }, azzecca: { L: 3.35 }, ambrogio: { L: 3.7 }, egidio: { L: 4.25 },
   bortolo: { L: 3.1, vetri: 'tutti', ruote: [-0.35, 0.61, -0.525, 0.168] }, ferrer: { L: 4.1, ruote: [-0.203, 0.63, -0.635, 0.158] }, // da auto-leggera.mjs
-  federigo: { L: 5.2, giro: 90 }, cornizzolo: { L: 4.85, giro: 90 }, gervaso: { L: 4.9, giro: 90 }, duemani: { L: 4.75, giro: 90 }, azzone: { L: 5.3, giro: 90 },
+  federigo: { L: 5.2, giro: 90, vernice: 'magenta' }, cornizzolo: { L: 4.85, giro: 90, vernice: 'magenta' }, gervaso: { L: 4.9, giro: 90, vernice: 'magenta' }, duemani: { L: 4.75, giro: 90, vernice: 'magenta' }, azzone: { L: 5.3, giro: 90, vernice: 'magenta' },
   fiumelatte: { L: 4.9, vetri: 'no' }, troggia: { L: 3.9, vetri: 'no' }, pioverna: { L: 4.2, vetri: 'no' }, legnone: { L: 4.7, vetri: 'no' }, esino: { L: 4.6, vetri: 'no' },
   perpetua: { L: 3.0, vetri: 'no', tre: true, pianale: [-0.082, 0.197, -0.49, -0.015] }, // tre ruote: quella davanti sta in mezzo
   tonio: { L: 3.34, H: 1.44, ruote: [-0.315, 0.6, -0.675, 0.142] }, // da auto-leggera.mjs
@@ -328,6 +328,10 @@ for (const nome of nomi) {
     const liscio = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
     const peso = (i) => {
       const r = data[i], g = data[i + 1], b = data[i + 2], M = Math.max(r, g, b), m = Math.min(r, g, b), sat = M ? (M - m) / M : 0
+      if (A.vernice === 'magenta') { // già magenta, ma più blu del #E0109A: il gioco ne farebbe tinte bluastre. Si raddrizza la tinta
+        const h = M === m ? -1 : M === r ? (60 * ((g - b) / (M - m)) + 360) % 360 : M === b ? 60 * ((r - g) / (M - m)) + 240 : -1
+        return liscio(270, 290, h) * (1 - liscio(345, 355, h)) * liscio(0.35, 0.5, sat) * liscio(30, 60, M)
+      }
       if (dove) return dove[i / 3] ? liscio(90, 170, m) * (1 - liscio(0.12, 0.25, sat)) : 0
       const tinta = M === r && M > m ? 60 * ((g - b) / (M - m)) : -1 // il giallo sta fra 38 e 62 gradi, gli indicatori arancioni sotto
       return liscio(33, 40, tinta) * (1 - liscio(62, 70, tinta)) * liscio(0.18, 0.34, sat) * liscio(40, 90, M)
@@ -339,11 +343,27 @@ for (const nome of nomi) {
     for (let i = 0; i < data.length; i += 3) {
       const w = peso(i)
       if (!w) continue
-      const l = Math.min(1.12, Math.max(data[i], data[i + 1], data[i + 2]) / rif)
+      const l = A.vernice === 'magenta' ? Math.min(1.12, Math.max(data[i], data[i + 2] * 224 / 154) / 224) : Math.min(1.12, Math.max(data[i], data[i + 1], data[i + 2]) / rif)
       for (const [j, v] of [224, 16, 154].entries()) data[i + j] = Math.min(255, data[i + j] * (1 - w) + v * l * w)
     }
     base.setImage(await sharp(data, { raw: { width: T, height: H, channels: 3 } }).png().toBuffer()).setMimeType('image/png')
     console.log(`  vernice: ${(luci.length / (T * H) * 100).toFixed(0)}% della trama`)
+  }
+
+  // nate senza PBR: manca la trama metallo/ruvidezza, e il gioco (metalness e roughness a 1, auto.ts) le vedrebbe di
+  // metallo puro, coi cerchi neri e le tinte sbiadite. Si ricava dai colori, con i valori delle auto nate con PBR:
+  // metallo a zero; ruvidezza 60 la vernice, 55 i chiari (cerchi, cromature), 85 i grigi, 105 il nero (gomme, plastica)
+  if (!mat.getMetallicRoughnessTexture()) {
+    const { data, info } = await sharp(Buffer.from(base.getImage())).resize(1024, 1024, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    const mr = Buffer.alloc(info.width * info.height * 3)
+    for (let i = 0, o = 0; i < data.length; i += info.channels, o += 3) {
+      const r = data[i], g = data[i + 1], b = data[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2
+      const magenta = r > 120 && b > 70 && g < r * 0.55
+      mr[o] = 255; mr[o + 1] = magenta ? 60 : mx - mn < 30 ? (l < 50 ? 105 : l < 130 ? 85 : 55) : 80; mr[o + 2] = 0
+    }
+    const t = doc.createTexture('ruvido').setImage(await sharp(mr, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer()).setMimeType('image/png')
+    mat.setMetallicRoughnessTexture(t).setMetallicFactor(1).setRoughnessFactor(1)
+    console.log('  ruvidezza ricavata dai colori (modello senza PBR)')
   }
 
   for (const n of scena.listChildren()) n.dispose()
