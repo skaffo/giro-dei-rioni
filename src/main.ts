@@ -111,6 +111,8 @@ const tempoTesto = (t: number) => {
 const virgola = (n: number, c = 1) => n.toFixed(c).replace('.', ',')
 /** ogni quanti metri si segna il passaggio di ognuno, per i distacchi */
 const PASSO_DISTACCO = 5
+/** rad: quanto può girare una ruota da un fotogramma all'altro senza sembrare ferma o all'indietro (cerchi a 5–6 razze: 60–72°) */
+const RUOTA_PER_FOTOGRAMMA = 0.45
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const BONUS_PORTA = 0.5
 const ICONA_AUDIO = ['M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12', 'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6']
@@ -1632,8 +1634,18 @@ class Gioco {
       m.gruppo.rotation.set(fra(p.salita, c.salita ?? p.salita), p.θ + dθ * α, 0)
       m.scocca.rotation.z = THREE.MathUtils.clamp(fra(p.ay, a.ay) * 0.012, -0.07, 0.07) + fra(p.dz, dn.z)
       m.scocca.rotation.x = THREE.MathUtils.clamp(-fra(p.ax, a.ax) * 0.006, -0.04, 0.04) + fra(p.dx, dn.x)
-      const giri = fra(p.giri, a.giriRuote), st = fra(p.sterzo, a.sterzo)
-      for (const r of m.ruote) r.rotation.x = giri
+      // le ruote girano col loro raggio vero (la fisica conta i giri di una ruota da 0,29 m). Fra un fotogramma e l'altro non
+      // avanzano più di RUOTA_PER_FOTOGRAMMA: oltre, l'occhio le vede ferme o girare all'indietro, come le carrozze nei film
+      const u = m.gruppo.userData as { giri?: number[]; visti?: number[]; prima?: number; mosso?: number }
+      const vero = fra(p.giri, a.giriRuote) * 0.29 / m.raggio, veri = [vero, vero - a.fermoDietro * 0.29 / m.raggio]
+      u.giri ??= [...veri]; u.visti ??= [...veri]
+      for (let k = 0; k < 2; k++) { u.visti[k] += Math.max(-RUOTA_PER_FOTOGRAMMA, Math.min(RUOTA_PER_FOTOGRAMMA, veri[k] - u.giri[k])); u.giri[k] = veri[k] }
+      // il mosso sale dove la rotazione vera comincia a superare quella che si può mostrare
+      u.mosso = (u.mosso ?? 0) + (Math.min(1, Math.max(0, (Math.abs(veri[0] - (u.prima ?? veri[0])) - 0.3) / 0.5)) - (u.mosso ?? 0)) * 0.25
+      m.mosso(u.mosso)
+      u.prima = veri[0]
+      const st = fra(p.sterzo, a.sterzo)
+      m.ruote.forEach((r, k) => { r.rotation.x = u.visti![k < 2 ? 0 : 1] })
       for (const f of m.anteriori) f.rotation.y = st
       // luci: stop in frenata, retromarcia, frecce lampeggianti (quattro frecce dopo l'arrivo)
       const indietro = a.vx < -0.3

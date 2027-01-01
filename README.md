@@ -864,6 +864,9 @@ Tutto sintetizzato, nessun file da scaricare (`src/audio.ts`, `src/motore.ts`, `
   da cui le armoniche di ordine metà. Poi tubo di scarico risonante, marmitta, aspirazione, rumore di
   combustione che cresce col gas, borbottio e scoppiettii in rilascio, formanti della carrozzeria, saturazione
   morbida. Ogni forma ha cilindri, giri massimi, rapporti e timbro suoi.
+- **Ruote:** girano col raggio vero di ogni modello (prima tutte come se fossero da 29 cm, le grandi giravano troppo in fretta). Da un
+  fotogramma all'altro una ruota non gira più di 0,45 rad, altrimenti l'occhio la vede ferma o all'indietro; oltre, un disco sfumato sul
+  cerchio fa il mosso delle foto. Col freno a mano le ruote dietro si fermano davvero mentre quelle davanti girano.
 - **Partenza:** al verde il motore sale al volume pieno in tre secondi, con gli acuti della frizione che slitta smorzati; il semaforo suona
   piano, più grave e con l'attacco morbido. Il mix in gara sta intorno a −20 dBFS e non tocca più il limitatore (misurato con la registrazione dell'uscita).
 - **Giri e marce:** la fisica dà solo la velocità; `Cambio` ricava giri e marcia (4 marce, frizione che slitta
