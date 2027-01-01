@@ -3432,5 +3432,435 @@
     ]
    }
   ]
+ },
+ {
+  "id": "ramo-lago",
+  "numero": 39,
+  "nome": "Il ramo del lago",
+  "colore": "#1f7a9c",
+  "prove": [
+   {
+    "id": "ramo-lago",
+    "nome": "Il ramo del lago",
+    "sottotitolo": "Tutta la sponda est del ramo di Lecco sulla strada vecchia, a pelo d'acqua: dal lungolago di Lecco ad Abbadia, Mandello, Lierna, Varenna, Bellano e Dervio, fino a Colico. Dove la strada va in galleria la gara riparte all'uscita.",
+    "monti": "valsassina",
+    "solo_lago": true,
+    "profilo_unico": true,
+    "percorsi": [
+     [
+      [
+       45.8572,
+       9.3847
+      ],
+      [
+       45.8618,
+       9.3828,
+       "Lungolario Piave"
+      ],
+      [
+       45.879,
+       9.3714,
+       "Lungolario Piave"
+      ]
+     ],
+     [
+      [
+       45.8953,
+       9.3419,
+       "Via Nazionale"
+      ],
+      [
+       45.9065,
+       9.3285,
+       "Via Nazionale"
+      ],
+      [
+       45.9125,
+       9.324,
+       "Via Statale"
+      ],
+      [
+       45.922,
+       9.3129,
+       "Via Statale"
+      ],
+      [
+       45.9404,
+       9.3125,
+       "Via Statale"
+      ],
+      [
+       45.94289,
+       9.31032,
+       "Via Statale"
+      ]
+     ],
+     [
+      [
+       45.94849,
+       9.30319,
+       "Via Statale"
+      ],
+      [
+       45.9596,
+       9.3016,
+       "Via Roma"
+      ],
+      [
+       45.9705,
+       9.3009,
+       "Via Roma"
+      ],
+      [
+       45.98565,
+       9.29353,
+       "Via Roma"
+      ]
+     ],
+     [
+      [
+       45.98395,
+       9.29499,
+       "Via Roma"
+      ],
+      [
+       45.9902,
+       9.2921
+      ],
+      [
+       46.0,
+       9.29179
+      ],
+      [
+       46.0047,
+       9.29135
+      ],
+      [
+       46.00934,
+       9.2856,
+       "Viale Giovanni Polvani"
+      ],
+      [
+       46.01018,
+       9.28373,
+       "Via Quattro Novembre"
+      ]
+     ],
+     [
+      [
+       46.03339,
+       9.29663,
+       "Via Lecco"
+      ],
+      [
+       46.0393,
+       9.3022,
+       "Via Lecco"
+      ],
+      [
+       46.0436,
+       9.3025,
+       "Via Venti Settembre"
+      ],
+      [
+       46.0565,
+       9.3128,
+       "Via Carlo Alberto"
+      ]
+     ],
+     [
+      [
+       46.065,
+       9.3112,
+       "Via Carlo Alberto"
+      ],
+      [
+       46.0684,
+       9.3097
+      ],
+      [
+       46.07661,
+       9.3045,
+       "Via Giacomo Matteotti"
+      ],
+      [
+       46.088,
+       9.3108
+      ],
+      [
+       46.0995,
+       9.3171
+      ],
+      [
+       46.1145,
+       9.3188
+      ],
+      [
+       46.117,
+       9.3465
+      ],
+      [
+       46.1235,
+       9.3505
+      ],
+      [
+       46.133,
+       9.366
+      ],
+      [
+       46.1369,
+       9.3712
+      ]
+     ]
+    ],
+    "settori": [
+     {
+      "id": "ramo-1",
+      "nome": "Il lungolago di Lecco",
+      "percorso": 0,
+      "tratto": [
+       0,
+       null
+      ],
+      "pendenza": 0.06,
+      "porte": [
+       {
+        "nome": "Piazza Antonio Stoppani",
+        "riga": "La partenza in città, davanti al lago",
+        "fonte": "Overture Maps",
+        "lat": 45.85732,
+        "lon": 9.38453
+       },
+       {
+        "nome": "Caviate",
+        "riga": "Il lungolario verso nord, sotto il San Martino",
+        "fonte": "Overture Maps",
+        "lat": 45.86755,
+        "lon": 9.3796
+       }
+      ]
+     },
+     {
+      "id": "ramo-2",
+      "nome": "Abbadia Lariana",
+      "percorso": 1,
+      "tratto": [
+       0,
+       3300
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Chiesa di San Martino",
+        "riga": "Dopo la galleria, il paese di Abbadia",
+        "fonte": "Overture Maps",
+        "lat": 45.89558,
+        "lon": 9.34179
+       },
+       {
+        "nome": "Civico museo setificio Monti",
+        "riga": "La filanda della seta, lungo la strada",
+        "fonte": "Overture Maps",
+        "lat": 45.90008,
+        "lon": 9.33222
+       },
+       {
+        "nome": "Santuario del Debbio",
+        "riga": "Santa Maria Nascente, all'ingresso di Mandello",
+        "fonte": "Overture Maps",
+        "lat": 45.90924,
+        "lon": 9.32722
+       }
+      ]
+     },
+     {
+      "id": "ramo-3",
+      "nome": "Mandello e Olcio",
+      "percorso": 1,
+      "tratto": [
+       3300,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Stazione di Mandello",
+        "riga": "La ferrovia della sponda, accanto alla strada",
+        "fonte": "Overture Maps",
+        "lat": 45.9151,
+        "lon": 9.32187
+       },
+       {
+        "nome": "Piazza Leonardo da Vinci",
+        "riga": "Il cuore di Mandello, verso il lago",
+        "fonte": "Overture Maps",
+        "lat": 45.91587,
+        "lon": 9.31922
+       },
+       {
+        "nome": "Olcio",
+        "riga": "La spiaggia sotto la Grigna",
+        "fonte": "Overture Maps",
+        "lat": 45.93812,
+        "lon": 9.31258
+       }
+      ]
+     },
+     {
+      "id": "ramo-4",
+      "nome": "Lierna",
+      "percorso": 2,
+      "tratto": [
+       0,
+       2300
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Riva Nera",
+        "riga": "La spiaggia di sassi scuri di Lierna",
+        "fonte": "Overture Maps",
+        "lat": 45.95976,
+        "lon": 9.30142
+       },
+       {
+        "nome": "Spiaggia di Lierna",
+        "riga": "Sotto il castello, sulla punta",
+        "fonte": "Overture Maps",
+        "lat": 45.96629,
+        "lon": 9.30258
+       }
+      ]
+     },
+     {
+      "id": "ramo-5",
+      "nome": "La costa di Lierna",
+      "percorso": 2,
+      "tratto": [
+       2300,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": []
+     },
+     {
+      "id": "ramo-6",
+      "nome": "Fiumelatte e Varenna",
+      "percorso": 3,
+      "tratto": [
+       0,
+       null
+      ],
+      "pendenza": 0.1,
+      "porte": [
+       {
+        "nome": "Fiumelatte",
+        "riga": "Il fiume che scende bianco dalla Grigna, fra i più corti d'Italia",
+        "fonte": "Overture Maps",
+        "lat": 45.99737,
+        "lon": 9.29206
+       },
+       {
+        "nome": "Villa Monastero",
+        "riga": "I giardini sul lago di Varenna",
+        "fonte": "Overture Maps",
+        "lat": 46.00817,
+        "lon": 9.28739
+       },
+       {
+        "nome": "Varenna",
+        "riga": "La chiesa di San Giorgio, in piazza",
+        "fonte": "Overture Maps",
+        "lat": 46.01009,
+        "lon": 9.28409
+       }
+      ]
+     },
+     {
+      "id": "ramo-7",
+      "nome": "Bellano",
+      "percorso": 4,
+      "tratto": [
+       0,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Statua di Tommaso Grossi",
+        "riga": "Il poeta di Bellano, in piazza sul lago",
+        "fonte": "Overture Maps",
+        "lat": 46.04381,
+        "lon": 9.30247
+       }
+      ]
+     },
+     {
+      "id": "ramo-8",
+      "nome": "Dervio",
+      "percorso": 5,
+      "tratto": [
+       0,
+       4300
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Castello di Corenno Plinio",
+        "riga": "Il borgo fortificato sopra il lago",
+        "fonte": "Overture Maps",
+        "lat": 46.09006,
+        "lon": 9.31121
+       }
+      ]
+     },
+     {
+      "id": "ramo-9",
+      "nome": "Dorio",
+      "percorso": 5,
+      "tratto": [
+       4300,
+       7800
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Dorio",
+        "riga": "Il municipio, fra la ferrovia e il lago",
+        "fonte": "Overture Maps",
+        "lat": 46.10106,
+        "lon": 9.31808
+       }
+      ]
+     },
+     {
+      "id": "ramo-10",
+      "nome": "Piona e Colico",
+      "percorso": 5,
+      "tratto": [
+       7800,
+       null
+      ],
+      "pendenza": 0.08,
+      "porte": [
+       {
+        "nome": "Stazione di Piona",
+        "riga": "La fermata sotto la penisola",
+        "fonte": "Overture Maps",
+        "lat": 46.1248,
+        "lon": 9.35058
+       },
+       {
+        "nome": "Colico",
+        "riga": "Il municipio, all'arrivo",
+        "fonte": "Overture Maps",
+        "lat": 46.13694,
+        "lon": 9.37169
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

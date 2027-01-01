@@ -4566,5 +4566,513 @@
    }
   ],
   "porte": {}
+ },
+ "ramo-1": {
+  "vie": [
+   {
+    "nome": "Piazza Antonio Stoppani",
+    "s0": 0.0,
+    "s1": 88.0,
+    "foto": {
+     "id": "1775190319821941",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Lungolario Luigi Cadorna",
+    "s0": 90.0,
+    "s1": 328.0,
+    "foto": {
+     "id": "1371247284684045",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Lungolario Quattro Novembre",
+    "s0": 330.0,
+    "s1": 568.0,
+    "foto": {
+     "id": "4322415798078807",
+     "autore": "Hol_Ger",
+     "data": "2025-12-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Lungolario Piave",
+    "s0": 570.0,
+    "s1": 2845.9,
+    "foto": {
+     "id": "216346867907946",
+     "autore": "borovac",
+     "data": "2023-05-01",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Piazza Antonio Stoppani": {
+    "id": "853774879675304",
+    "autore": "borovac",
+    "data": "2023-05-01",
+    "pano": false
+   },
+   "Caviate": {
+    "id": "2965879040279481",
+    "autore": "Hol_Ger",
+    "data": "2025-12-27",
+    "pano": true
+   }
+  }
+ },
+ "ramo-2": {
+  "vie": [
+   {
+    "nome": "Via Nazionale",
+    "s0": 0.0,
+    "s1": 2155.9,
+    "foto": {
+     "id": "1759298601389251",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Statale",
+    "s0": 2157.9,
+    "s1": 3491.8,
+    "foto": {
+     "id": "1551401780348089",
+     "autore": "Polinomia",
+     "data": "2026-11-04",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Chiesa di San Martino": {
+    "id": "774297585694796",
+    "autore": "Hol_Ger",
+    "data": "2025-12-27",
+    "pano": true
+   },
+   "Civico museo setificio Monti": {
+    "id": "2222071048278125",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   },
+   "Santuario del Debbio": {
+    "id": "1483297617052792",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   }
+  }
+ },
+ "ramo-3": {
+  "vie": [
+   {
+    "nome": "Via Statale",
+    "s0": 0.0,
+    "s1": 3395.9,
+    "foto": {
+     "id": "1081077094945082",
+     "autore": "Polinomia",
+     "data": "2026-11-04",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Stazione di Mandello": {
+    "id": "39912922598354525",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   },
+   "Piazza Leonardo da Vinci": {
+    "id": "2132768107369552",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   },
+   "Olcio": {
+    "id": "2185085312444725",
+    "autore": "Polinomia",
+    "data": "2026-11-04",
+    "pano": true
+   }
+  }
+ },
+ "ramo-4": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 2498.0,
+    "foto": {
+     "id": "1340681737586256",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Riva Nera": {
+    "id": "1318163636415442",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   },
+   "Spiaggia di Lierna": {
+    "id": "774748325655118",
+    "autore": "Hol_Ger",
+    "data": "2026-01-02",
+    "pano": true
+   }
+  }
+ },
+ "ramo-5": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 2209.9,
+    "foto": {
+     "id": "769670195877211",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {}
+ },
+ "ramo-6": {
+  "vie": [
+   {
+    "nome": "Via Roma",
+    "s0": 0.0,
+    "s1": 662.0,
+    "foto": {
+     "id": "1045401686592520",
+     "autore": "oeschinen",
+     "data": "2023-09-02",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada provinciale 72 del Lago di Como",
+    "s0": 664.0,
+    "s1": 2515.9,
+    "foto": {
+     "id": "1508080483556717",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Viale Giovanni Polvani",
+    "s0": 2517.9,
+    "s1": 3105.9,
+    "foto": {
+     "id": "1878131672651952",
+     "autore": "marcuscalabresus",
+     "data": "2024-05-12",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Quattro Novembre",
+    "s0": 3107.9,
+    "s1": 3233.9,
+    "foto": {
+     "id": "1380710507229745",
+     "autore": "Hol_Ger",
+     "data": "2024-12-25",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Piazza Venini",
+    "s0": 3235.9,
+    "s1": 3291.9,
+    "foto": {
+     "id": "1262946782489865",
+     "autore": "Hol_Ger",
+     "data": "2024-12-25",
+     "pano": true
+    }
+   }
+  ],
+  "porte": {
+   "Fiumelatte": {
+    "id": "678803321416559",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   },
+   "Villa Monastero": {
+    "id": "305694445472375",
+    "autore": "oeschinen",
+    "data": "2023-09-02",
+    "pano": false
+   },
+   "Varenna": {
+    "id": "1207124787119327",
+    "autore": "marcuscalabresus",
+    "data": "2024-05-12",
+    "pano": false
+   }
+  }
+ },
+ "ramo-7": {
+  "vie": [
+   {
+    "nome": "Via Lecco",
+    "s0": 0.0,
+    "s1": 712.0,
+    "foto": {
+     "id": "770884595851860",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Venti Settembre",
+    "s0": 714.0,
+    "s1": 1317.9,
+    "foto": {
+     "id": "1786057882270367",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Vittorio Veneto",
+    "s0": 1319.9,
+    "s1": 1465.9,
+    "foto": {
+     "id": "1212894100798078",
+     "autore": "Hol_Ger",
+     "data": "2024-12-28",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Carlo Alberto",
+    "s0": 1467.9,
+    "s1": 3055.8,
+    "foto": {
+     "id": "1304606357804962",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Statua di Tommaso Grossi": {
+    "id": "1118442220469429",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   }
+  }
+ },
+ "ramo-8": {
+  "vie": [
+   {
+    "nome": "Via Carlo Alberto",
+    "s0": 0.0,
+    "s1": 380.0,
+    "foto": {
+     "id": "1096427905581149",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada provinciale 72 del Lago di Como",
+    "s0": 382.0,
+    "s1": 1394.0,
+    "foto": {
+     "id": "1193589742597629",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Giacomo Matteotti",
+    "s0": 1396.0,
+    "s1": 2242.0,
+    "foto": {
+     "id": "1391226349326046",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Pietro Badoglio",
+    "s0": 2244.0,
+    "s1": 4335.9,
+    "foto": {
+     "id": "809177528329766",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Piave",
+    "s0": 4337.9,
+    "s1": 4497.9,
+    "foto": {
+     "id": "748484274861095",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Castello di Corenno Plinio": {
+    "id": "1193215739510870",
+    "autore": "doriel",
+    "data": "2025-09-20",
+    "pano": false
+   }
+  }
+ },
+ "ramo-9": {
+  "vie": [
+   {
+    "nome": "Via Pietro Badoglio",
+    "s0": 0.0,
+    "s1": 76.0,
+    "foto": {
+     "id": "2216980145447778",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Piave",
+    "s0": 78.0,
+    "s1": 1711.9,
+    "foto": {
+     "id": "675247228782863",
+     "autore": "Hol_Ger",
+     "data": "2025-10-27",
+     "pano": true
+    }
+   },
+   {
+    "nome": "Via Garavina",
+    "s0": 1713.9,
+    "s1": 3735.8,
+    "foto": {
+     "id": "1517959012982752",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Dorio": {
+    "id": "1423407355152300",
+    "autore": "yannakis",
+    "data": "2023-03-22",
+    "pano": false
+   }
+  }
+ },
+ "ramo-10": {
+  "vie": [
+   {
+    "nome": "Via Garavina",
+    "s0": 0.0,
+    "s1": 795.9,
+    "foto": {
+     "id": "750642808140565",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Strada provinciale 72 del Lago di Como",
+    "s0": 797.9,
+    "s1": 1655.9,
+    "foto": {
+     "id": "25683254217935928",
+     "autore": "klimakas",
+     "data": "2026-01-11",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Nazionale Sud",
+    "s0": 1659.9,
+    "s1": 3579.7,
+    "foto": {
+     "id": "1966051724238736",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Nazionale",
+    "s0": 3581.7,
+    "s1": 3883.7,
+    "foto": {
+     "id": "1831704814368400",
+     "autore": "doriel",
+     "data": "2025-09-20",
+     "pano": false
+    }
+   },
+   {
+    "nome": "Via Luigi Sacco",
+    "s0": 3885.7,
+    "s1": 3965.7,
+    "foto": {
+     "id": "600004648844095",
+     "autore": "yannakis",
+     "data": "2023-03-22",
+     "pano": false
+    }
+   }
+  ],
+  "porte": {
+   "Stazione di Piona": {
+    "id": "200924901848334",
+    "autore": "kaitu",
+    "data": "2019-02-24",
+    "pano": true
+   },
+   "Colico": {
+    "id": "678624364267902",
+    "autore": "yannakis",
+    "data": "2023-03-22",
+    "pano": false
+   }
+  }
  }
 }
