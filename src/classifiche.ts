@@ -9,7 +9,7 @@ import { chiama, iscritto, leggiClassifica, type RigaOnline } from './classifica
 import { apriGiocatore, chiSono, codiceVolto, haGiocatore, inClassificaDaSolo, voltoGiocatore } from './giocatore'
 import { dove, provaDiOggi, tempoTesto } from './giorno'
 import { suColore } from './menu'
-import { mandaPunti } from './punti'
+import { mandaPunti, meseDiLecco } from './punti'
 import { RALLY } from './rally'
 import { COPPE, ORO } from './coppa'
 import { memoria } from './memoria'
@@ -18,7 +18,11 @@ import programma from './tracciati.json'
 interface Generale { posizione: number; nome: string; volto: string; media: number; vittorie: number; gare: number; mio: boolean; piloti: number }
 interface TempoPilota { gara: string; posizione: number; piloti: number; tempo: number; primo_tempo: number; secondo_tempo: number | null; auto: string }
 interface RisultatoPilota { gara: string; posto: number; livello: number; auto: string; punti: number; quando: string }
-interface Punti { posizione: number; nome: string; volto: string; punti: number; vittorie: number; gare: number; mio: boolean; piloti: number }
+interface Punti { posizione: number; nome: string; volto: string; punti: number; vittorie: number; gare: number; mio: boolean; piloti: number; mese?: string }
+/** «gennaio» da «2027-01» */
+export const nomeMese = (m: string) => ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'][Number(m.slice(5, 7)) - 1] ?? ''
+/** il mese prima di «2027-01»: «2026-12» */
+export const mesePrima = (m: string) => { const a = Number(m.slice(0, 4)), n = Number(m.slice(5, 7)); return n > 1 ? `${a}-${String(n - 1).padStart(2, '0')}` : `${a - 1}-12` }
 interface Gara { gara: string; piloti: number; primo: string; primo_volto: string; primo_tempo: number; posizione: number | null; tempo: number | null }
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const GARE = [...programma.map((t) => ({ id: t.id, nome: t.nome, numero: t.numero, colore: t.colore, w: t.w, h: t.h, d: t.d })), ...RALLY.map((r) => ({ id: r.id, nome: r.nome, numero: r.numero, colore: r.colore, w: r.prove[0].w, h: r.prove[0].h, d: r.prove[0].d }))].sort((a, b) => a.numero - b.numero)
@@ -36,6 +40,8 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   let conGenerale = memoria.leggi('giro.generale') === 'si', conPunti = memoria.leggi('giro.generale.punti') === 'si'
   let scheda = subito ? TU : conPunti ? PUNTI : conGenerale ? 0 : 1, generale: Generale[] | null = null, punti: Punti[] | null = null, gare: Gara[] | null = null, giorno: RigaOnline[] | null = null, stato: 'carica' | 'ok' | 'vecchio' | 'rete' = 'carica'
   let toccata = false
+  /** il campionato del mese (supabase/mese.sql): null finché il database non ce l'ha */
+  let mese: Punti[] | null = null, campioni: Punti[] | null = null, delMese = memoria.leggi('giro.classifica.periodo') === 'mese'
   const tempi = new Map<string, RigaOnline[]>()
   const ultima = memoria.leggi('giro.tappa'); let aperta = GARE.some((g) => g.id === ultima) ? ultima! : GARE[0].id
   el.className = `classifiche ${sopra ? 'sopra' : ''}`
@@ -124,9 +130,9 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     const tempiGara = gara && tempi.get(gara.id), iMio = tempiGara?.findIndex((r) => r.mio) ?? -1, mioTempo = tempiGara?.[iMio], posto = sua?.posizione ?? mioTempo?.posizione, tempoMio = sua?.tempo ?? mioTempo?.tempo
     if (gara && stato === 'ok' && mio) piè.innerHTML = `${voltoGiocatore(mio.volto || codiceVolto(), mio.nome)}${posto && tempoMio ? `<strong>${Number(posto)}°<small>su ${Number(sua?.piloti ?? tempiGara?.length)}</small></strong><p><b>${tempoTesto(Number(tempoMio))} in questa gara</b>${mioTempo ? iMio ? `${esc(tempiGara![iMio - 1].nome)} è davanti di ${(Number(mioTempo.tempo) - Number(tempiGara![iMio - 1].tempo)).toFixed(2).replace('.', ',')} s` : 'Il tempo da battere è il tuo' : ''}</p>` : '<p><b>Qui non hai ancora un tempo</b>Finisci la gara e il tuo entra da solo.</p>'}`
     else if (scheda === PUNTI && stato === 'ok' && punti) {
-      const j = punti.findIndex((r) => r.mio), io = punti[j], su = j > 0 ? punti[j - 1] : undefined
+      const lista = delMese && mese ? mese : punti, j = lista.findIndex((r) => r.mio), io = lista[j], su = j > 0 ? lista[j - 1] : undefined
       piè.innerHTML = io ? `${voltoGiocatore(io.volto || codiceVolto(), io.nome)}<strong>${Number(io.posizione)}°<small>su ${Number(io.piloti)}</small></strong><p><b>${quante(Number(io.punti), 'punto', 'punti')} in ${quante(Number(io.gare), 'corsa', 'corse')}</b>${su ? Number(su.punti) > Number(io.punti) ? `${esc(su.nome)} è davanti di ${Number(su.punti) - Number(io.punti)}` : `${esc(su.nome)} ha gli stessi punti e più vittorie` : 'Sei davanti a tutti'}</p>`
-        : `${haGiocatore() ? voltoGiocatore(codiceVolto(), chiSono()) : ''}<p><b>Non sei ancora in classifica</b>${inClassificaDaSolo() ? 'Corri una gara contro i piloti: i punti entrano da soli.' : 'Crea il tuo pilota, accendi la classifica e corri.'}</p>${inClassificaDaSolo() ? '' : '<button class="cl-entra">Il tuo pilota</button>'}`
+        : `${haGiocatore() ? voltoGiocatore(codiceVolto(), chiSono()) : ''}<p><b>${delMese && mese ? `Non hai ancora punti a ${nomeMese(meseDiLecco())}` : 'Non sei ancora in classifica'}</b>${inClassificaDaSolo() ? 'Corri una gara contro i piloti: i punti entrano da soli.' : 'Crea il tuo pilota, accendi la classifica e corri.'}</p>${inClassificaDaSolo() ? '' : '<button class="cl-entra">Il tuo pilota</button>'}`
     } else piè.innerHTML = mio
       ? `${voltoGiocatore(mio.volto || codiceVolto(), mio.nome)}<strong>${Number(mio.posizione)}°<small>su ${Number(mio.piloti)}</small></strong><p><b>${mancano > 0 ? `${Number(mio.gare)} ${Number(mio.gare) === 1 ? 'gara' : 'gare'} su ${GARE_MINIME}` : `Media ${conVirgola(mio.media)} in ${Number(mio.gare)} gare`}</b>${mancano > 0 ? `${mancano === 1 ? 'Ti manca una gara' : `Ti mancano ${mancano} gare`} per avere la media` : davanti ? `${esc(davanti.nome)} è davanti con ${conVirgola(davanti.media)}` : 'Sei davanti a tutti'}</p>`
       : stato === 'ok' ? `${haGiocatore() ? voltoGiocatore(codiceVolto(), chiSono()) : ''}<p><b>Non sei ancora in classifica</b>${inClassificaDaSolo() ? 'Finisci una gara e il tuo tempo entra da solo.' : 'Crea il tuo pilota, accendi la classifica e corri.'}</p>${inClassificaDaSolo() ? '' : '<button class="cl-entra">Il tuo pilota</button>'}` : ''
@@ -136,8 +142,15 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     if (scheda === TU) { corpo.innerHTML = leMie(); corpo.classList.remove('per-gara'); corpo.classList.add('mie'); return } // si vede anche senza rete: i record di casa ci sono sempre
     if (stato === 'rete') { corpo.innerHTML = '<div class="cl-vuoto"><p role="status">La classifica non si raggiunge. Controlla la rete.</p><button class="cl-riprova">Riprova</button></div>'; return }
     if (pilota) { corpo.innerHTML = schedaPilota(pilota); corpo.classList.remove('per-gara'); return }
-    if (scheda === PUNTI) corpo.innerHTML = tabellone((punti ?? []).map((r) => ({ ...r, valore: `${Number(r.punti)}`, sotto: `${quante(Number(r.gare), 'corsa', 'corse')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'vittoria', 'vittorie')}` : ''}` })),
-      '<p class="cl-nota">I punti delle gare contro i piloti e delle coppe. Di ognuna conta il risultato migliore, e in Esperto vale il triplo che in Facile.</p>')
+    if (scheda === PUNTI) {
+      // «Di sempre» o il campionato del mese, che il primo del mese riparte da zero
+      const m = meseDiLecco(), nome = nomeMese(m), ilMese = delMese && !!mese, c = campioni?.[0]
+      const scelta = mese ? `<div class="cl-periodo" role="radiogroup" aria-label="Quale campionato"><button role="radio" data-periodo="sempre" aria-checked="${!ilMese}">Di sempre</button><button role="radio" data-periodo="mese" aria-checked="${ilMese}">${nome.charAt(0).toUpperCase() + nome.slice(1)}</button></div>` : ''
+      const nota = ilMese
+        ? `<p class="cl-nota">Il campionato di ${nome}: gli stessi punti, ma contano solo le gare di questo mese, e il primo del mese si riparte tutti da zero.${c ? ` A ${nomeMese(mesePrima(m))} ha vinto <b>${esc(c.nome)}</b> con ${quante(Number(c.punti), 'punto', 'punti')}.` : ''}</p>`
+        : '<p class="cl-nota">I punti delle gare contro i piloti e delle coppe. Di ognuna conta il risultato migliore, e in Esperto vale il triplo che in Facile.</p>'
+      corpo.innerHTML = tabellone(((ilMese ? mese : punti) ?? []).map((r) => ({ ...r, valore: `${Number(r.punti)}`, sotto: `${quante(Number(r.gare), 'corsa', 'corse')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'vittoria', 'vittorie')}` : ''}` })), scelta + nota)
+    }
     else if (scheda === 0) corpo.innerHTML = generale
       ? tabellone(generale.map((r) => ({ ...r, valore: Number(r.gare) < GARE_MINIME ? `${Number(r.gare)}<small> su ${GARE_MINIME}</small>` : conVirgola(r.media), sotto: `${quante(Number(r.gare), 'gara', 'gare')}${Number(r.vittorie) ? `, ${quante(Number(r.vittorie), 'primo posto', 'primi posti')}` : ''}` })), `<p class="cl-nota">La media dei posti nelle gare a cronometro: più è bassa, più sei forte. Conta da ${GARE_MINIME} gare in su.</p>`)
       : ''
@@ -177,6 +190,11 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
         chiama<Gara[]>('riepilogo', { p_codice: iscritto() }).catch(mancante),
         leggiClassifica(oggi.tappa, oggi.n, 50),
         chiama<Punti[]>('classifica_punti', { p_quanti: 50, p_codice: iscritto() }).catch(mancante)])
+      // il campionato del mese e chi ha vinto quello prima: se il database non li ha ancora, la scelta non compare
+      const m = meseDiLecco(), zitto = () => null
+      ;[mese, campioni] = await Promise.all([
+        chiama<Punti[]>('classifica_mese', { p_mese: m, p_quanti: 50, p_codice: iscritto() }).catch(zitto),
+        chiama<Punti[]>('classifica_mese', { p_mese: mesePrima(m), p_quanti: 1 }).catch(zitto)])
       if (punti && !conPunti && !subito && !toccata) scheda = PUNTI // la prima volta che nel database ci sono
       conPunti = !!punti; memoria.scrivi('giro.generale.punti', conPunti ? 'si' : 'no'); if (!punti && scheda === PUNTI) scheda = generale ? 0 : 1
       stato = generale ? 'ok' : 'vecchio'; conGenerale = !!generale; memoria.scrivi('giro.generale', conGenerale ? 'si' : 'no'); if (!generale && scheda === 0) scheda = 1
@@ -190,6 +208,7 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button')
     if (!b) return
     if (b.matches('.cl-indietro')) { pilota = null; disegna(); return }
+    if (b.dataset.periodo) { delMese = b.dataset.periodo === 'mese'; memoria.scrivi('giro.classifica.periodo', delMese ? 'mese' : 'sempre'); disegna(); return }
     if (b.dataset.s) { pilota = null; toccata = true; scheda = Number(b.dataset.s); if (scheda === 1) void apri(aperta); else { disegna(); corpo.scrollTop = 0 } }
     else if (b.dataset.passo) void accanto(Number(b.dataset.passo))
     else if (b.dataset.g) { scheda = 1; void apri(b.dataset.g) }

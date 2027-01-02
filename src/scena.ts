@@ -504,6 +504,8 @@ export class Scena {
           f([b + 2, b + 3, c + 2]); f([b + 3, c + 3, c + 2])
           const t = i * 4 + lato * 2, t2 = t + 4, l = lato ? 1 : -1
           // dove ci sono gomme o paglia la transenna non c'è
+          // in galleria niente transenne della gara: c'è il marciapiede di servizio col suo gradino, poi il muro (gallerie.ts)
+          if (p.galleria(p.S[i], 1) && p.galleria(p.S[i + 1], 1)) continue
           if (!(riparoIn(pr, p.S[i], l) && riparoIn(pr, p.S[i + 1], l)) && (transenna(i, l) || transenna(i + 1, l))) tidx.push(t, t2, t + 1, t + 1, t2, t2 + 1)
         }
       }

@@ -1834,6 +1834,11 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .cl-sez { margin: 18px 0 8px; font: 800 15px var(--testo); text-transform: uppercase; letter-spacing: 0.06em; color: #c9ced8; }
 .cl-gare-pilota li i small { display: block; font: 600 11px var(--testo); font-style: normal; opacity: 0.7; }
 .cl-gare-pilota li.primo i { color: #ffd23f; }
+/* «Di sempre» / il campionato del mese */
+.cl-periodo { display: inline-flex; gap: 0; margin: 0 0 10px; border: 2px solid #fff; }
+.cl-periodo button { min-height: 40px; padding: 6px 16px; background: transparent; color: #fff; border: 0; font: 800 17px var(--testo); cursor: pointer; }
+.cl-periodo button[aria-checked="true"] { background: #fff; color: var(--nero); }
+.cl-periodo button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
 /* nella scheda di un pilota la prima riga non è «il primo»: niente fondo rosso, che col colore rosso di una gara
    (Laorca) nascondeva il posto; spicca invece il posto quando è il primo */
 .cl-gare-pilota li:first-child { background: #2a2e38; color: inherit; } .cl-gare-pilota li:first-child em { color: #c9ced8; }
@@ -1931,6 +1936,7 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 #landing .l-generale h2 { margin: 0 0 14px; padding: 0; }
 .l-generale-testo p { margin: 0 0 14px; font: 500 clamp(18px, 1.6vw, 22px)/1.35 var(--testo); color: #3a3f48; }
 .l-generale-quanti:empty { display: none; }
+.l-generale-mese { margin-top: 10px !important; padding: 10px 14px; background: #fff; border-left: 6px solid #e6002e; }
 #landing .l-generale-tutta { margin-top: 6px; min-height: 48px; padding: 0 22px; border: 0; background: var(--nero); color: #fff; font: 800 18px var(--testo); cursor: pointer; }
 .l-generale .cl-podio { position: relative; width: 100%; max-width: 640px; margin: 0 !important; padding: 0; list-style: none; justify-self: end; }
 .l-generale .cl-podio :is(.g2, .g3) :is(b, span, i) { background: var(--nero); color: #fff; }
