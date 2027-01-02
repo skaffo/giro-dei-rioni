@@ -8,10 +8,11 @@
 
 import * as THREE from 'three'
 import {
-  BloomEffect, BrightnessContrastEffect, EffectComposer, EffectPass, HueSaturationEffect, Pass,
+  BloomEffect, BrightnessContrastEffect, DepthOfFieldEffect, EffectComposer, EffectPass, HueSaturationEffect, Pass,
   RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect,
 } from 'postprocessing'
 import { telefono } from './comandi'
+import { Lente } from './lente'
 import type { Qualità } from './scena'
 
 /** Un pixel infinito o «non numero» (capita coi riflessi) basta al bloom per riempire mezzo schermo di bianco o di nero, per un
@@ -31,6 +32,11 @@ export class Effetti {
   private chiuso = false
   private ao: Pass | null = null
   private smaa: EffectPass | null = null
+  /** gocce sulla lente e aria che tremola (lente.ts), e la sfocatura delle riprese vicine del replay: spenti se non servono */
+  private lente: Lente | null = null
+  private passoLente: EffectPass | null = null
+  private fuoco: DepthOfFieldEffect | null = null
+  private passoFuoco: EffectPass | null = null
   aoVoluta: boolean
   /** N8AO si scarica a parte: finito quando c'è (o quando si è rinunciato) */
   pronti: Promise<void> = Promise.resolve()
@@ -58,7 +64,14 @@ export class Effetti {
     const contrasto = new BrightnessContrastEffect({ contrast: 0.05 })
     const vignetta = new VignetteEffect({ darkness: 0.3, offset: 0.3 })
     const smaa = new SMAAEffect({ preset: q.nome === 'alta' ? SMAAPreset.HIGH : SMAAPreset.MEDIUM })
+    // la sfocatura del replay lavora sull'immagine ancora in HDR, prima di bloom e tonemapping
+    this.fuoco = new DepthOfFieldEffect(camera, { focusDistance: 10, focusRange: 5, bokehScale: 2.2, resolutionScale: 0.5 })
+    this.passoFuoco = new EffectPass(camera, this.fuoco); this.passoFuoco.enabled = false
+    this.composer.addPass(this.passoFuoco)
     this.composer.addPass(new EffectPass(camera, bloom, tono, colore, contrasto, vignetta))
+    this.lente = new Lente()
+    this.passoLente = new EffectPass(camera, this.lente); this.passoLente.enabled = false
+    this.composer.addPass(this.passoLente)
     this.smaa = new EffectPass(camera, smaa)
     this.composer.addPass(this.smaa)
     if (this.aoVoluta) this.pronti = this.ombreggiatura(scena, camera, q)
@@ -141,6 +154,23 @@ export class Effetti {
     this.renderer.setPixelRatio(p)
     const s = new THREE.Vector2(); this.renderer.getSize(s)
     this.composer?.setSize(s.x, s.y)
+  }
+
+  /** Gocce sulla lente (0 … 1), quanto le tira la velocità (0 … 1), aria che tremola (0 … 1). */
+  obiettivo(dt: number, gocce: number, scia: number, caldo: number) {
+    if (!this.lente || !this.passoLente) return
+    const serve = gocce > 0.01 || caldo > 0.01
+    if (this.passoLente.enabled !== serve) this.passoLente.enabled = serve
+    if (serve) this.lente.regola(dt, gocce, scia, caldo)
+  }
+
+  /** La messa a fuoco del replay sul punto (di solito la propria auto); null la spegne. */
+  aFuoco(punto: THREE.Vector3 | null, camera: THREE.Vector3) {
+    if (!this.fuoco || !this.passoFuoco) return
+    if (this.passoFuoco.enabled !== !!punto) this.passoFuoco.enabled = !!punto
+    if (!punto) return
+    const d = punto.distanceTo(camera), coc = this.fuoco.cocMaterial
+    coc.focusDistance = d; coc.focusRange = Math.max(3, d * 0.55)
   }
 
   dimensioni(w: number, h: number) { this.composer?.setSize(w, h) }

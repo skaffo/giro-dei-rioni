@@ -648,6 +648,8 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
+src/lente.ts               gocce sulla lente e aria che tremola (effetto d'immagine)
+src/lucciole.ts            le lucciole di giugno
 src/ombra-monti.ts         dove arriva il sole quando è basso (l'ombra dei monti veri)
 src/neve-vera.ts           la quota della neve vera sui monti (Open-Meteo, snow_depth in dieci posti)
 src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le gare su due carte (Lecco e territorio) con le altimetrie, il podio della classifica a punti, auto (con ?tappa=<id> si salta)
@@ -889,6 +891,15 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   non è più fissa per stagione. Una sola richiesta a Open-Meteo chiede lo spessore della neve al suolo (`snow_depth`) in
   dieci posti veri, dal lungolago alle cime; la quota è quella sopra la quale almeno tre celle su quattro hanno 5 cm di
   neve (mai sotto i 400 m). Resta tre ore in cache; senza rete resta la quota della stagione (`stagioni.ts`).
+- **Davanti all'obiettivo** (`src/lente.ts`, `src/effetti.ts`): sotto la pioggia, nella vista da dietro e nelle riprese
+  vicine del replay (a bordo, sulla ruota, al seguito), le gocce si posano sulla lente, deformano quello che c'è dietro e
+  scivolano via, tirate in lungo quando si va forte. Col caldo vero (dai 25 °C, pieno sui 31, col sole nelle ore calde)
+  l'aria tremola lontano, sotto l'orizzonte. Nel replay le inquadrature da bordo strada, davanti e sulla ruota mettono a
+  fuoco la propria auto e sfocano il resto. Solo in qualità media e alta (col composer); i passaggi si spengono quando
+  non servono. Non c'è una vista dall'abitacolo, quindi niente tergicristalli.
+- **Le lucciole** (`src/lucciole.ts`): da fine maggio a metà luglio, di notte col tempo asciutto, la lucciola italiana
+  (Luciola italica) a gruppetti sui prati e ai margini dei boschi lungo la strada, dove la foto del satellite vede verde
+  (in paese poche): lampi brevi verde giallo, quasi uno al secondo, con qualche pausa. Non nella qualità minima.
 - **Brina e ghiaccio** (`src/meteo.ts`, `BRINA`): con la temperatura vera di Open-Meteo alla partenza, nelle notti
   fredde (da +1,5 °C in giù, piena sotto i −2,5) prati, tetti, marciapiedi e chiome si coprono di un velo di cristalli,
   che resta fino a tarda mattina (col gelo vero tutto il giorno all'ombra) e si scioglie prima dove batte il sole (l'ombra

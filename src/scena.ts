@@ -44,6 +44,7 @@ import { Attivita3D } from './attivita'
 import type { Parete } from './strada-viva'
 import { Uccelli } from './uccelli'
 import { Pipistrelli, pipistrelliFuori } from './pipistrelli'
+import { Lucciole, luccioleFuori } from './lucciole'
 import { soleDelGiorno } from './luna'
 import { appendiLuminarie, tempoDiLuminarie } from './luminarie'
 import { Elicotteri } from './elicotteri'
@@ -148,6 +149,7 @@ export class Scena {
   readonly stagione: Stagione = stagione()
   uccelli: Uccelli | null = null
   pipistrelli: Pipistrelli | null = null
+  lucciole: Lucciole | null = null
   luminarie: { vie: number; lampadine: number } | null = null
   elicotteri: Elicotteri | null = null
   readonly veste: Veste = VESTI[this.stagione]
@@ -265,6 +267,8 @@ export class Scena {
         this.uccelli = new Uccelli(sc, pista, this.festa, this.stagione, q.nome === 'bassa')
         // i pipistrelli attorno ai lampioni, nei mesi in cui non dormono (pipistrelli.ts)
         if (!q.minima && pipistrelliFuori(this.stagione)) this.pipistrelli = new Pipistrelli(sc, this.piediLampioni, this.festa, q.nome === 'bassa' ? 4 : 9)
+        // le lucciole nelle sere di fine maggio, giugno e inizio luglio (lucciole.ts)
+        if (!q.minima && luccioleFuori()) this.lucciole = new Lucciole(sc, pista, (x, z) => this.suolo.verde(x, z), bordiDi(pista).paese, this.festa, q.nome === 'bassa' ? 70 : 180, q.pixel)
         this.segni = new Segni(sc, this.q.nome === 'bassa' ? 2400 : 6000)
         this.particelle = new Particelle(sc)
       }],
