@@ -888,6 +888,11 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   non è più fissa per stagione. Una sola richiesta a Open-Meteo chiede lo spessore della neve al suolo (`snow_depth`) in
   dieci posti veri, dal lungolago alle cime; la quota è quella sopra la quale almeno tre celle su quattro hanno 5 cm di
   neve (mai sotto i 400 m). Resta tre ore in cache; senza rete resta la quota della stagione (`stagioni.ts`).
+- **Versanti ripidi da vicino** (`src/scena.ts`, terreno vicino): dove il pendio supera i 45° circa o la strada è
+  tagliata nel monte, non più una tinta unica ma il calcare grigio a banchi delle Grigne e del Resegone, disegnato
+  sulla parete: giunti degli strati, fessure, colate scure dell'acqua, ruggine e muschio sulle cenge, con la grana fine
+  che da lontano sparisce. Dove la foto del satellite vede verde il pendio ripido è bosco: sottobosco di foglie e terra
+  con gli spuntoni di roccia.
 - **Le ombre delle nuvole** (`src/meteo.ts`, `GLSL_OMBRE`): col sole, i cumuli (la copertura bassa vera di Open-Meteo)
   fanno ombra su montagne, prati, strade e tetti. È uno strato di nuvole verso i 1500 m che il vento vero porta, visto
   lungo la direzione del sole (col sole basso le ombre cadono lontano); toglie la luce del sole e un po' di quella del
