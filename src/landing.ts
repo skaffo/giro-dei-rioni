@@ -8,9 +8,9 @@ import { disegnoCoppa } from './coppe-disegni'
 import { NOMI, PERSONE, voltoDi } from './rivali'
 import { condividi, mostraEsito } from './condividi'
 import { conContatto } from './contatti'
-import { conClassifica, leggiClassifica } from './classifica'
+import { chiama, conClassifica, iscritto, leggiClassifica } from './classifica'
 import { fasciaLanding, msAllaProssima, provaDiOggi, tempoMancante, tempoTesto } from './giorno'
-import { apriGiocatore, bottoneMio, chiediPilota } from './giocatore'
+import { apriGiocatore, bottoneMio, chiediPilota, codiceVolto, voltoGiocatore } from './giocatore'
 import { apriInfo, type Scheda } from './info'
 import { logo, scritta } from './marchio'
 import riprese from './film.json'
@@ -122,6 +122,9 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
             <p class="quote">Da ${t.quote[0]} a ${t.quote[1]} m di quota. Contro 7 avversari o a cronometro${vinte(t.id)}</p><p>${elenco(t.luoghi)}</p>
             <button class="corri" data-t="${t.id}">Corri ${t.lunga ? 'questa gara' : aDove(esc(t.nome))}</button></div></li>`).join('')}</ol>`).join('')}</div></section>
     ${fasciaLanding(suColore)}
+    ${conClassifica ? `<section class="l-generale" hidden><div class="l-generale-testo"><h2>In testa alla generale</h2>
+      <p>I tre piloti veri davanti a tutti. Conta il posto medio nelle classifiche dei tempi delle gare corse: più è basso, meglio è. Si entra con un tempo in almeno cinque gare.</p>
+      <p class="l-generale-quanti"></p><button class="l-generale-tutta" data-classifica>Classifica completa</button></div><ol class="cl-podio" aria-label="Il podio della generale"></ol></section>` : ''}
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Undici coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       ${[['In città', 'I rioni di Lecco e i monti sopra', COPPE.filter((c) => IN_CITTÀ.has(c.id))], ['Fuori città', 'Il lago, le valli, la Brianza e l’Adda', COPPE.filter((c) => !IN_CITTÀ.has(c.id))]].map(([t, sotto, cc]) => `<div class="l-coppe-gruppo"><h3>${t}<small>${sotto}</small></h3><div class="gruppo" style="--n:${(cc as typeof COPPE).length}">${(cc as typeof COPPE).map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></div>`).join('')}</div></section>
     <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo. Tocca un pilota per la sua scheda: come guida, cosa dice e il suo garage.</p>
@@ -283,6 +286,31 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     if (conClassifica) leggiClassifica(p.tappa, p.n, 1).then(([r]) => { if (r) { primo.innerHTML = `Da battere: <b>${esc(r.nome)}</b>, ${tempoTesto(Number(r.tempo))}`; primo.hidden = false } }).catch(() => {})
   }, { root: el, rootMargin: '300px' })
   guarda.observe(primo.parentElement!)
+  // il podio della generale (classifica_generale, la stessa della classifica online): si chiede quando sta per vedersi;
+  // senza rete, senza piloti o col database vecchio la fascia resta nascosta
+  const generale = el.querySelector<HTMLElement>('.l-generale')
+  if (generale) {
+    const vede = new IntersectionObserver((v) => {
+      if (!v.some((x) => x.isIntersecting)) return
+      vede.disconnect()
+      type Riga = { posizione: number; nome: string; volto: string; media: number; vittorie: number; gare: number; mio: boolean; piloti: number }
+      chiama<Riga[]>('classifica_generale', { p_quanti: 3, p_codice: iscritto() }).then((righe) => {
+        const tre = (righe ?? []).filter((r) => Number(r.posizione) <= 3).slice(0, 3) // oltre i tre c'è solo la riga di chi guarda
+        if (!tre.length) return
+        const num = (x: number) => (Math.round(x * 10) / 10).toString().replace('.', ',')
+        generale.querySelector('.cl-podio')!.innerHTML = tre.map((r, i) => `<li class="g${i + 1} ${r.mio ? 'tu' : ''}" data-classifica role="button" tabindex="0" aria-label="${Number(r.posizione)}° ${esc(r.nome)}: posto medio ${num(Number(r.media))}, ${Number(r.gare)} gare, ${Number(r.vittorie)} primi posti. Apri la classifica">
+          ${voltoGiocatore(r.volto || (r.mio ? codiceVolto() : ''), r.nome)}<b>${esc(r.nome)}</b><span>${num(Number(r.media))}° di media</span><i>${Number(r.posizione)}</i></li>`).join('')
+        const n = Number(tre[0].piloti)
+        generale.querySelector('.l-generale-quanti')!.textContent = n > 3 ? `Su ${n} piloti in classifica.` : ''
+        generale.querySelectorAll<HTMLElement>('li[data-classifica]').forEach((li) => {
+          const apri = () => void import('./classifiche').then((m) => m.apriClassifiche(el))
+          li.addEventListener('click', apri); li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri() } })
+        })
+        generale.hidden = false
+      }).catch(() => {})
+    }, { root: el, rootMargin: '400px' })
+    vede.observe(generale.previousElementSibling ?? generale)
+  }
   // il filmato: pezzi di gare diverse girati nel gioco (scripts/film.mjs). Chi vuole meno movimento tiene la foto; se il telefono non
   // lo fa partire (risparmio di energia, risparmio dati) resta il volo dal vivo sulla propria tappa
   const film = el.querySelector<HTMLVideoElement>('.l-film')!, risparmia = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData, inPiedi = matchMedia('(orientation: portrait)')

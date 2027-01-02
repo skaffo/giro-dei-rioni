@@ -648,7 +648,7 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
-src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le gare su due carte (Lecco e territorio) con le altimetrie, auto (con ?tappa=<id> si salta)
+src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le gare su due carte (Lecco e territorio) con le altimetrie, il podio della generale, auto (con ?tappa=<id> si salta)
 src/rally.ts               prove, settori, equipaggi, tempi dei piloti simulati, note del navigatore, prova in corso
 src/rally.json             indice delle gare lunghe, scritto da piste-rioni.py
 src/risultati.ts           archivio dei risultati: oggi nel browser, domani un database (vedi § 6)
@@ -883,6 +883,11 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   che mancano e si ricarica (una volta sola per sessione; un pilota nuovo fatto nel frattempo non si tocca). Si chiede
   anche `navigator.storage.persist()`, che ai giochi installati di solito viene dato. Su iPhone l'app sulla schermata
   Home ha una memoria sua, separata da Safari: il pilota fatto in Safari lì non c'è, e si porta col link o col recupero.
+- **Il podio della generale nella presentazione** (`src/landing.ts`): dopo la sfida del giorno, una fascia scura coi primi
+  tre della classifica generale (`classifica_generale` con `p_quanti: 3`, la stessa della classifica online: posto medio
+  nelle classifiche dei tempi, almeno cinque gare), volti, nomi e media sul podio 2-1-3, e quanti piloti sono in classifica.
+  Si chiede solo quando la fascia sta per vedersi; toccando il podio o «Classifica completa» si apre la classifica. Senza
+  rete, senza piloti o senza Supabase la fascia non compare.
 - **Fantasmi e replay del record in IndexedDB** (`src/archivio.ts`): i fantasmi non stanno più in localStorage ma
   nell'archivio (Float32Array, 4 byte a numero), caricati tutti all'apertura: `leggiFantasma` resta sincrono. Alla prima
   apertura quelli vecchi (`giro.fantasma2.<tappa>`) si copiano, tenendo il tempo migliore se c'è già, e il vecchio si
