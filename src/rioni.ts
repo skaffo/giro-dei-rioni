@@ -2,6 +2,8 @@
 // della gara. Riassunte dalle schede dei rioni del Comune di Lecco (scritte con le scuole primarie, 2025), dai cartelli dei
 // rioni, da leccotourism.it e dalla guida «La via del ferro» del Comune. Dove le fonti non sono d'accordo, qui non se ne parla.
 
+import { memoria } from './memoria'
+
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export interface Rione {
@@ -180,7 +182,7 @@ export function storiaDi(id: string): string {
   return s[n % s.length]
 }
 const leggi = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
-const scrivi = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* senza memoria si ricomincia da capo */ } }
+const scrivi = (k: string, v: string) => { memoria.scrivi(k, v) }
 
 /** Il foglio del rione, aperto dal menu. */
 export function apriRione(dove: HTMLElement, t: { id: string; nome: string; numero?: number | null; colore: string; porte: { nome: string; riga?: string }[] }, su: string) {

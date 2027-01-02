@@ -9,6 +9,7 @@
 //   dalla previsione «stessa velocità di prima» (quasi sempre 0, ±1, ±2), a interi di lunghezza variabile.
 //   Così una tappa di tre chilometri sta in un paio di KB e il link entra in un messaggio di WhatsApp.
 
+import { memoria } from './memoria'
 import { nomePulito, SCONVENIENTE } from './nomi'
 import * as THREE from 'three'
 import { AUTO, COLORI_AUTO, formaValida, type Forma } from './auto'
@@ -242,7 +243,7 @@ export function testoSfida(tappa: string, meteo: Condizione, tempo: number, batt
 // ---------------------------------------------------------------- interfaccia
 const CHIAVE_NOME = 'giro.nome'
 export const leggiNome = () => { try { return pulisciNome(localStorage.getItem(CHIAVE_NOME) ?? '') } catch { return '' } }
-export const scriviNome = (s: string) => { try { localStorage.setItem(CHIAVE_NOME, s) } catch { /* pazienza */ } }
+export const scriviNome = (s: string) => { memoria.scrivi(CHIAVE_NOME, s) }
 
 interface Colori { rione: string; su: string }
 

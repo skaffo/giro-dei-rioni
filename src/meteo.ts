@@ -72,6 +72,8 @@ export interface Sfumature {
   raffiche?: number
   /** 0 … 1 copertura del cielo: cumuli col sole, stelle e luna coperte di notte */
   nuvole?: number
+  /** 0 … 1 copertura delle nuvole basse (cumuli), medie (altocumuli, «pecorelle») e alte (cirri), da Open-Meteo */
+  strati?: [number, number, number]
   /** 0 … 1 asfalto bagnato senza pioggia (ha piovuto nell'ultima ora, nebbia) */
   bagnato?: number
   /** lampi al minuto (temporale) */
@@ -167,14 +169,14 @@ const ASPETTI: Record<Condizione, Aspetto> = {
 const SOLE_ALTO = new THREE.Color('#fff0d2'), CIELO_ALTO = new THREE.Color('#2f78c4'), CIELO_ORIZZONTE = new THREE.Color('#d9e6ee')
 interface Vivo {
   notte: number; pioggia: number; neve: number; manto: number; bagnato: number; aderenza: number; foto: number; tramonto: number
-  alto: THREE.Color; orizzonte: THREE.Color; sotto: THREE.Color; nuvole: number; stelle: number; luna: number; disco: number; tinta: THREE.Color
+  alto: THREE.Color; orizzonte: THREE.Color; sotto: THREE.Color; nuvole: number; basse: number; medie: number; alte: number; stelle: number; luna: number; disco: number; tinta: THREE.Color
   soleC: THREE.Color; soleI: number; dir: THREE.Vector3
   emiC: THREE.Color; emiT: THREE.Color; emiI: number
   env: number; sfondo: number; nebbiaC: THREE.Color; nebbiaD: number; lampade: number; soglia: number; bloomI: number
   lampi: number; vento: number; deriva: THREE.Vector2; fari: number
 }
 type CampoVivo = keyof Vivo
-const CAMPI_VIVO: CampoVivo[] = ['notte', 'pioggia', 'neve', 'manto', 'bagnato', 'aderenza', 'foto', 'tramonto', 'alto', 'orizzonte', 'sotto', 'nuvole', 'stelle', 'luna', 'disco', 'tinta',
+const CAMPI_VIVO: CampoVivo[] = ['notte', 'pioggia', 'neve', 'manto', 'bagnato', 'aderenza', 'foto', 'tramonto', 'alto', 'orizzonte', 'sotto', 'nuvole', 'basse', 'medie', 'alte', 'stelle', 'luna', 'disco', 'tinta',
   'soleC', 'soleI', 'dir', 'emiC', 'emiT', 'emiI', 'env', 'sfondo', 'nebbiaC', 'nebbiaD', 'lampade', 'soglia', 'bloomI', 'lampi', 'vento', 'deriva', 'fari']
 function copiaVivo(d: Vivo, a: Vivo) { mescolaVivo(d, a, a, 0) }
 /** d = a + (b − a)·t, campo per campo (la direzione del sole resta lunga 1; la nebbia si mescola in scala logaritmica,
@@ -192,7 +194,7 @@ function mescolaVivo(d: Vivo, a: Vivo, b: Vivo, t: number) {
 }
 const vuotoVivo = (): Vivo => ({
   notte: 0, pioggia: 0, neve: 0, manto: 0, bagnato: 0, aderenza: 1, foto: 0, tramonto: 0,
-  alto: new THREE.Color(), orizzonte: new THREE.Color(), sotto: new THREE.Color(), nuvole: 0, stelle: 0, luna: 0, disco: 0, tinta: new THREE.Color(),
+  alto: new THREE.Color(), orizzonte: new THREE.Color(), sotto: new THREE.Color(), nuvole: 0, basse: 0, medie: 0, alte: 0, stelle: 0, luna: 0, disco: 0, tinta: new THREE.Color(),
   soleC: new THREE.Color(), soleI: 0, dir: new THREE.Vector3(0, 1, 0), emiC: new THREE.Color(), emiT: new THREE.Color(), emiI: 0,
   env: 0, sfondo: 1, nebbiaC: new THREE.Color(), nebbiaD: 0, lampade: 0, soglia: 1, bloomI: 0, lampi: 0, vento: 0, deriva: new THREE.Vector2(), fari: 0,
 })
@@ -418,8 +420,9 @@ ${neve}
 /** la faccia della luna: foto di Gregory H. Revera, CC BY-SA 3.0 (Wikimedia Commons, FullMoon2010.jpg), ritagliata sul disco */
 let facciaLuna: THREE.Texture | null = null
 const FACCIA_LUNA = () => facciaLuna ??= new THREE.TextureLoader().load('./cielo/luna.webp', (t) => { t.needsUpdate = true })
-function materialeCielo() {
+function materialeCielo(leggero: boolean) {
   return new THREE.ShaderMaterial({
+    defines: leggero ? { LEGGERO: '' } : {},
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
       uAlto: { value: new THREE.Color() }, uOrizzonte: { value: new THREE.Color() }, uSotto: { value: new THREE.Color() },
@@ -427,16 +430,22 @@ function materialeCielo() {
       uPolo: { value: new THREE.Vector3(0, Math.sin(THREE.MathUtils.degToRad(45.853)), -Math.cos(THREE.MathUtils.degToRad(45.853))) }, tLuna: { value: FACCIA_LUNA() },
       uSole: { value: 0 }, uDirSole: { value: new THREE.Vector3(0, 1, 0) }, uTintaSole: { value: new THREE.Color() },
       uTempo: { value: 0 }, uLampo: { value: 0 },
+      uStrati: { value: new THREE.Vector3(0.3, 0.1, 0.3) }, uVentoC: { value: new THREE.Vector2(1, 0.5) },
     },
     vertexShader: /* glsl */`varying vec3 vDir;
       void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna, uDirSole, uTintaSole, uSoleLuna, uPolo; uniform sampler2D tLuna; uniform float uSole, uNuvole, uStelle, uLuna, uTempo, uLampo, uPiena;
+    fragmentShader: /* glsl */`uniform vec3 uAlto, uOrizzonte, uSotto, uDirLuna, uDirSole, uTintaSole, uSoleLuna, uPolo; uniform sampler2D tLuna; uniform float uSole, uNuvole, uStelle, uLuna, uTempo, uLampo, uPiena; uniform vec3 uStrati; uniform vec2 uVentoC;
       varying vec3 vDir;
       float h1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float rum(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.0), f.x), f.y); }
       float fbm(vec2 p) { float a = 0.0, k = 0.5; for (int i = 0; i < 4; i++) { a += k * rum(p); p *= 2.03; k *= 0.5; } return a; }
+      #ifdef LEGGERO
+      float fbm3(vec2 p) { return 0.62 * rum(p) + 0.38 * rum(p * 2.07 + 5.3); }
+      #else
+      float fbm3(vec2 p) { float a = 0.0, k = 0.5; for (int i = 0; i < 3; i++) { a += k * rum(p); p *= 2.07; k *= 0.5; } return a / 0.875; }
+      #endif
       void main() {
         vec3 d = normalize(vDir); float h = d.y;
         vec3 c = mix(uOrizzonte, uAlto, pow(smoothstep(-0.02, 0.55, h), 0.65));
@@ -451,17 +460,54 @@ function materialeCielo() {
         float discoS = 1.0 - smoothstep(RS - aaS, RS + aaS, angS), muS = sqrt(max(0.0, 1.0 - angS * angS / (RS * RS)));
         float hS = max(degrees(asin(clamp(uDirSole.y, -1.0, 1.0))), 0.0), ariaS = 1.0 / (sin(radians(hS)) + 0.15 * pow(hS + 3.885, -1.253));
         c += discoS * (0.45 + 0.55 * muS) * vec3(1.0, 0.97, 0.92) * exp(-vec3(0.09, 0.16, 0.3) * ariaS) * 30.0 * uSole;
-        // nuvole: uno strato piatto visto in prospettiva, che scorre piano
-        vec2 q = d.xz / (max(h, 0.02) + 0.12) * 1.3 + vec2(uTempo * 0.006, uTempo * 0.002);
+        // il vento porta le nuvole: verso dove soffia, più veloce in quota (uVentoC: m/s al suolo, x est, z sud)
+        float vv = length(uVentoC); vec2 w = vv > 0.01 ? uVentoC / vv : vec2(0.9, 0.44); vv = max(vv, 0.8);
+        // nuvole: uno strato piatto visto in prospettiva (cumuli verso i 1500 m), che scorre col vento
+        vec2 q = d.xz / (max(h, 0.02) + 0.12) * 1.3 + w * uTempo * 0.0011 * vv;
         float n = fbm(q);
         float copre = uNuvole * smoothstep(-0.02, 0.25, h);
         vec3 nuvola = mix(uAlto, uOrizzonte, 0.55) * (0.78 + 0.45 * n);
         vec3 coperto = mix(c, nuvola, copre * (0.45 + 0.55 * smoothstep(0.3, 0.7, n)));
         if (uSole > 0.0) {
-          // bel tempo: cumuli staccati, chiari verso il sole (fra 0 e 1 solo mentre il tempo cambia: si mescolano i due cieli)
+          vec3 chiaro = c;
+          // il sole basso tinge di più le nuvole alte: restano accese anche quando giù è già ombra
+          float basso = 1.0 - smoothstep(0.03, 0.3, uDirSole.y);
+          // cirri, sopra gli 8 km: fili lunghi tirati dal vento in quota, a banchi, sottili e chiari; fitti fanno il velo lattiginoso
+          if (uStrati.z > 0.01) {
+            vec2 pa = d.xz / (max(h, 0.02) + 0.05), wp = vec2(-w.y, w.x);
+            vec2 qa = vec2(dot(pa, w) * 0.5 - uTempo * 0.0006 * vv, dot(pa, wp) * 4.2);
+            float fa = fbm3(qa + vec2(0.0, 1.1 * rum(qa * vec2(0.5, 0.12))));
+            float banco = smoothstep(0.75 - 0.6 * uStrati.z, 1.0 - 0.5 * uStrati.z, fbm3(pa * 0.32 + 7.1 - w * uTempo * 0.0005 * vv));
+            float ca = smoothstep(0.42, 0.78, fa) * banco * smoothstep(0.03, 0.22, h) * (0.25 + 0.3 * uStrati.z);
+            vec3 cirro = mix(vec3(0.97, 0.98, 1.0), uTintaSole * 1.15, 0.2 + 0.6 * basso) * mix(uOrizzonte, vec3(1.0), 0.6);
+            chiaro = mix(chiaro, cirro, ca);
+            chiaro = mix(chiaro, mix(uOrizzonte, vec3(0.93), 0.5), 0.35 * uStrati.z * uStrati.z * smoothstep(-0.02, 0.3, h));
+          }
+          // altocumuli, fra 3 e 8 km: le «pecorelle», fiocchi piccoli e tondi a banchi, il centro chiaro e il bordo in ombra
+          if (uStrati.y > 0.01) {
+            vec2 pm = d.xz / (max(h, 0.02) + 0.07) + w * uTempo * 0.0004 * vv;
+            float banco = smoothstep(0.9 - 0.75 * uStrati.y, 1.05 - 0.6 * uStrati.y, fbm3(pm * 1.6 + 3.7));
+            // a file un po' storte, di traverso al vento: la griglia piegata dal rumore, fiocchi diversi e qualcuno che manca
+            vec2 wq = vec2(-w.y, w.x), qm = vec2(dot(pm, w) * 9.0, dot(pm, wq) * 12.5);
+            qm += 1.3 * vec2(rum(pm * 2.3), rum(pm * 2.3 + 9.1)) - 0.65;
+            vec2 ic = floor(qm), fc = fract(qm); float fi = 0.0, dm = 1.0;
+            for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) {
+              vec2 o = vec2(float(j), float(k)), r = vec2(h2(ic + o), h2(ic + o + 17.3));
+              float c0 = h2(ic + o + 3.1), c1 = h2(ic + o + 7.7);
+              float dd = length(o + 0.15 + 0.7 * r - fc) / (0.55 + 0.75 * c0);
+              float c = smoothstep(0.75, 0.12, dd) * smoothstep(c1 - 0.12, c1 + 0.12, 0.25 + 0.75 * banco) * (0.65 + 0.35 * c0);
+              if (c > fi) { fi = c; dm = dd; }
+            }
+            // lontano (in basso) i fiocchi diventano troppo piccoli per vederli: si fondono in una tinta sola
+            float vicino = smoothstep(0.05, 0.3, h);
+            float cm = mix(0.4, fi, vicino) * banco * smoothstep(0.03, 0.16, h) * 0.8;
+            vec3 pecora = mix(uOrizzonte * 0.98, uTintaSole, 0.18 + 0.5 * basso + 0.3 * pow(ms, 4.0)) * mix(0.9, 0.8 + 0.3 * smoothstep(0.6, 0.1, dm), vicino);
+            chiaro = mix(chiaro, pecora, cm);
+          }
+          // cumuli staccati, chiari verso il sole (fra 0 e 1 solo mentre il tempo cambia: si mescolano i due cieli)
           nuvola = mix(uOrizzonte * 0.92, uTintaSole, 0.25 + 0.55 * pow(ms, 3.0)) * (0.82 + 0.3 * smoothstep(0.75, 0.5, n));
-          float copreS = smoothstep(0.86 - uNuvole, 1.02 - uNuvole, n + 0.08 * h) * smoothstep(0.02, 0.2, h) * 0.9;
-          c = mix(coperto, mix(c, nuvola, copreS), min(uSole, 1.0));
+          float copreS = uStrati.x > 0.0 ? smoothstep(0.86 - uStrati.x, 1.02 - uStrati.x, n + 0.08 * h) * smoothstep(0.02, 0.2, h) * 0.9 : 0.0;
+          c = mix(coperto, mix(chiaro, nuvola, copreS), min(uSole, 1.0));
           copre = mix(copre, copreS, min(uSole, 1.0));
         } else c = coperto;
         // le stelle sono quelle vere (stelle.ts), disegnate a parte
@@ -745,7 +791,7 @@ export class Meteo {
     if (foresta) soffiaBosco(foresta.material as THREE.MeshStandardMaterial, this.U)
 
     // cielo disegnato: segue la camera, si disegna per primo e sotto a tutto
-    this.matCielo = materialeCielo()
+    this.matCielo = materialeCielo(this.leggero)
     this.cielo = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), this.matCielo)
     this.cielo.frustumCulled = false; this.cielo.renderOrder = -1000; this.cielo.visible = false
     this.sc.add(this.cielo)
@@ -826,7 +872,8 @@ export class Meteo {
       notte: a.notte, pioggia: a.pioggia ? 1 : 0, neve: a.neve ? 1 : 0, manto: a.neve ? 1 : 0, bagnato: a.bagnato, aderenza: a.aderenza,
       foto: a.foto ? 1 : 0, tramonto: c === 'tramonto' ? 1 : 0,
       alto: new THREE.Color(a.cielo.alto), orizzonte: new THREE.Color(a.cielo.orizzonte), sotto: new THREE.Color(a.cielo.sotto),
-      nuvole: a.cielo.nuvole, stelle: a.cielo.stelle, luna: a.cielo.luna, disco: a.cielo.sole ? 1 : 0, tinta: new THREE.Color(a.cielo.sole ?? '#000'),
+      nuvole: a.cielo.nuvole, basse: a.cielo.nuvole, medie: c === 'tramonto' ? 0.3 : c === 'sole' ? 0.12 : 0, alte: c === 'tramonto' ? 0.5 : c === 'sole' ? 0.3 : 0,
+      stelle: a.cielo.stelle, luna: a.cielo.luna, disco: a.cielo.sole ? 1 : 0, tinta: new THREE.Color(a.cielo.sole ?? '#000'),
       soleC: a.sole ? new THREE.Color(a.sole.colore) : o.sole.clone(), soleI: a.sole ? a.sole.intensità : o.soleI,
       dir: a.sole ? new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - THREE.MathUtils.degToRad(a.sole.elev), THREE.MathUtils.degToRad(a.sole.azim)) : o.dir.clone(),
       // di notte sui telefoni il fondo è un po' più chiaro: ci sono meno lampioni veri e lo schermo si guarda anche all'aperto
@@ -857,9 +904,20 @@ export class Meteo {
     const piove = c === 'pioggia' || c === 'nottePioggia', nevica = c === 'neve' || c === 'notteNeve'
     if (sf.nuvole !== undefined) {
       const n = fra(sf.nuvole, 0, 1)
-      if (c === 'sole' || c === 'tramonto') v.nuvole = 0.06 + 0.8 * n
+      if (c === 'sole' || c === 'tramonto') {
+        v.nuvole = v.basse = 0.06 + 0.8 * n
+        // senza i tre strati: qualche velo in alto e qualche pecorella quando il cielo non è sgombro
+        v.medie = 0.35 * n; v.alte = 0.2 + 0.45 * n
+      }
       else if (c === 'notte') { v.nuvole = 0.1 + 0.9 * n; v.stelle *= (1 - n) ** 2; v.luna *= 1 - rampa(n, 0.7, 1) }
       else if (c === 'nebbia') v.nuvole = 0.4 + 0.4 * n
+    }
+    if (sf.strati && (c === 'sole' || c === 'tramonto')) {
+      // i tre strati veri: i cumuli in basso, le «pecorelle» a metà, i cirri in alto
+      const [b, m, a] = sf.strati.map((x) => fra(x, 0, 1))
+      v.basse = b > 0.02 ? 0.06 + 0.8 * b : 0; v.medie = m; v.alte = a
+      // il velo dei cirrostrati (alte fitte) toglie un po' di sole; i cumuli lo fanno a tratti (varia)
+      v.soleI *= 1 - 0.18 * a * a - 0.15 * m * m
     }
     let k = 1
     if (sf.precipitazione !== undefined && (piove || nevica)) {
@@ -976,7 +1034,7 @@ export class Meteo {
     const cm = this.matCielo.uniforms
     cm.uSole.value = v.disco; cm.uTintaSole.value.copy(v.tinta); cm.uDirSole.value.copy(s.dirSole)
     cm.uAlto.value.copy(v.alto); cm.uOrizzonte.value.copy(v.orizzonte); cm.uSotto.value.copy(v.sotto)
-    cm.uNuvole.value = v.nuvole; cm.uStelle.value = v.stelle; cm.uLuna.value = v.luna
+    cm.uNuvole.value = v.nuvole; cm.uStrati.value.set(v.basse, v.medie, v.alte); cm.uVentoC.value.copy(v.deriva); cm.uStelle.value = v.stelle; cm.uLuna.value = v.luna
     if (!this.lunaPronta) { this.lunaPronta = true; this.mettiLuna() } else this.forzaLuna()
 
     // riflessi: di giorno la foto vera (attenuata al tramonto); altrimenti un ambiente generato dal cielo di qui
@@ -1104,6 +1162,7 @@ export class Meteo {
     const lento = (a: number, b: number, ph: number) => Math.sin(t * a + ph) * 0.6 + Math.sin(t * b + ph * 1.7) * 0.4
     const r1 = lento(0.11, 0.29, f[0]), r2 = lento(0.13, 0.37, f[1]), r3 = lento(0.09, 0.23, f[2])
     v.nuvole = fra(v.nuvole + 0.1 * r1, 0, 1)
+    if (v.basse > 0.02) v.basse = fra(v.basse + 0.1 * r1, 0, 1)
     if (v.disco > 0) v.soleI *= 1 - 0.12 * r1 // schiarita: più sole
     const raffica = Math.max(0, Math.sin(t * 0.8 + f[3]) * Math.sin(t * 0.31 + f[0])) ** 2
     const g = 1 + (this.raffiche - 1) * raffica

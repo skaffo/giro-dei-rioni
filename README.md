@@ -714,7 +714,8 @@ src/pilota.ts              i piloti del computer: traiettoria, frenate, sorpassi
 src/assistenza.ts          livelli di difficoltà e aiuti: sterzo vicino alle transenne, frenata
                            automatica, ritorno in strada (lo usano anche le simulazioni)
 src/curve.ts               curve strette segnalate: frecce sull'asfalto e cartelli a chevron sulle transenne
-src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso)
+src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso; se è piena fa posto togliendo i fantasmi)
+src/riserva.ts             la copia di riserva del profilo in IndexedDB, rimessa da sola se localStorage perde il pilota
 public/trame/              onde del lago (normal map di three.js, MIT)
 prove/vetrina.html         un'auto da vicino, per provarla (solo con npm run dev)
 prove/folla.html           il pubblico in fila, con i movimenti dello shader (solo con npm run dev)
@@ -843,7 +844,7 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
     foschia della visibilità vera; di notte nuvole che coprono stelle e luna, nebbia notturna grigia.
   - **Sfumature** (`Sfumature` in `meteo.ts`, nessuna condizione nuova): foschia dalla visibilità (densità = 1,98 / metri),
     gocce e fiocchi da mm/h (quanti, quanto fitti, cielo più scuro con l'acquazzone), vento da velocità e direzione
-    (bandierine, chiome, lago, pioggia di traverso), nuvole dalla copertura, asfalto bagnato e meno aderente se ha piovuto
+    (bandierine, chiome, lago, pioggia di traverso), nuvole dalla copertura (e dai tre strati: basse, medie, alte), asfalto bagnato e meno aderente se ha piovuto
     nell'ultima ora, lampi del temporale. `meteo.imposta(c, sfumature?, opzioni?)`; senza le ultime due è come prima.
   - **Cambia in corsa:** si chiede anche l'orario delle prossime ore. Se fra 20 e 90 minuti il tempo cambia davvero
     (smette di piovere, arriva la nebbia, viene buio), dopo 12 s di corsa sfuma piano in 45 s verso la condizione
@@ -872,8 +873,21 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
 
     Anche `meteoVeroSubito(id)` (solo cache o stima, senza aspettare) e `meteoVeroInArrivo(id)` (aspetta la rete fino a
     12 s, `null` se non arriva). Tappe: quelle di `indice.json` e i settori delle gare lunghe (`lario-1` … `lario-5`, `valsassina-1` … `valsassina-7`, `resinelli-1` … `resinelli-3`, `garlate-1` … `garlate-5`, `manzoniana-1` … `manzoniana-4`, `barro-1` … `barro-3`, `morterone-1` … `morterone-4`, `onno-1` … `onno-3`, `carenno-1` … `carenno-4`, `annone-1` … `annone-4`).
+- **Il profilo non si perde** (`src/memoria.ts`, `src/riserva.ts`): localStorage ha circa 5 MB e i fantasmi dei record
+  pesano (100 KB una gara di città, molto di più i settori lunghi). Prima, a memoria piena ogni scrittura falliva in
+  silenzio: il pilota nuovo non si salvava e un recupero poteva restare a metà. Adesso i fantasmi hanno un tetto di
+  1,5 milioni di caratteri in tutto; se lo spazio finisce lo stesso, si tolgono i fantasmi più pesanti e si riprova.
+  Le chiavi del profilo (le stesse del link «Porta il pilota») hanno una copia in IndexedDB, aggiornata poco dopo ogni
+  cambio e quando si esce dall'app: se all'apertura localStorage non ha il pilota e la copia sì, si rimettono le chiavi
+  che mancano e si ricarica (una volta sola per sessione; un pilota nuovo fatto nel frattempo non si tocca). Si chiede
+  anche `navigator.storage.persist()`, che ai giochi installati di solito viene dato. Su iPhone l'app sulla schermata
+  Home ha una memoria sua, separata da Safari: il pilota fatto in Safari lì non c'è, e si porta col link o col recupero.
 - **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
-  (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Da quel cielo si genera anche
+  (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Col bel tempo le nuvole sono tre strati, con le
+  coperture vere di Open-Meteo (`cloud_cover_low`, `_mid`, `_high`): cumuli staccati in basso, altocumuli a fiocchi
+  («pecorelle») a banchi, cirri a fili tirati dal vento in quota, che se fitti fanno il velo lattiginoso e tolgono un
+  po' di sole. Scorrono verso dove soffia il vento vero, più veloci in quota; col sole basso le nuvole alte si accendono
+  d'arancio. Senza i dati (stima, sfide) gli strati si ricavano dalla copertura totale. Da quel cielo si genera anche
   l'ambiente dei riflessi: la foto Mapillary è diurna e di notte non si usa.
 - **Notte:** lampioni accesi con pozze di luce finte sotto ognuno (una sola geometria, in somma) più 4–6 luci
   vere sui lampioni più vicini al giocatore, che si spengono piano quando escono dal gruppo; finestre accese

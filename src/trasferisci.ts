@@ -3,6 +3,7 @@
 // a un server. Chi apre il link prende il posto di chi lo manda, quindi va tenuto per sé.
 
 import { indirizzoGioco } from './condividi'
+import { memoria } from './memoria'
 import { base64url, comprimeQui, daBase64url, passaDa } from './sfida'
 
 const PREFISSO = '#profilo=', MASSIMO = 200_000
@@ -10,6 +11,7 @@ const PREFISSO = '#profilo=', MASSIMO = 200_000
 const RESTA = /^giro\.(fantasma|meteoVero|generale|volume|radio\.(volume|accesa)|giorno\.(fantasma|rif)|sensibilita|sterzo|qualita|muto|vibra|pulsanti-grandi|testo-grande|ios-home|gas-auto|mancino|meno-movimento|computer|frenata|vista|intro)/
 const viaggia = (k: string) => /^giro\.[\w.-]{1,60}$/.test(k) && !RESTA.test(k)
 
+export const viaggiaChiave = (k: string) => viaggia(k)
 const chiavi = () => { try { return Object.keys(localStorage).filter(viaggia) } catch { return [] } }
 
 /** Il link con tutto il profilo. */
@@ -39,6 +41,7 @@ export async function leggiProfilo(codice: string): Promise<Profilo | null> {
 }
 /** Mette il profilo al posto di quello che c'è qui. */
 export function applicaProfilo(p: Profilo) {
-  for (const k of chiavi()) localStorage.removeItem(k)
-  for (const [k, v] of Object.entries(p)) localStorage.setItem(k, v)
+  for (const k of chiavi()) memoria.togli(k)
+  // memoria.scrivi fa posto togliendo i fantasmi, se serve: il profilo non resta a metà
+  for (const [k, v] of Object.entries(p)) memoria.scrivi(k, v)
 }
