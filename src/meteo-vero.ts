@@ -327,6 +327,7 @@ function tradurre(x: Istante, ora: number, giorno: { alba: number; tramonto: num
   // asfalto bagnato: se sta piovendo è bagnato; se ha piovuto nell'ultima ora lo è ancora un po'; la nebbia inumidisce
   if (condizione === 'sole' || condizione === 'tramonto' || condizione === 'nebbia' || condizione === 'notte')
     sf.bagnato = Math.max(Math.min(1, pioggiaPassata / 0.6), tipo === 'nebbia' ? 0.35 : 0)
+  if (Number.isFinite(x.temperatura)) sf.temperatura = x.temperatura
   return { condizione, sfumature: sf, descrizione, icona }
 }
 

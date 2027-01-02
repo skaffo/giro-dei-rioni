@@ -648,6 +648,7 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
+src/ombra-monti.ts         dove arriva il sole quando è basso (l'ombra dei monti veri)
 src/neve-vera.ts           la quota della neve vera sui monti (Open-Meteo, snow_depth in dieci posti)
 src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le gare su due carte (Lecco e territorio) con le altimetrie, il podio della classifica a punti, auto (con ?tappa=<id> si salta)
 src/rally.ts               prove, settori, equipaggi, tempi dei piloti simulati, note del navigatore, prova in corso
@@ -888,6 +889,17 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   non è più fissa per stagione. Una sola richiesta a Open-Meteo chiede lo spessore della neve al suolo (`snow_depth`) in
   dieci posti veri, dal lungolago alle cime; la quota è quella sopra la quale almeno tre celle su quattro hanno 5 cm di
   neve (mai sotto i 400 m). Resta tre ore in cache; senza rete resta la quota della stagione (`stagioni.ts`).
+- **Brina e ghiaccio** (`src/meteo.ts`, `BRINA`): con la temperatura vera di Open-Meteo alla partenza, nelle notti
+  fredde (da +1,5 °C in giù, piena sotto i −2,5) prati, tetti, marciapiedi e chiome si coprono di un velo di cristalli,
+  che resta fino a tarda mattina (col gelo vero tutto il giorno all'ombra) e si scioglie prima dove batte il sole (l'ombra
+  dei monti). Sulla strada le auto la tengono via: resta sul bordo, e all'ombra ci sono chiazze di ghiaccio scuro e
+  lucido, con un po' meno presa (−6 %). Senza rete (stima) niente brina.
+- **Il sole dietro i monti** (`src/ombra-monti.ts`): col sole basso i monti veri lo coprono prima del tramonto (a Lecco,
+  d'inverno, dietro il Barro e il Cornizzolo a metà pomeriggio). Su una griglia di 64 × 64 punti per 18 km intorno alla
+  tappa si cerca, lungo il rilievo verso il sole, la quota sotto la quale il sole non arriva; la griglia si rifà a pezzi
+  quando il sole si sposta di mezzo grado. Gli shader di terreno, case, boschi e monti la leggono da una trama: la
+  città e il lago vanno in ombra mentre le cime restano accese; auto e gente prendono il sole del punto dove sta la
+  propria auto. Spento nella qualità minima.
 - **Versanti ripidi da vicino** (`src/scena.ts`, terreno vicino): dove il pendio supera i 45° circa o la strada è
   tagliata nel monte, non più una tinta unica ma il calcare grigio a banchi delle Grigne e del Resegone, disegnato
   sulla parete: giunti degli strati, fessure, colate scure dell'acqua, ruggine e muschio sulle cenge, con la grana fine
