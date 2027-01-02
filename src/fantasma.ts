@@ -4,6 +4,7 @@
 
 import * as THREE from 'three'
 import { memoria, sacrificabile } from './memoria'
+import { fantasmaArchivio, salvaNellArchivio } from './archivio'
 
 export interface Registrazione {
   tempo: number
@@ -25,15 +26,22 @@ export class Registratore {
   chiudi(tempo: number): Registrazione { return { tempo, passi: this.passi, dati: this.dati.slice() } }
 }
 
+/** Il fantasma di una tappa: dall'archivio (archivio.ts) o, se non ci è ancora passato, da localStorage come prima. */
 export function leggiFantasma(id: string): Registrazione | null {
+  const c = fantasmaArchivio(id)
+  if (c) return { tempo: c.tempo, passi: c.passi, ...(c.ogni ? { ogni: c.ogni } : {}), dati: Array.from(c.dati) }
   try { return JSON.parse(memoria.leggi(chiave(id)) || 'null') } catch { return null }
 }
+/** Solo il tempo del record (senza copiare i campioni). */
+export const tempoRecord = (id: string): number | undefined => fantasmaArchivio(id)?.tempo ?? leggiFantasma(id)?.tempo
 
-/** Tutti i fantasmi insieme non passano 1,5 milioni di caratteri (un terzo circa dello spazio del browser): oltre, si
- *  tolgono i più pesanti degli altri. Il resto dello spazio resta al profilo. */
+/** Tutti i fantasmi in localStorage (dove non c'è l'archivio) non passano 1,5 milioni di caratteri: oltre, si tolgono i
+ *  più pesanti degli altri. Il resto dello spazio resta al profilo. */
 const TETTO = 1_500_000
 export function salvaFantasma(id: string, r: Registrazione) {
-  const k = chiave(id), testo = JSON.stringify(r)
+  const k = chiave(id)
+  if (salvaNellArchivio(id, r)) { memoria.togli(k); return }
+  const testo = JSON.stringify(r)
   if (testo.length > TETTO) return
   memoria.togli(k)
   while (memoria.peso(sacrificabile) + testo.length > TETTO && memoria.liberaUno(k)) { /* fatto posto */ }

@@ -61,6 +61,7 @@ import { nellIndirizzo, segnaTappa, seguiIndirizzi } from './indirizzi'
 import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono, inClassificaDaSolo } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
 import { ripristina } from './riserva'
+import { fantasmiPronti, haReplay, leggiReplay, replayPronti, salvaReplay } from './archivio'
 import { apriVideo, conVideo, Videoregistratore } from './video'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, leggiNome, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
@@ -105,7 +106,7 @@ interface Concorrente {
   remoto?: boolean
 }
 
-interface InReplay { t: number; ferma: boolean; passo: number; regia: Regia; presenti: boolean[]; comandi: ReturnType<typeof comandiReplay>; rimetti: () => void; video?: { rec: Videoregistratore; fine: number } }
+interface InReplay { reg: Registro; esito: string; dalMenu: boolean; t: number; ferma: boolean; passo: number; regia: Regia; presenti: boolean[]; comandi: ReturnType<typeof comandiReplay>; rimetti: () => void; video?: { rec: Videoregistratore; fine: number } }
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const tempoTesto = (t: number) => {
@@ -347,6 +348,7 @@ class Gioco {
     memoria.scrivi('giro.tappa', this.prova?.id ?? id)
     await this.montaPista(this.prova ? this.prova.settori[0].id : id)
     if (this.sfida && id !== this.sfida.tappa) this.lasciaSfida(false)
+    await Promise.all([fantasmiPronti, replayPronti]) // i fantasmi che stavano in localStorage passano all'archivio (archivio.ts): di solito è già fatto
     this.recFantasma = r ? null : this.sfida?.traccia ?? (this.giorno ? fantasmaDi(this.giorno.n) : leggiFantasma(id))
     this.preparaCorsa()
     if (this.diFila) this.stato = 'menu'; else this.menu()
@@ -1087,13 +1089,38 @@ class Gioco {
     this.renderer.setPixelRatio(pr); this.dimensioni(); this.disegnaTutte(1); this.effetti.disegna(0)
     return { foto, luogo: qui }
   }
-  private apriReplay() {
-    const r = this.registro
-    if (!r || this.replay || this.stato !== 'arrivo') return
+  /** Il replay del record a cronometro, nell'archivio: la sola auto di chi gioca, con tre secondi dopo il traguardo. */
+  private salvaReplayRecord(id: string, tempo: number) {
+    const reg = this.registro, i = this.tutti.indexOf(this.io), forma = this.forma, colore = this.colore
+    if (!reg || i < 0) return
+    window.setTimeout(() => {
+      if (reg.campioni < 30) return
+      void salvaReplay(id, { tempo, forma, colore, quando: Date.now(), campioni: reg.campioni, dati: reg.colonna(i) })
+    }, 3000)
+  }
+  /** «Rivedi il record» dal menu: l'auto e il colore di quel giorno, gli avversari spariti, e poi si torna al menu. */
+  private async rivediRecord() {
+    const d = this.pista.dati, rec = await leggiReplay(d.id)
+    if (!rec || this.stato !== 'menu' || this.replay || this.pista.dati !== d) return
+    const forma = this.forma, colore = this.colore
+    const rimettiAuto = () => {
+      if (this.forma !== forma) this.cambiaForma(forma)
+      if (this.colore !== colore) { this.colore = colore; this.io.colore = COLORI_AUTO[colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.vestiIo() }
+    }
+    if (rec.forma in AUTO && rec.forma !== forma) this.cambiaForma(rec.forma as Forma)
+    if (COLORI_AUTO[rec.colore] && rec.colore !== colore) { this.colore = rec.colore; this.io.colore = COLORI_AUTO[rec.colore]; this.io.modello.carrozzeria.color.set(this.io.colore); this.vestiIo() }
+    const giorno = new Date(rec.quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+    this.apriReplay(Registro.daColonna(rec.dati, rec.campioni), { esito: `Record ${tempoTesto(rec.tempo)} · ${giorno}`, dopo: () => { rimettiAuto(); this.preparaCorsa(); this.menu() } })
+  }
+  private dopoReplay: (() => void) | null = null
+  private apriReplay(r = this.registro, dalMenu?: { esito: string; dopo: () => void }) {
+    if (!r || this.replay || this.stato !== (dalMenu ? 'menu' : 'arrivo')) return
+    this.dopoReplay = dalMenu?.dopo ?? null
     // la corsa resta ferma dov'è (gli altri possono essere ancora in strada) e poi riprende da lì
     const com = this.tutti.map((c) => ({ c, cmd: c.cmd, auto: { ...c.auto } as Partial<Auto> })), tetto = new THREE.Box3().setFromObject(this.io.modello.scocca).max.y - this.io.modello.gruppo.position.y
     const prima = document.activeElement as HTMLElement | null
-    const colore = this.pista.dati.colore, nuovo: InReplay = { t: 0, ferma: false, passo: 1, regia: new Regia(this.pista, this.fineCorsa, tetto, this.scena.elicotteri?.occhio ?? null), presenti: this.tutti.map(() => true),
+    const io = this.io, esito = dalMenu?.esito ?? (this.gioco === 'gara' ? `${io.posto + 1}° · ${tempoTesto(io.arrivo ?? 0)}` : tempoTesto(io.arrivo ?? 0))
+    const colore = this.pista.dati.colore, nuovo: InReplay = { reg: r, esito, dalMenu: !!dalMenu, t: 0, ferma: false, passo: 1, regia: new Regia(this.pista, this.fineCorsa, tetto, this.scena.elicotteri?.occhio ?? null), presenti: this.tutti.map(() => true),
       rimetti: () => { for (const { c, cmd, auto } of com) { Object.assign(c.auto, auto); c.cmd = cmd; this.copiaPrec(c) } prima?.focus({ preventScroll: true }) },
       comandi: comandiReplay(this.ui, r.durata, { rione: colore, su: suColore(colore) }, {
         pausa: () => (nuovo.ferma = !nuovo.ferma),
@@ -1110,12 +1137,11 @@ class Gioco {
   }
   /** Il video: gli ultimi dodici secondi della corsa, con la regia, alla velocità vera. */
   private videoReplay() {
-    const r = this.replay, reg = this.registro
+    const r = this.replay, reg = r?.reg
     if (!r || !reg || r.video) return
     const fine = reg.durata - 0.25, t0 = Math.max(0, fine - 12)
     r.t = t0; r.ferma = false; r.passo = 1; r.regia.scelta = 'regia'; r.regia.taglia(); this.scena.staccaSegni()
-    const io = this.io, esito = this.gioco === 'gara' ? `${io.posto + 1}° · ${tempoTesto(io.arrivo ?? 0)}` : tempoTesto(io.arrivo ?? 0)
-    const t = { gara: this.pista.dati.nome, esito, colore: this.pista.dati.colore, su: suColore(this.pista.dati.colore) }
+    const t = { gara: this.pista.dati.nome, esito: r.esito, colore: this.pista.dati.colore, su: suColore(this.pista.dati.colore) }
     try { r.video = { rec: new Videoregistratore(this.renderer.domElement, this.audio.flusso(), t), fine } } catch (e) { console.error(e); return }
     r.comandi.registra(fine - t0)
     const v = r.video
@@ -1129,11 +1155,13 @@ class Gioco {
     r.comandi.togli(); this.ui.classList.remove('in-replay'); r.rimetti()
     this.scena.staccaSegni()
     this.camTaglio = false; this.accumulo = 0
-    this.stato = 'arrivo'
+    this.stato = r.dalMenu ? 'menu' : 'arrivo'
+    const dopo = this.dopoReplay; this.dopoReplay = null
+    if (r.dalMenu) dopo?.()
   }
   /** Un fotogramma di replay: ogni auto torna com'era in quel momento. */
   private passoReplay(dt: number) {
-    const r = this.replay!, reg = this.registro!
+    const r = this.replay!, reg = r.reg
     if (!r.ferma) r.t += dt * r.passo
     if (r.video) { r.comandi.registra(Math.max(0, r.video.fine - r.t)); if (r.t >= r.video.fine) { r.video.rec.ferma(); r.ferma = true; r.t = r.video.fine } }
     if (r.t >= reg.durata) { this.fineReplay(); return }
@@ -2137,6 +2165,7 @@ class Gioco {
     this.vetrina = disegnaMenu(this.ui, {
       indice: [...this.indice, ...RALLY.map((r) => ({ id: r.prove[0].id, nome: r.nome, numero: r.numero, colore: r.colore, extra: true }))], inRally: this.rally ? { rally: this.rally, prova: this.nProva, corso: this.corso, generale: this.corso?.miei.length ? classificaGenerale(this.corso) : [], meteo: NOMI_METEO[this.condizione] } : null, qualifica: this.conQualifica, tappa: d, modo: this.modo, forma: this.forma, colore: this.colore,
       record: (() => { const r = this.sfida ? leggiFantasma(d.id) : this.recFantasma; return r ? tempoTesto(r.tempo) : '—' })(),
+      rivedi: !this.rally && !this.sfida && !this.giorno && !this.coppa && haReplay(d.id) ? () => void this.rivediRecord() : undefined,
       vittorie: Number(memoria.leggi(`giro.vittorie.${this.rally?.id ?? d.id}`) || 0),
       palio: inPalio(this.rally?.id ?? d.id),
       coppa: this.coppa ? { titolo: titoloCoppa(this.coppa), colore: ORO, html: schedaCoppa(this.coppa, (x) => this.colorePilota(x), inPalio(this.coppa.id)), iniziata: this.coppa.arrivi.length > 0,
@@ -2464,6 +2493,7 @@ class Gioco {
       const vecchio = (sfida ? leggiFantasma(d.id) : this.recFantasma)?.tempo
       const record = vecchio === undefined || tempo < vecchio
       if (record) { salvaFantasma(d.id, corsa); if (!sfida) this.recFantasma = corsa }
+      if (record && !sfida) this.salvaReplayRecord(d.id, tempo)
       titolo = tempoTesto(tempo)
       sotto = record ? (vecchio === undefined ? 'Il tuo primo tempo qui!' : `Nuovo record! (−${virgola(vecchio - tempo, 2)} s)`) : `Record: ${tempoTesto(vecchio!)}`
       sotto = `<div class="${record ? 'nuovo' : 'vecchio'}">${sotto}</div>`

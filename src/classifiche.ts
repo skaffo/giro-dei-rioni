@@ -3,7 +3,7 @@
 
 import { LOGO } from './logo'
 import { logo } from './marchio'
-import { leggiFantasma } from './fantasma'
+import { tempoRecord } from './fantasma'
 import { AUTO, type Forma } from './auto-dati'
 import { chiama, iscritto, leggiClassifica, type RigaOnline } from './classifica'
 import { apriGiocatore, chiSono, codiceVolto, haGiocatore, inClassificaDaSolo, voltoGiocatore } from './giocatore'
@@ -98,7 +98,7 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
   /** Le proprie gare: quante si guidano, quanti podi, e per ognuna il tempo, il posto e quanto manca al primo. */
   const leMie = () => {
     const righe = GARE.map((g) => {
-      const s = gare?.find((x) => x.gara === g.id), posto = s?.posizione ? Number(s.posizione) : 0, casa = leggiFantasma(g.id)?.tempo
+      const s = gare?.find((x) => x.gara === g.id), posto = s?.posizione ? Number(s.posizione) : 0, casa = tempoRecord(g.id)
       return { g, s, posto, tempo: posto && s?.tempo ? Number(s.tempo) : casa ?? 0, vinte: Number(memoria.leggi(`giro.vittorie.${g.id}`) || 0) }
     })
     const online = righe.filter((r) => r.posto), corse = righe.filter((r) => r.tempo || r.vinte).length, media = online.length ? online.reduce((a, r) => a + r.posto, 0) / online.length : 0

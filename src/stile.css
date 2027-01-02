@@ -251,6 +251,8 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .scheda-tappa .sotto { margin: 4px 14px 8px; font: 500 17px/1.25 var(--testo); }
 .scheda-tappa .dati { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; padding: 0 14px 10px; list-style: none; font: 500 16px var(--testo); color: rgba(255, 255, 255, 0.8); }
 .scheda-tappa .dati b { margin-right: 4px; font: 800 24px var(--titoli); color: #fff; }
+.scheda-tappa .dati .rivedi-record { margin-left: 8px; padding: 3px 10px; min-height: 30px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; background: rgba(0, 0, 0, 0.35); color: #fff; font: 700 14px var(--testo); vertical-align: 3px; cursor: pointer; }
+.scheda-tappa .dati .rivedi-record:hover, .scheda-tappa .dati .rivedi-record:focus-visible { background: rgba(255, 255, 255, 0.18); }
 
 /* vetrina: vuota, ci sta l'auto in 3D; si trascina per girarle intorno */
 .vetrina { grid-area: vetrina; min-height: 140px; cursor: grab; touch-action: pan-y; }
