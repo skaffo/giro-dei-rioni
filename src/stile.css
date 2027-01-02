@@ -1919,3 +1919,14 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .touch .clacson-t svg { width: 58%; height: 58%; display: block; margin: auto; }
 .touch .clacson-t:active { background: rgba(255,255,255,0.5); color: #1b1b1b; }
 .mancino .touch .clacson-t { right: auto; left: calc(env(safe-area-inset-left) + var(--bordo)); }
+
+/* landing: il podio della generale (landing.ts) */
+.l-generale { --cl: #e6002e; --cls: #fff; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px clamp(24px, 5vw, 80px); align-items: end; padding: clamp(40px, 7vh, 80px) var(--lato); background: #15171c; color: #fff; }
+#landing .l-generale h2 { margin: 0 0 14px; padding: 0; }
+.l-generale-testo p { margin: 0 0 14px; font: 500 clamp(18px, 1.6vw, 22px)/1.35 var(--testo); color: rgba(255, 255, 255, 0.82); }
+.l-generale-quanti:empty { display: none; }
+#landing .l-generale-tutta { margin-top: 6px; min-height: 48px; padding: 0 22px; border: 0; background: #fff; color: var(--nero); font: 800 18px var(--testo); cursor: pointer; }
+.l-generale .cl-podio { width: 100%; max-width: 640px; margin: 0 !important; padding: 0; list-style: none; justify-self: end; }
+.l-generale .cl-podio li { cursor: pointer; }
+.l-generale .cl-podio li:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-width: 860px) { .l-generale { grid-template-columns: minmax(0, 1fr); } .l-generale .cl-podio { justify-self: center; } }
