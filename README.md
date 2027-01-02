@@ -403,6 +403,18 @@ frazioni `between`), il percorso segue i nodi veri della carreggiata nord.
   volta grigio scuro di calcestruzzo spruzzato, grezzo, con colature e ruggine dell'acqua; le gallerie corte artificiali in
   calcestruzzo liscio a pannelli; LED bianchi freddi con la loro chiazza di luce sull'asfalto; catarifrangenti arancioni sulle
   pareti ogni 25 m, frecce verdi di corsia e cartelli verdi delle uscite d'emergenza.
+- **Abeti veri** (`conifera` in `src/bosco.ts`): fatti sull'abete rosso dei nostri boschi, cono stretto e pieno fino in
+  basso, palchi fitti di rami che scendono e alzano la punta, ogni ramo in due ritagli d'aghi incrociati a X (uno storto
+  sui telefoni) e un cuore scuro attorno al tronco; verde scuro un po' blu.
+- **Fasci dei fari nell'aria** (`creaFascio` in `src/meteo.ts`): nella nebbia, nella pioggia e nella neve il cono di luce
+  di ogni auto si vede nell'aria, del colore dei fari scelti in officina; di giorno quasi niente, con l'aria limpida niente.
+- **Scie degli aerei** (`src/aerei.ts`): aerei di linea in crociera fra 10 e 12 km su rotte nord–sud e nord-ovest–sud-est;
+  la scia nasce dietro i motori, poi si allarga e sbiadisce: pochi secondi con l'aria secca, minuti quando in quota è
+  umido (i giorni dei cirri). Di giorno e al tramonto, col colore del sole; niente sotto le nuvole basse, nella pioggia o
+  nella nebbia. I monti ci passano davanti.
+- **Parapendii sul Cornizzolo** (`src/parapendii.ts`): nelle tappe da cui si vede (entro 16 km), decollano dalla cima
+  (1241 m, dal rilievo) e atterrano nel prato di Suello; girano nelle termiche sopra il versante sud, planano, scendono.
+  Solo di giorno, asciutto, senza nuvole basse e col vento sotto i 25 km/h; di più nel fine settimana e d'estate.
 - **Segni e impronte delle gomme** (`Segni` e `Tracce` in `src/scena.ts`): le strisce nere di gomma quando si slitta o si
   frena forte restano sull'asciutto; sul bagnato quasi non se ne fanno, e dietro ogni ruota resta invece la scia più scura
   dove l'acqua è stata spinta via, che si richiude in pochi secondi. Sulla neve ogni auto vicina lascia le sue impronte,

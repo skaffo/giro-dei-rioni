@@ -72,18 +72,50 @@ function spoglia(n: number, corteccia: number[], rametti = corteccia) {
   return a.geometria()
 }
 
-/** Una conifera: palchi di rami a stella, che scendono in fuori. */
-function conifera(palchi: number, rada: boolean) {
-  const r = casuale(47), a = new Pianta(), alto = 9.4, centro = V(0, 3, 0)
-  a.legno(V(0, 0, 0), V(0, alto, 0), 0.2, 0.03, [1.5, 0.95, 0.95])
-  for (let p = 0; p < palchi; p++) {
-    const k = p / (palchi - 1), y = 1.1 + k ** 0.9 * (alto - 1.5), lungo = (1 - k) * 2.25 + 0.42, rami = k > 0.8 ? 4 : rada ? 4 : 5
-    for (let i = 0; i < rami; i++) {
-      const w = (i / rami) * 6.283 + p * 0.9 + (r() - 0.5) * 0.4, giù = (rada ? -0.05 : -0.42) + (r() - 0.5) * 0.16 + k * 0.35
-      const d = V(Math.cos(w), giù, Math.sin(w)).normalize(), lato = V(-Math.sin(w), (r() - 0.5) * 0.35, Math.cos(w)).normalize(), l = lungo * (0.88 + r() * 0.24)
-      a.carta(V(0, y, 0).addScaledVector(d, l * 0.5), lato.multiplyScalar(l * 0.46), d.multiplyScalar(l * 0.52), 2, centro, () => 0.62 + 0.42 * k + (r() - 0.5) * 0.1, [0.95, 1, 0.95])
+/** Una conifera, fatta sull'abete rosso dei nostri boschi (Picea abies): il cono stretto e pieno fino in basso, i palchi
+ *  fitti di rami che scendono dal tronco e alzano la punta. Ogni ramo è fatto di due ritagli d'aghi incrociati a X (un
+ *  ritaglio solo, piatto, visto di taglio spariva: da lì i «ripiani» radi), più un secondo tratto verso la punta; dentro,
+ *  attorno al tronco, un cuore scuro di ritagli in piedi che chiude i buchi, come l'ombra fitta di un abete vero.
+ *  `rada` è il larice: meno palchi e rami più leggeri, senza cuore (d'inverno è spoglio e trasparente). */
+function conifera(palchi: number, rada: boolean, leggera = false) {
+  const r = casuale(47), a = new Pianta(), alto = 9.4, centro = V(0, 3.2, 0), giro = new THREE.Quaternion()
+  a.legno(V(0, 0, 0), V(0, alto, 0), 0.22, 0.03, [1.5, 0.95, 0.95])
+  const raggio = (y: number) => Math.max(0.12, 2.35 * Math.pow(Math.max(0, 1 - (y - 0.7) / (alto - 0.7)), 0.92))
+  if (!rada) {
+    // il cuore: quattro fette in piedi, a cono, scure
+    for (let i = 0; i < 4; i++) {
+      const w = (i / 4) * Math.PI + 0.3, lato = V(Math.cos(w), 0, Math.sin(w))
+      for (const [y0, y1] of [[0.8, 4.4], [3.6, 7.2], [6.6, alto - 0.2]]) {
+        const rm = raggio((y0 + y1) / 2) * 0.62
+        a.carta(V(0, (y0 + y1) / 2, 0), lato.clone().multiplyScalar(rm), V(0, (y1 - y0) / 2, 0), 2, centro, (y) => 0.32 + 0.22 * (y / alto), [0.9, 1, 0.92])
+      }
     }
   }
+  const rami = rada ? 4 : leggera ? 5 : 6
+  for (let p = 0; p < palchi; p++) {
+    const k = p / (palchi - 1), y = 0.9 + Math.pow(k, 0.95) * (alto - 1.4), lungo = raggio(y) * (rada ? 0.95 : 1.05) + 0.15
+    const n = k > 0.85 ? 3 : rami
+    for (let i = 0; i < n; i++) {
+      const w = (i / n) * 6.283 + p * 2.39996 + (r() - 0.5) * 0.5, l = lungo * (0.85 + r() * 0.3)
+      // il ramo scende dal tronco (di più in basso, dove è vecchio e pesante) e poi alza la punta
+      const giù = (rada ? -0.12 : -0.55 + 0.35 * k) + (r() - 0.5) * 0.14
+      const d1 = V(Math.cos(w), giù, Math.sin(w)).normalize(), d2 = V(Math.cos(w), giù * 0.2 + 0.18, Math.sin(w)).normalize()
+      const piano = V(-Math.sin(w), 0, Math.cos(w))
+      const luce = (y: number) => (0.5 + 0.5 * k + (r() - 0.5) * 0.12) * (0.82 + 0.18 * Math.min(1, y / alto + 0.3))
+      const base = V(0, y, 0), gomito = base.clone().addScaledVector(d1, l * 0.58)
+      for (const [da, dir, quanto, largo] of [[base, d1, 0.62, 0.42], [gomito, d2, 0.5, 0.34]] as const) {
+        const lunghezza = l * quanto, mezzo = da.clone().addScaledVector(dir, lunghezza * 0.5)
+        // due ritagli incrociati a X attorno al ramo (uno solo nel larice e sui telefoni in alto)
+        // sui telefoni un ritaglio solo, ma storto di 35°: di lato si vede ancora
+        for (const φ of rada || leggera ? [0.62 * (i % 2 ? 1 : -1)] : [0.62, -0.62]) {
+          const e1 = piano.clone().applyQuaternion(giro.setFromAxisAngle(dir, φ)).multiplyScalar(l * largo)
+          a.carta(mezzo, e1, dir.clone().multiplyScalar(lunghezza * 0.52), 2, centro, luce, [0.95, 1, 0.95])
+        }
+      }
+    }
+  }
+  // la cima: il getto dritto dell'ultimo anno
+  a.carta(V(0, alto - 0.35, 0), V(0.22, 0, 0.05), V(0, 0.55, 0), 2, centro, () => 1.05, [0.95, 1, 0.95])
   return a.geometria()
 }
 
@@ -146,8 +178,9 @@ export function alberiVicini(p: Pista, alberi: Albero[], veste: Veste, q: Qualit
   const fiori = ['#f3d3dc', '#f4f0e6']; pianta('fiorita', () => latifoglia(n, scorza(fiori)), fiori)
   pianta('nuda', () => spoglia(rametti, [0.62, 0.55, 0.5]), ['#9c8876', '#8b7866', '#a8978a'], 1, 1.1)
   pianta('betulla', () => spoglia(rametti, [1, 0.97, 0.94], [0.3, 0.2, 0.17]), ['#efece6', '#e2ddd4'], 0.8, 1.25)
-  pianta('abete', () => conifera(leggera ? 7 : 11, false), ['#4f7a50', '#5a8556', '#456f4c'])
-  pianta('larice', () => conifera(leggera ? 6 : 9, true), veste.larici, 0.85, 1.05)
+  // il verde scuro, un po' blu, dell'abete rosso (non il verde prato)
+  pianta('abete', () => conifera(leggera ? 9 : 17, false, leggera), ['#44704a', '#4c7a50', '#3f6a45', '#527e56'])
+  pianta('larice', () => conifera(leggera ? 7 : 11, true), veste.larici, 0.85, 1.05)
   void p
   return out
 }
