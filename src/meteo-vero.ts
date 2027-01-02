@@ -102,8 +102,8 @@ export interface MeteoVero {
 }
 
 const URL_API = 'https://api.open-meteo.com/v1/forecast'
-const CORRENTI = 'weather_code,temperature_2m,precipitation,rain,snowfall,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,is_day,wind_gusts_10m'
-const ORARIE = 'weather_code,temperature_2m,precipitation,snowfall,cloud_cover,visibility,wind_speed_10m,wind_direction_10m'
+const CORRENTI = 'weather_code,temperature_2m,precipitation,rain,snowfall,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_direction_10m,is_day,wind_gusts_10m'
+const ORARIE = 'weather_code,temperature_2m,precipitation,snowfall,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_direction_10m'
 const DIECI_MINUTI = 10 * 60 * 1000
 /** chi chiede il meteo aspetta al più 3 s; la richiesta però continua per conto suo fino a 12 s e riempie la cache
  *  (mentre la città si monta il telefono è occupato e i 3 s possono scadere prima che la risposta sia letta) */
@@ -113,8 +113,10 @@ const ATTESA = 3000, ATTESA_RETE = 12000
 interface Risposta {
   utc_offset_seconds: number
   current: { time: string; interval: number; weather_code: number; temperature_2m: number; precipitation: number; rain: number; snowfall: number
-    cloud_cover: number; visibility: number; wind_speed_10m: number; wind_direction_10m: number; is_day: number; wind_gusts_10m?: number }
+    cloud_cover: number; visibility: number; wind_speed_10m: number; wind_direction_10m: number; is_day: number; wind_gusts_10m?: number
+    cloud_cover_low?: number; cloud_cover_mid?: number; cloud_cover_high?: number }
   hourly?: { time: string[]; weather_code: number[]; temperature_2m: number[]; precipitation: number[]; snowfall: number[]; cloud_cover: number[]
+    cloud_cover_low?: number[]; cloud_cover_mid?: number[]; cloud_cover_high?: number[]
     visibility: number[]; wind_speed_10m: number[]; wind_direction_10m: number[] }
   daily?: { time: string[]; sunrise: string[]; sunset: string[] }
 }
@@ -206,7 +208,13 @@ export const nomeFrazione = (tappaId: string) => (POSTI[tappaId] ?? POSTI.centro
 
 // ---------------------------------------------------------------- dalla risposta alle condizioni del gioco
 /** Un istante del tempo: i campi di `current` o di una riga oraria. `precipitazione` e `neve` in mm/h e cm/h. */
-interface Istante { codice: number; temperatura: number; mmh: number; cmh: number; nuvole: number; visibilita: number; vento: number; ventoDa: number; raffiche?: number }
+interface Istante { codice: number; temperatura: number; mmh: number; cmh: number; nuvole: number; visibilita: number; vento: number; ventoDa: number; raffiche?: number
+  /** copertura 0 … 1 delle nuvole basse (sotto i 3 km), medie (3–8 km) e alte (sopra gli 8 km), se Open-Meteo le dà */
+  strati?: [number, number, number] }
+
+/** Le tre coperture da una risposta (percentuali), o niente se ne manca una. */
+const strati = (b?: number, m?: number, a?: number): [number, number, number] | undefined =>
+  typeof b === 'number' && typeof m === 'number' && typeof a === 'number' ? [b / 100, m / 100, a / 100] : undefined
 
 /** Da «2026-12-28T16:48» (ora di Roma, con lo scarto della risposta) a millisecondi. */
 const istante = (s: string, scarto: number) => Date.parse(`${s}:00Z`) - scarto * 1000
@@ -217,6 +225,7 @@ export function traduciRisposta(tappa: string, nome: string, r: Risposta, ora: n
   const adesso: Istante = {
     codice: c.weather_code, temperatura: c.temperature_2m, mmh: (c.precipitation ?? 0) / passo, cmh: (c.snowfall ?? 0) / passo,
     nuvole: (c.cloud_cover ?? 50) / 100, visibilita: c.visibility ?? 20000, vento: c.wind_speed_10m ?? 5, ventoDa: c.wind_direction_10m ?? 0, raffiche: c.wind_gusts_10m,
+    strati: strati(c.cloud_cover_low, c.cloud_cover_mid, c.cloud_cover_high),
   }
   // alba e tramonto veri di oggi
   const giorno = r.daily ? { alba: istante(r.daily.sunrise[0], scarto), tramonto: istante(r.daily.sunset[0], scarto) } : solePer(ora)
@@ -236,6 +245,7 @@ export function traduciRisposta(tappa: string, nome: string, r: Risposta, ora: n
       const dopo: Istante = {
         codice: h.weather_code[i], temperatura: h.temperature_2m[i], mmh: h.precipitation[i] ?? 0, cmh: h.snowfall[i] ?? 0,
         nuvole: (h.cloud_cover[i] ?? 50) / 100, visibilita: h.visibility[i] ?? 20000, vento: h.wind_speed_10m[i] ?? 5, ventoDa: h.wind_direction_10m[i] ?? 0,
+        strati: strati(h.cloud_cover_low?.[i], h.cloud_cover_mid?.[i], h.cloud_cover_high?.[i]),
       }
       const quando = Math.min(istante(h.time[i], scarto), ora + 45 * 60 * 1000)
       const d = tradurre(dopo, quando, giorno, pioggiaPassata + dopo.mmh)
@@ -279,7 +289,7 @@ function tradurre(x: Istante, ora: number, giorno: { alba: number; tramonto: num
   const mm = Math.max(x.mmh, tipo === 'neve' ? acquaNeve : 0)
   const sf: Sfumature = {
     visibilita: Math.max(50, x.visibilita), vento: x.vento, ventoDa: x.ventoDa, nuvole: Math.max(0, Math.min(1, x.nuvole)),
-    raffiche: x.raffiche,
+    raffiche: x.raffiche, ...(x.strati ? { strati: x.strati.map((k) => Math.max(0, Math.min(1, k))) as [number, number, number] } : {}),
   }
   let condizione: Condizione
   let descrizione: string, icona: string
