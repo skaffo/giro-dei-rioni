@@ -1445,7 +1445,8 @@ class Gioco {
         if (tinta && Math.random() < (a.vx < 9 && c.cmd.gas > 0.6 ? 0.55 : a.vx > 6 && c.cmd.freno > 0.6 ? 0.4 : a.slittamento > 0.1 ? 0.5 : 0)) this.scena.particelle.fumo(x, a.y, z, 0.75 + a.slittamento * 0.25, tinta)
         if (a.slittamento > 0.3) {
           this.scena.segno(x, a.y, z, n * 2 + k, a.slittamento)
-          if (!tinta && Math.random() < a.slittamento * 0.5) {
+          // il fumo vero viene quando la gomma gira a vuoto davvero: una partenza normale ne fa appena uno sbuffo
+          if (!tinta && Math.random() < (a.slittamento - 0.3) * 0.55) {
             // sul porfido più polvere che fumo
             if (this.pista.dati.fondo?.some(([s0, s1]) => a.pos.s >= s0 && a.pos.s <= s1)) this.scena.particelle.polvere(x, a.y, z, a.slittamento)
             else this.scena.particelle.fumo(x, a.y, z, a.slittamento)
@@ -1463,7 +1464,7 @@ class Gioco {
       // come un'auto vera: quasi niente al minimo e in velocità, uno sbuffo quando si dà gas per partire; col freddo si vede di più.
       // Gli avversari la metà, se no otto auto in griglia fanno nebbia
       const fr = this.scena.particelle.freddo
-      const sbuffa = (a.vx < 9 ? (0.02 + 0.22 * gas * (1 - a.vx / 9)) * (1 + fr) : fr * 0.03 * gas) * (c === this.io ? 1 : 0.5)
+      const sbuffa = (a.vx < 9 ? (0.01 + 0.14 * gas * (1 - a.vx / 9)) * (1 + 0.6 * fr) : fr * 0.02 * gas) * (c === this.io ? 1 : 0.5)
       if (Math.random() < (tinta ? Math.max(sbuffa, 0.3) : sbuffa) * PASSO * 60) {
         const e = m.scarico
         this.scena.particelle.scarico(a.x + s * e.z + co * e.x, a.y + e.y, a.z + co * e.z - s * e.x, s * (a.vx * 0.55 - 1.2), co * (a.vx * 0.55 - 1.2), tinta)

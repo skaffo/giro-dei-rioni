@@ -1276,6 +1276,9 @@ export class Meteo {
     const m = this.matCielo.clone()
     for (const k of Object.keys(m.uniforms)) m.uniforms[k] = { value: (this.matCielo.uniforms[k].value as { clone?: () => unknown }).clone?.() ?? this.matCielo.uniforms[k].value }
     m.uniforms.uStelle.value = 0
+    // il disco del sole nei riflessi più tenue (il sole sulla lamiera lo fa la luce diretta): se no col sole basso davanti
+    // le carrozzerie lucide si bruciavano di bianco
+    m.fragmentShader = m.fragmentShader.replace('* 30.0 * uSole', '* 4.0 * uSole')
     m.depthTest = true
     const cielo = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), m)
     sc.add(cielo)

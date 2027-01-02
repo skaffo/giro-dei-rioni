@@ -580,6 +580,15 @@ function vernicia(m: THREE.MeshPhysicalMaterial, a: { forma: Forma; aspetto: Asp
           float turno = lampeggio > 1.1 ? 1.0 : step(0.0, lampeggio * vPos.x);
           totalEmissiveRadiance += tr * tr * 14.0 * turno;
         }`)
+      // il riflesso diretto del sole sulla lamiera e sulla vernice lucida: col sole basso davanti era tanto forte da
+      // bruciare di bianco tutto il tetto (col bloom). Lo si comprime oltre una soglia: resta il lampo, non la macchia.
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        { float pS = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b));
+          if (pS > 0.5) reflectedLight.directSpecular *= (0.5 + (pS - 0.5) / (1.0 + (pS - 0.5) * 1.4)) / pS; }
+        #ifdef USE_CLEARCOAT
+        { float pC = max(clearcoatSpecularDirect.r, max(clearcoatSpecularDirect.g, clearcoatSpecularDirect.b));
+          if (pC > 0.5) clearcoatSpecularDirect *= (0.5 + (pC - 0.5) / (1.0 + (pC - 0.5) * 1.4)) / pC; }
+        #endif`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
           material.clearcoat *= 1.0 - max(polvere, graffio);
