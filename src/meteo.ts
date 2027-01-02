@@ -12,6 +12,9 @@ import type { TempoLago } from './lago'
 import * as THREE from 'three'
 import { impostaBanco, muoviBanco } from './nebbia'
 import { Arcobaleno } from './arcobaleno'
+import { ScieAerei } from './aerei'
+import { Parapendii } from './parapendii'
+const BIANCO_SCIE = new THREE.Color(1, 1, 1)
 import { lunaDi, soleDelGiorno, uLunaLago } from './luna'
 import { Stelle } from './stelle'
 import { GLSL_VALLE, OmbraMonti } from './ombra-monti'
@@ -20,6 +23,7 @@ import { oraDiLecco } from './giorno'
 import { minima } from './minima'
 import { BloomEffect } from 'postprocessing'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { ModelloAuto } from './auto'
 import { fondoStrada, type Auto } from './fisica'
 import { memoria } from './memoria'
@@ -711,6 +715,45 @@ const materialeLuce = (colore: string, intensità: number) => new THREE.ShaderMa
 })
 
 interface Lampione { luce: THREE.Vector3; colore: THREE.Color; forza: number }
+/** Il fascio dei fari nell'aria: per ogni faro un cono schiacciato lungo 22 m, un po' verso il basso come gli anabbaglianti,
+ *  che si vede più al centro che ai bordi, nasce dal faro e si spegne in fondo; la parte che finirebbe sotto l'asfalto sfuma. */
+function creaFascio(fari: THREE.Vector3[], fronte: THREE.Vector3) {
+  if (!fari.length) fari = [new THREE.Vector3(-0.6, fronte.y, fronte.z), new THREE.Vector3(0.6, fronte.y, fronte.z)]
+  // i fari veri sono due: se il modello ne ha di più (doppi), si tengono i due più esterni
+  if (fari.length > 2) { fari.sort((a, b) => a.x - b.x); fari = [fari[0], fari[fari.length - 1]] }
+  const L = 22, parti: THREE.BufferGeometry[] = []
+  for (const f of fari) {
+    const c = new THREE.CylinderGeometry(0.09, 2.6, L, 18, 6, true)
+    c.translate(0, -L / 2, 0).rotateX(-Math.PI / 2) // la punta sul faro, il fondo 22 m avanti
+    c.scale(1, 0.42, 1).rotateX(0.035).rotateY(-Math.sign(f.x) * -0.025) // schiacciato, un filo in giù e verso l'esterno
+    c.translate(f.x, f.y, f.z + 0.05)
+    const uv = c.attributes.position.array as Float32Array, lungo = new Float32Array(c.attributes.position.count), alto = new Float32Array(lungo.length)
+    for (let i = 0; i < lungo.length; i++) { lungo[i] = (uv[i * 3 + 2] - f.z) / L; alto[i] = uv[i * 3 + 1] }
+    c.setAttribute('lungo', new THREE.BufferAttribute(lungo, 1)); c.setAttribute('alto', new THREE.BufferAttribute(alto, 1))
+    c.deleteAttribute('uv')
+    parti.push(c)
+  }
+  const geo = parti.length > 1 ? mergeGeometries(parti)! : parti[0]
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    uniforms: { forza: { value: 0 }, colore: { value: new THREE.Color('#fff1dc') } },
+    vertexShader: `attribute float lungo; attribute float alto; varying float vL; varying float vA; varying vec3 vN; varying vec3 vV;
+      void main(){ vL = lungo; vA = alto; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float forza; uniform vec3 colore; varying float vL; varying float vA; varying vec3 vN; varying vec3 vV;
+      void main(){
+        // più spesso dove lo si guarda attraverso, più tenue sul bordo (da dietro si guarda lungo il fascio: mai a zero)
+        float centro = 0.3 + 0.7 * pow(abs(dot(normalize(vN), normalize(vV))), 1.2);
+        float l = smoothstep(0.0, 0.06, vL) * (1.0 - smoothstep(0.35, 1.0, vL)) * (1.0 - 0.55 * vL);
+        // sotto l'asfalto (il gruppo dell'auto ha lo zero a terra) non c'è: sfuma poco sopra
+        float suolo = smoothstep(0.02, 0.3, vA);
+        gl_FragColor = vec4(colore * (0.3 * forza * centro * l * suolo), 1.0);
+      }`,
+  })
+  const m = new THREE.Mesh(geo, mat)
+  m.name = 'fascio'; m.visible = false; m.renderOrder = 7; m.frustumCulled = false
+  return m
+}
+
 /** Il cono dei fari delle altre auto: lungo sedici metri, in sei file posate sulla strada. */
 const FILE_CONO = 6, LUNGO_CONO = 16
 
@@ -776,7 +819,7 @@ export class Meteo {
   private lampioni: Lampione[] = []
   private conoMat = materialeLuce('#fff1d6', 0.55)
   private coni: { cono: THREE.Mesh; modello: ModelloAuto; z0: number; visto: boolean }[] = []
-  private agganciate = new WeakMap<ModelloAuto, { spot: THREE.SpotLight | null; cono: THREE.Mesh | null; faro: THREE.MeshStandardMaterial | null; dietro: THREE.Vector3 }>()
+  private agganciate = new WeakMap<ModelloAuto, { spot: THREE.SpotLight | null; cono: THREE.Mesh | null; faro: THREE.MeshStandardMaterial | null; dietro: THREE.Vector3; fascio: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null }>()
   private envCache = new Map<string, THREE.Texture>()
   private pmrem: THREE.PMREMGenerator
   private gocce: HTMLDivElement | null = null
@@ -799,6 +842,9 @@ export class Meteo {
     this.sc = scena.scena
     // l'arcobaleno pronto da subito e già compilato: accenderlo in corsa non deve costare uno scatto
     if (!q.minima) { this.arco = new Arcobaleno(this.sc); this.arco.prepara(renderer, this.sc) }
+    // le scie degli aerei in quota (aerei.ts) e i parapendii del Cornizzolo, nelle tappe da cui si vede (parapendii.ts)
+    if (!q.minima) this.scie = new ScieAerei(this.sc, q.nome === 'bassa' ? 2 : 3)
+    if (!q.minima && Parapendii.vicino(scena.pista)) { const n = Parapendii.quanti(); if (n) this.parapendii = new Parapendii(this.sc, scena.pista, n) }
     this.bassa_ = Math.min(...scena.pista.Y); this.alta = Math.max(...scena.pista.Y)
     this.leggero = q.nome === 'bassa' || matchMedia('(pointer: coarse)').matches
     this.minima = q.nome === 'bassa'
@@ -1248,6 +1294,7 @@ export class Meteo {
     return false
   }
   private mattino = 0; private arcoQuanto = 0; private bianca = new THREE.Color(); private arco: Arcobaleno | null = null
+  private scie: ScieAerei | null = null; private parapendii: Parapendii | null = null; private tintaScie = new THREE.Color(); private ventoVele = new THREE.Vector2()
 
   /** Il tempo che cambia un po' anche senza un cambio previsto: le nuvole si aprono e si chiudono, il vento va a
    *  raffiche, la pioggia o la neve crescono e calano, la nebbia fa banchi. Periodi di 20–60 s. */
@@ -1330,6 +1377,19 @@ export class Meteo {
       this.stelle.aggiorna(dt, camera, cm.uStelle.value * (1 - 0.92 * cm.uNuvole.value) * (this.cielo.visible ? 1 : 0), limite)
     }
     this.arco?.aggiorna(dt, camera, this.scena.dirSole, this.arcoQuanto)
+    if (this.scie) {
+      // si vedono col cielo sgombro di nuvole basse, di giorno e al tramonto; restano a lungo se in quota è umido (i cirri)
+      const vede = (1 - rampa(a.notte, 0.35, 0.7)) * (1 - rampa(a.basse, 0.45, 0.85)) * (1 - Math.min(1, a.pioggia + a.neve)) * (1 - rampa(a.nebbiaD, 0.001, 0.003)) * (this.cielo.visible ? 1 : 0)
+      const t = this.tintaScie.copy(a.soleC), m = Math.max(t.r, t.g, t.b, 0.001)
+      t.multiplyScalar(1 / m).lerp(BIANCO_SCIE, 0.45)
+      this.scie.aggiorna(dt, camera, vede, THREE.MathUtils.clamp(a.alte * 1.3 + a.medie * 0.3, 0, 1), t)
+    }
+    if (this.parapendii) {
+      // si vola di giorno, asciutto, senza nuvole basse e con poco vento (sotto i 25 km/h)
+      const volano = a.notte < 0.2 && a.pioggia < 0.02 && a.neve < 0.02 && a.vento < 1.1 && a.basse < 0.75 && a.nebbiaD < 0.0015
+      const d = a.deriva, l = d.length(), ms = (a.vento * 22) / 3.6
+      this.parapendii.aggiorna(dt, volano, l > 0.001 ? this.ventoVele.set((d.x / l) * ms, (d.y / l) * ms) : this.ventoVele.set(0, 0))
+    }
     // sopra il mare di nebbia l'aria è limpida
     if (this.esce > 0) {
       const k = this.esce * THREE.MathUtils.smoothstep(camera.position.y, this.cimaBanco - 4, this.cimaBanco + 46) * (1 - a.notte), cm = this.matCielo.uniforms
@@ -1446,6 +1506,14 @@ export class Meteo {
       if (voce) { voce.visto = true; if (k.cono.visible) this.posaCono(voce, c.auto) }
     }
     if (k.faro) k.faro.emissiveIntensity = accesi > 0 ? 0.3 + accesi * 5 : 0.3
+    if (k.fascio) {
+      // si vede solo se nell'aria c'è qualcosa che diffonde la luce; di giorno quasi niente, il sole la copre
+      const aria = Math.max(rampa(a.nebbiaD, 0.0008, 0.006), Math.min(1, a.pioggia) * 0.7, Math.min(1, a.neve) * 0.85, this.galleria * 0.12)
+      const f = accesi * aria * THREE.MathUtils.lerp(0.12, 1, Math.max(a.notte, this.galleria)) * (m.gruppo.visible ? 1 : 0)
+      k.fascio.visible = f > 0.01
+      k.fascio.material.uniforms.forza.value = f
+      k.fascio.material.uniforms.colore.value.copy(m.aspetto.fari.value)
+    }
     // luci di posizione dietro: sempre un po' accese, se è buio o piove
     if (accesi > 0) m.stop.emissiveIntensity = Math.max(m.stop.emissiveIntensity, 0.35 + accesi * 1.5)
 
@@ -1461,16 +1529,7 @@ export class Meteo {
       const n = Math.random() < (this.scena.fondo.conca[au.pos.i] > 0.5 && a.manto < 0.5 ? 0.3 : 0.02) * (v / 15) ? 7 : 1
       for (let i = 0; i < n; i++) this.scena.particelle.spruzzo(x, au.y, z, -s * v * 0.12 + co * lato * (n > 1 ? 1.5 : 0.3), -co * v * 0.12 - s * lato * (n > 1 ? 1.5 : 0.3), a.manto > 0.5)
     }
-    // tracce chiare nella neve ai bordi della strada (solo per il giocatore: il buffer dei segni è uno solo)
-    if (a.manto > 0.5 && c.mio) {
-      const p = au.pos
-      for (const [r, lato] of [[0, -1], [1, 1]] as const) {
-        const x = au.x + s * d.z + co * d.x * lato, z = au.z + co * d.z - s * d.x * lato
-        const dl = p.d + lato * d.x
-        const inNeve = Math.abs(dl) > p.larghezza / 2 - 1.4
-        this.scena.segno(x, au.y, z, 90 + r, inNeve ? 0.55 : 0)
-      }
-    }
+    // le impronte nella neve le lascia ogni ruota (scena.impronta, da main.ts)
     void dt
   }
 
@@ -1529,7 +1588,10 @@ export class Meteo {
       this.sc.add(cono)
       this.coni.push({ cono, modello: m, z0: fronte.z + 0.1, visto: false })
     }
-    const k = { spot, cono, faro, dietro: new THREE.Vector3(m.dietro.x, 0, m.dietro.z) }
+    // il fascio dei fari che si vede nell'aria (nebbia, pioggia, neve): uno per faro, nel gruppo dell'auto
+    const fascio = this.minima ? null : creaFascio(m.fari.map((f) => g.worldToLocal(f.getWorldPosition(new THREE.Vector3()))), fronte)
+    if (fascio) g.add(fascio)
+    const k = { spot, cono, faro, dietro: new THREE.Vector3(m.dietro.x, 0, m.dietro.z), fascio }
     this.agganciate.set(m, k)
     return k
   }
