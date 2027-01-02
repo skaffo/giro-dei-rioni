@@ -551,9 +551,10 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 /* la stessa strada in quattro condizioni, a fette oblique come le lettere */
 /* i luoghi: una foto grande e tre di fianco, col taglio delle tabelle */
 .l-luoghi { background: var(--nero); padding-bottom: clamp(28px, 6vh, 64px); }
-.l-luoghi > div { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; height: clamp(520px, 50vw, 860px); padding: 0 var(--lato); }
+.l-luoghi > p { margin: 0; padding: 0 var(--lato) 24px; max-width: 60ch; font: 500 clamp(19px, 1.7vw, 24px)/1.3 var(--testo); }
+.l-luoghi > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; height: clamp(640px, 62vw, 1080px); padding: 0 var(--lato); }
 #landing .l-luoghi button { position: relative; overflow: hidden; padding: 0; border: 0; background: #23272f; color: #fff; text-align: left; --taglio: 20px; clip-path: var(--tabella); }
-.l-luoghi button:first-child { grid-row: 1 / -1; }
+.l-luoghi button:first-child { grid-column: span 2; grid-row: span 2; } .l-luoghi button:last-child { grid-column: span 2; }
 .l-luoghi img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.5s cubic-bezier(.2,.8,.2,1); }
 .l-luoghi span { position: absolute; left: 0; bottom: 0; display: grid; gap: 1px; padding: 9px 24px 11px 18px; background: var(--nero); transition: background 0.2s, color 0.2s; }
 .l-luoghi b { font: 800 clamp(20px, 1.7vw, 26px)/1.05 var(--testo); } .l-luoghi button:first-child b { font: italic 900 clamp(32px, 3.4vw, 52px)/1 var(--titoli); }
@@ -579,7 +580,8 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 #landing .l-cieli button:hover { background: #fff; color: var(--nero); } #landing .l-cieli button[aria-pressed=true] { background: var(--rione); color: var(--su); }
 #landing .l-cieli button:focus-visible { outline-offset: -4px; }
 @media (max-width: 900px) {
-  .l-luoghi > div { height: auto; grid-template: auto / minmax(0, 1fr); } #landing .l-luoghi button { aspect-ratio: 16 / 10; } .l-luoghi button:first-child { grid-row: auto; }
+  .l-luoghi > div { height: auto; grid-template: auto / repeat(2, minmax(0, 1fr)); gap: 8px; } #landing .l-luoghi button { aspect-ratio: 4 / 5; --taglio: 14px; } #landing .l-luoghi button:is(:first-child, :last-child) { aspect-ratio: 16 / 10; grid-row: auto; }
+  .l-luoghi button:not(:first-child, :last-child) span { right: 0; padding: 7px 10px 9px 12px; } .l-luoghi button:not(:first-child, :last-child) b { font-size: 17px; } .l-luoghi button:not(:first-child, :last-child) i { font-size: 14px; }
   .l-premi { grid-template-columns: minmax(0, 1fr); } .l-cartolina { grid-column: 1; grid-row: auto; width: min(94%, 520px); margin: 34px auto 14px; rotate: 2deg; }
   .l-cielo { height: auto; aspect-ratio: 1; } .l-cieli { position: static; padding: 0 var(--lato) 28px; background: var(--nero); }
   #landing .l-cieli h2 { padding: 22px 0 8px; clip-path: none; }

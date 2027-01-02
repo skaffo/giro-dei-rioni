@@ -399,6 +399,12 @@ frazioni `between`), il percorso segue i nodi veri della carreggiata nord.
   da un imbocco all'altro (il rilievo lì è la montagna), niente foto Mapillary, il terreno sopra resta quello vero con almeno 9 m di copertura;
   il JSON della tappa ha `gallerie: [[da, a], …]` in metri.
 - In galleria niente transenne della gara (`scena.ts`): c'è il marciapiede di servizio col gradino, che tiene l'auto in strada.
+- **Gallerie come quelle vere** (`src/gallerie.ts`), rifatte sulle foto Mapillary della SS36 (San Martino, Borbino, Conca):
+  volta grigio scuro di calcestruzzo spruzzato, grezzo, con colature e ruggine dell'acqua; le gallerie corte artificiali in
+  calcestruzzo liscio a pannelli; LED bianchi freddi con la loro chiazza di luce sull'asfalto; catarifrangenti arancioni sulle
+  pareti ogni 25 m, frecce verdi di corsia e cartelli verdi delle uscite d'emergenza.
+- **Home, «Dal lago ai tornanti»**: otto luoghi invece di quattro (anche la galleria San Martino, i tornanti di Esino, le
+  colline di Montevecchia e il ramo del lago col treno), con una riga che li presenta; foto scattate nel gioco.
 - `src/gallerie.ts`: il tubo a ferro di cavallo (volta scura, pareti chiare fino a 3 m, marciapiede di servizio), le lampade in fila (più fitte
   vicino agli imbocchi, come nelle gallerie vere), le piazzole SOS blu ogni 150 m, i ventilatori ogni 400 m nelle gallerie lunghe, i portali
   col cartello blu del nome. Il tubo si vede solo da dentro, così dall'alto si guarda attraverso la montagna.

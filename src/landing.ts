@@ -57,7 +57,9 @@ export interface Landing {
 /** Le sezioni della pagina, per la barra in alto. */
 const SEZIONI = [['l-programma', 'Gare'], ['l-sfida', 'Sfida'], ['l-coppe', 'Coppe'], ['l-piloti', 'Piloti'], ['l-luoghi', 'Luoghi'], ['l-cime', 'Monti'], ['l-premi', 'Premi'], ['l-tempo', 'Tempo'], ['l-auto', 'Auto']]
 /** Le foto dei luoghi: la gara, il file, cosa si vede. La prima è la grande. */
-const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti d’autunno, con le pareti dietro'], ['centro', 'centro', 'Il lungolago al tramonto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['acquate', 'acquate', 'La gara vista dal drone, sotto le montagne']]
+const LUOGHI: [string, string, string][] = [['ballabio-resinelli', 'resinelli', 'I tornanti d’autunno, con le pareti dietro'], ['centro', 'centro', 'Il lungolago al tramonto'], ['chiuso', 'chiuso', 'Due auto coi fari accesi, di notte'], ['acquate', 'acquate', 'La gara vista dal drone, sotto le montagne'],
+  ['gallerie-36', 'galleria', 'Dentro la galleria San Martino, sotto le lampade'], ['varenna-esino', 'esino', 'I tornanti sopra Varenna, col lago sotto'],
+  ['cernusco-montevecchia', 'montevecchia', 'Le colline di Montevecchia in primavera'], ['ramo-lago', 'ramo', 'La strada in riva al lago, verso Colico']]
 /** Le livree in mostra: il rione che le regala. */
 const LIVREE = ['laorca', 'pescarenico', 'castello', 'belledo', 'rancio', 'chiuso']
 /** La stessa strada di Santo Stefano, con ogni cielo e in ogni stagione (public/landing/tempo-*.webp). */
@@ -132,7 +134,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo. Tocca un pilota per la sua scheda: come guida, cosa dice e il suo garage.</p>
       ${bottoneMio('l-mio')}
       <ul>${NOMI.map((n) => `<li><button data-rivale="${esc(n)}" aria-label="La scheda di ${esc(n)}">${voltoDi(n)}<b>${n.charAt(0).toUpperCase() + n.slice(1)}</b><span>${esc(PERSONE[n].mestiere)}</span><q>${esc(PERSONE[n].motto)}</q></button></li>`).join('')}</ul></section>
-    <section class="l-luoghi"><h2>Dal lago ai tornanti</h2>
+    <section class="l-luoghi"><h2>Dal lago ai tornanti</h2><p>Il lungolago e i rioni di Lecco, la riva fino a Colico, le gallerie della 36, i tornanti sopra Varenna e ai Resinelli, le colline della Brianza: ${GARE.length} gare, tutte su strade vere.</p>
       <div>${LUOGHI.map(([id, f, cosa]) => { const g = GARE.find((t) => t.id === id)!; return `<button data-t="${id}"><img src="./landing/luogo-${f}.webp" alt="${cosa}" width="${f === 'resinelli' ? 1500 : 1100}" height="${f === 'resinelli' ? 938 : 688}" loading="lazy" decoding="async"><span><b>${esc(g.nome)}</b><i>${String(g.km).replace('.', ',')} km, fino a ${g.quote[1]} m</i></span></button>` }).join('')}</div></section>
     ${sezioneCime((id) => esc(GARE.find((g) => g.id === id)!.nome))}
     <section class="l-premi"><div class="l-premi-testo"><h2>Vinci e ridipingi l’auto</h2><p>Ogni gara ha il suo disegno. La vinci, e lo metti sull’auto che vuoi. In officina trovi anche neon, cerchi, fumo colorato, fiamme e una lucia da portare sul tetto. Chi vince in centro a Lecco si porta a casa la bluceleste, con lo scudo del Resegone sul cofano. C’è anche una cartolina, da mandare a chi è arrivato dietro.</p></div>
