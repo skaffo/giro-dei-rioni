@@ -171,7 +171,9 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
   Tutto calcolato negli shader, senza file in più. I dettagli fini dei muri ci sono solo in qualità alta; in leggera mancano anche
   crepe, rappezzi e tombini.
 - **Arrivo vero:** traguardo col cronometro, frenata, parco chiuso, podio, ambulanza e carro attrezzi.
-- **Il lago:** i monti si specchiano nell'acqua, la riva bassa è più chiara, di sera si accendono i paesi sull'altra sponda con la scia delle luci; vele, battello di linea e «lucie» all'ormeggio.
+- **Il lago:** i monti si specchiano nell'acqua (il raggio riflesso cammina sul rilievo vero e si stringe sul crinale, il versante
+  riflesso ha la sua luce e la sua ombra; il cielo specchiato ha i colori di quello disegnato, arancione al tramonto; con l'aria
+  ferma fa da specchio, col vento e la pioggia si rompe), la riva bassa è più chiara, di sera si accendono i paesi sull'altra sponda con la scia delle luci; vele, battello di linea e «lucie» all'ormeggio.
 - **Quattro telecamere** in gara (tasto C, pulsante in alto o Select): **drone**, quella di partenza (sopra la strada, dietro l'auto, guarda avanti come il volo della presentazione), **elicottero** (di lato e più lontano, segue la corsa come in televisione), dall'alto e da dietro.
 - **Replay** a fine corsa, con tutte le auto: regia automatica (bordo strada con lo zoom, drone, da davanti, ruota, a bordo) o una telecamera a scelta, linea del tempo, ½×, 1×, 2×. Nelle gare a settori si rivede l'ultimo.
 - **Suono** tutto sintetizzato: motori, gomme, eco tra le case, pioggia e vento.
@@ -984,8 +986,11 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
   e paesi lontani, auto senza vernice trasparente. Ci partono le schede grafiche vecchie (Mali-G52 dell'Oppo A58, Adreno
   3xx–6[01]x, PowerVR vecchie); le PowerVR nuove dei Pixel partono dal gradino leggero. In corsa, se il telefono non
   tiene i 60 e non c'è altro da togliere, si passa a 30 fissi fino all'arrivo; a fine corsa il gradino scende (o sale, se
-  la Minima ha tenuto i 30 senza cali) e si ricorda. Computer e tablet: se in corsa si è tolto tutto e va ancora a scatti,
-  la tappa dopo parte in Leggera, poi in Minima (per una settimana, poi si riprova dal massimo). La Minima si può anche
+  la Minima ha tenuto i 30 senza cali) e si ricorda; il tetto dopo una corsa a scatti vale una settimana, poi si riprova più su.
+  Un telefono con la scheda grafica potente (Adreno 7xx–8xx, Mali-G7xx, Immortalis, Xclipse) non scende mai da solo alla Minima,
+  al più alla Leggera. Computer e tablet: se in corsa si è tolto tutto e va ancora a scatti, la tappa dopo parte in Leggera
+  (per una settimana, poi si riprova dal massimo); in Minima solo con le schede deboli o senza accelerazione (SwiftShader,
+  llvmpipe, Intel HD/UHD). La Minima si può anche
   scegliere nelle impostazioni o con `?q=minima`; la Leggera scelta a mano sul telefono è il gradino leggero
   dell'automatico. Provato su telefoni emulati, non ancora su uno vero ❓.
 - **Prestazioni:** sui telefoni la qualità di partenza è «leggera» (pixel ratio ≤ 1,25, niente composer né
@@ -1007,8 +1012,9 @@ Il gioco si usa anche dentro l'app Claude (artifact in un iframe), in verticale 
 
 ### Installabile, offline e da condividere (`src/pwa.ts`, `src/condividi.ts`, `scripts/pwa.mjs`)
 
-- **Manifest** `public/manifest.webmanifest`: «Quel Ramo», schermo intero, colori del gioco, icone 192, 512 e
-  maskable in `public/icone/` (ricavate da `public/icona.svg`, il marchio del gioco), più `favicon.ico` e `icona-180.png` per iPhone.
+- **Manifest** `public/manifest.webmanifest`: «Quel Ramo», schermo intero, colori del gioco, icone 192 e 512 piene fino ai bordi
+  (come un'app: gli angoli li arrotonda il sistema) e maskable 192 e 512 col marchio nella zona sicura, in `public/icone/`, più
+  `favicon.ico` e `icona-180.png` per iPhone. Si rifanno da `public/icona.svg` con `node scripts/icone-app.mjs`.
   L'orientamento resta libero (`any`): il gioco preferisce l'orizzontale ma si gioca anche in verticale.
 - **Invito allo schermo intero** (`src/invito-schermo.ts`): sul telefono, nel menu, un pulsante «Schermo intero» (Android) o
   la spiegazione della schermata Home (iPhone, dove Safari non lo permette). Sparisce a schermo intero o dall'app installata,

@@ -51,7 +51,18 @@ function schedaGrafica() {
   } catch { return '' }
 }
 
-let gradino = -1
+/** Computer con una scheda debole o senza accelerazione: solo lì la qualità automatica arriva alla minima. */
+let scheda: boolean | null = null
+const debole = () => scheda ??= /SwiftShader|llvmpipe|softpipe|Microsoft Basic|Intel\(R\) (HD|UHD) Graphics|Mali|Adreno|PowerVR/i.test(schedaGrafica())
+let gradino = -1, iniziale = -1
+/** Il gradino che la scheda grafica promette: un telefono potente non scende mai alla minima da solo (al più alla leggera). */
+const promesso = () => iniziale >= 0 ? iniziale : (iniziale = gradinoIniziale(schedaGrafica()))
+const pavimento = () => promesso() >= 2 ? 1 : 0
+/** Il tetto dopo una corsa a scatti vale una settimana, poi si riprova più su (prima era per sempre: bastava una corsa storta,
+ *  col telefono caldo o scarico, per restare in basso). Il vecchio formato, un numero solo, non vale più. */
+function tettoTelefono() {
+  try { const t = JSON.parse(memoria.leggi(`${CHIAVE}.tetto`) ?? 'null'); return t && typeof t === 'object' && Date.now() - t.quando < SETTIMANA ? Number(t.g) : TELEFONI.length - 1 } catch { return TELEFONI.length - 1 }
+}
 export function sceltaQualità(): Qualità {
   const q = scegli()
   impostaMinima(!!q.minima, q.nome === 'bassa')
@@ -60,13 +71,18 @@ export function sceltaQualità(): Qualità {
 function scegli(): Qualità {
   if (QUALITÀ_DATA === 'minima') return MINIMA()
   if (telefono() && !QUALITÀ_DATA) {
-    if (gradino < 0) { const g = Number(memoria.leggi(CHIAVE) ?? NaN); gradino = memoria.leggi(CHIAVE) && g >= 0 && g < TELEFONI.length ? g : gradinoIniziale(schedaGrafica()) }
+    if (gradino < 0) {
+      const g = Number(memoria.leggi(CHIAVE) ?? NaN)
+      gradino = memoria.leggi(CHIAVE) && g >= 0 && g < TELEFONI.length ? Math.max(g, pavimento()) : promesso()
+      // scaduto il tetto della settimana si riparte almeno da quel che la scheda promette
+      if (tettoTelefono() === TELEFONI.length - 1) gradino = Math.max(gradino, promesso())
+    }
     return risparmio() ? TELEFONI[1]() : TELEFONI[gradino]()
   }
   // computer e tablet che la volta prima hanno tolto tutto e faticavano ancora: si parte più leggeri (vale una settimana)
-  const giù = QUALITÀ_DATA ? 0 : ricordo()?.livello ?? 0
-  if (giù >= 2) return MINIMA()
-  if (giù === 1) return { nome: 'bassa', ombre: 0, alberi: 1800, pixel: 1, modelli: 10 }
+  const giù = QUALITÀ_DATA ? 0 : ricordo()?.livello ?? 0 // (in minima solo le schede deboli: vedi scendi)
+  if (giù >= 2 && debole()) return MINIMA()
+  if (giù >= 1) return { nome: 'bassa', ombre: 0, alberi: 1800, pixel: 1, modelli: 10 }
   const nome = QUALITÀ_DATA || (tocco() ? 'media' : 'alta')
   // leggera: niente ombre in tempo reale (restano quelle morbide sotto le auto) e niente composer
   // sul telefono la leggera scelta a mano è il gradino leggero dell'automatico (non più ricca, come era prima)
@@ -93,14 +109,14 @@ export function ricorda(pixel: number, ao: boolean) {
 export function scendi() {
   if (telefono() || QUALITÀ_DATA) return
   const r = ricordo()
-  memoria.scrivi(RICORDO, JSON.stringify({ pixel: r?.pixel ?? 1, ao: false, livello: Math.min(2, (r?.livello ?? 0) + 1), quando: Date.now() }))
+  memoria.scrivi(RICORDO, JSON.stringify({ pixel: r?.pixel ?? 1, ao: false, livello: Math.min(debole() ? 2 : 1, (r?.livello ?? 0) + 1), quando: Date.now() }))
 }
 
 /** Com'è andata la corsa su un telefono: `tolti` = quante volte si è dovuto alleggerire, `fps` = media in corsa. */
 export function impara(tolti: number, fps: number, a30 = false) {
   if (gradino < 0 || QUALITÀ_DATA) return
   // a 30 fissi (la minima, o il telefono che a metà corsa ha dovuto fermarsi lì): conta tenere i 30 senza perderne
-  const male = a30 ? fps < 27 || (gradino > 0 && tolti >= 1) : tolti >= 2 || fps < 40, tetto = Number(memoria.leggi(`${CHIAVE}.tetto`) ?? TELEFONI.length - 1)
+  const male = a30 ? fps < 27 || (gradino > 0 && tolti >= 1) : tolti >= 2 || fps < 40, tetto = tettoTelefono()
   // nella minima prima si gioca con la risoluzione: più nitida se avanza, più sgranata solo se serve
   if (gradino === 0 && a30) {
     const n = nitida()
@@ -108,8 +124,8 @@ export function impara(tolti: number, fps: number, a30 = false) {
     if (!male && tolti === 0 && fps > 29.6 && n < NITIDA.length - 1) { memoria.scrivi(`${CHIAVE}.nitida`, String(n + 1)); return }
   }
   if (male) {
-    gradino = Math.max(0, gradino - 1)
-    memoria.scrivi(`${CHIAVE}.tetto`, String(gradino)) // qui non si risale: niente altalena a ogni tappa
+    gradino = Math.max(pavimento(), gradino - 1)
+    memoria.scrivi(`${CHIAVE}.tetto`, JSON.stringify({ g: gradino, quando: Date.now() })) // per una settimana non si risale: niente altalena a ogni tappa
   } else if (tolti === 0 && fps > (a30 ? 29.4 : 57) && gradino < tetto) gradino++
   memoria.scrivi(CHIAVE, String(gradino))
 }

@@ -8,6 +8,7 @@
 // neve più rade, niente gocce sullo schermo. Le pozze di luce dei lampioni e i coni dei fari delle altre
 // auto sono finti (una sola chiamata di disegno ciascuno, in somma additiva).
 
+import type { TempoLago } from './lago'
 import * as THREE from 'three'
 import { impostaBanco, muoviBanco } from './nebbia'
 import { Arcobaleno } from './arcobaleno'
@@ -994,7 +995,7 @@ export class Meteo {
       acqua.normalScale.setScalar(THREE.MathUtils.lerp(o.acqua[2] * (1 + v.vento * 0.3), 0.75, p))
       acqua.envMapIntensity = o.acqua[3] * THREE.MathUtils.lerp(1.3, 1, v.foto)
     }
-    this.lagoVivo?.tempo({ notte: v.notte, nebbia: v.nebbiaD, pioggia: Math.min(1, v.pioggia), vento: v.vento })
+    this.lagoVivo?.tempo({ notte: v.notte, nebbia: v.nebbiaD, pioggia: Math.min(1, v.pioggia), vento: v.vento, cielo: this.matCielo.uniforms as unknown as NonNullable<TempoLago['cielo']> })
     if (this.lampadeMat) this.lampadeMat.emissiveIntensity = v.lampade
     // pozze di luce e luci vere dei lampioni: da notte 0,3 a 0,5 si accendono piano (prima di colpo; uguale per le
     // condizioni ferme, che stanno tutte sotto 0,3 o sopra 0,5)

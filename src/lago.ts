@@ -10,7 +10,11 @@ import { battelliOsm } from './recinti'
 import type { Pista } from './pista'
 import type { Qualità } from './scena'
 
-export interface TempoLago { notte: number; nebbia: number; pioggia: number; /** 0–1,4: il vento vero (meteo.ts, km/h / 22) */ vento?: number }
+export interface TempoLago {
+  notte: number; nebbia: number; pioggia: number; /** 0–1,4: il vento vero (meteo.ts, km/h / 22) */ vento?: number
+  /** le uniformi del cielo disegnato (meteo.ts): l'acqua ne specchia i colori */
+  cielo?: { uAlto: { value: THREE.Color }; uOrizzonte: { value: THREE.Color }; uTintaSole: { value: THREE.Color }; uDirSole: { value: THREE.Vector3 }; uSole: { value: number }; uNuvole: { value: number } }
+}
 export interface Lago { aggiorna(dt: number): void; tempo(t: TempoLago): void }
 
 /** una luce che si specchia: dove sta, quanto è forte, il colore */
@@ -38,6 +42,11 @@ function bolle() {
 export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE.Texture | null, foto: THREE.Texture | null, lampioni: THREE.Vector3[], ombre: boolean): Lago {
   const { lontano: L, terreno: T } = pista.dati, lago = pista.dati.acqua ?? 198.5, leggera = q.nome === 'bassa'
   const lato = (L.n - 1) * L.cella, uScorre = { value: new THREE.Vector2() }
+  // il cielo che l'acqua specchia: gli stessi colori di quello disegnato, copiati da meteo.ts a ogni cambio (Lago.tempo)
+  const cieloAcqua = {
+    uCAlto: { value: new THREE.Color('#2f78c4') }, uCOriz: { value: new THREE.Color('#cfe4f2') }, uCTinta: { value: new THREE.Color('#fff4d8') },
+    uCDir: { value: new THREE.Vector3(0, 1, 0) }, uCSole: { value: 1 }, uCNuvole: { value: 0.3 }, uCForza: { value: 1 }, uCalma: { value: 0.35 },
+  }
   if (onde) { onde.wrapS = onde.wrapT = THREE.RepeatWrapping }
 
   // ---------------------------------------------------------------- l'acqua
@@ -52,6 +61,7 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
       uScorre, tMonti: { value: rilievo(L.h, L.n, L.n, lago) }, tFondo: { value: rilievo(T.h, T.nx, T.nz, lago) },
       uMonti: { value: new THREE.Vector4(L.x0, L.z0, L.cella, L.n) }, uFondo: { value: new THREE.Vector4(T.x0, T.z0, T.cella, T.nx) }, uFondoN: { value: T.nz },
       ...(foto ? { tFoto: { value: foto } } : {}),
+      ...cieloAcqua,
     }
     const passi = leggera ? 6 : q.nome === 'media' ? 10 : 16, k = Math.pow(7000 / 40, 1 / (passi - 1)).toFixed(4)
     mat.onBeforeCompile = (sh) => {
@@ -61,6 +71,7 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vLago; uniform vec2 uScorre; uniform sampler2D tMonti, tFondo; uniform vec4 uMonti, uFondo; uniform float uFondoN;
+          uniform vec3 uCAlto, uCOriz, uCTinta, uCDir; uniform float uCSole, uCNuvole, uCForza, uCalma;
           ${foto ? 'uniform sampler2D tFoto;' : ''}
           float quotaMonti(vec2 p) { return texture2D(tMonti, ((p - uMonti.xy) / uMonti.z + 0.5) / uMonti.w).r; }`)
         .replace('#include <map_fragment>', `
@@ -81,31 +92,45 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
             + (texture2D(normalMap, (vLago.xz + vLago.zx * vec2(0.4, -0.4)) / 7.3 + uScorre.yx * 2.2).xy - 0.5) * 0.6 * smoothstep(140.0, 10.0, lontano);
           o *= 1.5 * normalScale.x * mix(1.0, 0.3, smoothstep(60.0, 1200.0, lontano));
           normal = normalize((viewMatrix * vec4(o.x, 1.0, o.y, 0.0)).xyz);`)
-        // il raggio riflesso cammina sul rilievo: se incontra un versante, lì l'acqua mostra il monte e non il cielo
+        // il riflesso, fatto qui: il cielo coi colori di quello disegnato (meteo.ts) e, dove il raggio riflesso incontra
+        // il rilievo vero, il versante con la sua luce e la sua ombra. Con l'acqua calma fa da specchio, col vento si rompe.
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
           #if defined(RE_IndirectSpecular)
           {
-            vec3 calma = normalize((viewMatrix * vec4(o.x * 0.45, 1.0, o.y * 0.45, 0.0)).xyz);
-            vec3 r = inverseTransformDirection(reflect(-geometryViewDir, calma), viewMatrix);
-            float piano = max(length(r.xz), 0.001), sale = max(r.y, 0.004) / piano, t = 40.0, dove = 40.0, quanto = 0.0;
+            vec3 calma = normalize((viewMatrix * vec4(o.x * uCalma, 1.0, o.y * uCalma, 0.0)).xyz);
+            vec3 r = inverseTransformDirection(reflect(-geometryViewDir, calma), viewMatrix); r.y = max(r.y, 0.002);
+            // il cielo: sfumato dall'orizzonte all'alto, l'alone caldo verso il sole, il velo delle nuvole
+            vec3 cielo = mix(uCOriz, uCAlto, pow(smoothstep(-0.02, 0.55, r.y), 0.65));
+            float ms = max(dot(r, uCDir), 0.0) * uCSole;
+            cielo = mix(cielo, uCTinta, 0.55 * pow(ms, 10.0) * min(uCSole, 1.0));
+            cielo = mix(cielo, mix(uCAlto, uCOriz, 0.55), uCNuvole * 0.45 * smoothstep(-0.02, 0.25, r.y)) * uCForza;
+            // i monti: il raggio sale piano (sale = quanto sale per metro), il primo versante che lo supera, poi si stringe
+            float piano = max(length(r.xz), 0.001), sale = r.y / piano, t = 30.0, prima = 0.0, preso = 0.0;
             vec2 v = r.xz / piano;
             for (int i = 0; i < ${passi}; i++) {
-              float h = quotaMonti(vLago.xz + v * t), c = smoothstep(-0.02, 0.02, h / t - sale) * smoothstep(1.0, 6.0, h);
-              if (c > quanto) { quanto = c; dove = t; }
-              t *= ${k};
+              if (quotaMonti(vLago.xz + v * t) > t * sale + 0.6) { preso = 1.0; break; }
+              prima = t; t *= ${k};
             }
-            vec2 p = vLago.xz + v * dove;
-            vec3 tinta = ${foto ? 'texture2D(tFoto, vec2((p.x - uMonti.x) / (uMonti.z * (uMonti.w - 1.0)), 1.0 - (p.y - uMonti.y) / (uMonti.z * (uMonti.w - 1.0)))).rgb * vec3(0.5, 0.62, 0.52)' : 'vec3(0.04, 0.08, 0.03)'};
-            vec3 luce = irradiance + iblIrradiance;
-            #if NUM_DIR_LIGHTS > 0
-              luce += directionalLights[0].color * 0.45;
-            #endif
-            vec3 monte = tinta * luce * RECIPROCAL_PI;
-            #ifdef USE_FOG
-              float velo = fogDensity * (dove + lontano);
-              monte = mix(monte, fogColor, 1.0 - exp(-velo * velo));
-            #endif
-            radiance = mix(radiance, monte, quanto * 0.92);
+            vec3 rifl = cielo;
+            if (preso > 0.0) {
+              float a = prima, b = t;
+              for (int i = 0; i < ${leggera ? 3 : 5}; i++) { float m = 0.5 * (a + b); if (quotaMonti(vLago.xz + v * m) > m * sale + 0.6) b = m; else a = m; }
+              vec2 p = vLago.xz + v * b;
+              // il versante: pendenza dal rilievo, la luce del sole e quella del cielo
+              float c = uMonti.z, hx = quotaMonti(p - vec2(c, 0.0)) - quotaMonti(p + vec2(c, 0.0)), hz = quotaMonti(p - vec2(0.0, c)) - quotaMonti(p + vec2(0.0, c));
+              vec3 N = normalize(vec3(hx, 2.0 * c, hz)), Nv = normalize((viewMatrix * vec4(N, 0.0)).xyz);
+              vec3 tinta = ${foto ? 'texture2D(tFoto, vec2((p.x - uMonti.x) / (uMonti.z * (uMonti.w - 1.0)), 1.0 - (p.y - uMonti.y) / (uMonti.z * (uMonti.w - 1.0)))).rgb * vec3(0.82, 0.92, 0.82)' : 'vec3(0.07, 0.12, 0.05)'};
+              vec3 luce = (irradiance + iblIrradiance) * (0.55 + 0.45 * N.y);
+              #if NUM_DIR_LIGHTS > 0
+                luce += directionalLights[0].color * max(dot(Nv, directionalLights[0].direction), 0.0);
+              #endif
+              rifl = tinta * luce * RECIPROCAL_PI;
+              #ifdef USE_FOG
+                float velo = fogDensity * (b + lontano);
+                rifl = mix(rifl, fogColor, 1.0 - exp(-velo * velo));
+              #endif
+            }
+            radiance = rifl;
           }
           #endif`)
     }
@@ -356,8 +381,15 @@ export function creaLago(sc: THREE.Scene, pista: Pista, q: Qualità, onde: THREE
   muovi()
   return {
     aggiorna(dt) { if (luna) luna.visible = uNotte.value > 0 && uLunaLago.uForzaL.value > 0.005; t += dt; corsa += dt * (0.8 + 2.2 * Math.min(aria, 1.2)); uScorre.value.x += dt * 0.012; uScorre.value.y += dt * 0.007; muovi() },
-    tempo({ notte, nebbia, pioggia, vento = 0.35 }) {
+    tempo({ notte, nebbia, pioggia, vento = 0.35, cielo }) {
       aria = vento
+      if (cielo) {
+        const u = cieloAcqua
+        u.uCAlto.value.copy(cielo.uAlto.value); u.uCOriz.value.copy(cielo.uOrizzonte.value); u.uCTinta.value.copy(cielo.uTintaSole.value)
+        u.uCDir.value.copy(cielo.uDirSole.value); u.uCSole.value = cielo.uSole.value; u.uCNuvole.value = cielo.uNuvole.value
+      }
+      // calma di mattina, increspata col vento (da 10 km/h si vede), rotta sotto la pioggia
+      cieloAcqua.uCalma.value = 0.22 + 0.32 * Math.min(vento, 1.4) + 0.5 * pioggia
       uNotte.value = THREE.MathUtils.smoothstep(notte, 0.15, 0.6); uVelo.value = nebbia; uMosso.value = 1 + pioggia * 0.6 + Math.max(0, vento - 0.4) * 0.5; mare = 1 + pioggia + Math.max(0, vento - 0.5)
       for (const o of sere) o.visible = uNotte.value > 0
       // col buio, col temporale o col vento forte (da 30 km/h) si torna in porto
