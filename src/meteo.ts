@@ -174,6 +174,8 @@ interface Vivo {
   notte: number; pioggia: number; neve: number; manto: number; bagnato: number; aderenza: number; foto: number; tramonto: number
   /** 0 … 1 la brina sui prati e sui tetti, e il ghiaccio a chiazze sulla strada in ombra */
   brina: number
+  /** 0 … 1 l'aria che tremola sopra l'asfalto e i prati lontani (caldo vero col sole alto) */
+  caldo: number
   alto: THREE.Color; orizzonte: THREE.Color; sotto: THREE.Color; nuvole: number; basse: number; medie: number; alte: number; stelle: number; luna: number; disco: number; tinta: THREE.Color
   soleC: THREE.Color; soleI: number; dir: THREE.Vector3
   emiC: THREE.Color; emiT: THREE.Color; emiI: number
@@ -181,7 +183,7 @@ interface Vivo {
   lampi: number; vento: number; deriva: THREE.Vector2; fari: number
 }
 type CampoVivo = keyof Vivo
-const CAMPI_VIVO: CampoVivo[] = ['notte', 'pioggia', 'neve', 'manto', 'brina', 'bagnato', 'aderenza', 'foto', 'tramonto', 'alto', 'orizzonte', 'sotto', 'nuvole', 'basse', 'medie', 'alte', 'stelle', 'luna', 'disco', 'tinta',
+const CAMPI_VIVO: CampoVivo[] = ['notte', 'pioggia', 'neve', 'manto', 'brina', 'caldo', 'bagnato', 'aderenza', 'foto', 'tramonto', 'alto', 'orizzonte', 'sotto', 'nuvole', 'basse', 'medie', 'alte', 'stelle', 'luna', 'disco', 'tinta',
   'soleC', 'soleI', 'dir', 'emiC', 'emiT', 'emiI', 'env', 'sfondo', 'nebbiaC', 'nebbiaD', 'lampade', 'soglia', 'bloomI', 'lampi', 'vento', 'deriva', 'fari']
 function copiaVivo(d: Vivo, a: Vivo) { mescolaVivo(d, a, a, 0) }
 /** d = a + (b − a)·t, campo per campo (la direzione del sole resta lunga 1; la nebbia si mescola in scala logaritmica,
@@ -198,7 +200,7 @@ function mescolaVivo(d: Vivo, a: Vivo, b: Vivo, t: number) {
   if (a.nebbiaD > 0 && b.nebbiaD > 0) d.nebbiaD = Math.exp(Math.log(a.nebbiaD) + (Math.log(b.nebbiaD) - Math.log(a.nebbiaD)) * t)
 }
 const vuotoVivo = (): Vivo => ({
-  notte: 0, pioggia: 0, neve: 0, manto: 0, brina: 0, bagnato: 0, aderenza: 1, foto: 0, tramonto: 0,
+  notte: 0, pioggia: 0, neve: 0, manto: 0, brina: 0, caldo: 0, bagnato: 0, aderenza: 1, foto: 0, tramonto: 0,
   alto: new THREE.Color(), orizzonte: new THREE.Color(), sotto: new THREE.Color(), nuvole: 0, basse: 0, medie: 0, alte: 0, stelle: 0, luna: 0, disco: 0, tinta: new THREE.Color(),
   soleC: new THREE.Color(), soleI: 0, dir: new THREE.Vector3(0, 1, 0), emiC: new THREE.Color(), emiT: new THREE.Color(), emiI: 0,
   env: 0, sfondo: 1, nebbiaC: new THREE.Color(), nebbiaD: 0, lampade: 0, soglia: 1, bloomI: 0, lampi: 0, vento: 0, deriva: new THREE.Vector2(), fari: 0,
@@ -719,6 +721,8 @@ export class Meteo {
   private v: Vivo = vuotoVivo()
   /** com'è fuori adesso: serve a chi si bagna o si sporca (auto.ts) */
   get clima(): { bagnato: number; pioggia: number; manto: number } { return this.v }
+  /** per gli effetti dell'obiettivo (lente.ts): quanta pioggia cade e quanto tremola l'aria */
+  get lente() { return { pioggia: Math.min(1, this.v.pioggia) * (1 - this.galleria), caldo: this.v.caldo * (1 - this.v.notte) } }
   /** quanto è buio, o quanto servono i fari (nebbia, galleria): da 0 a 1 */
   get buio() { return Math.max(this.v.notte, this.v.fari, this.galleria) }
   /** l'auto del giocatore è in galleria (0–1): fari accesi (main.ts) */
@@ -921,7 +925,7 @@ export class Meteo {
     const a = ASPETTI[c], o = this.originale, bassa = this.scena.q.nome === 'bassa'
     const v: Vivo = {
       notte: a.notte, pioggia: a.pioggia ? 1 : 0, neve: a.neve ? 1 : 0, manto: a.neve ? 1 : 0, bagnato: a.bagnato, aderenza: a.aderenza,
-      foto: a.foto ? 1 : 0, tramonto: c === 'tramonto' ? 1 : 0, brina: 0,
+      foto: a.foto ? 1 : 0, tramonto: c === 'tramonto' ? 1 : 0, brina: 0, caldo: 0,
       alto: new THREE.Color(a.cielo.alto), orizzonte: new THREE.Color(a.cielo.orizzonte), sotto: new THREE.Color(a.cielo.sotto),
       nuvole: a.cielo.nuvole, basse: a.cielo.nuvole, medie: c === 'tramonto' ? 0.3 : c === 'sole' ? 0.12 : 0, alte: c === 'tramonto' ? 0.5 : c === 'sole' ? 0.3 : 0,
       stelle: a.cielo.stelle, luna: a.cielo.luna, disco: a.cielo.sole ? 1 : 0, tinta: new THREE.Color(a.cielo.sole ?? '#000'),
@@ -1009,6 +1013,8 @@ export class Meteo {
       const scioglie = v.notte > 0.5 || ore < 7 ? 0 : rampa(ore, 9.5, 12.5) * (t < -3 ? 0.45 : 1)
       v.brina = rampa(1.5 - t, 0, 4) * (1 - scioglie)
       v.aderenza *= 1 - 0.06 * v.brina
+      // il caldo: dai 25 °C, pieno sui 31, col sole, nelle ore calde (dalle 11 alle 18 circa) e con l'asfalto asciutto
+      if (c === 'sole') v.caldo = rampa(t, 25, 31) * rampa(ore, 10.5, 12) * (1 - rampa(ore, 17.5, 19.5)) * (1 - v.bagnato)
     }
   }
 

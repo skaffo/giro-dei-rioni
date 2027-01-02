@@ -67,6 +67,8 @@ const SCALETTA: Taglio[] = ['strada', 'ruota', 'strada', 'elicottero', 'strada',
 /** Sceglie le inquadrature e muove la telecamera. */
 export class Regia {
   scelta: Ripresa = 'regia'
+  /** l'inquadratura di adesso: per la sfocatura e le gocce sulla lente (main.ts) */
+  get inquadratura() { return this.taglio }
   readonly pos = new THREE.Vector3()
   readonly guarda = new THREE.Vector3()
   private taglio: Taglio = 'davanti'

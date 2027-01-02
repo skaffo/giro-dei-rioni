@@ -1240,6 +1240,7 @@ class Gioco {
     const treno = this.scena.ferrovia?.vicino; if (treno) suonoTreno.senti(treno.d, treno.v)
     this.scena.uccelli?.aggiorna(fermo ? 0 : dt, this.camera.position, this.tutti.map((c) => c.modello.gruppo.position))
     this.scena.pipistrelli?.aggiorna(fermo ? 0 : dt, this.camera.position)
+    this.scena.lucciole?.aggiorna(fermo ? 0 : dt)
     if (this.scena.elicotteri) { const m = this.stato === 'menu' || !this.auto, a = m ? null : this.v3Elicottero.set(this.auto.x, this.auto.y, this.auto.z); this.scena.elicotteri.aggiorna(fermo ? 0 : dt, a, m ? null : [this.auto.pos.tx, this.auto.pos.tz], this.scena.festa.uNotte.value, m) }
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)
@@ -1259,6 +1260,14 @@ class Gioco {
       this.scie.s.aggiorna(fermo ? 0 : dt, this.io.modello, this.scieMie, this.meteo.buio, this.camera)
     }
     if (!this.renderer.shadowMap.autoUpdate && this.renderer.shadowMap.enabled && this.scena.sole.shadow.intensity > 0) this.renderer.shadowMap.needsUpdate = (this.contaFotogrammi++ & 1) === 0
+    // davanti all'obiettivo (lente.ts): gocce nelle riprese vicine sotto la pioggia, l'aria che tremola col caldo; nel
+    // replay le inquadrature vicine mettono a fuoco la propria auto e sfocano il resto
+    {
+      const l = this.meteo.lente, r = this.replay && !this.landing && this.stato !== 'menu' ? this.replay : null, t = r?.regia.inquadratura
+      const vicina = r ? t === 'bordo' || t === 'ruota' || t === 'seguito' : !this.landing && this.vista === 'dietro' && (this.stato === 'corsa' || this.stato === 'via' || this.stato === 'arrivo')
+      this.effetti.obiettivo(dt, vicina ? l.pioggia : 0, THREE.MathUtils.clamp(this.auto.velocità / 45, 0, 1), this.landing ? 0 : l.caldo)
+      this.effetti.aFuoco(r && this.io && (t === 'strada' || t === 'davanti' || t === 'ruota') ? this.io.modello.gruppo.position : null, this.camera.position)
+    }
     this.effetti.disegna(dt)
     if (this.replay?.video?.rec.attivo) this.replay.video.rec.fotogramma()
     this.pausaDisegnata = this.stato === 'pausa'
