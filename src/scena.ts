@@ -31,6 +31,7 @@ import { caricaFerrovie, creaFerrovia, suiBinari, tratti, type Ferrovia } from '
 import { creaFunivia, type Funivia } from './funivia'
 import { fumoCamini } from './fumo'
 import { Pieghe, pieghevole } from './transenne'
+import { bordiDi, creaGuardrail } from './bordi'
 import { creaProtezioni, riparoIn, scegliProtezioni, type Protezione } from './protezioni'
 import { allestisci, arcoGonfiabile, catarifrangente, portaleLED, tavolozza, tinteggia, uniformiEvento, type Allestimento, type Luminoso, type Tavolozza } from './evento'
 import { fareStrada, fondoDi, type Fondo } from './strada'
@@ -221,8 +222,8 @@ export class Scena {
       ['le montagne', () => this.montagne()],
       ['i prati', () => this.terreno()],
       ['le strade', () => {
-        this.strada()
         this.curve = segnaCurve(sc, pista)
+        this.strada()
         const frecce = sc.getObjectByName('frecce-curve') as THREE.InstancedMesh | undefined
         if (frecce) catarifrangente(frecce.material as THREE.MeshStandardMaterial, this.festa, 0.75)
         this.altreStrade()
@@ -426,8 +427,13 @@ export class Scena {
     // l'asfalto lo fa strada.ts; qui il pezzo di pietra, con le uv in metri (di lato, lungo)
     const pi = { P: [] as number[], U: [] as number[], I: [] as number[] }
     const marc: number[] = [], muv: number[] = [], midx: number[] = []
-    const tr: number[] = [], tuv: number[] = [], tidx: number[] = []
+    const tr: number[] = [], tuv: number[] = [], tidx: number[] = [], bidx: number[] = []
     const pr = (this.protezioni = scegliProtezioni(p))
+    // fuori dai paesi la banchina al posto del marciapiede e, sopra le scarpate, il guardrail (bordi.ts)
+    const bordi = bordiDi(p), fuori = (i: number) => !bordi.paese[i]
+    // nelle curve della gara, all'esterno, la transenna resta anche davanti al guardrail (lì c'è l'allestimento: LED, cartelli)
+    const curva = (s: number, l: number) => (this.curve ?? []).some((c) => -c.verso === l && s >= c.s0 - 12 && s <= c.s1 + 12)
+    const transenna = (i: number, l: number) => !bordi.guard[l > 0 ? 1 : 0][i] || curva(p.S[i], l)
     for (let i = 0; i < n; i++) {
       const nx = -p.TZ[i], nz = p.TX[i], w = p.W[i] / 2, x = p.X[i], y = p.Y[i], z = p.Z[i], s = p.S[i]
       // un tratto è di pietra se lo è uno dei suoi due estremi
@@ -439,23 +445,30 @@ export class Scena {
       for (const lato of [-1, 1]) {
         const a = w, b = w + 1.1
         const X = (d: number) => x + nx * d * lato, Z = (d: number) => z + nz * d * lato
-        marc.push(X(a), y + 0.02, Z(a), X(a), y + 0.16, Z(a), X(b), y + 0.16, Z(b), X(b + 0.3), y - 0.8, Z(b + 0.3))
-        muv.push(0, s / 2, 0.1, s / 2, 1, s / 2, 1.2, s / 2)
-        // transenna a 25 cm dal bordo
-        const d = w + 0.25
-        tr.push(X(d), y + 0.16, Z(d), X(d), y + 1.1, Z(d))
+        if (fuori(i)) {
+          // banchina: a filo dell'asfalto, appena in discesa verso il prato
+          marc.push(X(a), y + 0.015, Z(a), X(a + 0.04), y + 0.02, Z(a + 0.04), X(b), y - 0.06, Z(b), X(b + 0.3), y - 0.8, Z(b + 0.3))
+          muv.push(0, s / 2, 0.02, s / 2, 0.8, s / 2, 1, s / 2)
+        } else {
+          marc.push(X(a), y + 0.02, Z(a), X(a), y + 0.16, Z(a), X(b), y + 0.16, Z(b), X(b + 0.3), y - 0.8, Z(b + 0.3))
+          muv.push(0, s / 2, 0.1, s / 2, 1, s / 2, 1.2, s / 2)
+        }
+        // transenna a 25 cm dal bordo, appoggiata sul marciapiede o sulla banchina
+        const d = w + 0.25, piede = fuori(i) ? y + 0.01 : y + 0.16
+        tr.push(X(d), piede, Z(d), X(d), piede + 0.94, Z(d))
         tuv.push((-lato * s) / 16, 0, (-lato * s) / 16, 1) // a destra al contrario, così le scritte si leggono
       }
       if (i < n - 1) {
         for (let lato = 0; lato < 2; lato++) {
           const b = i * 8 + lato * 4, c = b + 8
-          const f = (q: number[]) => midx.push(...(lato === 0 ? q : [q[0], q[2], q[1]]))
+          const lista = fuori(i) && fuori(i + 1) ? bidx : midx
+          const f = (q: number[]) => lista.push(...(lato === 0 ? q : [q[0], q[2], q[1]]))
           f([b, b + 1, c]); f([b + 1, c + 1, c])
           f([b + 1, b + 2, c + 1]); f([b + 2, c + 2, c + 1])
           f([b + 2, b + 3, c + 2]); f([b + 3, c + 3, c + 2])
           const t = i * 4 + lato * 2, t2 = t + 4, l = lato ? 1 : -1
           // dove ci sono gomme o paglia la transenna non c'è
-          if (!(riparoIn(pr, p.S[i], l) && riparoIn(pr, p.S[i + 1], l))) tidx.push(t, t2, t + 1, t + 1, t2, t2 + 1)
+          if (!(riparoIn(pr, p.S[i], l) && riparoIn(pr, p.S[i + 1], l)) && (transenna(i, l) || transenna(i + 1, l))) tidx.push(t, t2, t + 1, t + 1, t2, t2 + 1)
         }
       }
     }
@@ -478,6 +491,13 @@ export class Scena {
     const marciapiede = new THREE.Mesh(geo(marc, muv, midx), new THREE.MeshStandardMaterial({ map: T.marciapiede(), roughness: 0.9, side: THREE.DoubleSide }))
     marciapiede.receiveShadow = true
     marciapiede.name = 'marciapiede'
+    if (bidx.length) {
+      const m = new THREE.Mesh(geo(marc, muv, bidx), new THREE.MeshStandardMaterial({ map: T.banchina(), roughness: 0.97, side: THREE.DoubleSide }))
+      m.receiveShadow = true; m.name = 'banchina'; this.scena.add(m)
+    }
+    // il guardrail, dove non ci sono gomme o paglia davanti
+    for (const [k, l] of [[0, -1], [1, 1]] as const) for (let i = 0; i < n; i++) if (riparoIn(pr, p.S[i], l)) bordi.guard[k][i] = 0
+    creaGuardrail(this.scena, p, bordi, 0.42, this.q.nome === 'bassa')
     const teli = new THREE.Mesh(geo(tr, tuv, tidx), pieghevole(new THREE.MeshStandardMaterial({ map: T.transenna(this.tavolozza.css, p.dati.nome, siglaDi(p.dati), p.dati.gara), roughness: 0.75, side: THREE.DoubleSide }), this.pieghe.u))
     teli.name = 'transenne'
     teli.castShadow = true; teli.receiveShadow = true

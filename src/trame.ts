@@ -467,6 +467,30 @@ export function muroDiPietra() {
   return trama(c)
 }
 
+/** La banchina delle strade fuori dai paesi (u: 0 bordo dell'asfalto, 1 il prato; v lungo la strada, in metri / 2):
+ *  il bordo sbocconcellato, la ghiaia e la terra battuta, poi l'erba rada che si infittisce. */
+export function banchina() {
+  const [c, g] = canvas(256, 512), r = (a: number, b: number) => a + Math.random() * (b - a)
+  const fondo = g.createLinearGradient(0, 0, 256, 0)
+  fondo.addColorStop(0, '#5e5a55'); fondo.addColorStop(0.08, '#8a8176'); fondo.addColorStop(0.4, '#857a68'); fondo.addColorStop(0.7, '#6e7048'); fondo.addColorStop(1, '#55672f')
+  g.fillStyle = fondo; g.fillRect(0, 0, 256, 512)
+  // sassi: grigi e chiari vicino all'asfalto, più radi verso il prato
+  for (let i = 0; i < 5200; i++) {
+    const u = Math.pow(Math.random(), 1.6), x = u * 256, y = Math.random() * 512, s = r(0.6, 2.4)
+    const l = r(90, 190) | 0; g.fillStyle = `rgba(${l},${l - 6},${l - 14},${0.35 + 0.4 * (1 - u)})`
+    for (const dy of [-512, 0, 512]) g.fillRect(x, y + dy, s, s * r(0.7, 1.3))
+  }
+  // l'erba: ciuffi che nascono dalla metà in fuori, sempre più fitti
+  for (let i = 0; i < 4200; i++) {
+    const u = 0.35 + 0.65 * Math.sqrt(Math.random()), x = u * 256, y = Math.random() * 512, h = r(3, 9)
+    const v = r(0.75, 1.15); g.strokeStyle = `rgba(${(78 * v) | 0},${(104 * v) | 0},${(44 * v) | 0},${0.35 + 0.5 * u})`; g.lineWidth = r(0.8, 1.6)
+    for (const dy of [-512, 0, 512]) { g.beginPath(); g.moveTo(x, y + dy); g.lineTo(x + r(-2, 2), y + dy - h); g.stroke() }
+  }
+  // il bordo dell'asfalto mangiato: qualche morso scuro
+  for (let y = 0; y < 512; y += r(6, 22)) { g.fillStyle = 'rgba(52,50,48,0.7)'; g.beginPath(); g.ellipse(r(0, 8), y, r(3, 9), r(4, 12), 0, 0, Math.PI * 2); g.fill() }
+  return trama(c)
+}
+
 export function marciapiede() {
   const [c, g] = canvas(512, 256)
   const X = (u: number) => u * 512

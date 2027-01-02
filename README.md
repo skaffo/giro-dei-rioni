@@ -113,6 +113,12 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **Chi ti affianca** (`guardaFianchi`): un'auto al tuo fianco o che sta per affiancarti accende una luce gialla sul bordo dello schermo da quella parte,
   come lo specchietto; non con la vista dall'alto, dove la si vede già.
 - **Reazione al via** (`guardaReazione`): dal verde al primo colpo di gas, scritto sotto il cronometro (verde sotto 0,35 s). Con il gas automatico non si dice.
+- **Strade di montagna** (`src/bordi.ts`): fuori dai paesi (nessuna casa vera entro 40 m) il marciapiede lascia il posto
+  alla banchina di ghiaia e terra a filo dell'asfalto, con l'erba che si infittisce verso il prato. Dal lato valle, dove il
+  terreno vero scende di almeno 2 m entro 8 m dal ciglio (il caso in cui la norma, DM 223/1992, vuole la barriera), c'è il
+  guardrail d'acciaio a doppia onda su paletti ogni 2 m, con i terminali che scendono a terra; lì la transenna della gara
+  non c'è, tranne all'esterno delle curve allestite. I guardrail mappati in OpenStreetMap/Overture in provincia sono
+  solo 3,5 km: per questo la posizione si ricava dal terreno e non da quelli.
 - **Urti contro le protezioni** (`bordi` in `src/fisica.ts`, `src/transenne.ts`): toccano i quattro spigoli dell'auto, la transenna cede fino a mezzo metro
   e resta piegata, l'auto striscia, perde velocità o gira secondo l'angolo. Scintille, schegge, polvere, bozzi e rumore dal punto del colpo.
 - **Le montagne** (`src/monti.ts`, `src/cime.ts`): forma dal rilievo a 10 m dell'INGV e colori dal satellite, in gara e nella presentazione, dove otto cime
@@ -669,6 +675,7 @@ src/folla-audio.ts         brusio, applausi e boato del pubblico secondo quanta 
 src/isola.ts               l'Isola Viscontea
 src/uccelli.ts             gli uccelli del lago, dei versanti e della strada
 src/transenne.ts           le protezioni che si piegano dove si urta
+src/bordi.ts               fuori dai paesi: banchina di ghiaia e guardrail sopra le scarpate
 src/fumo.ts                il fumo dei camini d'inverno
 src/cime.ts                le otto cime della presentazione
 src/classifica.ts          la classifica in rete (Supabase)
