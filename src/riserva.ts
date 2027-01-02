@@ -8,30 +8,12 @@
 
 import { memoria, quandoScrive } from './memoria'
 import { viaggiaChiave } from './trasferisci'
+import { operazione, RISERVA } from './archivio'
 
-const DB = 'quel-ramo', TAVOLA = 'riserva', VOCE = 'profilo', PILOTA = 'giro.giocatore', GIÀ = 'giro-riserva-rimesso'
+const VOCE = 'profilo', PILOTA = 'giro.giocatore', GIÀ = 'giro-riserva-rimesso'
 
-function apri(): Promise<IDBDatabase | null> {
-  return new Promise((ok) => {
-    try {
-      const r = indexedDB.open(DB, 1)
-      r.onupgradeneeded = () => r.result.createObjectStore(TAVOLA)
-      r.onsuccess = () => ok(r.result)
-      r.onerror = r.onblocked = () => ok(null)
-    } catch { ok(null) }
-  })
-}
-
-async function leggiRiserva(): Promise<Record<string, string> | null> {
-  const db = await apri(); if (!db) return null
-  return new Promise((ok) => {
-    try {
-      const r = db.transaction(TAVOLA, 'readonly').objectStore(TAVOLA).get(VOCE)
-      r.onsuccess = () => { db.close(); const v = r.result as { chiavi?: Record<string, string> } | undefined; ok(v?.chiavi ?? null) }
-      r.onerror = () => { db.close(); ok(null) }
-    } catch { db.close(); ok(null) }
-  })
-}
+const leggiRiserva = () => operazione<{ chiavi?: Record<string, string> } | undefined>(RISERVA, 'readonly', (t) => t.get(VOCE))
+  .then((v) => (v && typeof v === 'object' && v.chiavi ? v.chiavi : null))
 
 /** Le chiavi del profilo adesso in localStorage. */
 function profiloQui(): Record<string, string> {
@@ -45,11 +27,7 @@ let inCoda = 0, pronta = false
 export async function salvaRiserva() {
   clearTimeout(inCoda); inCoda = 0
   const chiavi = profiloQui(); if (!chiavi[PILOTA]) return
-  const db = await apri(); if (!db) return
-  try {
-    const t = db.transaction(TAVOLA, 'readwrite'); t.objectStore(TAVOLA).put({ t: Date.now(), chiavi }, VOCE)
-    t.oncomplete = t.onerror = t.onabort = () => db.close()
-  } catch { db.close() }
+  await operazione(RISERVA, 'readwrite', (t) => t.put({ t: Date.now(), chiavi }, VOCE))
 }
 
 /**

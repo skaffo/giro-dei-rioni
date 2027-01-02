@@ -716,6 +716,7 @@ src/assistenza.ts          livelli di difficoltà e aiuti: sterzo vicino alle tr
 src/curve.ts               curve strette segnalate: frecce sull'asfalto e cartelli a chevron sulle transenne
 src/memoria.ts             record, album e preferenze nel browser (se la memoria manca, si gioca lo stesso; se è piena fa posto togliendo i fantasmi)
 src/riserva.ts             la copia di riserva del profilo in IndexedDB, rimessa da sola se localStorage perde il pilota
+src/archivio.ts            IndexedDB «quel-ramo»: fantasmi dei record, replay dei record, riserva del profilo
 public/trame/              onde del lago (normal map di three.js, MIT)
 prove/vetrina.html         un'auto da vicino, per provarla (solo con npm run dev)
 prove/folla.html           il pubblico in fila, con i movimenti dello shader (solo con npm run dev)
@@ -876,12 +877,20 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
 - **Il profilo non si perde** (`src/memoria.ts`, `src/riserva.ts`): localStorage ha circa 5 MB e i fantasmi dei record
   pesano (100 KB una gara di città, molto di più i settori lunghi). Prima, a memoria piena ogni scrittura falliva in
   silenzio: il pilota nuovo non si salvava e un recupero poteva restare a metà. Adesso i fantasmi hanno un tetto di
-  1,5 milioni di caratteri in tutto; se lo spazio finisce lo stesso, si tolgono i fantasmi più pesanti e si riprova.
+  1,5 milioni di caratteri in tutto (dove restano lì: senza IndexedDB); se lo spazio finisce lo stesso, si tolgono i fantasmi più pesanti e si riprova.
   Le chiavi del profilo (le stesse del link «Porta il pilota») hanno una copia in IndexedDB, aggiornata poco dopo ogni
   cambio e quando si esce dall'app: se all'apertura localStorage non ha il pilota e la copia sì, si rimettono le chiavi
   che mancano e si ricarica (una volta sola per sessione; un pilota nuovo fatto nel frattempo non si tocca). Si chiede
   anche `navigator.storage.persist()`, che ai giochi installati di solito viene dato. Su iPhone l'app sulla schermata
   Home ha una memoria sua, separata da Safari: il pilota fatto in Safari lì non c'è, e si porta col link o col recupero.
+- **Fantasmi e replay del record in IndexedDB** (`src/archivio.ts`): i fantasmi non stanno più in localStorage ma
+  nell'archivio (Float32Array, 4 byte a numero), caricati tutti all'apertura: `leggiFantasma` resta sincrono. Alla prima
+  apertura quelli vecchi (`giro.fantasma2.<tappa>`) si copiano, tenendo il tempo migliore se c'è già, e il vecchio si
+  toglie solo a copia scritta; senza IndexedDB (navigazione privata, browser vecchi) tutto resta in localStorage come prima.
+  A ogni record a cronometro si salva anche il replay: la sola auto di chi gioca, trenta campioni al secondo, tre secondi
+  oltre il traguardo (circa 300 KB per una gara di città), con l'auto e il colore di quel giorno. Nel menu, accanto al
+  record, «▶ Rivedi» lo riapre con le riprese del replay (gli avversari non ci sono) e poi torna al menu con l'auto di
+  adesso. Non nel rally, nelle coppe, nelle sfide e nella sfida del giorno.
 - **Cielo:** di giorno e al tramonto quello di Sky.js; con nuvole, nebbia e di notte un cielo disegnato
   (coperto che scorre, stelle che tremolano, luna con l'alone, lampi). Col bel tempo le nuvole sono tre strati, con le
   coperture vere di Open-Meteo (`cloud_cover_low`, `_mid`, `_high`): cumuli staccati in basso, altocumuli a fiocchi

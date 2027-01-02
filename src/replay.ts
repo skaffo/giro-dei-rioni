@@ -27,10 +27,24 @@ export class Registro {
     })
     this.campioni++
   }
+  /** Solo l'auto `i`, compatta: per salvare il replay del record (archivio.ts). */
+  colonna(i: number): Float32Array {
+    const o = new Float32Array(this.campioni * CAMPI)
+    for (let n = 0; n < this.campioni; n++) o.set(this.dati.subarray((n * this.auto + i) * CAMPI, (n * this.auto + i + 1) * CAMPI), n * CAMPI)
+    return o
+  }
+  /** Un registro di una sola auto da una colonna salvata. */
+  static daColonna(dati: Float32Array, campioni: number) {
+    const r = new Registro(1)
+    r.dati = dati.length >= campioni * CAMPI ? dati : new Float32Array(campioni * CAMPI)
+    r.campioni = Math.min(campioni, Math.floor(r.dati.length / CAMPI))
+    return r
+  }
   /** secondi registrati */
   get durata() { return Math.max(0, this.campioni - 1) * OGNI / 60 }
   /** Mette l'auto `i` com'era al secondo `t`. Falso se in quel momento era in un altro settore. */
   posa(i: number, t: number, c: InRipresa, pista: Pista) {
+    if (i >= this.auto) return false // un'auto che nel registro non c'è (il replay del record ha solo chi gioca)
     const f = THREE.MathUtils.clamp((t * 60) / OGNI, 0, this.campioni - 1), n = Math.min(this.campioni - 2, Math.floor(f)), q = f - n, D = this.dati
     const a = (n * this.auto + i) * CAMPI, b = a + this.auto * CAMPI
     if (n < 0 || Number.isNaN(D[a]) || Number.isNaN(D[b])) return false

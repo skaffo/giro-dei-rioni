@@ -39,6 +39,8 @@ export interface DatiMenu {
   forma: Forma
   colore: string
   record: string
+  /** c'è il replay del record (archivio.ts): il pulsante «Rivedi» accanto al tempo */
+  rivedi?: () => void
   vittorie: number
   /** in carriera: l'auto che si vince qui, se manca ancora */
   palio: string
@@ -302,6 +304,11 @@ export function disegnaMenu(ui: HTMLElement, d: DatiMenu, az: AzioniMenu): HTMLE
     if (d.giorno) { q('.primato').innerHTML = `<b>${esc(d.record)}</b> oggi`; return }
     const cq = radice.querySelector<HTMLButtonElement>('.con-qualifica'); if (cq) cq.disabled = modo !== 'gara'
     q('.primato').innerHTML = modo === 'gara' ? (d.palio && inCarriera()) ? `<b>${esc(d.palio)}</b> in palio` : `<b>${d.vittorie}</b> ${d.vittorie === 1 ? 'vittoria' : 'vittorie'}` : `<b>${esc(d.record)}</b> record`
+    if (modo === 'crono' && d.rivedi) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rivedi-record'; b.textContent = '▶ Rivedi'
+      b.setAttribute('aria-label', 'Rivedi il replay del record')
+      b.addEventListener('click', d.rivedi); q('.primato').appendChild(b)
+    }
   }
   mostraAuto(); mostraModo()
 
