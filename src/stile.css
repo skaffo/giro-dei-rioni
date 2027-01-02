@@ -1834,6 +1834,9 @@ button.francobollo:hover { background: var(--nero); color: #fff; }
 .cl-sez { margin: 18px 0 8px; font: 800 15px var(--testo); text-transform: uppercase; letter-spacing: 0.06em; color: #c9ced8; }
 .cl-gare-pilota li i small { display: block; font: 600 11px var(--testo); font-style: normal; opacity: 0.7; }
 .cl-gare-pilota li.primo i { color: #ffd23f; }
+/* nella scheda di un pilota la prima riga non è «il primo»: niente fondo rosso, che col colore rosso di una gara
+   (Laorca) nascondeva il posto; spicca invece il posto quando è il primo */
+.cl-gare-pilota li:first-child { background: #2a2e38; color: inherit; } .cl-gare-pilota li:first-child em { color: #c9ced8; }
 .cl-una.sola > .cl-conti { display: flex; gap: 10px; margin: 4px 0 6px; padding: 0; list-style: none; }
 .cl-una.sola > .cl-conti li { flex: 1; display: grid; justify-items: center; padding: 8px 4px; background: #1e2129; }
 .cl-una.sola > .cl-conti strong { font: italic 900 30px/1 var(--titoli); } .cl-una.sola > .cl-conti span { font-size: 13px; color: #c9ced8; }
