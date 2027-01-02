@@ -73,8 +73,11 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     const capo = `<div class="cl-capo cl-pilota"><button class="cl-indietro" aria-label="Torna alla classifica">‹</button><span class="cl-pilota-volto">${voltoGiocatore(v, nome)}</span><div><h3>${esc(nome)}</h3>${sotto ? `<p>${sotto}</p>` : ''}</div></div>`
     if (!d) return `<div class="cl-una sola">${capo}<p class="cl-vuoto" role="status">Un momento…</p></div>`
     if (d === 'rete') return `<div class="cl-una sola">${capo}<p class="cl-vuoto">La scheda di ${esc(nome)} non si legge: manca la rete, o il database va aggiornato.</p></div>`
-    const t = d.tempi ?? [], primo = t.filter((x) => Number(x.posizione) === 1).length, podi = t.filter((x) => Number(x.posizione) <= 3).length
-    const conti = `<ul class="cl-conti"><li><strong>${primo}</strong><span>in testa</span></li><li><strong>${podi}</strong><span>sul podio</span></li><li><strong>${t.length}</strong><span>gare col tempo</span></li></ul>`
+    // i conti: le vittorie e i podi contro i piloti del computer e nelle coppe (il risultato migliore di ogni gara), e in
+    // quante gare il suo tempo è il primo di tutti
+    const t = d.tempi ?? [], g = d.gare ?? [], record = t.filter((x) => Number(x.posizione) === 1).length
+    const vinte = g.filter((x) => Number(x.posto) === 1).length, podi = g.filter((x) => Number(x.posto) <= 3).length
+    const conti = `<ul class="cl-conti"><li><strong>${vinte}</strong><span>${vinte === 1 ? 'vittoria' : 'vittorie'}</span></li><li><strong>${podi}</strong><span>sul podio</span></li><li><strong>${record}</strong><span>record di gara</span></li></ul>`
     const tempiHtml = t.length ? `<h4 class="cl-sez">I tempi, gara per gara</h4><ol class="cl-tempi cl-gare-pilota">${t.map((x) => {
       const g = GARE.find((y) => y.id === x.gara), pos = Number(x.posizione), davanti = pos === 1 && x.secondo_tempo ? `${sec(Number(x.secondo_tempo) - Number(x.tempo))} s sul secondo` : pos === 1 ? 'da solo, per ora' : `+${sec(Number(x.tempo) - Number(x.primo_tempo))} dal primo`
       return `<li class="${pos === 1 ? 'primo' : ''}" style="--c:${g?.colore ?? '#e6002e'}"><i>${pos}°<small>su ${Number(x.piloti)}</small></i><p><b>${g ? `${g.numero}. ` : ''}${esc(nomeGara(x.gara))}</b><em>${davanti} · ${esc(AUTO[x.auto as Forma]?.nome ?? x.auto)}</em></p><span>${tempoTesto(Number(x.tempo))}</span></li>`
