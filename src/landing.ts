@@ -126,7 +126,7 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
     ${conClassifica ? `<section class="l-generale" hidden><svg class="l-generale-monti" viewBox="40 40 920 ${LOGO.monte - 40}" preserveAspectRatio="none" aria-hidden="true"><path d="${LOGO.cresta}"/><rect x="0" y="${LOGO.monte - 4}" width="1000" height="60"/></svg>
       <div class="l-generale-testo"><p class="l-generale-etichetta">Classifica</p><h2>Chi è davanti a tutti</h2>
       <p>I tre piloti veri con più punti. Ogni arrivo contro i piloti del computer ne vale, di più ai livelli difficili, e nelle coppe il triplo: conta il risultato migliore di ogni gara. A pari punti passa avanti chi ha vinto di più.</p>
-      <p class="l-generale-quanti"></p><button class="l-generale-tutta" data-classifica>Classifica completa</button></div><ol class="cl-podio" aria-label="Il podio della classifica a punti"></ol></section>` : ''}
+      <p class="l-generale-quanti"></p><p class="l-generale-mese" hidden></p><button class="l-generale-tutta" data-classifica>Classifica completa</button></div><ol class="cl-podio" aria-label="Il podio della classifica a punti"></ol></section>` : ''}
     <section class="l-coppe"><div class="l-coppe-testa"><h2>Una gara dopo l’altra</h2><p>Undici coppe contro gli stessi sette avversari. Punti a ogni arrivo, chi è in testa riparte dal fondo e l’ultima gara vale doppio.</p></div>
       ${[['In città', 'I rioni di Lecco e i monti sopra', COPPE.filter((c) => IN_CITTÀ.has(c.id))], ['Fuori città', 'Il lago, le valli, la Brianza e l’Adda', COPPE.filter((c) => !IN_CITTÀ.has(c.id))]].map(([t, sotto, cc]) => `<div class="l-coppe-gruppo"><h3>${t}<small>${sotto}</small></h3><div class="gruppo" style="--n:${(cc as typeof COPPE).length}">${(cc as typeof COPPE).map((c) => `<button data-t="${SCELTA_COPPA}${c.id}">${disegnoCoppa(c.id)}<div class="gradino"><b>${esc(c.nome)}</b><ol>${(c.gare.length > 5 ? [c.gare[0], c.gare[1], c.gare[2]] : c.gare).map((g) => `<li>${esc(g.nome)}</li>`).join('')}${c.gare.length > 5 ? `<li class="ancora">e gli altri ${c.gare.length - 3} rioni</li>` : ''}</ol><span>${c.gare.length} gare, ${String(Math.round(c.gare.reduce((s, g) => s + g.km, 0) * 10) / 10).replace('.', ',')} km${vinteCoppa(c.id) ? '. Già vinta' : ''}</span><i class="si-corre">Corri</i></div></button>`).join('')}</div></div>`).join('')}</div></section>
     <section class="l-piloti"><h2>Chi trovi in griglia</h2><p>Sono venti e in ogni gara se ne presentano sette, a sorte. Uno ce l’ha con te finché non lo batti. L’ottavo posto è il tuo. Tocca un pilota per la sua scheda: come guida, cosa dice e il suo garage.</p>
@@ -309,6 +309,15 @@ export function apriLanding(vaiInGara: (tappa?: string) => void): Landing {
           li.addEventListener('click', apri); li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri() } })
         })
         generale.hidden = false
+        // il campionato del mese (supabase/mese.sql): chi è in testa adesso e chi ha vinto il mese prima; senza, la riga non c'è
+        void import('./classifiche').then(async ({ nomeMese, mesePrima }) => {
+          const m = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit' }).format(Date.now()).slice(0, 7), zitto = () => null
+          const [ora, prima] = await Promise.all([chiama<Riga[]>('classifica_mese', { p_mese: m, p_quanti: 1 }).catch(zitto), chiama<Riga[]>('classifica_mese', { p_mese: mesePrima(m), p_quanti: 1 }).catch(zitto)])
+          if (!ora) return
+          const a = ora[0], b = prima?.[0], riga = generale.querySelector<HTMLElement>('.l-generale-mese')!
+          riga.innerHTML = `<b>Campionato di ${nomeMese(m)}</b>: ${a ? `in testa ${esc(a.nome)} con ${punti(Number(a.punti))}.` : 'nessuno ha ancora punti, il primo posto è libero.'}${b ? ` A ${nomeMese(mesePrima(m))} ha vinto ${esc(b.nome)}.` : ''}`
+          riga.hidden = false
+        })
       }).catch(() => {})
     }, { root: el, rootMargin: '400px' })
     vede.observe(generale.previousElementSibling ?? generale)

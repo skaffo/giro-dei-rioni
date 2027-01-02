@@ -42,6 +42,11 @@ Un campionato solo di ventisei gare nello stesso elenco e con un solo pulsante �
 - **In diretta contro un amico** (`src/duello.ts`): dal menu si crea la corsa e si manda il link; si parte affiancati, ognuno dal suo schermo, sui sedici rioni. Passa da Supabase Realtime con la sola chiave pubblica, senza salvare niente. Non dà punti.
 - **Radio** (`src/radio.ts`): stazioni italiane in diretta dai flussi pubblici delle emittenti, dal menu, in gara (tasto N) e in pausa. Volume suo, staccato da quello del gioco; ricorda la stazione e se era accesa. Si sente in gara e, nel menu, solo col suo pannello aperto. Dove l'emittente lo trasmette (RTL 102.5, Radio Freccia) si legge il brano in onda: solo artista e titolo. «La tua musica» lascia suonare un'altra app: Spotify non si può integrare perché le sue regole vietano i giochi.
 - **Classifica a punti** (`src/punti.ts`): gare e coppe danno 10-8-6-5-4-3-2-1 punti, per il livello (1, 2 o 3) e per tre nelle coppe; di ognuna resta il risultato migliore.
+- **Campionato del mese** (`src/punti.ts`, `supabase/mese.sql`): gli stessi punti, ma di ogni gara conta il migliore fatto
+  nel mese, e il primo del mese (ora di Lecco) si riparte tutti da zero. Nella classifica, scheda Punti, si sceglie «Di
+  sempre» o il mese; nella presentazione, sotto il podio, chi è in testa nel mese e chi ha vinto quello prima. Nel browser
+  si tiene solo il mese in corso (`giro.punti.mese`); il database accetta solo risultati del mese di adesso. Finché
+  `mese.sql` non è lanciato il gioco va come prima e la scelta non compare.
 - **Chi corre sul lungolago** (`src/gente.ts`, modelli Meshy con le ossa per le braccia): dove il marciapiede sta sul lato del lago, per un tratto libero di almeno 30 m, podisti e podiste in maglietta colorata e pantaloncini o leggings corrono avanti e indietro (2,6–3,5 m/s, passo lungo e busto in avanti). Dove la strada non ha marciapiede sul lago (la litoranea verso Abbadia) non corre nessuno.
 - **Pescatori** (`src/gente.ts`, `pescatori`): dove la strada passa a meno di 25 m dal lago, in piedi sulla riva (non su
   muri più alti di 3,5 m, e solo se oltre c'è lago e non un canale): la canna appoggiata sul picchetto che sporge
@@ -393,6 +398,7 @@ frazioni `between`), il percorso segue i nodi veri della carreggiata nord.
 - `scripts/piste-rioni.py`: con `superstrada` nella prova si usano anche le strade `trunk` (larghe 8 m); in galleria la quota della strada va dritta
   da un imbocco all'altro (il rilievo lì è la montagna), niente foto Mapillary, il terreno sopra resta quello vero con almeno 9 m di copertura;
   il JSON della tappa ha `gallerie: [[da, a], …]` in metri.
+- In galleria niente transenne della gara (`scena.ts`): c'è il marciapiede di servizio col gradino, che tiene l'auto in strada.
 - `src/gallerie.ts`: il tubo a ferro di cavallo (volta scura, pareti chiare fino a 3 m, marciapiede di servizio), le lampade in fila (più fitte
   vicino agli imbocchi, come nelle gallerie vere), le piazzole SOS blu ogni 150 m, i ventilatori ogni 400 m nelle gallerie lunghe, i portali
   col cartello blu del nome. Il tubo si vede solo da dentro, così dall'alto si guarda attraverso la montagna.
@@ -1161,6 +1167,9 @@ misurati: tipo, sistema, modello (su Android da `userAgentData`, su iPhone Apple
 né nome né codice: nella tabella `dispositivi` diventano conteggi per giorno. La guida del gioco («Classifica») lo dice.
 Nel database resta solo l'impronta bcrypt; la password non va mai nel codice del sito, che è pubblico. `schema.sql` si può rilanciare quando
 si vuole: le tabelle si creano solo se mancano e i dati restano.
+
+**Il campionato del mese** (`supabase/mese.sql`, da lanciare dopo `schema.sql`; si può rilanciare): la tabella
+`risultati_mese` e le funzioni `invia_mese` e `classifica_mese`.
 
 **Recuperare un pilota** (`src/recupero.ts`, `supabase/recupero.sql`, da lanciare dopo gli altri due; si può rilanciare).
 Il database tiene solo l'impronta del codice segreto, quindi non lo può ridare: chi recupera ne crea uno nuovo e il
