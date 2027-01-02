@@ -888,6 +888,10 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   non è più fissa per stagione. Una sola richiesta a Open-Meteo chiede lo spessore della neve al suolo (`snow_depth`) in
   dieci posti veri, dal lungolago alle cime; la quota è quella sopra la quale almeno tre celle su quattro hanno 5 cm di
   neve (mai sotto i 400 m). Resta tre ore in cache; senza rete resta la quota della stagione (`stagioni.ts`).
+- **Le ombre delle nuvole** (`src/meteo.ts`, `GLSL_OMBRE`): col sole, i cumuli (la copertura bassa vera di Open-Meteo)
+  fanno ombra su montagne, prati, strade e tetti. È uno strato di nuvole verso i 1500 m che il vento vero porta, visto
+  lungo la direzione del sole (col sole basso le ombre cadono lontano); toglie la luce del sole e un po' di quella del
+  cielo. Col cielo sereno o tutto coperto non ci sono; nella qualità minima sono spente.
 - **Stelle più giuste** (`src/meteo.ts`): il limite di magnitudine segue la scala di Bortle, circa 4,7 in riva al lago
   (cielo di città) e 6,2 sopra i 1100 m; la foschia leggera di ogni notte non spegne più le stelle, solo quella vera.
 - **Il podio della classifica a punti nella presentazione** (`src/landing.ts`): dopo la sfida del giorno, staccata da
