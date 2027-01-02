@@ -5,6 +5,9 @@
 import { Gallerie } from './gallerie'
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
+
+/** il massimo del cielo nella mappa dei riflessi (vedi sotto) */
+const TETTO_CIELO = 6
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { creaCase } from './case'
 import { creaMonti, RUMORE, spostamento } from './monti'
@@ -183,6 +186,11 @@ export class Scena {
     const scenaCielo = new THREE.Scene(); const c2 = new Sky(); c2.scale.setScalar(1000)
     Object.assign(c2.material.uniforms.sunPosition.value, this.dirSole)
     for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG', 'cloudCoverage', 'cloudDensity', 'cloudElevation', 'cloudScale'] as const) c2.material.uniforms[k].value = u[k].value
+    // nel cielo dei riflessi il disco del sole (e l'alone attorno) si tiene basso: il sole vero sulla lamiera lo fa già
+    // la luce diretta, e quel disco, migliaia di volte più chiaro del cielo, sulle carrozzerie lucide col sole davanti
+    // diventava una macchia bianca che il bloom allargava su tutto il tetto
+    c2.material.fragmentShader = c2.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );',
+      `float cimaC = max(texColor.r, max(texColor.g, texColor.b)); if (cimaC > ${TETTO_CIELO.toFixed(1)}) texColor *= ${TETTO_CIELO.toFixed(1)} / cimaC;\n\t\t\tgl_FragColor = vec4( texColor, 1.0 );`)
     scenaCielo.add(c2)
     sc.environment = pmrem.fromScene(scenaCielo, 0, 0.1, 2000).texture
     if (panorama) {
@@ -1003,12 +1011,12 @@ export class Particelle {
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 2.5
         const l = this.luce * (0.62 + this.freddo * 0.26), nato = this.terra[k] - v
         if (this.pieno[k] > 1) { const t = k * 3, q = Math.max(0.35, this.luce); this.col.set([this.tinta[t] * q, this.tinta[t + 1] * q, this.tinta[t + 2] * q, Math.min(0.7, v * 1.1)], k * 4); this.dim[k] = -(0.4 + nato * 1.9) }
-        else { this.col.set([l, l * 1.01, l * 1.04, Math.min(0.38 + this.freddo * 0.12, v * 0.7)], k * 4); this.dim[k] = -(0.3 + nato * 1.35) }
+        else { this.col.set([l, l * 1.01, l * 1.04, Math.min(0.26 + this.freddo * 0.08, v * 0.55)], k * 4); this.dim[k] = -(0.25 + nato * 1.1) }
       } else {
         // fumo delle gomme: sale piano e si apre, più denso all'inizio
         for (let a = 0; a < 3; a += 2) this.vel[k * 3 + a] *= 1 - dt * 1.2
         const t = k * 3, l = this.luce, d = this.pieno[k]
-        this.col.set([this.tinta[t] * l, this.tinta[t + 1] * l, this.tinta[t + 2] * l, Math.min(0.3, v * 0.28) * d], k * 4); this.dim[k] = 0.6 + (1.8 - v) * 1.5
+        this.col.set([this.tinta[t] * l, this.tinta[t + 1] * l, this.tinta[t + 2] * l, Math.min(0.2, v * 0.2) * d], k * 4); this.dim[k] = 0.5 + (1.8 - v) * 1.2
         // quello colorato non svanisce davanti alla telecamera: è lì che lo si vede
         if (d > 1) { this.col[k * 4 + 3] = Math.min(0.62, v * 0.75); this.dim[k] = -(0.8 + (1.8 - v) * 1.7) }
       }

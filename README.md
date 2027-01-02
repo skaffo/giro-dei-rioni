@@ -891,6 +891,9 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   non è più fissa per stagione. Una sola richiesta a Open-Meteo chiede lo spessore della neve al suolo (`snow_depth`) in
   dieci posti veri, dal lungolago alle cime; la quota è quella sopra la quale almeno tre celle su quattro hanno 5 cm di
   neve (mai sotto i 400 m). Resta tre ore in cache; senza rete resta la quota della stagione (`stagioni.ts`).
+- **Riflessi e fumo misurati**: nel cielo usato per i riflessi il disco del sole è tenuto basso (il sole sulla lamiera
+  lo dà già la luce diretta), così col sole davanti le carrozzerie lucide non si bruciano di bianco. Il fumo delle gomme
+  esce solo quando la gomma gira a vuoto davvero, più leggero; lo sbuffo dello scarico al minimo e in partenza è più raro.
 - **Davanti all'obiettivo** (`src/lente.ts`, `src/effetti.ts`): sotto la pioggia, nella vista da dietro e nelle riprese
   vicine del replay (a bordo, sulla ruota, al seguito), le gocce si posano sulla lente, deformano quello che c'è dietro e
   scivolano via, tirate in lungo quando si va forte. Col caldo vero (dai 25 °C, pieno sui 31, col sole nelle ore calde)
