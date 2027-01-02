@@ -14,6 +14,7 @@ import { impostaBanco, muoviBanco } from './nebbia'
 import { Arcobaleno } from './arcobaleno'
 import { lunaDi, soleDelGiorno, uLunaLago } from './luna'
 import { Stelle } from './stelle'
+import { GLSL_VALLE, OmbraMonti } from './ombra-monti'
 import { muoviPanni, mostraPanni } from './panni'
 import { oraDiLecco } from './giorno'
 import { minima } from './minima'
@@ -78,6 +79,8 @@ export interface Sfumature {
   bagnato?: number
   /** lampi al minuto (temporale) */
   lampi?: number
+  /** gradi dell'aria alla partenza (Open-Meteo): sotto zero, di notte e al mattino, la brina */
+  temperatura?: number
 }
 
 /** Per `imposta`: il cambio previsto (sfuma piano durante la corsa) e la variabilità dentro la stessa condizione. */
@@ -169,6 +172,8 @@ const ASPETTI: Record<Condizione, Aspetto> = {
 const SOLE_ALTO = new THREE.Color('#fff0d2'), CIELO_ALTO = new THREE.Color('#2f78c4'), CIELO_ORIZZONTE = new THREE.Color('#d9e6ee')
 interface Vivo {
   notte: number; pioggia: number; neve: number; manto: number; bagnato: number; aderenza: number; foto: number; tramonto: number
+  /** 0 … 1 la brina sui prati e sui tetti, e il ghiaccio a chiazze sulla strada in ombra */
+  brina: number
   alto: THREE.Color; orizzonte: THREE.Color; sotto: THREE.Color; nuvole: number; basse: number; medie: number; alte: number; stelle: number; luna: number; disco: number; tinta: THREE.Color
   soleC: THREE.Color; soleI: number; dir: THREE.Vector3
   emiC: THREE.Color; emiT: THREE.Color; emiI: number
@@ -176,7 +181,7 @@ interface Vivo {
   lampi: number; vento: number; deriva: THREE.Vector2; fari: number
 }
 type CampoVivo = keyof Vivo
-const CAMPI_VIVO: CampoVivo[] = ['notte', 'pioggia', 'neve', 'manto', 'bagnato', 'aderenza', 'foto', 'tramonto', 'alto', 'orizzonte', 'sotto', 'nuvole', 'basse', 'medie', 'alte', 'stelle', 'luna', 'disco', 'tinta',
+const CAMPI_VIVO: CampoVivo[] = ['notte', 'pioggia', 'neve', 'manto', 'brina', 'bagnato', 'aderenza', 'foto', 'tramonto', 'alto', 'orizzonte', 'sotto', 'nuvole', 'basse', 'medie', 'alte', 'stelle', 'luna', 'disco', 'tinta',
   'soleC', 'soleI', 'dir', 'emiC', 'emiT', 'emiI', 'env', 'sfondo', 'nebbiaC', 'nebbiaD', 'lampade', 'soglia', 'bloomI', 'lampi', 'vento', 'deriva', 'fari']
 function copiaVivo(d: Vivo, a: Vivo) { mescolaVivo(d, a, a, 0) }
 /** d = a + (b − a)·t, campo per campo (la direzione del sole resta lunga 1; la nebbia si mescola in scala logaritmica,
@@ -193,7 +198,7 @@ function mescolaVivo(d: Vivo, a: Vivo, b: Vivo, t: number) {
   if (a.nebbiaD > 0 && b.nebbiaD > 0) d.nebbiaD = Math.exp(Math.log(a.nebbiaD) + (Math.log(b.nebbiaD) - Math.log(a.nebbiaD)) * t)
 }
 const vuotoVivo = (): Vivo => ({
-  notte: 0, pioggia: 0, neve: 0, manto: 0, bagnato: 0, aderenza: 1, foto: 0, tramonto: 0,
+  notte: 0, pioggia: 0, neve: 0, manto: 0, brina: 0, bagnato: 0, aderenza: 1, foto: 0, tramonto: 0,
   alto: new THREE.Color(), orizzonte: new THREE.Color(), sotto: new THREE.Color(), nuvole: 0, basse: 0, medie: 0, alte: 0, stelle: 0, luna: 0, disco: 0, tinta: new THREE.Color(),
   soleC: new THREE.Color(), soleI: 0, dir: new THREE.Vector3(0, 1, 0), emiC: new THREE.Color(), emiT: new THREE.Color(), emiI: 0,
   env: 0, sfondo: 1, nebbiaC: new THREE.Color(), nebbiaD: 0, lampade: 0, soglia: 1, bloomI: 0, lampi: 0, vento: 0, deriva: new THREE.Vector2(), fari: 0,
@@ -217,7 +222,7 @@ type Bloom = BloomEffect
 
 // ---------------------------------------------------------------- pezzi di shader in comune
 const GLSL_RUMORE = /* glsl */`
-uniform float uBagnato; uniform float uPioggia; uniform float uNeve; uniform float uNotte; uniform float uTempo; uniform float uVento;
+uniform float uBagnato; uniform float uPioggia; uniform float uNeve; uniform float uNotte; uniform float uTempo; uniform float uVento; uniform float uBrina; uniform float uSoleB;
 varying vec3 vMeteoP; varying vec3 vMeteoN;
 float mHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float mHash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -238,7 +243,7 @@ float mOmbra(vec3 p) {
   return smoothstep(uOmbre.y, uOmbre.y + 0.09, n) * uOmbre.x;
 }`
 const OMBRA_LUCE = `#include <lights_fragment_end>
-      { float mO = mOmbra(vMeteoP); reflectedLight.directDiffuse *= 1.0 - mO; reflectedLight.directSpecular *= 1.0 - mO; reflectedLight.indirectDiffuse *= 1.0 - 0.3 * mO; reflectedLight.indirectSpecular *= 1.0 - 0.45 * mO; }`
+      { float mO = mOmbra(vMeteoP), mV = mValle(vMeteoP) * uValleK; reflectedLight.directDiffuse *= (1.0 - mO) * mV; reflectedLight.directSpecular *= (1.0 - mO) * mV; reflectedLight.indirectDiffuse *= 1.0 - 0.3 * mO; reflectedLight.indirectSpecular *= 1.0 - 0.45 * mO; }`
 
 type Tipo = 'asfalto' | 'pietra' | 'marciapiede' | 'terreno' | 'montagne' | 'tetti' | 'altre' | 'alberi' | 'muri' | 'facciate' | 'bandierine'
 
@@ -271,6 +276,12 @@ const NEVE_FRAMMENTO: Partial<Record<Tipo, string>> = {
   alberi: 'mNeve = smoothstep(0.35, 0.75, vMeteoN.y) * 0.8;',
 }
 
+/** Quanta brina prende ogni superficie (le strade no: ci passano le auto; vedi il ghiaccio nel frammento). */
+const BRINA: Partial<Record<Tipo, string>> = {
+  terreno: 'smoothstep(0.5, 0.85, vMeteoN.y)', montagne: 'smoothstep(0.6, 0.9, vMeteoN.y) * 0.75', tetti: 'smoothstep(0.3, 0.7, abs(vMeteoN.y)) * 0.9',
+  alberi: 'smoothstep(0.3, 0.8, vMeteoN.y) * 0.45', marciapiede: 'smoothstep(0.6, 0.9, vMeteoN.y) * 0.35', altre: '0.22', pietra: '0.2',
+}
+
 /** Il vento sulle chiome: raffiche che attraversano il bosco (una settantina di metri dall'una all'altra), l'albero che
  *  si piega e torna su, le foglie che tremano e si schiariscono quando passa la raffica. `alto` in metri da terra. */
 const GLSL_VENTO = /* glsl */`uniform float uTempo; uniform float uVento; uniform vec2 uVerso;
@@ -292,13 +303,16 @@ const SCHIARISCE = /* glsl */`
 function soffiaBosco(mat: THREE.MeshStandardMaterial, U: Record<string, THREE.IUniform>) {
   const prima = mat.onBeforeCompile.bind(mat), chiave = mat.customProgramCacheKey.bind(mat)
   mat.onBeforeCompile = (sh, r) => {
-    prima(sh, r); Object.assign(sh.uniforms, { uTempo: U.uTempo, uVento: U.uVento, uVerso: U.uVerso })
+    prima(sh, r); Object.assign(sh.uniforms, { uTempo: U.uTempo, uVento: U.uVento, uVerso: U.uVerso, tOmbraM: U.tOmbraM, uOmbraM: U.uOmbraM, uValleK: U.uValleK })
+    // anche i boschi vanno in ombra quando il sole è dietro i monti
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL_VALLE}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { float mV = mValle(vManP) * uValleK; reflectedLight.directDiffuse *= mV; reflectedLight.directSpecular *= mV; }`)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${GLSL_VENTO}`).replace('#include <begin_vertex>', `#include <begin_vertex>
       { float mR = mRaffica(instanceMatrix[3].xyz); transformed += mSoffio(instanceMatrix, position, max(position.y + 0.35, 0.0) * length(instanceMatrix[1].xyz), mR); ${SCHIARISCE} }`)
       // le foglie dipinte restano attaccate alla chioma che si muove
       .replace('vec4 manP = vec4(transformed, 1.0)', 'vec4 manP = vec4(position, 1.0)')
   }
-  mat.customProgramCacheKey = () => chiave() + '|vento'
+  mat.customProgramCacheKey = () => chiave() + '|vento|valle'
 }
 
 /** Aggiunge al materiale pioggia, neve e notte (le uniformi sono in comune per tutta la scena). */
@@ -329,10 +343,10 @@ function innesta(mat: THREE.MeshStandardMaterial, tipo: Tipo, U: Record<string, 
         vMeteoN = normalize(mat3(modelMatrix) * objectNormal);`)
     const neve = NEVE_FRAMMENTO[tipo]
     const bagna = tipo === 'asfalto' || tipo === 'pietra' || tipo === 'marciapiede' || tipo === 'altre'
-    let f = sh.fragmentShader.replace('#include <common>', `#include <common>\n${strada ? '#define METEO_STRADA' : ''}\n${GLSL_RUMORE}\n${GLSL_OMBRE}`)
+    let f = sh.fragmentShader.replace('#include <common>', `#include <common>\n${strada ? '#define METEO_STRADA' : ''}\n${GLSL_RUMORE}\n${GLSL_OMBRE}\n${GLSL_VALLE}`)
     if (!bandiera) f = f.replace('#include <lights_fragment_end>', OMBRA_LUCE)
     f = f.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
-      float mPozza = 0.0, mNeve = 0.0;
+      float mPozza = 0.0, mNeve = 0.0, mGhiaccio = 0.0;
       ${bagna ? `
       if (uBagnato > 0.0) {
         // pozzanghere a chiazze di qualche metro, più acqua vicino ai bordi
@@ -350,12 +364,24 @@ ${neve}
         // la coltre non è un foglio bianco: dossi e conche, azzurra dove è in ombra, più sottile a chiazze
         float mCo = mFbm(vMeteoP.xz * 0.23 + 7.0), mGr = mFbm(vMeteoP.xz * 2.1);
         mNeve *= 1.0 - 0.3 * smoothstep(0.52, 0.75, mCo) * smoothstep(0.42, 0.62, mGr);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.72, 0.79, 0.88), vec3(0.91, 0.925, 0.94), smoothstep(0.28, 0.68, mCo * 0.7 + mGr * 0.3)), mNeve); }` : ''}`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.72, 0.79, 0.88), vec3(0.91, 0.925, 0.94), smoothstep(0.28, 0.68, mCo * 0.7 + mGr * 0.3)), mNeve); }` : ''}
+      ${BRINA[tipo] ? `if (uBrina > 0.0) {
+        // la brina: un velo bianco di cristalli sulle superfici piatte, più fitto a chiazze; dove batte il sole se ne va
+        float mB = uBrina * (${BRINA[tipo]}) * (1.0 - 0.92 * uSoleB * mValle(vMeteoP)) * (0.55 + 0.6 * mFbm(vMeteoP.xz * 1.7 + 3.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.88) * (0.92 + 0.16 * mFbm(vMeteoP.xz * 9.0)), clamp(mB, 0.0, 0.82)); }` : ''}
+      ${strada ? `if (uBrina > 0.0) {
+        // sulla strada le auto tengono via la brina: resta sul bordo; all'ombra qualche chiazza di ghiaccio scuro e lucido
+        float mOm = 1.0 - mValle(vMeteoP) * uSoleB;
+        mGhiaccio = uBrina * mOm * smoothstep(0.6, 0.7, mFbm(vMeteoP.xz * 0.07 + 11.0));
+        diffuseColor.rgb *= 1.0 - 0.28 * mGhiaccio;
+        float mBordo = uBrina * mOm * smoothstep(vLarg * 0.5 - 0.9, vLarg * 0.5 - 0.15, abs(vStrada.x)) * (0.4 + 0.6 * mFbm(vMeteoP.xz * 2.3));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.78, 0.82), clamp(mBordo, 0.0, 0.7)); }` : ''}`)
     if (bagna) {
       f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, ${tipo === 'pietra' ? '0.3' : '0.24'}, uBagnato);
         roughnessFactor = mix(roughnessFactor, 0.035, mPozza);
-        roughnessFactor = mix(roughnessFactor, 0.75, mNeve);`)
+        roughnessFactor = mix(roughnessFactor, 0.75, mNeve);
+        roughnessFactor = mix(roughnessFactor, 0.12, mGhiaccio);`)
       // nelle pozzanghere l'acqua è piatta (riflessi netti) e la pioggia fa i cerchi
       f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(mix(normal, normalize(vNormal) * faceDirection, uBagnato * 0.75));
@@ -718,10 +744,17 @@ export class Meteo {
   /** chi regola i suoni del tempo (main.ts): quanto piove, quanta neve, quanto è bagnato, quanto ovatta */
   suSuono: ((s: { pioggia: number; neve: number; bagnato: number; ovatta: number }) => void) | null = null
   private readonly U = {
-    uBagnato: { value: 0 }, uPioggia: { value: 0 }, uNeve: { value: 0 }, uNotte: { value: 0 }, uTempo: { value: 0 }, uVento: { value: 0.35 },
+    uBagnato: { value: 0 }, uPioggia: { value: 0 }, uNeve: { value: 0 }, uBrina: { value: 0 }, uSoleB: { value: 0 }, uNotte: { value: 0 }, uTempo: { value: 0 }, uVento: { value: 0.35 },
     uVerso: { value: new THREE.Vector2(0.9, 0.44) }, uSbatte: { value: 0 },
     uOmbre: { value: new THREE.Vector3(0, 0.7, 0) }, uOmbraV: { value: new THREE.Vector2() }, uSoleD: { value: new THREE.Vector3(0, 1, 0) },
+    // l'ombra dei monti (ombra-monti.ts): la trama delle quote d'ombra, dove sta, e quanto rialzare la luce del sole
+    // negli shader che ce l'hanno (il sole è abbassato per tutti dove sta la telecamera)
+    tOmbraM: { value: new THREE.DataTexture(new Uint16Array([0]), 1, 1, THREE.RedFormat, THREE.HalfFloatType) as THREE.Texture }, uOmbraM: { value: new THREE.Vector4() }, uValleK: { value: 1 },
   }
+  /** l'ombra dei monti veri, appena il rilievo c'è */
+  private ombraMonti: OmbraMonti | null | undefined
+  /** quanto sole arriva dove sta l'auto (ammorbidito) */
+  private soleQui = 1
   private leggero: boolean
   /** qualità minima: niente ombre delle nuvole */
   private minima = false
@@ -888,7 +921,7 @@ export class Meteo {
     const a = ASPETTI[c], o = this.originale, bassa = this.scena.q.nome === 'bassa'
     const v: Vivo = {
       notte: a.notte, pioggia: a.pioggia ? 1 : 0, neve: a.neve ? 1 : 0, manto: a.neve ? 1 : 0, bagnato: a.bagnato, aderenza: a.aderenza,
-      foto: a.foto ? 1 : 0, tramonto: c === 'tramonto' ? 1 : 0,
+      foto: a.foto ? 1 : 0, tramonto: c === 'tramonto' ? 1 : 0, brina: 0,
       alto: new THREE.Color(a.cielo.alto), orizzonte: new THREE.Color(a.cielo.orizzonte), sotto: new THREE.Color(a.cielo.sotto),
       nuvole: a.cielo.nuvole, basse: a.cielo.nuvole, medie: c === 'tramonto' ? 0.3 : c === 'sole' ? 0.12 : 0, alte: c === 'tramonto' ? 0.5 : c === 'sole' ? 0.3 : 0,
       stelle: a.cielo.stelle, luna: a.cielo.luna, disco: a.cielo.sole ? 1 : 0, tinta: new THREE.Color(a.cielo.sole ?? '#000'),
@@ -968,6 +1001,15 @@ export class Meteo {
     }
     if (sf.bagnato !== undefined && !piove && !nevica) { v.bagnato = fra(sf.bagnato, 0, 1); v.aderenza = 1 - 0.15 * v.bagnato }
     if (sf.lampi !== undefined) v.lampi = Math.max(0, sf.lampi)
+    // la brina: si posa nelle notti serene e fredde (da +1,5 °C in giù l'erba è già sotto zero; piena sotto i −2,5) e
+    // resta fino a tarda mattina; col gelo vero resta tutto il giorno all'ombra. Col sole si scioglie prima dove batte
+    // (negli shader: dove non c'è l'ombra dei monti). Sulla strada in ombra qualche chiazza di ghiaccio: un po' meno presa
+    if (sf.temperatura !== undefined && !piove && !nevica) {
+      const t = sf.temperatura, [hh, mm] = oraDiLecco(), ore = hh + mm / 60
+      const scioglie = v.notte > 0.5 || ore < 7 ? 0 : rampa(ore, 9.5, 12.5) * (t < -3 ? 0.45 : 1)
+      v.brina = rampa(1.5 - t, 0, 4) * (1 - scioglie)
+      v.aderenza *= 1 - 0.06 * v.brina
+    }
   }
 
   /**
@@ -1008,7 +1050,8 @@ export class Meteo {
     const o = this.originale, s = this.scena
     fondoStrada.aderenza = v.aderenza
     this.U.uBagnato.value = v.bagnato; this.U.uPioggia.value = Math.min(1, v.pioggia)
-    this.U.uNeve.value = v.manto; this.U.uNotte.value = v.notte; this.U.uVento.value = v.vento
+    this.U.uNeve.value = v.manto; this.U.uNotte.value = v.notte; this.U.uVento.value = v.vento; this.U.uBrina.value = v.brina
+    this.U.uSoleB.value = (1 - v.notte) * rampa(v.dir.y, 0.03, 0.2)
     if (v.deriva.lengthSq() > 0.01) this.U.uVerso.value.copy(v.deriva).normalize()
     s.festa.uAria.value.copy(this.U.uVerso.value).multiplyScalar(0.45 + 1.7 * v.vento)
     s.soffio(v.vento)
@@ -1163,6 +1206,31 @@ export class Meteo {
   /** 0 … 1: quanto la luna è fuori dai monti, visto da dove sta la telecamera (per la scia sul lago) */
   private lunaVista = 1
   private tMonti = 0
+  /** Il sole dietro i monti: aggiorna la griglia delle ombre e abbassa il sole per tutto quello che non ha lo shader
+   *  (le auto, la gente), quanto vale dove sta la propria auto. */
+  private ombraDeiMonti(dt: number, camera: THREE.PerspectiveCamera, auto: InPista[]) {
+    if (this.ombraMonti === undefined) {
+      const alt = this.sc.getObjectByName('montagne')?.userData.altezza as ((x: number, z: number) => number) | undefined
+      if (!alt || this.minima) this.ombraMonti = null
+      else {
+        const T = this.scena.pista.dati.terreno, p = this.scena.pista
+        this.ombraMonti = new OmbraMonti(T.x0 + (T.nx - 1) * T.cella / 2, T.z0 + (T.nz - 1) * T.cella / 2, alt, (x, z) => p.quotaTerreno(x, z))
+        this.U.tOmbraM.value = this.ombraMonti.trama; this.U.uOmbraM.value = this.ombraMonti.dove
+      }
+    }
+    const o = this.ombraMonti
+    if (!o) return
+    const d = this.scena.dirSole, giorno = 1 - this.v.notte
+    if (giorno < 0.05) { o.dove.w = 0; this.soleQui = 1; this.U.uValleK.value = 1; return }
+    o.aggiorna(d)
+    const qui = auto.find((c) => c.mio)?.modello.gruppo.position ?? camera.position
+    const luce = o.luce(qui.x, qui.y + 1, qui.z)
+    this.soleQui += (luce - this.soleQui) * Math.min(1, dt * 1.5)
+    const k = Math.max(0.1, this.soleQui)
+    this.U.uValleK.value = 1 / k
+    this.scena.sole.intensity = (this.esce > 0 ? this.scena.sole.intensity : this.v.soleI) * k
+  }
+
   /** La luna è dietro un monte? Si guarda il rilievo vero nella sua direzione, fino a 18 km. */
   private dietroMonti(cam: THREE.Vector3) {
     const d = this.matCielo.uniforms.uDirLuna.value as THREE.Vector3, h = Math.hypot(d.x, d.z)
@@ -1264,6 +1332,7 @@ export class Meteo {
     }
     if (this.esce > 0) (this.sc.fog as THREE.FogExp2).density = this.foschia * THREE.MathUtils.lerp(1, 0.06, this.esce * THREE.MathUtils.smoothstep(camera.position.y, this.cimaBanco - 12, this.cimaBanco + 40))
     this.matCielo.uniforms.uTempo.value += dt
+    this.ombraDeiMonti(dt, camera, auto) // dopo il mare di nebbia, che scrive anche lui il sole
 
     // il cielo disegnato (ma nel menu c'è la foto vera sullo sfondo); Sky.js serve solo ai riflessi
     const sfondo = !!this.sc.background
