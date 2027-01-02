@@ -1,15 +1,20 @@
 // Le gallerie vere della strada (OpenStreetMap, tratti «tunnel» e «covered»: scripts/piste-rioni.py le segna metro per
-// metro). Fatte come quelle delle statali e superstrade italiane: la volta a ferro di cavallo in calcestruzzo, le pareti
-// chiare fino a tre metri (si vedono meglio col poco di luce), i marciapiedi di servizio, le file di lampade in alto, più
-// fitte vicino agli imbocchi (l'occhio si abitua al buio), le nicchie con il telefono SOS, i ventilatori sotto la volta
-// nelle gallerie lunghe, e all'imbocco il muro di testa col cartello blu: nome e lunghezza.
+// metro). Fatte come quelle della SS36 fra Lecco e Mandello, guardate sulle foto vere di Mapillary (San Martino, Borbino,
+// Conca): le gallerie scavate hanno la volta a ferro di cavallo in calcestruzzo spruzzato, grigio scuro, grezzo, con le
+// colature d'acqua e il nero dei gas; quelle artificiali corte (la Conca) il calcestruzzo liscio dei casseri, a pannelli.
+// Le lampade LED bianche in due file sulla volta, più fitte vicino agli imbocchi (l'occhio si abitua al buio), con la loro
+// chiazza di luce sull'asfalto; i catarifrangenti arancioni sulle pareti ogni 25 m, i segnali verdi di corsia e le
+// indicazioni luminose delle uscite d'emergenza, le nicchie con il telefono SOS, i ventilatori sotto la volta nelle
+// gallerie lunghe, i marciapiedi di servizio col gradino, e all'imbocco il muro di testa col cartello blu: nome e lunghezza.
 // Il tubo ha le facce solo verso dentro: da fuori (vista dall'alto, elicottero) si vede l'auto attraverso la montagna.
 
 import * as THREE from 'three'
 import type { Pista } from './pista'
 
 const ALTA = 6.8, SPALLA = 2.6, MARCIAPIEDE = 1.1, GRADINO = 0.18
-const MURO = new THREE.Color('#d9d6cc'), VOLTA = new THREE.Color('#5d5c58'), PIEDE = new THREE.Color('#77766f')
+const MURO = new THREE.Color('#8e8b83'), VOLTA = new THREE.Color('#595853'), PIEDE = new THREE.Color('#6c6b66')
+/** sotto questa lunghezza una galleria è artificiale (scatolare di calcestruzzo liscio, come la Conca ad Abbadia) */
+const ARTIFICIALE = 300
 
 interface Tratto { a: number; b: number; nome: string }
 
@@ -53,6 +58,75 @@ function tramaSos() {
   return t
 }
 
+/** Il calcestruzzo della galleria, nello shader: macchie larghe, grana fine, colature d'acqua dalla volta e il nero dei
+ *  gas in alto. `liscio`: quello delle gallerie artificiali, fatto nei casseri (pannelli con le giunte, poche macchie). */
+function superficie(liscio: boolean) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: liscio ? 0.82 : 0.95, metalness: 0, envMapIntensity: 0.35 })
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGall;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGall = (modelMatrix * vec4(position, 1.0)).xyz;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vGall;
+      float gH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float gN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(gH(i), gH(i + vec3(1, 0, 0)), f.x), mix(gH(i + vec3(0, 1, 0)), gH(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(gH(i + vec3(0, 0, 1)), gH(i + vec3(1, 0, 1)), f.x), mix(gH(i + vec3(0, 1, 1)), gH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        vec3 p = vGall; float lungo = p.x * 0.7 + p.z * 0.7;
+        float larghe = gN(p * 0.35) * 0.6 + gN(p * 1.3) * 0.4, grana = gN(p * 9.0) * 0.6 + gN(p * 31.0) * 0.4;
+        ${liscio
+          ? `float k = 0.93 + 0.1 * larghe + 0.05 * grana;
+        // i pannelli dei casseri: una riga scura ogni 1,5 m in alto e una ogni 2,5 m in lungo
+        k *= 1.0 - 0.12 * smoothstep(0.96, 1.0, abs(fract(p.y / 1.5) - 0.5) * 2.0);
+        k *= 1.0 - 0.1 * step(0.985, fract(lungo / 2.5));`
+          : `float k = 0.78 + 0.34 * larghe + 0.14 * grana;
+        // le colature: righe verticali più scure, lunghe, che partono dall'alto
+        float col = smoothstep(0.62, 0.8, gN(vec3(lungo * 1.7, p.y * 0.18, 0.0))) * smoothstep(0.55, 0.75, gN(vec3(lungo * 0.21, 3.0, p.y * 0.05)));
+        k *= 1.0 - 0.32 * col;
+        // la ruggine dell'acqua ferrosa, qua e là
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 0.94, 0.8), smoothstep(0.7, 0.9, gN(p * 0.5 + 7.0)) * 0.6);`}
+        diffuseColor.rgb *= k;
+      }`)
+  }
+  m.customProgramCacheKey = () => liscio ? 'galleria-liscia' : 'galleria-grezza'
+  return m
+}
+
+/** La chiazza di luce di una coppia di lampade: più chiara al centro, sfumata verso i bordi e in lungo. */
+function tramaChiazza() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128
+  const x = c.getContext('2d')!, d = x.createImageData(64, 128)
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) {
+    const u = (i / 63) * 2 - 1, v = (j / 127) * 2 - 1, a = Math.exp(-u * u * 1.6) * Math.exp(-v * v * 2.6) * (1 - Math.abs(v) ** 6)
+    const o = (j * 64 + i) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = 255; d.data[o + 3] = Math.round(255 * a)
+  }
+  x.putImageData(d, 0, 0)
+  const t = new THREE.CanvasTexture(c); return t
+}
+
+/** Il segnale di corsia: freccia verde verso il basso su fondo nero (la corsia è aperta). */
+function tramaCorsia() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64
+  const x = c.getContext('2d')!
+  x.fillStyle = '#0b0d0c'; x.fillRect(0, 0, 64, 64)
+  x.fillStyle = '#3dff7a'; x.beginPath(); x.moveTo(24, 10); x.lineTo(40, 10); x.lineTo(40, 34); x.lineTo(52, 34); x.lineTo(32, 56); x.lineTo(12, 34); x.lineTo(24, 34); x.closePath(); x.fill()
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
+}
+
+/** L'indicazione d'emergenza: l'omino che corre verso la porta, bianco su verde, e la freccia. */
+function tramaUscita() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64
+  const x = c.getContext('2d')!
+  x.fillStyle = '#0a8a3e'; x.fillRect(0, 0, 128, 64)
+  x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 6
+  x.beginPath(); x.arc(30, 14, 6, 0, Math.PI * 2); x.fill()
+  x.beginPath(); x.moveTo(28, 22); x.lineTo(22, 40); x.moveTo(27, 26); x.lineTo(40, 32); x.moveTo(27, 26); x.lineTo(16, 30); x.moveTo(22, 40); x.lineTo(34, 54); x.moveTo(22, 40); x.lineTo(12, 54); x.stroke()
+  x.fillRect(48, 10, 16, 44)
+  x.beginPath(); x.moveTo(74, 22); x.lineTo(98, 22); x.lineTo(98, 12); x.lineTo(118, 32); x.lineTo(98, 52); x.lineTo(98, 42); x.lineTo(74, 42); x.closePath(); x.fill()
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
+}
+
 export class Gallerie {
   readonly gruppo = new THREE.Group()
   private tratti: Tratto[]
@@ -63,13 +137,15 @@ export class Gallerie {
     this.tratti = pista.gallerie.map(([a, b]) => ({ a, b, nome: nomeA(pista, (a + b) / 2) }))
     this.gruppo.name = 'gallerie'
     if (!this.tratti.length) return
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.5 })
-    const luce = new THREE.MeshBasicMaterial({ color: '#efe6d6' })
+    const mat = superficie(false), liscio = superficie(true)
+    // i LED delle gallerie: bianchi freddi, tanto chiari da abbagliare un poco (il bloom li allarga come nelle foto)
+    const luce = new THREE.MeshBasicMaterial({ color: new THREE.Color('#eef4ff').multiplyScalar(3.2), toneMapped: false })
     const lampade: THREE.Matrix4[] = [], sos: THREE.Matrix4[] = [], ventole: THREE.Matrix4[] = []
+    const chiazze: THREE.Matrix4[] = [], occhi: THREE.Matrix4[] = [], corsie: THREE.Matrix4[] = [], uscite: THREE.Matrix4[] = []
     for (const t of this.tratti) {
-      const m = this.tubo(t, mat)
+      const m = this.tubo(t, t.b - t.a < ARTIFICIALE ? liscio : mat)
       this.gruppo.add(m)
-      this.arredi(t, lampade, sos, ventole, leggera)
+      this.arredi(t, lampade, sos, ventole, leggera, chiazze, occhi, corsie, uscite)
       if (t.a > 3) this.gruppo.add(this.testa(t, t.a, -1))
       if (t.b < pista.lunghezza - 3) this.gruppo.add(this.testa(t, t.b, 1))
     }
@@ -79,7 +155,14 @@ export class Gallerie {
       elenco.forEach((x, i) => im.setMatrixAt(i, x)); im.name = nome; im.frustumCulled = false
       this.gruppo.add(im)
     }
-    istanze(new THREE.BoxGeometry(0.34, 0.12, 1.5), luce, lampade, 'lampade-galleria')
+    istanze(new THREE.BoxGeometry(0.42, 0.1, 0.62), luce, lampade, 'lampade-galleria')
+    // la luce delle lampade sull'asfalto: una chiazza morbida sotto ogni coppia, che si somma a quello che c'è
+    const chiazza = new THREE.MeshBasicMaterial({ map: tramaChiazza(), color: new THREE.Color('#dfe8f5').multiplyScalar(0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false })
+    istanze(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), chiazza, chiazze, 'chiazze-galleria')
+    // i catarifrangenti arancioni: brillano quando li prendono i fari, cioè quasi sempre (una luce propria, smorzata)
+    istanze(new THREE.PlaneGeometry(0.1, 0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a1c').multiplyScalar(1.6), toneMapped: false }), occhi, 'catarifrangenti-galleria')
+    istanze(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: tramaCorsia(), toneMapped: false }), corsie, 'corsie-galleria')
+    istanze(new THREE.PlaneGeometry(0.8, 0.4), new THREE.MeshBasicMaterial({ map: tramaUscita(), toneMapped: false }), uscite, 'uscite-galleria')
     istanze(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: tramaSos(), toneMapped: false }), sos, 'sos-galleria')
     const ventola = new THREE.CylinderGeometry(0.55, 0.55, 3.2, 14, 1, false).rotateX(Math.PI / 2)
     istanze(ventola, new THREE.MeshStandardMaterial({ color: '#8d9298', roughness: 0.5, metalness: 0.6 }), ventole, 'ventole-galleria')
@@ -103,7 +186,7 @@ export class Gallerie {
     idx.forEach((i, r) => {
       const prof = this.profilo(P.W[i]), rx = -P.TZ[i], rz = P.TX[i]
       // una giunta scura ogni 12,5 m (i conci della volta): si sente la velocità
-      const giunta = Math.floor(P.S[i] / 12.5) !== Math.floor((P.S[Math.max(0, i - 1)]) / 12.5) ? 0.78 : 1
+      const giunta = Math.floor(P.S[i] / 12.5) !== Math.floor((P.S[Math.max(0, i - 1)]) / 12.5) ? 0.82 : 1
       const macchia = 0.9 + 0.1 * Math.sin(P.S[i] * 0.071) * Math.sin(P.S[i] * 0.013 + 1.7)
       for (const [u, v] of prof) {
         pos.push(P.X[i] + rx * u, P.Y[i] + v, P.Z[i] + rz * u)
@@ -126,7 +209,8 @@ export class Gallerie {
     return m
   }
 
-  private arredi(t: Tratto, lampade: THREE.Matrix4[], sos: THREE.Matrix4[], ventole: THREE.Matrix4[], leggera: boolean) {
+  private arredi(t: Tratto, lampade: THREE.Matrix4[], sos: THREE.Matrix4[], ventole: THREE.Matrix4[], leggera: boolean,
+    chiazze: THREE.Matrix4[], occhi: THREE.Matrix4[], corsie: THREE.Matrix4[], uscite: THREE.Matrix4[]) {
     const P = this.pista, q = new THREE.Quaternion(), su = new THREE.Vector3(0, 1, 0), o = new THREE.Object3D()
     const posa = (s: number, u: number, v: number, giro = 0, inclina = 0) => {
       const a = P.a(s), w = a.w / 2 + MARCIAPIEDE
@@ -141,9 +225,21 @@ export class Gallerie {
     for (let s = t.a + 3; s < t.b - 2;) {
       const a = P.a(s), h = a.w / 2 + MARCIAPIEDE, θ = 1.02 // dove stanno sulla volta
       for (const lato of [-1, 1]) lampade.push(posa(s, lato * h * Math.cos(θ) * 0.98, SPALLA + (ALTA - SPALLA) * Math.sin(θ) - 0.08, 0, lato * (Math.PI / 2 - θ)))
-      const bordo = Math.min(s - t.a, t.b - s)
-      s += bordo < 120 && L > 200 ? (leggera ? 6 : 4) : (leggera ? 18 : 12)
+      const bordo = Math.min(s - t.a, t.b - s), passo = bordo < 120 && L > 200 ? (leggera ? 6 : 4) : (leggera ? 18 : 12)
+      // la chiazza sull'asfalto: larga quanto la carreggiata, lunga quanto il passo (vicino agli imbocchi si fondono)
+      const m = posa(s, 0, 0.03); m.multiply(new THREE.Matrix4().makeScale(a.w + 1.4, 1, Math.min(8, passo * 0.6 + 1.5)))
+      chiazze.push(m)
+      s += passo
     }
+    // i catarifrangenti arancioni sulle due pareti, a un metro da terra, ogni 25 m (nelle foto della Conca si vedono in fila)
+    for (let s = t.a + 8; s < t.b - 4; s += 25) {
+      const h = P.a(s).w / 2 + MARCIAPIEDE - 0.02
+      for (const lato of [-1, 1]) occhi.push(posa(s, lato * h, 1.0, lato * -Math.PI / 2))
+    }
+    // i segnali di corsia: una freccia verde sopra ogni corsia, appena dentro e poi ogni 400 m, nelle gallerie lunghe
+    if (L > 800) for (let s = t.a + 40; s < t.b - 60; s += 400) for (const u of [-1.9, 1.9]) corsie.push(posa(s, u, ALTA - 0.5, Math.PI))
+    // le indicazioni luminose delle uscite d'emergenza, basse sulla parete di destra, ogni 100 m (gallerie oltre 500 m)
+    if (L > 500) for (let s = t.a + 50; s < t.b - 30; s += 100) uscite.push(posa(s, P.a(s).w / 2 + MARCIAPIEDE - 0.02, 1.15, -Math.PI / 2))
     // telefono SOS ogni 150 m, a destra, all'altezza degli occhi
     if (L > 250) for (let s = t.a + 75; s < t.b - 40; s += 150) sos.push(posa(s, P.a(s).w / 2 + MARCIAPIEDE - 0.02, 1.9, -Math.PI / 2))
     // ventilatori a coppie sotto la volta, nelle gallerie lunghe, a 150 m dagli imbocchi e poi ogni 400 m
@@ -191,8 +287,8 @@ export class Gallerie {
       const v = this.base[i] * (1 - quanto * this.dentro)
       scrivi(v); this.scritto[i] = v
     })
-    if (!this.lampadine && this.tratti.length) { this.lampadine = new THREE.HemisphereLight('#fff2dc', '#4a4640', 0); scena.add(this.lampadine) }
-    if (this.lampadine) { this.lampadine.intensity = 1.35 * this.dentro; this.lampadine.visible = this.dentro > 0.01 }
+    if (!this.lampadine && this.tratti.length) { this.lampadine = new THREE.HemisphereLight('#eef3fb', '#3c3a36', 0); scena.add(this.lampadine) }
+    if (this.lampadine) { this.lampadine.intensity = 1.05 * this.dentro; this.lampadine.visible = this.dentro > 0.01 }
   }
 
   /** Quanto è dentro la camera (0–1), ammorbidito: la luce non scatta all'imbocco. */
