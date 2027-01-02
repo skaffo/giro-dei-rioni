@@ -204,6 +204,7 @@ export function creaMonti(monti: Monti, pista: Pista, t: Tavolozza, qualita: str
   const m = new THREE.Mesh(geo, mat)
   m.name = 'montagne' // i nomi servono a meteo.ts
   m.userData.altezza = altezza // lago.ts ci appoggia le luci dei paesi
-  m.userData.paesi = (raggio: number) => { u.uQuota.value.set(neve, raggio, 0); u.uDove.value.y = 1 } // fin lì le case ci sono davvero (paesi.ts)
+  m.userData.paesi = (raggio: number) => { u.uQuota.value.y = raggio; u.uDove.value.y = 1 } // fin lì le case ci sono davvero (paesi.ts)
+  m.userData.neve = (quota: number) => { u.uQuota.value.x = quota } // la neve vera di adesso (neve-vera.ts)
   return m
 }

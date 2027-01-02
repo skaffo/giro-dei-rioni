@@ -796,9 +796,10 @@ export class Meteo {
     this.cielo.frustumCulled = false; this.cielo.renderOrder = -1000; this.cielo.visible = false
     this.sc.add(this.cielo)
     this.stelle = new Stelle(this.sc, q.pixel)
-    // quante stelle lascia vedere il cielo di qui: in città poche (le luci), in montagna molte
+    // quante stelle lascia vedere il cielo di qui (la magnitudine più debole a occhio nudo, scala di Bortle): in riva al
+    // lago, in città, circa 4,7 (classe 7); sopra i 1100 m, lontano dalle luci (Morterone, Resinelli), circa 6,2 (classe 3)
     const quota = scena.pista.Y.reduce((a, b) => a + b, 0) / scena.pista.Y.length
-    this.limiteStelle = 4.3 + 1.4 * THREE.MathUtils.clamp((quota - 250) / 900, 0, 1)
+    this.limiteStelle = 4.7 + 1.5 * THREE.MathUtils.clamp((quota - 250) / 900, 0, 1)
 
     this.nGocce = q.nome === 'alta' && !this.leggero ? 7600 : q.nome === 'media' && !this.leggero ? 5200 : 3400
     this.pioggia = new Precipitazione(this.nGocce)
@@ -1225,7 +1226,9 @@ export class Meteo {
       const cm = this.matCielo.uniforms, dl = cm.uDirLuna.value as THREE.Vector3
       // la luna alta e piena schiarisce il cielo e spegne le stelle più deboli; la foschia anche
       const luna = cm.uLuna.value * cm.uPiena.value * THREE.MathUtils.smoothstep(dl.y, -0.02, 0.2)
-      const limite = this.limiteStelle - 1.6 * luna - Math.min(2, this.v.nebbiaD * 4000)
+      // la foschia leggera di ogni notte (densità 0,0004: qualche km di visibilità in orizzontale) in alto quasi non toglie
+      // stelle; la foschia vera (sotto i 3 km) sì, e nella nebbia non se ne vede nessuna
+      const limite = this.limiteStelle - 1.6 * luna - Math.min(3, Math.max(0, this.v.nebbiaD - 0.0006) * 2500)
       this.stelle.aggiorna(dt, camera, cm.uStelle.value * (1 - 0.92 * cm.uNuvole.value) * (this.cielo.visible ? 1 : 0), limite)
     }
     this.arco?.aggiorna(dt, camera, this.scena.dirSole, this.arcoQuanto)
