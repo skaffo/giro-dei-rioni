@@ -227,6 +227,18 @@ float mRumore(vec2 p) {
 }
 float mFbm(vec2 p) { return 0.5 * mRumore(p) + 0.3 * mRumore(p * 2.13 + 3.1) + 0.2 * mRumore(p * 4.37 + 7.7); }
 `
+/** Le ombre dei cumuli sul terreno: uno strato di nuvole verso i 1500 m, che il vento porta (uOmbraV, in metri), visto
+ *  dal sole: il punto in ombra è quello sotto la nuvola lungo la direzione del sole. Tolgono la luce del sole e un po'
+ *  di quella del cielo (la nuvola ne copre una parte). */
+const GLSL_OMBRE = /* glsl */`uniform vec3 uOmbre; uniform vec2 uOmbraV; uniform vec3 uSoleD;
+float mOmbra(vec3 p) {
+  if (uOmbre.x <= 0.0) return 0.0;
+  vec2 q = (p.xz + uSoleD.xz / max(uSoleD.y, 0.2) * max(1500.0 - p.y, 150.0) - uOmbraV) * 0.0008;
+  float n = 0.55 * mRumore(q) + 0.3 * mRumore(q * 2.3 + 5.2) + 0.15 * mRumore(q * 5.1 + 1.7);
+  return smoothstep(uOmbre.y, uOmbre.y + 0.09, n) * uOmbre.x;
+}`
+const OMBRA_LUCE = `#include <lights_fragment_end>
+      { float mO = mOmbra(vMeteoP); reflectedLight.directDiffuse *= 1.0 - mO; reflectedLight.directSpecular *= 1.0 - mO; reflectedLight.indirectDiffuse *= 1.0 - 0.3 * mO; reflectedLight.indirectSpecular *= 1.0 - 0.45 * mO; }`
 
 type Tipo = 'asfalto' | 'pietra' | 'marciapiede' | 'terreno' | 'montagne' | 'tetti' | 'altre' | 'alberi' | 'muri' | 'facciate' | 'bandierine'
 
@@ -317,7 +329,8 @@ function innesta(mat: THREE.MeshStandardMaterial, tipo: Tipo, U: Record<string, 
         vMeteoN = normalize(mat3(modelMatrix) * objectNormal);`)
     const neve = NEVE_FRAMMENTO[tipo]
     const bagna = tipo === 'asfalto' || tipo === 'pietra' || tipo === 'marciapiede' || tipo === 'altre'
-    let f = sh.fragmentShader.replace('#include <common>', `#include <common>\n${strada ? '#define METEO_STRADA' : ''}\n${GLSL_RUMORE}`)
+    let f = sh.fragmentShader.replace('#include <common>', `#include <common>\n${strada ? '#define METEO_STRADA' : ''}\n${GLSL_RUMORE}\n${GLSL_OMBRE}`)
+    if (!bandiera) f = f.replace('#include <lights_fragment_end>', OMBRA_LUCE)
     f = f.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
       float mPozza = 0.0, mNeve = 0.0;
       ${bagna ? `
@@ -707,8 +720,11 @@ export class Meteo {
   private readonly U = {
     uBagnato: { value: 0 }, uPioggia: { value: 0 }, uNeve: { value: 0 }, uNotte: { value: 0 }, uTempo: { value: 0 }, uVento: { value: 0.35 },
     uVerso: { value: new THREE.Vector2(0.9, 0.44) }, uSbatte: { value: 0 },
+    uOmbre: { value: new THREE.Vector3(0, 0.7, 0) }, uOmbraV: { value: new THREE.Vector2() }, uSoleD: { value: new THREE.Vector3(0, 1, 0) },
   }
   private leggero: boolean
+  /** qualità minima: niente ombre delle nuvole */
+  private minima = false
   private sc: THREE.Scene
   private sky: Sky | null = null
   private emi: THREE.HemisphereLight | null = null
@@ -748,6 +764,7 @@ export class Meteo {
     if (!q.minima) { this.arco = new Arcobaleno(this.sc); this.arco.prepara(renderer, this.sc) }
     this.bassa_ = Math.min(...scena.pista.Y); this.alta = Math.max(...scena.pista.Y)
     this.leggero = q.nome === 'bassa' || matchMedia('(pointer: coarse)').matches
+    this.minima = q.nome === 'bassa'
     this.pmrem = new THREE.PMREMGenerator(renderer)
     for (const p of effetti?.composer.passes ?? []) {
       const e = (p as { effects?: unknown[] }).effects
@@ -998,6 +1015,10 @@ export class Meteo {
 
     // sole (o luna) e luce del cielo
     s.sole.color.copy(v.soleC); s.sole.intensity = v.soleI; s.dirSole.copy(v.dir)
+    // le ombre delle nuvole: solo col sole (sereno o tramonto), tante quanti i cumuli; col cielo tutto coperto non
+    // c'è più sole che faccia ombre nette
+    const ombre = !this.minima && (c === 'sole' || c === 'tramonto') ? 0.85 * (1 - v.notte) * rampa(v.basse, 0.02, 0.15) * (1 - rampa(v.basse, 0.82, 0.98)) * rampa(v.dir.y, 0.03, 0.12) : 0
+    this.U.uOmbre.value.set(ombre, THREE.MathUtils.lerp(0.74, 0.34, Math.min(1, v.basse)), 0); this.U.uSoleD.value.copy(v.dir)
     if (this.emi) { this.emi.color.copy(v.emiC); this.emi.groundColor.copy(v.emiT); this.emi.intensity = v.emiI }
     const fog = this.sc.fog as THREE.FogExp2
     fog.color.copy(v.nebbiaC); fog.density = this.foschia = v.nebbiaD
@@ -1218,6 +1239,8 @@ export class Meteo {
       this.applica(this.ora, c)
     }
     const a = this.v
+    // le nuvole vanno col vento, più veloci in quota (come nel cielo)
+    this.U.uOmbraV.value.addScaledVector(this.v.deriva.lengthSq() > 0.01 ? this.v.deriva : this.U.uVerso.value, dt * 1.3)
     this.U.uTempo.value += dt; this.U.uSbatte.value += dt * (3 + a.vento * 4); muoviBanco(dt)
     muoviPanni(dt, a.vento)
     if ((this.tLuna += dt) > 30) this.mettiLuna()
