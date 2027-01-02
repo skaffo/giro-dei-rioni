@@ -1157,8 +1157,6 @@ export class Meteo {
     pm.uAlfa.value = (nev ? 0.85 : 0.62) * Math.min(1.15, 0.45 + 0.55 * k) * rampa(Math.abs(quota - 0.5), 0, 0.25)
 
     s.particelle.luce = THREE.MathUtils.lerp(1, 0.22, buio)
-    // segni delle gomme: chiari sulla neve
-    s.coloreSegni(THREE.MathUtils.lerp(0.045, 0.55, v.manto), THREE.MathUtils.lerp(0.042, 0.59, v.manto), THREE.MathUtils.lerp(0.04, 0.64, v.manto))
 
     if (this.bloom) { this.bloom.luminanceMaterial.threshold = v.soglia; this.bloom.intensity = v.bloomI }
     if (!(v.pioggia >= 0.3 && !this.leggero && this.scena.q.nome === 'alta')) this.togliGocce()

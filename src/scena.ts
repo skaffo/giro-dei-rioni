@@ -119,6 +119,7 @@ export class Scena {
   /** curve strette segnate con frecce e cartelli (curve.ts) */
   curve!: Curva[]
   private segni!: Segni
+  private tracce!: Tracce
   /** com'è l'asfalto punto per punto: vie, curve, frenate, conche */
   fondo!: Fondo
   particelle!: Particelle
@@ -278,6 +279,7 @@ export class Scena {
         // le lucciole nelle sere di fine maggio, giugno e inizio luglio (lucciole.ts)
         if (!q.minima && luccioleFuori()) this.lucciole = new Lucciole(sc, pista, (x, z) => this.suolo.verde(x, z), bordiDi(pista).paese, this.festa, q.nome === 'bassa' ? 70 : 180, q.pixel)
         this.segni = new Segni(sc, this.q.nome === 'bassa' ? 2400 : 6000)
+        this.tracce = new Tracce(sc, this.q.nome === 'bassa' ? 5000 : 16000)
         this.particelle = new Particelle(sc)
       }],
     ]
@@ -323,10 +325,23 @@ export class Scena {
     return this.suolo.uso(a.x - a.tz * o, a.z + a.tx * o) !== 'r'
   }
 
-  segno(x: number, y: number, z: number, ruota: number, forza: number) { this.segni.aggiungi(x, y, z, ruota, forza) }
-  staccaSegni() { this.segni.stacca() }
-  /** Colore dei segni delle gomme (meteo.ts: chiari sulla neve). */
-  coloreSegni(r: number, g: number, b: number) { this.segni.colore.setRGB(r, g, b) }
+  /** Il segno nero della gomma che slitta o frena forte. Sull'asfalto bagnato quasi non resta (l'acqua tiene la gomma
+   *  fredda e lava via), sulla neve non c'è gomma che tocchi l'asfalto: lì la traccia la fanno le impronte (`impronta`). */
+  segno(x: number, y: number, z: number, ruota: number, forza: number) {
+    const neve = this.festa.uNeve.value, bagnato = this.festa.uBagnato.value
+    this.segni.aggiungi(x, y, z, ruota, neve > 0.35 ? 0 : forza * (1 - 0.85 * bagnato))
+  }
+  /** Le impronte di ogni ruota sulla neve e la scia dove le gomme spostano l'acqua (main.ts, per le auto vicine).
+   *  `slitta` allarga e scurisce l'impronta: una derapata sulla neve spazza via più neve. */
+  impronta(x: number, y: number, z: number, ruota: number, slitta: number) {
+    const neve = this.festa.uNeve.value, bagnato = this.festa.uBagnato.value
+    if (slitta < 0) this.tracce.aggiungi(x, y, z, ruota, 0, 0, 1)
+    else if (neve > 0.25) this.tracce.aggiungi(x, y, z, ruota, 2, Math.min(1, (neve - 0.25) * 2.2) * (0.75 + 0.25 * slitta), 1 + slitta * 0.8)
+    else if (bagnato > 0.35) this.tracce.aggiungi(x, y, z, ruota, 1, Math.min(1, (bagnato - 0.35) * 2) * (0.8 + 0.2 * slitta), 1.05)
+    else this.tracce.aggiungi(x, y, z, ruota, 0, 0, 1)
+  }
+  staccaSegni() { this.segni.stacca(); this.tracce.stacca() }
+  aggiornaTracce() { this.tracce?.aggiorna() }
 
   // ---------------------------------------------------------------- montagne lontane e lago
   private montagne() {
@@ -867,6 +882,73 @@ class Segni {
     P.needsUpdate = A.needsUpdate = true
     this.geo.setDrawRange(0, Math.min(this.n, this.max) * 6)
   }
+}
+
+// ---------------------------------------------------------------- impronte sulla neve e scie sul bagnato
+/** Le tracce che lascia ogni ruota, anche senza slittare: sulla neve l'impronta della gomma, neve schiacciata e sporca che
+ *  resta per tutta la gara; sull'asfalto bagnato la scia più scura dove la gomma ha spinto via l'acqua, che si richiude in
+ *  pochi secondi. Si disegnano scurendo quello che c'è sotto (moltiplicano il colore): di giorno, di notte, coi fari, sempre
+ *  giuste senza sapere la luce. */
+class Tracce {
+  private pos: Float32Array
+  private val: Float32Array
+  private geo = new THREE.BufferGeometry()
+  private n = 0
+  private ultimi: (THREE.Vector3 | null)[] = []
+  private ora = { value: 0 }
+  private t0 = performance.now()
+  constructor(scena: THREE.Scene, private max: number) {
+    this.pos = new Float32Array(max * 18); this.val = new Float32Array(max * 18)
+    const b = new Float32Array(max * 6)
+    for (let k = 0; k < max; k++) b.set([-1, 1, 1, -1, 1, -1], k * 6)
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
+    this.geo.setAttribute('val', new THREE.BufferAttribute(this.val, 3))
+    this.geo.setAttribute('bordo', new THREE.BufferAttribute(b, 1))
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
+      uniforms: { ora: this.ora },
+      vertexShader: `attribute vec3 val; attribute float bordo; varying vec3 vV; varying float vB; varying float vD;
+        void main(){ vV = val; vB = bordo; vec4 w = modelMatrix * vec4(position, 1.0); vD = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform float ora; varying vec3 vV; varying float vB; varying float vD;
+        void main(){
+          float a = vV.x, tipo = vV.z;
+          // la gomma schiaccia di più al centro del battistrada
+          a *= 0.45 + 0.55 * (1.0 - vB * vB);
+          vec3 tinta;
+          if (tipo > 1.5) tinta = vec3(0.6, 0.64, 0.72); // neve schiacciata: grigia, un po' d'acqua dentro
+          else { tinta = vec3(0.5, 0.52, 0.56); a *= 1.0 - smoothstep(1.5, 6.0, ora - vV.y); } // l'acqua torna
+          a *= 1.0 - smoothstep(110.0, 200.0, vD);
+          gl_FragColor = vec4(mix(vec3(1.0), tinta, clamp(a, 0.0, 1.0)), 1.0);
+        }`,
+    })
+    const m = new THREE.Mesh(this.geo, mat); m.frustumCulled = false; m.renderOrder = 1; m.name = 'tracce'
+    scena.add(m)
+  }
+  stacca() { this.ultimi = [] }
+  aggiungi(x: number, y: number, z: number, ruota: number, tipo: number, forza: number, largo: number) {
+    if (forza <= 0) { this.ultimi[ruota] = null; return }
+    const u = this.ultimi[ruota], v = new THREE.Vector3(x, y + 0.045, z)
+    if (!u) { this.ultimi[ruota] = v; return }
+    const dx = v.x - u.x, dz = v.z - u.z, l = Math.hypot(dx, dz)
+    // un pezzo ogni metro: le curve restano tonde, e l'anello dura di più
+    if (l < 1) return
+    this.ultimi[ruota] = v
+    if (l > 3) return
+    this.ora.value = (performance.now() - this.t0) / 1000
+    const h = 0.12 * largo, nx = (-dz / l) * h, nz = (dx / l) * h
+    const i = this.n % this.max, k = i * 18
+    this.pos.set([u.x - nx, u.y, u.z - nz, u.x + nx, u.y, u.z + nz, v.x + nx, v.y, v.z + nz,
+      u.x - nx, u.y, u.z - nz, v.x + nx, v.y, v.z + nz, v.x - nx, v.y, v.z - nz], k)
+    for (let j = 0; j < 6; j++) this.val.set([Math.min(1, forza), this.ora.value, tipo], k + j * 3)
+    this.n++
+    const P = this.geo.attributes.position as THREE.BufferAttribute, V = this.geo.attributes.val as THREE.BufferAttribute
+    P.addUpdateRange(k, 18); V.addUpdateRange(k, 18)
+    P.needsUpdate = V.needsUpdate = true
+    this.geo.setDrawRange(0, Math.min(this.n, this.max) * 6)
+  }
+  /** la scia sul bagnato svanisce anche quando nessuno passa */
+  aggiorna() { this.ora.value = (performance.now() - this.t0) / 1000 }
 }
 
 // ---------------------------------------------------------------- fumo e scintille
