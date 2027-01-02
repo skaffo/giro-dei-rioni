@@ -82,7 +82,7 @@ export function apriClassifiche(dove_: HTMLElement, subito?: 'tu') {
     const r = d.gare ?? []
     const gareHtml = r.length ? `<h4 class="cl-sez">Contro i piloti e nelle coppe</h4><ol class="cl-tempi cl-gare-pilota">${r.map((x) => {
       const g = GARE.find((y) => y.id === x.gara), coppa = x.gara.startsWith('coppa-')
-      return `<li style="--c:${g?.colore ?? ORO}"><i>${Number(x.posto)}°</i><p><b>${esc(nomeGara(x.gara))}</b><em>${coppa ? 'Coppa · ' : ''}${LIVELLI[Number(x.livello)] ?? ''} · ${esc(AUTO[x.auto as Forma]?.nome ?? x.auto)} · punti</em></p><span>${Number(x.punti)}</span></li>`
+      return `<li class="${Number(x.posto) === 1 ? 'primo' : ''}" style="--c:${g?.colore ?? ORO}"><i>${Number(x.posto)}°</i><p><b>${esc(nomeGara(x.gara))}</b><em>${coppa ? 'Coppa · ' : ''}${LIVELLI[Number(x.livello)] ?? ''} · ${esc(AUTO[x.auto as Forma]?.nome ?? x.auto)} · punti</em></p><span>${Number(x.punti)}</span></li>`
     }).join('')}</ol><p class="cl-nota">Di ogni gara conta il risultato migliore: posto × livello (Esperto vale il triplo di Facile), le coppe tre volte tanto.</p>` : ''
     return `<div class="cl-una sola">${capo}${conti}${tempiHtml}${gareHtml}</div>`
   }
