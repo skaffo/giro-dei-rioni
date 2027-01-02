@@ -7,9 +7,31 @@ import type { Pista } from './pista'
 
 // gli stessi di scripts/monti.mjs: Lecco e, per le prove del rally lassù, la Valsassina (campo «monti» della pista)
 const ZONE: Record<string, number[]> = { '': [45.852, 9.405], valsassina: [45.99, 9.41] }, LATO = 34000, M = 1024
+/** il rilievo largo (scripts/monti-largo.py): 80 km, oltre il bordo dei monti fini, fino alla pianura e alla Valtellina */
+const LARGO = { centro: [45.92, 9.4], lato: 80000 }
 
-export interface Monti { quote: Float32Array; normali: THREE.Texture; colori: THREE.Texture; centro: number[] }
+interface Rilievo { quote: Float32Array; normali: THREE.Texture; colori: THREE.Texture }
+export interface Monti extends Rilievo { centro: number[]; largo: Rilievo | null }
 const pronti = new Map<string, Promise<Monti | null>>()
+
+async function leggiQuote(url: string) {
+  const blob = await fetch(url).then((r) => { if (!r.ok) throw new Error('monti'); return r.blob() })
+  const im = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+  const tela = document.createElement('canvas'); tela.width = tela.height = M
+  const c = tela.getContext('2d', { willReadFrequently: true })!; c.drawImage(im, 0, 0)
+  const d = c.getImageData(0, 0, M, M).data, quote = new Float32Array(M * M)
+  for (let i = 0; i < quote.length; i++) quote[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 4
+  return quote
+}
+const trama = async (url: string) => {
+  const t = await new THREE.TextureLoader().loadAsync(url)
+  t.flipY = false; t.anisotropy = 8; t.needsUpdate = true
+  return t
+}
+let largo: Promise<Rilievo | null> | null = null
+/** Uno per tutte le tappe; se non arriva, oltre il bordo si resta sull'ultima fila dei monti fini, come prima. */
+const caricaLargo = () => largo ??= Promise.all([leggiQuote('./piste/monti-largo-quote.webp'), trama('./piste/monti-largo-normali.webp'), trama('./piste/monti-largo-colori.webp')])
+  .then(([quote, normali, colori]) => ({ quote, normali, colori })).catch(() => { largo = null; return null })
 
 /** Si scarica una volta per zona; se manca, la scena usa la griglia larga della tappa. */
 export function caricaMonti(zona = '', fini = false) {
@@ -18,28 +40,34 @@ export function caricaMonti(zona = '', fini = false) {
   if (già) return già
   const nome = zona ? `monti-${zona}` : 'monti'
   const p = (async () => {
-    const [blob, normali, colori] = await Promise.all([
-      fetch(`./piste/${nome}-quote.webp`).then((r) => { if (!r.ok) throw new Error('monti'); return r.blob() }),
-      new THREE.TextureLoader().loadAsync(`./piste/${nome}-normali${fini ? '-fini' : ''}.webp`),
-      new THREE.TextureLoader().loadAsync(`./piste/${nome}-colori${fini ? '-fini' : ''}.webp`),
+    const [quote, normali, colori, l] = await Promise.all([
+      leggiQuote(`./piste/${nome}-quote.webp`),
+      trama(`./piste/${nome}-normali${fini ? '-fini' : ''}.webp`),
+      trama(`./piste/${nome}-colori${fini ? '-fini' : ''}.webp`),
+      caricaLargo(),
     ])
-    const im = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
-    const tela = document.createElement('canvas'); tela.width = tela.height = M
-    const c = tela.getContext('2d', { willReadFrequently: true })!; c.drawImage(im, 0, 0)
-    const d = c.getImageData(0, 0, M, M).data, quote = new Float32Array(M * M)
-    for (let i = 0; i < quote.length; i++) quote[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 4
-    normali.flipY = false; normali.anisotropy = 8; normali.needsUpdate = true
-    colori.flipY = false; colori.anisotropy = 8; colori.needsUpdate = true
-    return { quote, normali, colori, centro: ZONE[zona] }
+    return { quote, normali, colori, centro: ZONE[zona], largo: l }
   })().catch(() => { pronti.delete(chiave); return null })
   pronti.set(chiave, p)
   return p
 }
 
 /** Le uniformi del dipinto; servono anche al terreno vicino, che da lontano ha gli stessi boschi (scena.ts). */
-export const uniformiMonti = (monti: Monti, ox: number, oz: number, t: Tavolozza, neve = 9000) => ({
-  tNormali: { value: monti.normali }, tColori: { value: monti.colori }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uRoccia: { value: t.roccia },
-  uQuota: { value: new THREE.Vector3(neve, 0, 0) }, uDove: { value: new THREE.Vector3(ox, 0, oz) } })
+export const uniformiMonti = (monti: Monti, ox: number, oz: number, t: Tavolozza, neve = 9000) => {
+  const [lx, lz] = spostamentoLargo(monti, ox, oz)
+  return {
+    tNormali: { value: monti.normali }, tColori: { value: monti.colori }, uPrato: { value: t.prato }, uBosco: { value: t.bosco }, uRoccia: { value: t.roccia },
+    uQuota: { value: new THREE.Vector3(neve, 0, 0) }, uDove: { value: new THREE.Vector3(ox, 0, oz) },
+    // oltre il bordo dei monti fini: il rilievo largo (y = 1 se c'è)
+    tNormaliL: { value: monti.largo?.normali ?? monti.normali }, tColoriL: { value: monti.largo?.colori ?? monti.colori }, uDoveL: { value: new THREE.Vector3(lx, monti.largo ? 1 : 0, lz) } }
+}
+/** Da dove sta la tappa rispetto ai monti fini (ox, oz) a dove sta rispetto al rilievo largo, in metri. */
+const spostamentoLargo = (monti: Monti, ox: number, oz: number) => {
+  const [c0, c1] = monti.centro, [l0, l1] = LARGO.centro
+  // il punto della tappa, prima in gradi (con la proiezione dei monti fini), poi nella proiezione del largo
+  const lon = c1 + ox / (111320 * Math.cos((c0 * Math.PI) / 180)), lat = c0 - oz / 110574
+  return [(lon - l1) * 111320 * Math.cos((l0 * Math.PI) / 180), -(lat - l0) * 110574]
+}
 /** Quanto è spostata la tappa dal centro del rilievo, in metri. */
 export const spostamento = (monti: Monti, origine: number[]) => [(origine[1] - monti.centro[1]) * 111320 * Math.cos((monti.centro[0] * Math.PI) / 180), -(origine[0] - monti.centro[0]) * 110574]
 
@@ -70,8 +98,12 @@ export const RUMORE = `
     return vec3(luce, smoothstep(0.62, 0.8, strati * 0.6 + banchi * 0.55), smoothstep(0.6, 0.85, moD(p / vec2(55.0, 80.0) + 5.0))); }
 `
 const DIPINTO = `
-  vec2 q = vManP.xz, dove = (q + uDove.xz) / ${LATO.toFixed(1)} + 0.5;
-  vec3 M = texture2D(tColori, dove).rgb, V = texture2D(tNormali, dove).rgb; vec2 lato = V.rb * 2.0 - 1.0;
+  vec2 q = vManP.xz, dove = (q + uDove.xz) / ${LATO.toFixed(1)} + 0.5, doveL = (q + uDoveL.xz) / ${LARGO.lato.toFixed(1)} + 0.5;
+  vec3 M = texture2D(tColori, dove).rgb, V = texture2D(tNormali, dove).rgb;
+  // sul bordo dei monti fini (l'ultimo chilometro) si passa al rilievo largo: oltre, l'ultima fila tirata faceva le righe
+  vec2 bordoF = min(dove, 1.0 - dove); float fine = smoothstep(0.0, 0.03, min(bordoF.x, bordoF.y)) * uDoveL.y + (1.0 - uDoveL.y);
+  M = mix(texture2D(tColoriL, doveL).rgb, M, fine); V = mix(texture2D(tNormaliL, doveL).rgb, V, fine);
+  vec2 lato = V.rb * 2.0 - 1.0;
   vec3 N = vec3(lato.x, sqrt(max(0.04, 1.0 - dot(lato, lato))), lato.y); N = normalize(N);
   float px = sqrt(length(dFdx(vManP)) * length(dFdy(vManP))), cielo = V.g;
   vec3 r0 = moR(q / 420.0), r1 = moR(q / 120.0 + 7.3), r2 = moR(q / 34.0 + 3.1), r3 = moR(q / 10.0 + 1.7);
@@ -130,10 +162,17 @@ function conRilievo(mat: THREE.MeshStandardMaterial) {
 /** Le montagne della tappa, o null se il rilievo non è arrivato. */
 export function creaMonti(monti: Monti, pista: Pista, t: Tavolozza, qualita: string, neve = 9000) {
   const { origine, lontano: L, terreno: T, acqua } = pista.dati, lago = acqua ?? 198, [ox, oz] = spostamento(monti, origine)
-  const quota = (x: number, z: number) => {
-    const gx = Math.min(M - 1.001, Math.max(0, ((x + ox) / LATO + 0.5) * (M - 1))), gz = Math.min(M - 1.001, Math.max(0, ((z + oz) / LATO + 0.5) * (M - 1)))
-    const i = gx | 0, j = gz | 0, a = gx - i, b = gz - j, k = j * M + i, h = monti.quote
+  const [lx, lz] = spostamentoLargo(monti, ox, oz)
+  const leggi = (h: Float32Array, u: number, v: number) => {
+    const gx = Math.min(M - 1.001, Math.max(0, u * (M - 1))), gz = Math.min(M - 1.001, Math.max(0, v * (M - 1)))
+    const i = gx | 0, j = gz | 0, a = gx - i, b = gz - j, k = j * M + i
     return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + M] * (1 - a) + h[k + M + 1] * a) * b
+  }
+  // dentro i monti fini le loro quote; fuori il rilievo largo, che sul bordo ha le stesse (scripts/monti-largo.py)
+  const quota = (x: number, z: number) => {
+    const u = (x + ox) / LATO + 0.5, v = (z + oz) / LATO + 0.5
+    if (!monti.largo || (u >= 0 && u <= 1 && v >= 0 && v <= 1)) return leggi(monti.quote, u, v)
+    return leggi(monti.largo.quote, (x + lx) / LARGO.lato + 0.5, (z + lz) / LARGO.lato + 0.5)
   }
   // sotto il terreno della tappa la montagna si abbassa, sul bordo le due superfici si incontrano
   const x0 = T.x0, x1 = T.x0 + (T.nx - 1) * T.cella, z0 = T.z0, z1 = T.z0 + (T.nz - 1) * T.cella, liscio = THREE.MathUtils.smoothstep
