@@ -648,6 +648,7 @@ lo stesso `dist/` va sul sito e dentro l'app per gli store (Capacitor), senza ri
 ```
 index.html                 pagina unica
 src/main.ts                avvio, stati (menu, via, corsa, arrivo, pausa), telecamere, interfaccia
+src/neve-vera.ts           la quota della neve vera sui monti (Open-Meteo, snow_depth in dieci posti)
 src/landing.ts             pagina di presentazione: volo sulla città, «Corri», le gare su due carte (Lecco e territorio) con le altimetrie, il podio della classifica a punti, auto (con ?tappa=<id> si salta)
 src/rally.ts               prove, settori, equipaggi, tempi dei piloti simulati, note del navigatore, prova in corso
 src/rally.json             indice delle gare lunghe, scritto da piste-rioni.py
@@ -883,6 +884,12 @@ oppure 🎲 A caso. Per le prove: `?meteo=vero` (o `notte`, `pioggia`, `nottePio
   che mancano e si ricarica (una volta sola per sessione; un pilota nuovo fatto nel frattempo non si tocca). Si chiede
   anche `navigator.storage.persist()`, che ai giochi installati di solito viene dato. Su iPhone l'app sulla schermata
   Home ha una memoria sua, separata da Safari: il pilota fatto in Safari lì non c'è, e si porta col link o col recupero.
+- **La neve vera sui monti** (`src/neve-vera.ts`): la quota della neve su Grigne, Resegone, Legnone e gli altri monti
+  non è più fissa per stagione. Una sola richiesta a Open-Meteo chiede lo spessore della neve al suolo (`snow_depth`) in
+  dieci posti veri, dal lungolago alle cime; la quota è quella sopra la quale almeno tre celle su quattro hanno 5 cm di
+  neve (mai sotto i 400 m). Resta tre ore in cache; senza rete resta la quota della stagione (`stagioni.ts`).
+- **Stelle più giuste** (`src/meteo.ts`): il limite di magnitudine segue la scala di Bortle, circa 4,7 in riva al lago
+  (cielo di città) e 6,2 sopra i 1100 m; la foschia leggera di ogni notte non spegne più le stelle, solo quella vera.
 - **Il podio della classifica a punti nella presentazione** (`src/landing.ts`): dopo la sfida del giorno, staccata da
   lei con la cresta dei monti del marchio chiara che sale dal nero, una fascia chiara con l'etichetta «Classifica» e i
   primi tre della classifica a punti (`classifica_punti` con `p_quanti: 3`, la prima scheda della classifica online:

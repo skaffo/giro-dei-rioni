@@ -12,6 +12,7 @@ import { creaForesta } from './foresta'
 import { creaPaesi } from './paesi'
 import { alberiVicini, Bordo } from './bosco'
 import { Cartelli } from './cartelli'
+import { quotaNeve } from './neve-vera'
 import { stagione, VESTI, type Stagione, type Veste } from './stagioni'
 import { creaBoschi, creaRecinti, piantaAlberi, Suolo, type Albero } from './suolo'
 import { creaArredo, lampioniVeri, type Oggetto } from './arredo'
@@ -320,6 +321,8 @@ export class Scena {
     const foto = this.territorio?.lontano ?? null, monti = this.territorio?.monti
     if (!monti || this.q.minima) { this.scena.add(this.montagneSemplici(foto)); return }
     const m = creaMonti(monti, this.pista, this.tavolozza, this.q.nome, this.veste.neve); this.scena.add(m)
+    // la quota della neve vera di adesso sui monti intorno (Open-Meteo); senza rete resta quella della stagione
+    void quotaNeve().then((q) => { if (q !== null) m.userData.neve(Math.max(400, q)) }) // mai fin dentro la tappa, che ha il suo manto (meteo.ts)
     if (this.territorio?.paesi) m.userData.paesi(creaPaesi(this.scena, this.pista, this.territorio.paesi, m.userData.altezza, this.festa, this.q.nome))
   }
 
