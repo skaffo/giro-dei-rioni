@@ -403,6 +403,11 @@ frazioni `between`), il percorso segue i nodi veri della carreggiata nord.
   volta grigio scuro di calcestruzzo spruzzato, grezzo, con colature e ruggine dell'acqua; le gallerie corte artificiali in
   calcestruzzo liscio a pannelli; LED bianchi freddi con la loro chiazza di luce sull'asfalto; catarifrangenti arancioni sulle
   pareti ogni 25 m, frecce verdi di corsia e cartelli verdi delle uscite d'emergenza.
+- **Segni e impronte delle gomme** (`Segni` e `Tracce` in `src/scena.ts`): le strisce nere di gomma quando si slitta o si
+  frena forte restano sull'asciutto; sul bagnato quasi non se ne fanno, e dietro ogni ruota resta invece la scia più scura
+  dove l'acqua è stata spinta via, che si richiude in pochi secondi. Sulla neve ogni auto vicina lascia le sue impronte,
+  neve schiacciata lungo la traiettoria vera (più larghe nelle derapate), che restano per la gara. Scuriscono quello che
+  c'è sotto, quindi sono giuste di giorno, di notte e coi fari.
 - **Home, «Dal lago ai tornanti»**: otto luoghi invece di quattro (anche la galleria San Martino, i tornanti di Esino, le
   colline di Montevecchia e il ramo del lago col treno), con una riga che li presenta; foto scattate nel gioco.
 - `src/gallerie.ts`: il tubo a ferro di cavallo (volta scura, pareti chiare fino a 3 m, marciapiede di servizio), le lampade in fila (più fitte

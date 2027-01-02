@@ -1241,6 +1241,7 @@ class Gioco {
     this.scena.uccelli?.aggiorna(fermo ? 0 : dt, this.camera.position, this.tutti.map((c) => c.modello.gruppo.position))
     this.scena.pipistrelli?.aggiorna(fermo ? 0 : dt, this.camera.position)
     this.scena.lucciole?.aggiorna(fermo ? 0 : dt)
+    this.scena.aggiornaTracce()
     if (this.scena.elicotteri) { const m = this.stato === 'menu' || !this.auto, a = m ? null : this.v3Elicottero.set(this.auto.x, this.auto.y, this.auto.z); this.scena.elicotteri.aggiorna(fermo ? 0 : dt, a, m ? null : [this.auto.pos.tx, this.auto.pos.tz], this.scena.festa.uNotte.value, m) }
     this.scena.gente?.aggiorna(dt, this.camera.position.x, this.camera.position.z, this.io?.modello.gruppo.position, this.io?.arrivo != null && this.stato === 'arrivo')
     if (!this.landing) this.suoni(dt)
@@ -1437,10 +1438,14 @@ class Gioco {
     if (this.fiammeMie && this.audio.marcia !== this.marciaPrima && this.io.auto.vx > 7) this.fiammata()
     this.marciaPrima = this.audio.marcia
     // segni delle gomme posteriori, fumo delle gomme e dello scarico, per tutte le auto
+    const cam = this.camera.position
     this.tutti.forEach((c, n) => {
       const a = c.auto, s = Math.sin(a.θ), co = Math.cos(a.θ), m = c.modello, tinta = c === this.io && this.fumoMio ? coloreOra(this.fumoMio) : undefined
+      // le impronte sulla neve e le scie sul bagnato: solo delle auto che si possono vedere, e che si muovono
+      const vicina = a.vx > 1.5 && (a.x - cam.x) ** 2 + (a.z - cam.z) ** 2 < 300 * 300
       for (const [k, lato] of [[0, -1], [1, 1]] as const) {
         const x = a.x + s * m.dietro.z + co * m.dietro.x * lato, z = a.z + co * m.dietro.z - s * m.dietro.x * lato
+        this.scena.impronta(x, a.y, z, n * 2 + k, vicina ? Math.min(1, a.slittamento) : -1)
         // il fumo colorato si vince per vederlo: esce anche nelle partenze, nelle frenate e nelle curve tirate
         if (tinta && Math.random() < (a.vx < 9 && c.cmd.gas > 0.6 ? 0.55 : a.vx > 6 && c.cmd.freno > 0.6 ? 0.4 : a.slittamento > 0.1 ? 0.5 : 0)) this.scena.particelle.fumo(x, a.y, z, 0.75 + a.slittamento * 0.25, tinta)
         if (a.slittamento > 0.3) {
