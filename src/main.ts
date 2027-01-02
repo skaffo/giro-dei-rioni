@@ -60,6 +60,7 @@ import { schermoAcceso } from './schermo'
 import { nellIndirizzo, segnaTappa, seguiIndirizzi } from './indirizzi'
 import { AUTO_CAMBIATA, apriGiocatore, arrivaProfilo, chiediPilota, chiSono, inClassificaDaSolo } from './giocatore'
 import { frammentoProfilo } from './trasferisci'
+import { ripristina } from './riserva'
 import { apriVideo, conVideo, Videoregistratore } from './video'
 import { apriCartellino, apriCreaSfida, avvisoLink, decodificaSfida, esitoSfida, etichettaFantasma, frammentoSfida, leggiNome, type Sfida } from './sfida'
 import { caricaTerritorio } from './territorio'
@@ -3041,6 +3042,10 @@ function angolo(a: number) {
   while (a < -Math.PI) a += 2 * Math.PI
   return a
 }
+
+// il pilota perso da localStorage torna dalla copia di riserva (riserva.ts): se c'era, si ricarica subito la pagina
+// (la lettura dura qualche millisecondo, molto meno del caricamento della città)
+void ripristina().then((rimesso) => { if (rimesso) location.reload() })
 
 // un link di sfida (#sfida=…) si legge prima di tutto: si va dritti alla sua tappa, senza presentazione.
 // Il frammento si toglie dall'indirizzo, così ricaricando la pagina non si riapre la sfida.

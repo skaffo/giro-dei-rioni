@@ -3,7 +3,7 @@
 // arrivato con un link di sfida (sfida.ts), campionato più rado: lì `ogni` è 6.
 
 import * as THREE from 'three'
-import { memoria } from './memoria'
+import { memoria, sacrificabile } from './memoria'
 
 export interface Registrazione {
   tempo: number
@@ -29,8 +29,15 @@ export function leggiFantasma(id: string): Registrazione | null {
   try { return JSON.parse(memoria.leggi(chiave(id)) || 'null') } catch { return null }
 }
 
+/** Tutti i fantasmi insieme non passano 1,5 milioni di caratteri (un terzo circa dello spazio del browser): oltre, si
+ *  tolgono i più pesanti degli altri. Il resto dello spazio resta al profilo. */
+const TETTO = 1_500_000
 export function salvaFantasma(id: string, r: Registrazione) {
-  try { memoria.scrivi(chiave(id), JSON.stringify(r)) } catch { /* spazio finito: pazienza */ }
+  const k = chiave(id), testo = JSON.stringify(r)
+  if (testo.length > TETTO) return
+  memoria.togli(k)
+  while (memoria.peso(sacrificabile) + testo.length > TETTO && memoria.liberaUno(k)) { /* fatto posto */ }
+  memoria.scrivi(k, testo)
 }
 
 /** Catmull-Rom: con i campioni radi la curva passa per i punti senza tagliare gli angoli. */
