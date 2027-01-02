@@ -404,7 +404,28 @@ export class Scena {
       diffuseColor.rgb = mix(terra, erba, verde);
       // sottobosco: foglie secche e ombra
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(uBosco * 0.5, uTerra * 0.42, smoothstep(0.4, 0.62, m2.r) * 0.5) * (0.8 + 0.4 * m3), min(S.b * 1.25, 0.88)${monti ? ' * (1.0 - smoothstep(0.58, 0.72, texture2D(tColori, (vManP.xz + uDove.xz) / 34000.0 + 0.5).b))' : ''}); // niente ombra dove la foresta non c'è
-      diffuseColor.rgb = mix(uRoccia * (0.8 + 0.4 * m3), diffuseColor.rgb, smoothstep(0.58, 0.68, vManN.y + (m1.r - 0.5) * 0.2));
+      // dove il pendio è troppo ripido per l'erba (oltre i 45° circa) e dove la strada è tagliata nel monte: il calcare
+      // grigio a banchi delle Grigne e del Resegone, coi giunti degli strati, le fessure, le colate scure dell'acqua, la
+      // ruggine del ferro e il muschio sulle cenge. Disegnato sulla parete (la quota è l'asse verticale), fine da vicino
+      float ripidoT = 1.0 - smoothstep(0.6, 0.72, vManN.y + (m1.r - 0.5) * 0.2);
+      if (ripidoT > 0.0) {
+        vec3 Na = abs(vManN); vec2 rp = Na.x > Na.z ? vManP.zy : vManP.xy;
+        float fv = 1.0 - smoothstep(0.25, 1.0, length(fwidth(rp)));
+        float storto = texture2D(tMacchie, rp / 37.0).r * 2.6;
+        float banchi = texture2D(tMacchie, vec2(rp.x / 23.0, (rp.y + storto) / 2.9)).r, strati = texture2D(tMacchie, vec2(rp.x / 5.0, (rp.y + storto) / 0.7) + 0.4).g;
+        float fessure = texture2D(tMacchie, vec2(rp.x / 1.9 + storto * 0.2, rp.y / 11.0) + 0.2).b, colate = texture2D(tMacchie, vec2(rp.x / 3.3, rp.y / 29.0) + 0.7).r;
+        float grana = texture2D(tMacchie, rp / 0.6 + 0.9).g, giunto = abs(fract((rp.y + storto) / 1.4) - 0.5);
+        float luce = 0.64 + 0.34 * (banchi - 0.5) + fv * (0.26 * (strati - 0.5) + 0.22 * (grana - 0.5));
+        luce *= 1.0 - 0.3 * fv * smoothstep(0.24, 0.17, fessure) - 0.3 * smoothstep(0.62, 0.84, colate);
+        luce *= 1.0 - 0.22 * fv * smoothstep(0.45, 0.7, strati) * (1.0 - smoothstep(0.0, 0.05 + length(fwidth(rp)) * 0.8, 0.5 - giunto));
+        vec3 roccia = mix(uRoccia, vec3(dot(uRoccia, vec3(0.333))), 0.5) * 1.3 * luce;
+        roccia *= mix(vec3(1.0), vec3(1.13, 0.97, 0.78), smoothstep(0.58, 0.8, banchi) * 0.55);
+        roccia = mix(roccia, uBosco * (0.62 + 0.3 * m3), smoothstep(0.58, 0.8, m1.g * 0.6 + colate * 0.4) * 0.6 * smoothstep(0.25, 0.6, vManN.y));
+        // dove la foto vede verde il pendio ripido è bosco: sottobosco di foglie e terra, con gli spuntoni di roccia
+        vec3 sotto = mix(uBosco * 0.5, uTerra * 0.42, smoothstep(0.35, 0.65, m2.r) * 0.45) * (0.74 + 0.44 * m3) * mix(vec3(1.0), vec3(0.82, 0.95, 0.7), smoothstep(0.5, 0.7, m1.b));
+        roccia = mix(roccia, sotto, verde * (1.0 - smoothstep(0.58, 0.72, banchi + (m3 - 0.5) * 0.2)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, roccia, ripidoT);
+      }
       // cortili e piazzali: asfalto chiaro con le giunte ogni 4 metri, qualche rattoppo
       vec2 giunta = abs(fract(vManP.xz / 4.0 + 0.5) - 0.5) * 4.0; float largaG = 0.03 + fwidth(vManP.x) + fwidth(vManP.z);
       vec3 cortile = vec3(0.36, 0.345, 0.325) * (0.88 + 0.24 * m1.r) * (0.95 + 0.1 * m3) * (1.0 - 0.12 * (1.0 - smoothstep(0.0, largaG, min(giunta.x, giunta.y))) * (1.0 - smoothstep(0.15, 0.6, largaG)));
